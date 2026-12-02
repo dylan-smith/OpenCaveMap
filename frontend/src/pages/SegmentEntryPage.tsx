@@ -375,6 +375,12 @@ function SegmentEntry({
                 fullWidth
               />
 
+              {/* Tab skips the notes and the stations' buttons, so the screen names the keys that reach them. */}
+              <Typography variant="body2" color="text.secondary">
+                Keyboard: from a depth, distance or azimuth, Alt+N moves to that
+                row&apos;s note. From a station&apos;s depth, Alt+I inserts a
+                station after it and Alt+R removes the station.
+              </Typography>
               <Box>
                 {draft.stations.map((station, index) => {
                   const shot = draft.shots.at(index)
