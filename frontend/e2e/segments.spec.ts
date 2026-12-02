@@ -228,6 +228,52 @@ test.describe('Segments', () => {
     await expect(segment).toContainText('2026-11-21 · 3 stations · 22.5 m')
   })
 
+  test('says what removing a station will do, changes nothing on Cancel, and removes it once confirmed', async ({
+    page,
+    request,
+  }) => {
+    const created = await request.post(
+      `${projectsApiUrl}/${projectId}/segments`,
+      {
+        data: {
+          surveyDate: '2026-11-21',
+          stations: [{ depth: 3 }, { depth: 7 }, { depth: 9 }],
+          shots: [
+            { distance: 10, azimuth: 45 },
+            { distance: 20, azimuth: 90 },
+          ],
+        },
+      },
+    )
+    expect(created.ok()).toBe(true)
+    const { id } = (await created.json()) as { id: number }
+
+    await page.goto(`/projects/${projectId}/segments/${id}`)
+    const remove = page.getByRole('button', { name: 'Remove Station 1.1' })
+    const stations = page.getByLabel(/^Station \d+\.\d+ depth/)
+    await remove.click()
+    const dialog = page.getByRole('dialog', { name: 'Remove Station 1.1?' })
+    await expect(dialog).toContainText(
+      'Station 1.1 will be removed, and so will Shot 1.1, the shot from Station 1.0 to it.',
+    )
+    await expect(dialog).toContainText(
+      'Shot 1.2, which runs from Station 1.1 to Station 1.2, will run from Station 1.0 to Station 1.2 instead.',
+    )
+    await dialog.getByRole('button', { name: 'Cancel' }).click()
+    await expect(dialog).toBeHidden()
+    await expect(remove).toBeFocused()
+    await expect(stations).toHaveCount(3)
+
+    await remove.click()
+    await dialog.getByRole('button', { name: 'Remove station' }).click()
+    await expect(stations).toHaveCount(2)
+    await expect(page.getByLabel('Station 1.0 depth (m)')).toBeFocused()
+    // The shot that left the removed station now leaves the one before it.
+    const flagged = page.getByLabel('Shot 1.1 distance (m)')
+    await expect(flagged).toHaveValue('20')
+    await expect(flagged).toHaveAccessibleDescription(/need checking/)
+  })
+
   test('reopens a saved segment, inserts a station in the middle, checks the flagged shot, and sees the result when it is reopened', async ({
     page,
     request,
@@ -259,6 +305,15 @@ test.describe('Segments', () => {
     await page
       .getByRole('button', { name: 'Insert station after Station 1.1' })
       .click()
+    // The screen says what will happen, and waits to be told to go ahead.
+    const dialog = page.getByRole('dialog', {
+      name: 'Insert a station after Station 1.1?',
+    })
+    await expect(dialog).toContainText(
+      'Shot 1.2, which runs from Station 1.1 to Station 1.2, will run from the new station to Station 1.2 instead.',
+    )
+    await expect(page.getByLabel(/^Station \d+\.\d+ depth/)).toHaveCount(3)
+    await dialog.getByRole('button', { name: 'Insert station' }).click()
     await expect(page.getByLabel('Shot 1.2 distance (m)')).toBeFocused()
     await page.keyboard.type('5')
     await page.keyboard.press('Tab')
