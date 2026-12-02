@@ -40,6 +40,21 @@ export function StationRow({
   onReadingKeyDown: (field: 'depth', event: KeyboardEvent) => void
   onNoteKeyDown: (event: KeyboardEvent) => void
 }) {
+  // Alt+I and Alt+R in the depth press the row's buttons, which Tab skips. Like Alt+N, they're matched by the key's
+  // position. The note is left alone, since Alt with a letter can type an accented one there.
+  function handleDepthKeyDown(event: KeyboardEvent) {
+    onReadingKeyDown('depth', event)
+    if (event.altKey && event.code === 'KeyI') {
+      event.preventDefault()
+      onInsertAfter()
+    } else if (event.altKey && event.code === 'KeyR') {
+      event.preventDefault()
+      if (canRemove) {
+        onRemove()
+      }
+    }
+  }
+
   return (
     <Box
       sx={{
@@ -75,7 +90,7 @@ export function StationRow({
         label={`Depth (${unit})`}
         value={station.depth}
         inputRef={inputRef('depth')}
-        onKeyDown={(event) => onReadingKeyDown('depth', event)}
+        onKeyDown={handleDepthKeyDown}
         onChange={(event) => onChange({ depth: event.target.value })}
         error={Boolean(message('depth'))}
         helperText={message('depth')}
@@ -103,8 +118,8 @@ export function StationRow({
           htmlInput: { 'aria-label': `${label} note`, tabIndex: -1 },
         }}
       />
-      {/* Out of the Tab order, like the notes, so Tab keeps to the readings. Each name says which station it acts
-          on, since every station has a pair. */}
+      {/* Out of the Tab order, like the notes, so Tab keeps to the readings. Alt+I and Alt+R in the depth press them
+          from the keyboard. Each name says which station it acts on, since every station has a pair. */}
       <Box sx={{ display: 'flex', mt: 0.5 }}>
         <Button
           size="small"
