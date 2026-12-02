@@ -174,9 +174,46 @@ test.describe('Accessibility', () => {
       await page
         .getByRole('button', { name: 'Insert station after Station 1.0' })
         .click()
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Insert station' })
+        .click()
       await page.getByRole('button', { name: 'Save segment' }).click()
       await expect(page.getByRole('alert')).toContainText(
         '1 shot needs checking.',
+      )
+      const results = await new AxeBuilder({ page }).analyze()
+
+      expect(results.violations).toEqual([])
+    } finally {
+      await request.delete(`${projectsApiUrl}/${id}`)
+    }
+  })
+
+  test('dialog asking before a station is inserted has no detectable accessibility violations', async ({
+    page,
+    request,
+  }) => {
+    const response = await request.post(projectsApiUrl, {
+      data: { name: `A11y station change project ${Date.now()}` },
+    })
+    expect(response.ok()).toBe(true)
+    const { id } = (await response.json()) as { id: number }
+
+    try {
+      await page.goto(`/projects/${id}/segments/new`)
+      await page
+        .getByRole('button', { name: 'Insert station after Station 1.0' })
+        .click()
+      await expect(
+        page.getByRole('dialog', {
+          name: 'Insert a station after Station 1.0?',
+        }),
+      ).toBeVisible()
+      // The dialog fades in, and colours measured part-way through fail the contrast check.
+      await expect(page.locator('.MuiDialog-container')).toHaveCSS(
+        'opacity',
+        '1',
       )
       const results = await new AxeBuilder({ page }).analyze()
 

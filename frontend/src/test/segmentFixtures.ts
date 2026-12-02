@@ -1,4 +1,9 @@
-import { screen } from '@testing-library/react'
+import {
+  screen,
+  waitForElementToBeRemoved,
+  within,
+} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { jsonResponse, mockFetch } from './mockFetch'
 import { renderAt } from './renderAt'
 
@@ -163,4 +168,27 @@ export function wouldPrompt() {
 export async function openNewSegment() {
   renderAt('/projects/7/segments/new')
   return screen.findByRole('heading', { name: 'Segment 4' })
+}
+
+// Inserting or removing a station asks first. Each of these presses the row's button and confirms in the dialog,
+// then waits for the dialog to go, since the screen behind it is hidden from the queries until it has.
+export async function insertStationAfter(station: string) {
+  await userEvent.click(
+    screen.getByRole('button', { name: `Insert station after ${station}` }),
+  )
+  await confirmStationChange('Insert station')
+}
+
+export async function removeStation(station: string) {
+  await userEvent.click(
+    screen.getByRole('button', { name: `Remove ${station}` }),
+  )
+  await confirmStationChange('Remove station')
+}
+
+async function confirmStationChange(button: string) {
+  await userEvent.click(
+    within(screen.getByRole('dialog')).getByRole('button', { name: button }),
+  )
+  await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
 }
