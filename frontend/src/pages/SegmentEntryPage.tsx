@@ -46,6 +46,8 @@ import {
 } from './segmentDraft'
 import type { Draft, DraftShot, DraftStation, Messages } from './segmentDraft'
 import { ShotRow, StationRow } from './SegmentRows'
+import { useStationChange } from './stationChange'
+import StationChangeDialog from './StationChangeDialog'
 
 // Enters a new segment when segmentId is null, and otherwise corrects that saved segment.
 function SegmentEntry({
@@ -72,6 +74,7 @@ function SegmentEntry({
 
   const { inputRef, focusOnceShown, handleReadingKeyDown, handleNoteKeyDown } =
     useReadingKeys(draft, addShotAndStation)
+  const stationChange = useStationChange(draft, insertAfter, removeStation)
 
   useEffect(() => {
     // Ignore a response that arrives after the user has left the page.
@@ -205,7 +208,8 @@ function SegmentEntry({
     return shot
   }
 
-  // Moves to the new shot's distance, where the surveyor types next.
+  // Runs once the user has confirmed it (see useStationChange). Moves to the new shot's distance, where the surveyor
+  // types next.
   function insertAfter(stationKey: string) {
     const station = newStation()
     const shot = newShot()
@@ -220,8 +224,8 @@ function SegmentEntry({
     focusOnceShown(rowField(shot.key, 'distance'))
   }
 
-  // The removed rows' messages go with them. The control that had focus goes too, so focus moves to the depth of
-  // the station before the removed one, or of the new first station.
+  // Runs once the user has confirmed it. The removed rows' messages go with them. The button that asked goes too, so
+  // focus moves to the depth of the station before the removed one, or of the new first station.
   function removeStation(stationKey: string) {
     if (draft === null || draft.stations.length <= 2) {
       return
@@ -381,8 +385,10 @@ function SegmentEntry({
                         unit={lengthUnit(draft.unitSystem)}
                         station={station}
                         canRemove={draft.stations.length > 2}
-                        onInsertAfter={() => insertAfter(station.key)}
-                        onRemove={() => removeStation(station.key)}
+                        onInsertAfter={() =>
+                          stationChange.askToInsertAfter(station.key)
+                        }
+                        onRemove={() => stationChange.askToRemove(station.key)}
                         message={(field) =>
                           message(rowField(station.key, field))
                         }
@@ -432,6 +438,7 @@ function SegmentEntry({
                   )
                 })}
               </Box>
+              <StationChangeDialog {...stationChange.dialog} />
               <Box>
                 <Button onClick={addShotAndStation}>
                   Add shot and station

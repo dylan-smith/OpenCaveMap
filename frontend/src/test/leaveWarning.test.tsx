@@ -9,7 +9,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../auth/session'
 import { unreachable } from './mockFetch'
 import { renderAt } from './renderAt'
-import { mockApi, rejected, wouldPrompt } from './segmentFixtures'
+import {
+  insertStationAfter,
+  mockApi,
+  rejected,
+  removeStation,
+  wouldPrompt,
+} from './segmentFixtures'
 
 vi.mock('../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -110,15 +116,20 @@ describe('leaving with unsaved entries', () => {
   })
 
   it.each([
-    ['adding a shot and station', 'Add shot and station'],
-    ['inserting a station', 'Insert station after Station 3.0'],
-    ['removing a station', 'Remove Station 3.2'],
-  ])('asks before leaving after %s', async (_change, button) => {
-    const user = userEvent.setup()
+    [
+      'adding a shot and station',
+      () =>
+        userEvent.click(
+          screen.getByRole('button', { name: 'Add shot and station' }),
+        ),
+    ],
+    ['inserting a station', () => insertStationAfter('Station 3.0')],
+    ['removing a station', () => removeStation('Station 3.2')],
+  ])('asks before leaving after %s', async (_change, change) => {
     mockApi()
     await openSavedSegment()
 
-    await user.click(screen.getByRole('button', { name: button }))
+    await change()
     await backToProject()
 
     expect(screen.getByRole('dialog', leaveDialog)).toBeInTheDocument()

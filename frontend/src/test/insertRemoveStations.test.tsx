@@ -5,9 +5,11 @@ import { setSession } from '../auth/session'
 import { jsonResponse } from './mockFetch'
 import { renderAt } from './renderAt'
 import {
+  insertStationAfter,
   mockApi,
   openNewSegment,
   rejected,
+  removeStation,
   savedSegment,
 } from './segmentFixtures'
 
@@ -52,15 +54,10 @@ describe('inserting and removing stations', () => {
   }
 
   it('inserts a blank station and the blank shot arriving at it below a station, and moves to the new shot’s distance', async () => {
-    const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
 
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Insert station after Station 3.1',
-      }),
-    )
+    await insertStationAfter('Station 3.1')
 
     expect(labels()).toEqual([
       'Station 3.0',
@@ -93,15 +90,10 @@ describe('inserting and removing stations', () => {
   })
 
   it('flags the shot that now leaves the inserted station, and says its distance and azimuth need checking', async () => {
-    const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
 
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Insert station after Station 3.0',
-      }),
-    )
+    await insertStationAfter('Station 3.0')
 
     for (const name of ['Shot 3.2 distance (m)', 'Shot 3.2 azimuth (°)']) {
       expect(screen.getByLabelText(name)).toHaveAccessibleDescription(
@@ -112,15 +104,10 @@ describe('inserting and removing stations', () => {
   })
 
   it('flags nothing when inserting after the last station', async () => {
-    const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
 
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Insert station after Station 3.2',
-      }),
-    )
+    await insertStationAfter('Station 3.2')
 
     expect(labels()).toEqual([
       'Station 3.0',
@@ -137,11 +124,10 @@ describe('inserting and removing stations', () => {
   })
 
   it('removes a station in the middle and the shot arriving at it, and flags the shot that left it', async () => {
-    const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
 
-    await user.click(screen.getByRole('button', { name: 'Remove Station 3.1' }))
+    await removeStation('Station 3.1')
 
     expect(labels()).toEqual(['Station 3.0', 'Shot 3.1', 'Station 3.1'])
     const values = [
@@ -163,11 +149,10 @@ describe('inserting and removing stations', () => {
   })
 
   it('removes the last station and the shot arriving at it, and flags nothing', async () => {
-    const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
 
-    await user.click(screen.getByRole('button', { name: 'Remove Station 3.2' }))
+    await removeStation('Station 3.2')
 
     expect(labels()).toEqual(['Station 3.0', 'Shot 3.1', 'Station 3.1'])
     expect(screen.getByLabelText('Shot 3.1 distance (m)')).toHaveValue('30')
@@ -176,11 +161,10 @@ describe('inserting and removing stations', () => {
   })
 
   it('removes the first station and the shot leaving it, and flags nothing', async () => {
-    const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
 
-    await user.click(screen.getByRole('button', { name: 'Remove Station 3.0' }))
+    await removeStation('Station 3.0')
 
     expect(labels()).toEqual(['Station 3.0', 'Shot 3.1', 'Station 3.1'])
     const values = [
@@ -198,11 +182,10 @@ describe('inserting and removing stations', () => {
   })
 
   it('makes removal unavailable when only two stations remain', async () => {
-    const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
 
-    await user.click(screen.getByRole('button', { name: 'Remove Station 3.2' }))
+    await removeStation('Station 3.2')
 
     for (const name of ['Remove Station 3.0', 'Remove Station 3.1']) {
       expect(screen.getByRole('button', { name })).toBeDisabled()
@@ -213,17 +196,12 @@ describe('inserting and removing stations', () => {
   })
 
   it('renumbers the labels at once after several inserts and removals', async () => {
-    const user = userEvent.setup()
     mockApi()
     await openNewSegment()
 
-    await user.click(
-      screen.getByRole('button', { name: 'Insert station after Station 4.0' }),
-    )
-    await user.click(
-      screen.getByRole('button', { name: 'Insert station after Station 4.0' }),
-    )
-    await user.click(screen.getByRole('button', { name: 'Remove Station 4.2' }))
+    await insertStationAfter('Station 4.0')
+    await insertStationAfter('Station 4.0')
+    await removeStation('Station 4.2')
 
     expect(labels()).toEqual([
       'Station 4.0',
@@ -241,9 +219,7 @@ describe('inserting and removing stations', () => {
     const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
-    await user.click(
-      screen.getByRole('button', { name: 'Insert station after Station 3.0' }),
-    )
+    await insertStationAfter('Station 3.0')
 
     await user.type(screen.getByLabelText(name), '1')
 
@@ -255,9 +231,7 @@ describe('inserting and removing stations', () => {
     const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
-    await user.click(
-      screen.getByRole('button', { name: 'Insert station after Station 3.0' }),
-    )
+    await insertStationAfter('Station 3.0')
 
     await user.type(screen.getByLabelText('Shot 3.2 note'), 'Low')
 
@@ -268,9 +242,7 @@ describe('inserting and removing stations', () => {
     const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
-    await user.click(
-      screen.getByRole('button', { name: 'Insert station after Station 3.0' }),
-    )
+    await insertStationAfter('Station 3.0')
 
     await user.click(
       screen.getByRole('button', {
@@ -288,12 +260,8 @@ describe('inserting and removing stations', () => {
     const onReplace = vi.fn(() => Promise.resolve(jsonResponse(savedSegment())))
     mockApi({ onReplace })
     await openSavedSegment()
-    await user.click(
-      screen.getByRole('button', { name: 'Insert station after Station 3.0' }),
-    )
-    await user.click(
-      screen.getByRole('button', { name: 'Insert station after Station 3.2' }),
-    )
+    await insertStationAfter('Station 3.0')
+    await insertStationAfter('Station 3.2')
     expect(flaggedShots()).toEqual(['Shot 3.2', 'Shot 3.4'])
 
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
@@ -330,10 +298,8 @@ describe('inserting and removing stations', () => {
     })
     await openSavedSegment()
 
-    await user.click(screen.getByRole('button', { name: 'Remove Station 3.0' }))
-    await user.click(
-      screen.getByRole('button', { name: 'Insert station after Station 3.0' }),
-    )
+    await removeStation('Station 3.0')
+    await insertStationAfter('Station 3.0')
     await user.type(screen.getByLabelText('Shot 3.1 distance (m)'), '2')
     await user.type(screen.getByLabelText('Shot 3.1 azimuth (°)'), '90')
     await user.type(screen.getByLabelText('Shot 3.1 note'), 'New')
@@ -367,9 +333,7 @@ describe('inserting and removing stations', () => {
     const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
-    await user.click(
-      screen.getByRole('button', { name: 'Insert station after Station 3.0' }),
-    )
+    await insertStationAfter('Station 3.0')
     await user.click(
       screen.getByRole('button', {
         name: 'Shot 3.2 distance and azimuth are right',
@@ -388,9 +352,7 @@ describe('inserting and removing stations', () => {
     const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
-    await user.click(
-      screen.getByRole('button', { name: 'Insert station after Station 3.0' }),
-    )
+    await insertStationAfter('Station 3.0')
     act(() => screen.getByLabelText('Segment note').focus())
 
     const order = [
@@ -431,7 +393,7 @@ describe('inserting and removing stations', () => {
     const summary = await screen.findByRole('alert')
     expect(summary).toHaveTextContent('3 fields need fixing.')
 
-    await user.click(screen.getByRole('button', { name: 'Remove Station 3.1' }))
+    await removeStation('Station 3.1')
 
     expect(summary).toHaveTextContent('1 field needs fixing.')
     expect(
@@ -440,9 +402,7 @@ describe('inserting and removing stations', () => {
     expect(screen.getByLabelText('Station 3.0 depth (m)')).toBeValid()
     expect(screen.getByLabelText('Shot 3.1 distance (m)')).toBeValid()
 
-    await user.click(
-      screen.getByRole('button', { name: 'Insert station after Station 3.0' }),
-    )
+    await insertStationAfter('Station 3.0')
 
     expect(summary).toHaveTextContent('1 field needs fixing.')
     expect(
@@ -461,7 +421,7 @@ describe('inserting and removing stations', () => {
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
     await screen.findByRole('alert')
 
-    await user.click(screen.getByRole('button', { name: 'Remove Station 3.1' }))
+    await removeStation('Station 3.1')
 
     const azimuth = screen.getByLabelText('Shot 3.1 azimuth (°)')
     expect(azimuth).toBeInvalid()
