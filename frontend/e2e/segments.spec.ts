@@ -275,6 +275,59 @@ test.describe('Segments', () => {
     await expect(flagged).toHaveAccessibleDescription(/need checking/)
   })
 
+  test('inserts a station and removes it again from the keyboard alone', async ({
+    page,
+  }) => {
+    await page.goto(`/projects/${projectId}/segments/new`)
+    await page.getByLabel('Station 1.0 depth (m)').focus()
+    for (const reading of ['3', '10', '045', '7', '20', '090']) {
+      await page.keyboard.type(reading)
+      await page.keyboard.press('Enter')
+    }
+    await page.keyboard.type('9')
+    const stations = page.getByLabel(/^Station \d+\.\d+ depth/)
+    await expect(stations).toHaveCount(3)
+
+    // Tab skips the rows' buttons, so Alt+I in a station's depth asks to insert after it.
+    for (let reading = 0; reading < 3; reading++) {
+      await page.keyboard.press('Shift+Tab')
+    }
+    await expect(page.getByLabel('Station 1.1 depth (m)')).toBeFocused()
+    await page.keyboard.press('Alt+i')
+    const inserting = page.getByRole('dialog', {
+      name: 'Insert a station after Station 1.1?',
+    })
+    await expect(
+      inserting.getByRole('button', { name: 'Cancel' }),
+    ).toBeFocused()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
+    await expect(stations).toHaveCount(4)
+    await expect(page.getByLabel('Shot 1.2 distance (m)')).toBeFocused()
+    await expect(page.getByLabel('Station 1.1 depth (m)')).toHaveValue('7')
+
+    // Alt+R in the new station's depth asks to remove it. Escape goes back to the depth.
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Tab')
+    const added = page.getByLabel('Station 1.2 depth (m)')
+    await expect(added).toBeFocused()
+    await page.keyboard.press('Alt+r')
+    const removing = page.getByRole('dialog', { name: 'Remove Station 1.2?' })
+    await expect(removing.getByRole('button', { name: 'Cancel' })).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(removing).toBeHidden()
+    await expect(added).toBeFocused()
+    await expect(stations).toHaveCount(4)
+
+    await page.keyboard.press('Alt+r')
+    await expect(removing.getByRole('button', { name: 'Cancel' })).toBeFocused()
+    await page.keyboard.press('Tab')
+    await page.keyboard.press('Enter')
+    await expect(stations).toHaveCount(3)
+    await expect(page.getByLabel('Station 1.1 depth (m)')).toBeFocused()
+    await expect(page.getByLabel('Station 1.2 depth (m)')).toHaveValue('9')
+  })
+
   test('reopens a saved segment, inserts a station in the middle, checks the flagged shot, and sees the result when it is reopened', async ({
     page,
     request,

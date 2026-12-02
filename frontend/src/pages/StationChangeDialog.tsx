@@ -1,4 +1,4 @@
-import { useCallback, useId } from 'react'
+import { useId, useRef } from 'react'
 import Button from '@mui/material/Button'
 import Dialog from '@mui/material/Dialog'
 import DialogActions from '@mui/material/DialogActions'
@@ -22,17 +22,16 @@ function StationChangeDialog({
   onConfirm: () => void
 }) {
   const id = useId()
-  // The dialog's contents mount each time it opens, so this runs once per opening. Stable, so a re-render while it's
-  // open doesn't take focus back from the other button.
-  const focusCancel = useCallback((button: HTMLButtonElement | null) => {
-    button?.focus()
-  }, [])
+  const cancel = useRef<HTMLButtonElement>(null)
   return (
     <Dialog
       open={open}
       onClose={onCancel}
       aria-labelledby={`${id}-title`}
       aria-describedby={`${id}-description`}
+      // Runs each time the dialog starts to open, which includes being asked again while it fades out. A re-render
+      // while it's open doesn't run it, so focus isn't taken back from the other button.
+      slotProps={{ transition: { onEnter: () => cancel.current?.focus() } }}
     >
       {change && (
         <>
@@ -45,7 +44,7 @@ function StationChangeDialog({
             </Stack>
           </DialogContent>
           <DialogActions>
-            <Button ref={focusCancel} onClick={onCancel}>
+            <Button ref={cancel} onClick={onCancel}>
               Cancel
             </Button>
             <Button
