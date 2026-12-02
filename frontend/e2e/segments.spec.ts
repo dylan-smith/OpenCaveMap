@@ -327,6 +327,7 @@ test.describe('Segments', () => {
     page,
   }) => {
     await page.goto(`/projects/${projectId}/segments/new`)
+    await expect(page.getByText(/Alt\+I inserts a station/)).toBeVisible()
     await page.getByLabel('Station 1.0 depth (m)').focus()
     for (const reading of ['3', '10', '045', '7', '20', '090']) {
       await page.keyboard.type(reading)
@@ -374,6 +375,31 @@ test.describe('Segments', () => {
     await expect(stations).toHaveCount(3)
     await expect(page.getByLabel('Station 1.1 depth (m)')).toBeFocused()
     await expect(page.getByLabel('Station 1.2 depth (m)')).toHaveValue('9')
+  })
+
+  test.describe('on a phone', () => {
+    test.use({
+      hasTouch: true,
+      isMobile: true,
+      viewport: { width: 390, height: 844 },
+    })
+
+    test('leaves out the note naming the keys, and still inserts with the button', async ({
+      page,
+    }) => {
+      await page.goto(`/projects/${projectId}/segments/new`)
+      await expect(page.getByLabel('Station 1.0 depth (m)')).toBeVisible()
+      await expect(page.getByText(/Alt\+I inserts a station/)).toBeHidden()
+
+      await page
+        .getByRole('button', { name: 'Insert station after Station 1.0' })
+        .tap()
+      await page
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Insert station' })
+        .tap()
+      await expect(page.getByLabel(/^Station \d+\.\d+ depth/)).toHaveCount(3)
+    })
   })
 
   test('reopens a saved segment, inserts a station in the middle, checks the flagged shot, and sees the result when it is reopened', async ({
