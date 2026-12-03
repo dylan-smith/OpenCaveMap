@@ -63,9 +63,7 @@ npm run test:e2e
 
 ## Conventions
 
-- Keep changes minimal and scoped to the requested task. Don't edit unrelated files for style.
-- Reuse existing patterns and naming in nearby files, and match the surrounding comment density.
-- Avoid new dependencies unless they're needed.
+- Match the comment density of nearby files.
 - Write scripts and long text to files and pass them by path, never through shell quoting: no `node -e`, `python -c`
   or heredoc for a script longer than one line, and `--body-file` or `-F` for issue, PR and commit text longer than a
   line or two.
@@ -89,13 +87,6 @@ npm run test:e2e
     and the controller then returns `ValidationProblem(ModelState)`. The request's fields are all optional and have no
     attributes, so the validator writes every message. Checks that validators share, such as required values and
     trimmed text, are in `Validation/FieldRules.cs`, and anything a rule needs from the database is passed in.
-- Formatting is enforced: `.editorconfig` + `dotnet format` for C#, Prettier + ESLint for the
-  frontend. Line endings are LF.
-- Warnings fail the build. The backend uses `AnalysisLevel` `latest-recommended` with
-  `TreatWarningsAsErrors` (`backend/Directory.Build.props`). Frontend ESLint uses type-checked
-  typescript-eslint rules plus the jsx-a11y, Vitest, Testing Library and Playwright plugins, with
-  `--max-warnings 0`.
-- Add or update tests for new or changed behavior.
 
 ### Sign-in and data ownership
 
@@ -136,8 +127,11 @@ npm run test:e2e
 
 ## Pull requests
 
-- Keep PRs small and focused, and follow `.github/PULL_REQUEST_TEMPLATE.md`.
-- Make sure the backend and frontend checks pass for the areas you touched.
+- Open one PR per ticket, following `.github/PULL_REQUEST_TEMPLATE.md`.
+- Base each PR on `main`, so that tickets can be worked on in parallel. Stack a PR on another only when it needs that
+  PR's changes, and then open it without waiting for that PR's review.
+- Split a ticket too large for one PR vertically: into smaller features that could each ship on their own, each with
+  its API and UI changes. Splitting it into an API PR and a UI PR is the last resort.
 - When a change affects the UI, take screenshots and attach them to the PR description.
 - Answer the PR template's "App template" line in every PR: does the template this app was built from need the same
   change? Before opening the PR, compare the files it changes with the shared parts in `docs/agents/app-template.md`.
