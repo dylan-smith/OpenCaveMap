@@ -19,7 +19,4 @@
 - [ ] My code follows the project's coding style
 - [ ] I have performed a self-review of my code
 - [ ] I have added tests that prove my fix is effective or my feature works
-- [ ] All new and existing tests pass
-- [ ] Linting passes with no new warnings or errors
-- [ ] CI pipeline passes
 - [ ] I have updated documentation as needed
