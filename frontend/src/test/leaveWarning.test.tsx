@@ -14,6 +14,7 @@ import {
   mockApi,
   rejected,
   removeStation,
+  wouldPrompt,
 } from './segmentFixtures'
 
 vi.mock('../telemetry', () => ({
@@ -302,13 +303,6 @@ describe('leaving with unsaved entries', () => {
   })
 
   describe('closing or reloading the tab', () => {
-    // Whether the browser would show its own leave prompt.
-    function wouldPrompt() {
-      const event = new Event('beforeunload', { cancelable: true })
-      window.dispatchEvent(event)
-      return event.defaultPrevented
-    }
-
     it('closes without a prompt when nothing has changed', async () => {
       mockApi()
       await openSavedSegment()
