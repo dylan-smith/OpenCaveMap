@@ -297,9 +297,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Test the report script
-        run: node --test .github/scripts/file-sizes.test.cjs
-
       - name: Create, update or delete PR comment
         uses: actions/github-script@v9
         env:

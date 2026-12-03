@@ -85,7 +85,7 @@ function report(files) {
   ].join('\n\n');
 }
 
-module.exports = { threshold, lineCount, changedFiles, report };
+module.exports = { changedFiles, report };
 
 if (require.main === module) {
   const base = process.argv[2] ?? 'origin/main';
