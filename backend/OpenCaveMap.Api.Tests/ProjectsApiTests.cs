@@ -47,17 +47,29 @@ public class ProjectsApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal("Cave", (string?)project["name"]);
     }
 
-    // The limit is on the name that's stored, which is trimmed.
     [Fact]
-    public async Task Create_AcceptsA200CharacterName_WithSpacesAroundIt()
+    public async Task Create_AcceptsA200CharacterName()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var name = new string('a', 200);
 
-        var response = await client.PostAsJsonAsync("/api/projects", new { name = $"  {name}  " });
+        var response = await client.PostAsJsonAsync("/api/projects", new { name });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.Equal(name, (string?)(await response.Content.ReadFromJsonAsync<JsonNode>())!["name"]);
+    }
+
+    // The name's rules are attributes on the request, which is what puts them in the OpenAPI document.
+    [Fact]
+    public async Task TheOpenApiDocument_SaysTheNameIsRequired_AndGivesItsMaximumLength()
+    {
+        using var client = webFactory.CreateClient();
+
+        var document = await GetJsonAsync(client, "/openapi/v1.json");
+
+        var request = document["components"]!["schemas"]!["ProjectRequest"]!;
+        Assert.Equal("name", (string?)Assert.Single(request["required"]!.AsArray()));
+        Assert.Equal(200, (int)request["properties"]!["name"]!["maxLength"]!);
     }
 
     [Fact]

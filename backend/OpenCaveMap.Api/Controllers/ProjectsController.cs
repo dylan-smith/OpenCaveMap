@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Models;
-using OpenCaveMap.Api.Projects;
 
 namespace OpenCaveMap.Api.Controllers;
 
@@ -51,15 +50,10 @@ public class ProjectsController(OpenCaveMapDbContext dbContext, ILogger<Projects
     [HttpPost]
     public async Task<ActionResult<Project>> Create([FromBody] ProjectRequest request)
     {
-        var input = ProjectValidator.Validate(request, ModelState);
+        // The request's attributes have already turned away a blank name.
+        var trimmedName = request.Name.Trim();
 
-        if (input is null)
-        {
-            logger.LogWarning("Project creation failed validation");
-            return ValidationProblem(ModelState);
-        }
-
-        var duplicateName = await HasDuplicateNameAsync(input.Name);
+        var duplicateName = await HasDuplicateNameAsync(trimmedName);
 
         if (duplicateName)
         {
@@ -69,8 +63,8 @@ public class ProjectsController(OpenCaveMapDbContext dbContext, ILogger<Projects
 
         var project = new Project
         {
-            Name = input.Name,
-            UnitSystem = input.UnitSystem ?? UnitSystem.Metric,
+            Name = trimmedName,
+            UnitSystem = request.UnitSystem ?? UnitSystem.Metric,
         };
 
         dbContext.Projects.Add(project);
@@ -80,7 +74,7 @@ public class ProjectsController(OpenCaveMapDbContext dbContext, ILogger<Projects
         }
         catch (DbUpdateException)
         {
-            var isDuplicateName = await HasDuplicateNameAsync(input.Name);
+            var isDuplicateName = await HasDuplicateNameAsync(trimmedName);
 
             if (isDuplicateName)
             {
@@ -107,15 +101,10 @@ public class ProjectsController(OpenCaveMapDbContext dbContext, ILogger<Projects
             return NotFound();
         }
 
-        var input = ProjectValidator.Validate(request, ModelState);
+        // The request's attributes have already turned away a blank name.
+        var trimmedName = request.Name.Trim();
 
-        if (input is null)
-        {
-            logger.LogWarning("Project {ProjectId} update failed validation", id);
-            return ValidationProblem(ModelState);
-        }
-
-        var duplicateName = await HasDuplicateNameAsync(input.Name, id);
+        var duplicateName = await HasDuplicateNameAsync(trimmedName, id);
 
         if (duplicateName)
         {
@@ -123,8 +112,8 @@ public class ProjectsController(OpenCaveMapDbContext dbContext, ILogger<Projects
             return Conflict(new { message = "A project with this name already exists." });
         }
 
-        project.Name = input.Name;
-        project.UnitSystem = input.UnitSystem ?? project.UnitSystem;
+        project.Name = trimmedName;
+        project.UnitSystem = request.UnitSystem ?? project.UnitSystem;
 
         try
         {
@@ -132,7 +121,7 @@ public class ProjectsController(OpenCaveMapDbContext dbContext, ILogger<Projects
         }
         catch (DbUpdateException)
         {
-            var isDuplicateName = await HasDuplicateNameAsync(input.Name, id);
+            var isDuplicateName = await HasDuplicateNameAsync(trimmedName, id);
 
             if (isDuplicateName)
             {

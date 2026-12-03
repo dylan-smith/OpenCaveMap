@@ -74,12 +74,18 @@ npm run test:e2e
   that is the only check it makes.
 - How a value is shown is rendering, so it's the frontend's: rounding, number formatting, and labels made from data
   the API already returns. The API returns values unrounded and unformatted.
-- Validate a request in a validator beside its entity (`Projects/ProjectValidator.cs`,
-  `Segments/SegmentValidator.cs`), not with validation attributes. Its `Validate` method returns a `ValidX` record,
-  the checked values ready to store, or null after adding a message for every problem, keyed by the field's camelCase
-  path (`stations[1].depth`), and the controller then returns `ValidationProblem(ModelState)`. Request fields are all
-  optional, so the validator writes every message. Checks that every entity shares, such as required values and
-  trimmed text, are in `Validation/FieldRules.cs`, and anything a rule needs from the database is passed in.
+- Give each request one home for its validation rules, attributes or a validator, never both. Either way a message
+  is in the API's own wording ("Project name is required.") and keyed by the field's camelCase path (`name`,
+  `stations[1].depth`).
+  - When every rule concerns a single field, use validation attributes on the request (`Contracts/ProjectRequest.cs`),
+    each with an `ErrorMessage`. They are checked before the controller runs, and the OpenAPI document shows them. A
+    required number, date or enum must be nullable with `[Required]`, or a missing one is read as its default.
+  - When a rule spans fields, needs the database or applies to a converted value, put all of the request's rules in a
+    validator beside its entity (`Segments/SegmentValidator.cs`), so they are reported together. Its `Validate` method
+    returns a `ValidX` record, the checked values ready to store, or null after adding a message for every problem,
+    and the controller then returns `ValidationProblem(ModelState)`. The request's fields are all optional and have no
+    attributes, so the validator writes every message. Checks that validators share, such as required values and
+    trimmed text, are in `Validation/FieldRules.cs`, and anything a rule needs from the database is passed in.
 - Formatting is enforced: `.editorconfig` + `dotnet format` for C#, Prettier + ESLint for the
   frontend. Line endings are LF.
 - Warnings fail the build. The backend uses `AnalysisLevel` `latest-recommended` with
