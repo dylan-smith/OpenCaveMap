@@ -15,11 +15,16 @@
 # On CI (the CI variable is set) every step's output is shown, in a group of its own, and the steps differ as
 # the `on_ci` lines below say: packages and the browser's system packages are always installed, and the tests
 # write the reports and coverage the workflow publishes.
+
+# No -e: step reads each command's exit code itself.
 set -uo pipefail
 
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 on_ci() { [[ -n "${CI:-}" ]]; }
+
+# The optional arguments further down are written ${args[@]+"${args[@]}"} because bash before 4.4 (as on macOS)
+# treats an empty array as unset.
 
 # step <name> <folder> <command>...: runs the command in the folder, which is relative to the repository.
 step() {
@@ -56,7 +61,7 @@ backend() {
   step "backend: restore" . dotnet restore
   step "backend: build" . dotnet build --no-restore
   step "backend: formatting" . dotnet format OpenCaveMap.slnx --verify-no-changes --no-restore
-  step "backend: tests" . dotnet test --no-build "${report[@]}"
+  step "backend: tests" . dotnet test --no-build ${report[@]+"${report[@]}"}
 }
 
 frontend() {
@@ -67,7 +72,7 @@ frontend() {
   step "frontend: build" frontend npx vite build
   step "frontend: lint" frontend npx eslint . --max-warnings 0
   step "frontend: formatting" frontend npx prettier --check .
-  step "frontend: tests" frontend npm test "${coverage[@]}"
+  step "frontend: tests" frontend npm test ${coverage[@]+"${coverage[@]}"}
 }
 
 e2e() {
@@ -76,7 +81,7 @@ e2e() {
   step "e2e: restore backend" . dotnet restore
   step "e2e: build backend" . dotnet build --no-restore
   install_packages e2e
-  step "e2e: install browser" frontend npx playwright install chromium "${system_packages[@]}"
+  step "e2e: install browser" frontend npx playwright install chromium ${system_packages[@]+"${system_packages[@]}"}
   step "e2e: build frontend" frontend env VITE_ENABLE_TEST_SIGN_IN=true npm run build
   step "e2e: tests" frontend npx playwright test
 }
