@@ -89,6 +89,6 @@ public class OpenApiSnapshotTests(WebApplicationFactory<Program> factory)
     // The snapshot is read from, and rewritten in, the source folder beside this file.
     private static string SnapshotPath([CallerFilePath] string testFile = "")
     {
-        return Path.Combine(Path.GetDirectoryName(testFile)!, SnapshotFileName);
+        return Path.Join(Path.GetDirectoryName(testFile), SnapshotFileName);
     }
 }
