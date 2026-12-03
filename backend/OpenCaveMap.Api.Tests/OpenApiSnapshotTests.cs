@@ -40,8 +40,10 @@ public class OpenApiSnapshotTests(WebApplicationFactory<Program> factory)
             return;
         }
 
+        Assert.True(File.Exists(path), $"There is no snapshot at {path}. Write it from the repo root:\n  {UpdateCommand}");
+
         // The snapshot is formatted the same way before comparing, so its line endings and key order don't matter.
-        var snapshot = File.Exists(path) ? Format(await File.ReadAllTextAsync(path)) : "";
+        var snapshot = Format(await File.ReadAllTextAsync(path));
 
         Assert.True(served == snapshot, DifferenceMessage(snapshot, served));
     }
@@ -56,7 +58,7 @@ public class OpenApiSnapshotTests(WebApplicationFactory<Program> factory)
     {
         return node switch
         {
-            JsonObject json => new JsonObject(json
+            JsonObject jsonObject => new JsonObject(jsonObject
                 .OrderBy(property => property.Key, StringComparer.Ordinal)
                 .Select(property => KeyValuePair.Create(property.Key, Sorted(property.Value)))),
             JsonArray array => new JsonArray([.. array.Select(Sorted)]),
