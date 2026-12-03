@@ -148,6 +148,9 @@ node --test ".github/scripts/*.test.cjs"
 - Answer the PR template's "App template" line: does the template this app was built from need the same change? When
   it does, open the template's issue or PR and link it; when it doesn't, write "Not needed:" and a reason of a few
   words. A check fails a PR that changes a shared part without an answer. See `docs/agents/app-template.md`.
+- Leave out of the description what GitHub already shows, so a push or a new PR in the stack doesn't mean editing it:
+  - A stacked PR names only the PR directly below it ("Stacked on #N"), never the whole stack.
+  - Don't state test totals or CI results. CI's checks and its test-results comment show them.
 
 ## Agent skills
 
