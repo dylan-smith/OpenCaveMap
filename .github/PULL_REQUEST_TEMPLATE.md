@@ -6,6 +6,10 @@
 
 <!-- Link the issue this PR addresses, e.g. "Closes #123" -->
 
+## App template
+
+<!-- Does the app template (dylan-smith/AppTemplate) need this change too? Link its PR or issue that carries the change (dylan-smith/AppTemplate#123), or write "Not needed:" and a reason of a few words. docs/agents/app-template.md lists the parts the two share. -->
+
 ## Type of change
 
 - [ ] Bug fix (non-breaking change that fixes an issue)
