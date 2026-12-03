@@ -23,34 +23,11 @@ survey segments in each one: stations with depths, joined by shots with distance
 
 ## Validation commands
 
-Run the checks for every area you change. These match CI.
+Run `bash check.sh <area>` from the repo root for every area you change: `backend`, `frontend`, `e2e`, or `all`.
+CI runs the same script, and `check.sh` lists the steps of each area.
 
-Backend (from repo root):
-
-```bash
-dotnet restore
-dotnet build --no-restore
-dotnet format OpenCaveMap.slnx --verify-no-changes --no-restore
-dotnet test --no-build
-```
-
-Frontend (from `frontend/`):
-
-```bash
-npm ci
-npx tsc -b
-npx vite build
-npx eslint . --max-warnings 0
-npx prettier --check .
-npm test
-```
-
-E2E (from `frontend/`; Playwright starts the backend and frontend itself):
-
-```bash
-npx playwright install chromium --with-deps   # first time only
-npm run test:e2e
-```
+It prints one line for each step and shows a step's output only if it fails, so never pipe it through `tail` or
+`grep`: that replaces its exit code with the pipe's. Stop a running dev API before `e2e`, which starts its own.
 
 ## Running locally
 

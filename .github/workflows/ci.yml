@@ -47,23 +47,17 @@ jobs:
           queries: security-and-quality
           config-file: ./.github/codeql/codeql-config.yml
 
-      - name: Restore dependencies
-        run: dotnet restore
+      - name: Test the check command
+        run: bash .github/scripts/check-test.sh
 
-      - name: Build
-        run: dotnet build --no-restore
-
-      - name: Verify formatting
-        run: dotnet format OpenCaveMap.slnx --verify-no-changes --no-restore
-
-      - name: Test
-        id: test
-        run: dotnet test --no-build --verbosity normal --logger "trx;LogFileName=test-results.trx" --results-directory TestResults
+      # The checks are the ones check.sh runs anywhere. It also says what it does differently on CI.
+      - name: Restore, build, verify formatting and test
+        run: bash check.sh backend
 
       # Coverlet (configured in coverage.runsettings) writes its report under a run id folder; give it a fixed
-      # name for the PR comment.
+      # name for the PR comment. There is no report if the checks stopped before the tests.
       - name: Collect Backend Coverage
-        if: always() && steps.test.outcome != 'skipped'
+        if: always() && hashFiles('TestResults/*/coverage.cobertura.xml') != ''
         run: cp TestResults/*/coverage.cobertura.xml backend-coverage.xml
 
       - name: Publish Backend Test Results
@@ -138,27 +132,13 @@ jobs:
           build-mode: none
           queries: security-and-quality
 
-      - name: Install dependencies
-        run: npm ci
+      # The checks are the ones check.sh runs anywhere. It also says what it does differently on CI.
+      - name: Install, type check, build, lint, verify formatting and test
+        run: bash ../check.sh frontend
 
-      - name: Type check
-        run: npx tsc -b
-
-      - name: Build
-        run: npx vite build
-
-      - name: Lint
-        run: npx eslint . --max-warnings 0
-
-      - name: Verify formatting
-        run: npx prettier --check .
-
-      - name: Test
-        id: test
-        run: npm test -- --coverage
-
+      # There is no report if the checks stopped before the tests.
       - name: Collect Frontend Coverage
-        if: always() && steps.test.outcome != 'skipped'
+        if: always() && hashFiles('frontend/coverage/coverage-summary.json') != ''
         run: cp coverage/coverage-summary.json ../frontend-coverage.json
 
       - name: Publish Frontend Test Results
@@ -205,21 +185,9 @@ jobs:
           node-version: '24'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      - name: Restore backend dependencies
-        run: dotnet restore
-        working-directory: .
-      - name: Build backend
-        run: dotnet build --no-restore
-        working-directory: .
-      - run: npm ci
-      - run: npx playwright install chromium --with-deps
-      - name: Build frontend
-        run: VITE_API_BASE_URL=http://localhost:5269 VITE_ENABLE_TEST_SIGN_IN=true npm run build
-      - name: Run Playwright tests
-        env:
-          VITE_API_BASE_URL: http://localhost:5269
-          VITE_ENABLE_TEST_SIGN_IN: 'true'
-        run: npx playwright test
+      # The steps are the ones check.sh runs anywhere. It also says what it does differently on CI.
+      - name: Build, install the browser and run Playwright tests
+        run: bash ../check.sh e2e
       - name: Publish E2E Test Results
         uses: EnricoMi/publish-unit-test-result-action@v2
         if: always() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)

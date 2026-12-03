@@ -66,6 +66,19 @@ When the container is created it restores packages, installs the frontend depend
 
 ## Common Tasks
 
+### Running the Checks
+
+`check.sh` runs the checks CI runs, for one area or all of them. Run it from the repo root:
+
+```bash
+bash check.sh backend    # restore, build, formatting and tests
+bash check.sh frontend   # type check, build, lint, formatting and unit tests
+bash check.sh e2e        # Playwright E2E tests
+bash check.sh all
+```
+
+It prints one line for each step, shows a step's output only if that step fails, and exits non-zero on a failure.
+
 ### Running Backend Tests
 
 ```bash

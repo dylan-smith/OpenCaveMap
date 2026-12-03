@@ -85,7 +85,7 @@ npm run build
 
 ## Submitting a Pull Request
 
-1. Ensure all tests pass and there are no lint errors.
+1. Ensure all tests pass and there are no lint errors: run `bash check.sh all` from the repo root.
 2. Push your branch to your fork.
 3. Open a pull request against the `main` branch of this repository.
 4. Provide a clear description of your changes in the pull request.
