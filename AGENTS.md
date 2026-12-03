@@ -52,6 +52,9 @@ npx playwright install chromium --with-deps   # first time only
 npm run test:e2e
 ```
 
+In a git worktree, give the E2E run its own ports (`E2E_API_PORT`, `E2E_WEB_PORT`), so it can run beside another
+checkout's. See `docs/agents/parallel-work.md`.
+
 ## Running locally
 
 - Backend: `cd backend/OpenCaveMap.Api && dotnet run` runs at `http://localhost:5269`. Development
@@ -164,6 +167,11 @@ Issues are tracked in GitHub Issues for `dylan-smith/OpenCaveMap`, using the `gh
 ### Triage labels
 
 Uses the five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Parallel work
+
+Tickets with no open blocker are implemented at the same time, one git worktree and one pull request each. How to set
+a worktree up, and how to cut and schedule tickets for it, is in `docs/agents/parallel-work.md`.
 
 ### Domain docs
 
