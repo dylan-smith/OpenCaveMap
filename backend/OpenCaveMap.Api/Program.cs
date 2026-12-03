@@ -1,6 +1,7 @@
 using System.Data.Common;
 using System.Text.Json.Serialization;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
+using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using OpenCaveMap.Api.Authentication;
@@ -46,10 +47,14 @@ if (!string.IsNullOrWhiteSpace(azureMonitorConnectionString))
 }
 
 builder.Services.AddOpenCaveMapAuthentication(builder.Configuration);
+// A message from a validation attribute is keyed by its field's JSON name (name), as a validator's messages are.
 // A number is read from a JSON number only, not from text that holds one. The OpenAPI document is built from the
 // second set of options, so it says the same.
-builder.Services.AddControllers().AddJsonOptions(options =>
-    options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict);
+builder.Services
+    .AddControllers(options =>
+        options.ModelMetadataDetailsProviders.Add(new SystemTextJsonValidationMetadataProvider()))
+    .AddJsonOptions(options =>
+        options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict);
 // No database check: the availability test pings /health, and touching SQL would stop the serverless database
