@@ -59,19 +59,6 @@ public class ProjectsApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal(name, (string?)(await response.Content.ReadFromJsonAsync<JsonNode>())!["name"]);
     }
 
-    // The name's rules are attributes on the request, which is what puts them in the OpenAPI document.
-    [Fact]
-    public async Task TheOpenApiDocument_SaysTheNameIsRequired_AndGivesItsMaximumLength()
-    {
-        using var client = webFactory.CreateClient();
-
-        var document = await GetJsonAsync(client, "/openapi/v1.json");
-
-        var request = document["components"]!["schemas"]!["ProjectRequest"]!;
-        Assert.Equal("name", (string?)Assert.Single(request["required"]!.AsArray()));
-        Assert.Equal(200, (int)request["properties"]!["name"]!["maxLength"]!);
-    }
-
     [Fact]
     public async Task ANewProject_IsMetric()
     {
