@@ -31,7 +31,8 @@ its counterpart, and remove one when the two stop corresponding.
   (`.github/scripts/preview-seed-data.json`), which is this app's own.
 - **Infrastructure**: everything under `infra/`.
 - **Agent and contributor docs**: `AGENTS.md`, `CLAUDE.md`, `CONTRIBUTING.md`, `README.md`, `SECURITY.md`, this
-  doc and `docs/agents/parallel-work.md`. The conventions in `AGENTS.md` matter most: a rule learned here is a rule every new app needs.
+  doc and `docs/agents/parallel-work.md`. The conventions in `AGENTS.md` matter most: a rule learned here is a rule
+  every new app needs.
 - **Lint, build and dev configuration**: `.editorconfig`, `.gitignore`, `.devcontainer/`, `OpenCaveMap.slnx`,
   `backend/Directory.Build.props`, the project files, and the files directly in `frontend/` (ESLint, Prettier,
   TypeScript, Vite and Playwright configuration, and `package.json`, though not its dependency updates).
