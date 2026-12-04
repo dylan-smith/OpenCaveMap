@@ -1,7 +1,5 @@
 import { e2eUserName, expect, test } from './fixtures'
-
-// The backend started by playwright.config.ts.
-const projectsApiUrl = 'http://localhost:5269/api/projects'
+import { projectsApiUrl } from './urls'
 
 test.describe('Segments', () => {
   let projectId: number
