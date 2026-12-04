@@ -188,6 +188,11 @@ Uses the five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `
 Tickets with no open blocker are implemented at the same time, one git worktree and one pull request each. How to set
 a worktree up, and how to cut and schedule tickets for it, is in `docs/agents/parallel-work.md`.
 
+### Models
+
+In Claude Code, a session starts on Fable (`.claude/settings.json`) and a subagent started to implement a ticket is
+the `implementer` agent, which runs on Opus (`.claude/agents/implementer.md`); a request that names a model wins.
+
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root, created when they're first needed. See `docs/agents/domain.md`.
