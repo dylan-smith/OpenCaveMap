@@ -2,6 +2,7 @@
 # Prints the open pull requests that are missing main's latest commit, as a JSON array of {number, branch}, and
 # writes it to the `prs` step output. Only pull requests based on main from a branch in this repository count:
 # a fork's branch can't be pushed to, and Dependabot rebases its own (see dependabot-rebase.yml).
+# `gh pr list` gives Dependabot's login as `app/dependabot`, not the `dependabot[bot]` that the API and events use.
 # Needs a checkout with every branch fetched, and GH_TOKEN and GH_REPO.
 set -euo pipefail
 
