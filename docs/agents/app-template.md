@@ -45,7 +45,8 @@ its counterpart, and remove one when the two stop corresponding.
   `frontend/src/api/client.ts`.
 - **Projects in the frontend**: `api/projects.ts`, and `ProjectsPage`, `ProjectDetailPage`, `NotFoundPage` and
   `parseId` in `pages/`, with their tests.
-- **E2E tests**: everything under `frontend/e2e/` except `segments.spec.ts`.
+- **E2E tests**: everything under `frontend/e2e/` except `segments.spec.ts` and
+  `segmentStations.spec.ts`.
 
 Code that only this app has, such as segments, is not shared. A shared file can still get a change that is: adding
 segments to the projects page changes a shared file, and the answer is "Not needed: segments only".
