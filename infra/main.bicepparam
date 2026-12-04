@@ -21,7 +21,7 @@ param backupRetentionDays = 30
 // Custom domain for the frontend, or empty to serve it on the storage account's web endpoint. Cloudflare proxies a
 // domain to the static website and serves it over HTTPS; see the README's "Custom Domain" section for the DNS
 // records it needs before deploying.
-param frontendCustomDomain = ''
+param frontendCustomDomain = 'opencavemap.com'
 
 // SQL Server and Database (Entra-only auth)
 param sqlServerName = 'opencavemap-sql'

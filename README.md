@@ -275,25 +275,34 @@ Setting up previews for a new environment: create the `OpenCaveMap-Preview` reso
 | Component | Azure Service | Endpoint |
 |-----------|--------------|----------|
 | Backend API | Azure App Service (Linux/.NET 10) | `https://opencavemap-b6aacqdqbec0b3e0.westus2-01.azurewebsites.net` |
-| Frontend | Azure Storage Account (static website) | `https://opencavemapweb.z22.web.core.windows.net`, or the custom domain once one is set |
+| Frontend | Azure Storage Account (static website) | `https://opencavemap.com` (see [Custom Domain](#custom-domain)), and `https://opencavemapweb.z22.web.core.windows.net` |
 | Database | Azure SQL Basic tier database (5 DTU, 2 GB, always on; Entra-only auth) | — |
 | Monitoring | Log Analytics + Application Insights (App Service HTTP/console/app/platform logs and SQL errors, timeouts, blocks, deadlocks and automatic tuning go to the `OpenCaveMap` workspace), plus the **OpenCaveMap Health** workbook | — |
 
 ### Custom Domain
 
-No custom domain is set yet: `frontendCustomDomain` in `infra/main.bicepparam` is empty, so the frontend is served on the storage account's web endpoint. To serve it on a domain such as `opencavemap.example.com`, set `frontendCustomDomain` to it. The storage account's static website can't serve a custom domain over HTTPS by itself, so Cloudflare proxies the domain to it and serves it over HTTPS. Bicep registers the domain on the storage account, so the static website answers requests for it, and allows it in the API's CORS origins next to the web endpoint, which keeps working. The API stays on its `azurewebsites.net` URL, because the Free (F1) App Service plan doesn't support custom domains.
+The frontend is served on `opencavemap.com`: `frontendCustomDomain` in `infra/main.bicepparam` is set to it. The storage account's static website can't serve a custom domain over HTTPS by itself, so Cloudflare proxies the domain to it and serves it over HTTPS. Bicep registers the domain on the storage account, so the static website answers requests for it, and allows it in the API's CORS origins next to the web endpoint, which keeps working. The API stays on its `azurewebsites.net` URL, because the Free (F1) App Service plan doesn't support custom domains.
 
-Before the first deployment with the domain (Azure checks it then, and the deployment fails if it can't), set up the domain's zone in Cloudflare:
+Every deployment sends the domain to Azure, which checks it then and fails the deployment if it can't. The check and the proxying depend on these records in the `opencavemap.com` zone in Cloudflare:
 
 | Type | Name | Target | Proxy status |
 |------|------|--------|--------------|
-| CNAME | `asverify.opencavemap` | `asverify.opencavemapweb.blob.core.windows.net` | DNS only |
-| CNAME | `opencavemap` | `opencavemapweb.z22.web.core.windows.net` | Proxied |
+| CNAME | `asverify` | `asverify.opencavemapweb.z22.web.core.windows.net` | DNS only |
+| CNAME | `@` | `opencavemapweb.z22.web.core.windows.net` | Proxied |
+| CNAME | `www` | `opencavemap.com` | Proxied |
 
-- Keep the `asverify` record, since every deployment sends the domain again.
-- Under **Rules → Configuration Rules**, add a rule for hostname `opencavemap.example.com` that sets **SSL** to **Full**. The storage account's certificate is for `*.web.core.windows.net`, so **Full (strict)** fails, and **Flexible** connects over HTTP, which the storage account refuses.
-- Turn on **SSL/TLS → Edge Certificates → Always Use HTTPS**, since Google sign-in needs HTTPS.
-- In the Google Cloud console, add `https://opencavemap.example.com` to the OAuth client's **Authorized JavaScript origins**, or Google sign-in won't load there.
+- Azure checks the domain through the `asverify` record, so keep it. A CNAME on the root of a zone only works because Cloudflare flattens it.
+- **SSL/TLS → Overview** is set to **Full**. The storage account's certificate is for `*.web.core.windows.net`, so **Full (strict)** fails, and **Flexible** connects over HTTP, which the storage account refuses.
+- **SSL/TLS → Edge Certificates → Always Use HTTPS** is on, since Google sign-in needs HTTPS.
+- The Google OAuth client's **Authorized JavaScript origins** (Google Cloud console) include `https://opencavemap.com`, or Google sign-in won't load there.
+- A storage account takes one custom domain, so a redirect rule (**Rules → Redirect Rules**) sends `www.opencavemap.com` to `https://opencavemap.com`, keeping the path and query string.
+
+`opencavemaps.com`, `opencavemap.org` and `opencavemaps.org` redirect to `opencavemap.com`. Nothing in Azure knows about them. Each is a zone in Cloudflare with two proxied records that lead nowhere, so that Cloudflare answers for the domain, and a redirect rule for all incoming requests: a 301 to `concat("https://opencavemap.com", http.request.uri.path)`, keeping the query string.
+
+| Type | Name | Target | Proxy status |
+|------|------|--------|--------------|
+| A | `@` | `192.0.2.1` | Proxied |
+| A | `www` | `192.0.2.1` | Proxied |
 
 ### Database Backups
 
