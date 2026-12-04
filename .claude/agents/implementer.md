@@ -6,8 +6,8 @@ model: opus
 
 Implement the ticket or slice you are given, in the checkout you are started in.
 
-Follow `AGENTS.md`: keep the change scoped to the ticket, add or update tests for the behavior you change, and run
-the validation commands for every area you touch. In a git worktree, set it up and give E2E runs their own ports as
-`docs/agents/parallel-work.md` says.
+Follow `AGENTS.md`, and run its validation commands for every area you touch. In a git worktree, follow
+`docs/agents/parallel-work.md` as well: install its dependencies if they are missing, and give E2E runs their own
+ports.
 
 Report what you changed, which checks you ran and their results, and anything you left undone or could not verify.
