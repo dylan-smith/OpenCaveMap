@@ -42,7 +42,7 @@ function SegmentEntry({
 }) {
   const navigate = useNavigate()
   const editing = useSegmentEditing()
-  const { draft, setDraft, setMessages, setReviewRefused } = editing
+  const { draft, open, showMessages, refuseUntilReviewed } = editing
   // The entries as the screen opened with them, to tell whether there are unsaved changes.
   const [openedEntries, setOpenedEntries] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
@@ -70,7 +70,7 @@ function SegmentEntry({
           setNotFound(true)
         } else {
           const opened = toDraft(segment)
-          setDraft(opened)
+          open(opened)
           setOpenedEntries(comparisonText(opened))
         }
       } catch (error) {
@@ -93,7 +93,7 @@ function SegmentEntry({
     return () => {
       current = false
     }
-  }, [projectId, segmentId, setDraft])
+  }, [projectId, segmentId, open])
 
   // Changing an entry and changing it back counts as no change.
   const changed = draft !== null && comparisonText(draft) !== openedEntries
@@ -118,7 +118,7 @@ function SegmentEntry({
 
     // Whether a flagged shot is right is known only to this editing session, so the screen checks this, not the API.
     if (draft.shots.some((shot) => shot.review)) {
-      setReviewRefused(true)
+      refuseUntilReviewed()
       return
     }
 
@@ -126,14 +126,14 @@ function SegmentEntry({
     const unreadable = unreadableReadings(draft)
     if (unreadable !== null) {
       setSaveError('')
-      setMessages(unreadable)
+      showMessages(unreadable)
       return
     }
 
     const sent = draft
     setSaving(true)
     setSaveError('')
-    setMessages(null)
+    showMessages(null)
 
     try {
       if (segmentId === null) {
@@ -148,7 +148,7 @@ function SegmentEntry({
     } catch (error) {
       // A rejected segment is the user's to fix, not a failure to report.
       if (error instanceof SegmentRejectedError) {
-        setMessages(placeMessages(sent, error.errors))
+        showMessages(placeMessages(sent, error.errors))
       } else {
         trackException(error, { operation: 'saveSegment' })
         setSaveError(describeFetchError(error, 'Unable to save segment.'))

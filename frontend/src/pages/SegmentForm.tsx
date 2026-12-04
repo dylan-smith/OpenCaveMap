@@ -41,10 +41,12 @@ function SegmentForm({
 }) {
   const {
     messages,
+    reviewRefused,
     message,
     update,
     updateStation,
     updateShot,
+    addShotAndStation,
     stationChange,
     inputRef,
     handleReadingKeyDown,
@@ -160,9 +162,7 @@ function SegmentForm({
       </Box>
       <StationChangeDialog {...stationChange.dialog} />
       <Box>
-        <Button onClick={editing.addShotAndStation}>
-          Add shot and station
-        </Button>
+        <Button onClick={addShotAndStation}>Add shot and station</Button>
       </Box>
 
       {messages && (
@@ -179,7 +179,7 @@ function SegmentForm({
           )}
         </Alert>
       )}
-      {editing.reviewRefused && flagged > 0 && (
+      {reviewRefused && flagged > 0 && (
         <Alert severity="error">
           This segment can&apos;t be saved until its flagged shots are checked.{' '}
           {shotsToCheck(flagged)}

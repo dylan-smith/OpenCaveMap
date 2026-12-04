@@ -15,8 +15,8 @@ import { useStationChange } from './stationChange'
 
 // The segment as it is being entered, and every change the entry screen makes to it: typing in a field, and adding,
 // inserting and removing stations with their shots. The messages from a refused save are here too, since a change
-// clears the ones it deals with. Loading and saving the segment are the page's (SegmentEntryPage), which sets the
-// draft and the messages through the setters this returns.
+// clears the ones it deals with. Loading and saving the segment are the page's (SegmentEntryPage), which opens
+// the draft it loaded, shows the messages a save came back with, and refuses a save while shots are flagged.
 export function useSegmentEditing() {
   const [draft, setDraft] = useState<Draft | null>(null)
   const [messages, setMessages] = useState<Messages | null>(null)
@@ -137,11 +137,12 @@ export function useSegmentEditing() {
 
   return {
     draft,
-    setDraft,
     messages,
-    setMessages,
     reviewRefused,
-    setReviewRefused,
+    // The setter itself, so it is the same function on every render and the page can load with it in an effect.
+    open: setDraft,
+    showMessages: setMessages,
+    refuseUntilReviewed: () => setReviewRefused(true),
     message,
     update,
     updateStation,
