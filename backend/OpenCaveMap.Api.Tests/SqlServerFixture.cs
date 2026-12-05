@@ -10,12 +10,15 @@ namespace OpenCaveMap.Api.Tests;
 // One SQL Server for the whole run, migrated by the DbUp scripts, with the API running on it. The server is a container,
 // unless SqlTests__ConnectionString names one: the dev container has SQL Server but no Docker. Either way the tests get
 // a database of their own, and never the app's.
-public sealed class SqlServerFixture : IAsyncLifetime
+public sealed class SqlServerFixture : IAsyncLifetime, IDisposable
 {
     private const string DatabaseName = "OpenCaveMapTests";
 
     // The image the dev container runs.
     private const string Image = "mcr.microsoft.com/mssql/server:2022-latest";
+
+    // Api is built from this one. xUnit calls Dispose after DisposeAsync.
+    private readonly WebApplicationFactory<Program> factory = new();
 
     private MsSqlContainer? container;
 
@@ -40,7 +43,7 @@ public sealed class SqlServerFixture : IAsyncLifetime
         await DropDatabaseAsync(server);
         RunMigrations();
 
-        Api = TestApi.Configure(new WebApplicationFactory<Program>(), sqlConnectionString: ConnectionString);
+        Api = TestApi.Configure(factory, sqlConnectionString: ConnectionString);
     }
 
     public async Task DisposeAsync()
@@ -51,6 +54,11 @@ public sealed class SqlServerFixture : IAsyncLifetime
         {
             await container.DisposeAsync();
         }
+    }
+
+    public void Dispose()
+    {
+        factory.Dispose();
     }
 
     public void RunMigrations()
