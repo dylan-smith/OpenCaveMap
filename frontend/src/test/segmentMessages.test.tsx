@@ -106,7 +106,8 @@ describe('segment entry screen', () => {
     expect(trackException).not.toHaveBeenCalled()
   })
 
-  it('says beside its field that a reading is not a number, without sending the segment, and saves once each is one', async () => {
+  // What is a number, and each reading's message, are in segmentDraft.test.ts.
+  it('says beside its field that a reading is not a number, without sending the segment, and saves once it is one', async () => {
     const user = userEvent.setup()
     const onCreate = vi.fn((body: unknown) =>
       Promise.resolve(jsonResponse(body, 201)),
@@ -115,35 +116,22 @@ describe('segment entry screen', () => {
     await openNewSegment()
 
     await user.type(screen.getByLabelText('Station 4.0 depth (m)'), 'deep')
-    await user.type(screen.getByLabelText('Shot 4.1 distance (m)'), '12,5')
-    await user.type(screen.getByLabelText('Shot 4.1 azimuth (°)'), 'N')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      "This segment couldn't be saved. 3 fields need fixing.",
+      "This segment couldn't be saved. 1 field needs fixing.",
     )
-    const invalid = [
-      ['Station 4.0 depth (m)', 'Depth must be a number, such as 12.5.'],
-      ['Shot 4.1 distance (m)', 'Distance must be a number, such as 12.5.'],
-      ['Shot 4.1 azimuth (°)', 'Azimuth must be a number, such as 12.5.'],
-    ] as const
-    for (const [name, message] of invalid) {
-      const field = screen.getByLabelText(name)
-      expect(field).toBeInvalid()
-      expect(field).toHaveAccessibleDescription(message)
-    }
-    // Left blank, which is the API's to say.
-    expect(screen.getByLabelText('Station 4.1 depth (m)')).toBeValid()
-    expect(screen.getByLabelText('Shot 4.1 distance (m)')).toHaveValue('12,5')
+    const depth = screen.getByLabelText('Station 4.0 depth (m)')
+    expect(depth).toBeInvalid()
+    expect(depth).toHaveAccessibleDescription(
+      'Depth must be a number, such as 12.5.',
+    )
+    expect(depth).toHaveValue('deep')
     expect(onCreate).not.toHaveBeenCalled()
     expect(trackException).not.toHaveBeenCalled()
 
-    await user.clear(screen.getByLabelText('Station 4.0 depth (m)'))
-    await user.type(screen.getByLabelText('Station 4.0 depth (m)'), '3')
-    await user.clear(screen.getByLabelText('Shot 4.1 distance (m)'))
-    await user.type(screen.getByLabelText('Shot 4.1 distance (m)'), '12.5')
-    await user.clear(screen.getByLabelText('Shot 4.1 azimuth (°)'))
-    await user.type(screen.getByLabelText('Shot 4.1 azimuth (°)'), '0')
+    await user.clear(depth)
+    await user.type(depth, '3')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
@@ -154,41 +142,8 @@ describe('segment entry screen', () => {
           { id: null, depth: 3, note: '' },
           { id: null, depth: null, note: '' },
         ],
-        shots: [{ id: null, distance: 12.5, azimuth: 0, note: '' }],
       }),
     )
-  })
-
-  it('takes only a plain decimal number for a reading', async () => {
-    const user = userEvent.setup()
-    const onCreate = vi.fn(() => Promise.resolve(jsonResponse({}, 201)))
-    mockApi({ onCreate })
-    await openNewSegment()
-    await user.click(
-      screen.getByRole('button', { name: 'Add shot and station' }),
-    )
-
-    const typed = [
-      ['Station 4.0 depth (m)', '1,000'],
-      ['Shot 4.1 distance (m)', '1e3'],
-      ['Shot 4.1 azimuth (°)', '+5'],
-      ['Station 4.1 depth (m)', '1 000'],
-      ['Shot 4.2 distance (m)', '12.5.1'],
-      ['Shot 4.2 azimuth (°)', '0x10'],
-      ['Station 4.2 depth (m)', 'Infinity'],
-    ] as const
-    for (const [name, text] of typed) {
-      await user.type(screen.getByLabelText(name), text)
-    }
-    await user.click(screen.getByRole('button', { name: 'Save segment' }))
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      '7 fields need fixing.',
-    )
-    for (const [name] of typed) {
-      expect(screen.getByLabelText(name)).toBeInvalid()
-    }
-    expect(onCreate).not.toHaveBeenCalled()
   })
 
   it('keeps each message on the row it was reported for when rows are added', async () => {

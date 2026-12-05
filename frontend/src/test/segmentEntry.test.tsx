@@ -14,7 +14,6 @@ import {
   blankSegment,
   mockApi,
   openNewSegment,
-  rejected,
   savedSegments,
 } from './segmentFixtures'
 
@@ -121,7 +120,7 @@ describe('segment entry screen', () => {
     await user.type(screen.getByLabelText('Station 4.0 depth (m)'), '3')
     await user.type(screen.getByLabelText('Station 4.0 note'), 'Line arrow')
     await user.type(screen.getByLabelText('Shot 4.1 distance (m)'), '12.5')
-    await user.type(screen.getByLabelText('Shot 4.1 azimuth (°)'), '045')
+    await user.type(screen.getByLabelText('Shot 4.1 azimuth (°)'), '45')
     await user.type(screen.getByLabelText('Shot 4.1 note'), 'Restriction')
     await user.type(screen.getByLabelText('Station 4.1 depth (m)'), '7')
     await user.click(
@@ -129,7 +128,7 @@ describe('segment entry screen', () => {
     )
     await user.type(screen.getByLabelText('Shot 4.2 distance (m)'), '4')
     await user.type(screen.getByLabelText('Shot 4.2 azimuth (°)'), '360')
-    await user.type(screen.getByLabelText('Station 4.2 depth (m)'), ' 0 ')
+    await user.type(screen.getByLabelText('Station 4.2 depth (m)'), '0')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     expect(
@@ -151,37 +150,6 @@ describe('segment entry screen', () => {
       ],
     })
     expect(trackEvent).toHaveBeenCalledWith('SegmentCreated')
-  })
-
-  it('sends each reading as the number typed, and a blank reading or survey date as missing', async () => {
-    const user = userEvent.setup()
-    let created: unknown
-    mockApi({
-      blank: blankSegment(null),
-      onCreate: (body) => {
-        created = body
-        return rejected()
-      },
-    })
-    await openNewSegment()
-
-    await user.type(screen.getByLabelText('Station 4.0 depth (m)'), '-2')
-    await user.type(screen.getByLabelText('Shot 4.1 distance (m)'), '.5')
-    await user.type(screen.getByLabelText('Shot 4.1 azimuth (°)'), ' 12. ')
-    await user.click(screen.getByRole('button', { name: 'Save segment' }))
-
-    await screen.findByRole('alert')
-    expect(created).toEqual({
-      surveyDate: null,
-      name: '',
-      note: '',
-      unitSystem: 'metric',
-      stations: [
-        { id: null, depth: -2, note: '' },
-        { id: null, depth: null, note: '' },
-      ],
-      shots: [{ id: null, distance: 0.5, azimuth: 12, note: '' }],
-    })
   })
 
   it('keeps the survey date and the readings within what the API can read', async () => {
@@ -279,19 +247,17 @@ describe('segment entry screen', () => {
     ).toBeInTheDocument()
   })
 
-  it.each(['abc', '0', '1.5'])(
-    'shows the not found page for the project id %j without calling the API',
-    (id) => {
-      mockFetch(() => Promise.resolve(jsonResponse({})))
+  // What counts as an id is in parseId.test.ts.
+  it('shows the not found page for a project id that is not one, without calling the API', () => {
+    mockFetch(() => Promise.resolve(jsonResponse({})))
 
-      renderAt(`/projects/${id}/segments/new`)
+    renderAt('/projects/cave/segments/new')
 
-      expect(
-        screen.getByRole('heading', { name: 'Page not found' }),
-      ).toBeInTheDocument()
-      expect(fetch).not.toHaveBeenCalled()
-    },
-  )
+    expect(
+      screen.getByRole('heading', { name: 'Page not found' }),
+    ).toBeInTheDocument()
+    expect(fetch).not.toHaveBeenCalled()
+  })
 
   it('shows a message when the API is unreachable', async () => {
     mockFetch(unreachable)
