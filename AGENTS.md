@@ -25,7 +25,7 @@ survey segments in each one: stations with depths, joined by shots with distance
 
 Run the checks for every area you change. These match CI.
 
-Backend (from repo root):
+Backend (from repo root; `dotnet test` needs Docker running, for the SQL Server tests' container):
 
 ```bash
 dotnet restore
