@@ -53,7 +53,8 @@ describe('inserting and removing stations', () => {
       )
   }
 
-  it('inserts a blank station and the blank shot arriving at it below a station, and moves to the new shot’s distance', async () => {
+  // Which rows go where, and which shot is flagged, at each position is in segmentDraft.test.ts.
+  it('inserts a blank station and the blank shot arriving at it below a station, moves to the new shot’s distance, and flags the shot that now leaves the new station', async () => {
     mockApi()
     await openSavedSegment()
 
@@ -87,40 +88,12 @@ describe('inserting and removing stations', () => {
     for (const [name, value] of values) {
       expect(screen.getByLabelText(name)).toHaveValue(value)
     }
-  })
-
-  it('flags the shot that now leaves the inserted station, and says its distance and azimuth need checking', async () => {
-    mockApi()
-    await openSavedSegment()
-
-    await insertStationAfter('Station 3.0')
-
-    for (const name of ['Shot 3.2 distance (m)', 'Shot 3.2 azimuth (°)']) {
+    for (const name of ['Shot 3.3 distance (m)', 'Shot 3.3 azimuth (°)']) {
       expect(screen.getByLabelText(name)).toHaveAccessibleDescription(
         flagMessage,
       )
     }
-    expect(flaggedShots()).toEqual(['Shot 3.2'])
-  })
-
-  it('flags nothing when inserting after the last station', async () => {
-    mockApi()
-    await openSavedSegment()
-
-    await insertStationAfter('Station 3.2')
-
-    expect(labels()).toEqual([
-      'Station 3.0',
-      'Shot 3.1',
-      'Station 3.1',
-      'Shot 3.2',
-      'Station 3.2',
-      'Shot 3.3',
-      'Station 3.3',
-    ])
-    expect(screen.getByLabelText('Shot 3.3 distance (m)')).toHaveFocus()
-    expect(screen.getByLabelText('Station 3.2 depth (m)')).toHaveValue('7')
-    expect(flaggedShots()).toEqual([])
+    expect(flaggedShots()).toEqual(['Shot 3.3'])
   })
 
   it('removes a station in the middle and the shot arriving at it, and flags the shot that left it', async () => {
@@ -145,39 +118,6 @@ describe('inserting and removing stations', () => {
     expect(
       screen.getByLabelText('Shot 3.1 azimuth (°)'),
     ).toHaveAccessibleDescription(flagMessage)
-    expect(screen.getByLabelText('Station 3.0 depth (m)')).toHaveFocus()
-  })
-
-  it('removes the last station and the shot arriving at it, and flags nothing', async () => {
-    mockApi()
-    await openSavedSegment()
-
-    await removeStation('Station 3.2')
-
-    expect(labels()).toEqual(['Station 3.0', 'Shot 3.1', 'Station 3.1'])
-    expect(screen.getByLabelText('Shot 3.1 distance (m)')).toHaveValue('30')
-    expect(screen.getByLabelText('Station 3.1 depth (m)')).toHaveValue('12.35')
-    expect(flaggedShots()).toEqual([])
-  })
-
-  it('removes the first station and the shot leaving it, and flags nothing', async () => {
-    mockApi()
-    await openSavedSegment()
-
-    await removeStation('Station 3.0')
-
-    expect(labels()).toEqual(['Station 3.0', 'Shot 3.1', 'Station 3.1'])
-    const values = [
-      ['Station 3.0 depth (m)', '12.35'],
-      ['Station 3.0 note', ''],
-      ['Shot 3.1 distance (m)', '8.13'],
-      ['Shot 3.1 note', 'Restriction'],
-      ['Station 3.1 depth (m)', '7'],
-    ]
-    for (const [name, value] of values) {
-      expect(screen.getByLabelText(name)).toHaveValue(value)
-    }
-    expect(flaggedShots()).toEqual([])
     expect(screen.getByLabelText('Station 3.0 depth (m)')).toHaveFocus()
   })
 
@@ -299,6 +239,8 @@ describe('inserting and removing stations', () => {
     await openSavedSegment()
 
     await removeStation('Station 3.0')
+    // With no station before the removed one, focus moves to the new first station.
+    expect(screen.getByLabelText('Station 3.0 depth (m)')).toHaveFocus()
     await insertStationAfter('Station 3.0')
     await user.type(screen.getByLabelText('Shot 3.1 distance (m)'), '2')
     await user.type(screen.getByLabelText('Shot 3.1 azimuth (°)'), '90')
