@@ -1,0 +1,188 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using Microsoft.Data.SqlClient;
+using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
+
+namespace OpenCaveMap.Api.Tests;
+
+// What only a real database shows, over HTTP with the API on SQL Server: that the DbUp scripts and the EF model agree,
+// that the columns hold what the validator lets through, and what the database itself enforces.
+[Collection(SqlServerGroup.Name)]
+public class SqlServerTests(SqlServerFixture sql)
+{
+    [Theory]
+    [InlineData("metric")]
+    [InlineData("imperial")]
+    public async Task ProjectAndSegment_AreReadBackAsSent(string unitSystem)
+    {
+        using var client = TestApi.SignInAsNewUser(sql.Api);
+        var project = await PostCreatedAsync(client, "/api/projects", new JsonObject
+        {
+            ["name"] = "Blue Spring",
+            ["unitSystem"] = unitSystem,
+        });
+        var projectId = (int)project["id"]!;
+        var body = SegmentBody(unitSystem, ["3", "12.5"], ["30"], "45", "Main line", "Good visibility", "Line arrow");
+
+        var created = await PostCreatedAsync(client, $"/api/projects/{projectId}/segments", body);
+
+        AssertJson(
+            $$"""{ "id": {{projectId}}, "name": "Blue Spring", "unitSystem": "{{unitSystem}}" }""",
+            await GetJsonAsync(client, $"/api/projects/{projectId}"));
+        AssertJson(
+            Expected(body, created).ToJsonString(),
+            await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}"));
+    }
+
+    // The largest readings the validator lets through, the smallest step it keeps, and text at each length limit,
+    // in characters the columns must hold as Unicode.
+    [Fact]
+    public async Task ReadingsAndTextAtTheirLimits_AreStoredExactly()
+    {
+        using var client = TestApi.SignInAsNewUser(sql.Api);
+        var name = new string('é', 200);
+        var project = await PostCreatedAsync(client, "/api/projects", new JsonObject { ["name"] = name });
+        var projectId = (int)project["id"]!;
+        var rowNote = new string('ü', 500);
+        var body = SegmentBody(
+            "metric", ["0.000001", "99999.999999"], ["99999.999999"], "359.999", new string('ñ', 200), new string('ø', 2000), rowNote);
+
+        var created = await PostCreatedAsync(client, $"/api/projects/{projectId}/segments", body);
+
+        Assert.Equal(name, (string?)(await GetJsonAsync(client, $"/api/projects/{projectId}"))["name"]);
+        AssertJson(
+            Expected(body, created).ToJsonString(),
+            await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}"));
+    }
+
+    // On SQL Server the duplicate check leaves case to the column's collation.
+    [Fact]
+    public async Task ProjectName_DifferingOnlyInCaseFromAnother_IsAConflict()
+    {
+        using var client = TestApi.SignInAsNewUser(sql.Api);
+        await PostCreatedAsync(client, "/api/projects", new JsonObject { ["name"] = "Blue Spring" });
+
+        var response = await client.PostAsJsonAsync("/api/projects", new { name = "BLUE spring" });
+
+        Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+    }
+
+    // The API's query filters would hide rows left behind, so the tables are read directly.
+    [Fact]
+    public async Task DeletingAProject_RemovesItsSegmentsStationsAndShots()
+    {
+        using var client = TestApi.SignInAsNewUser(sql.Api);
+        var projectId = await CreateProjectAsync(client);
+        var first = (int)(await CreateSegmentAsync(client, projectId, "2026-11-21", distances: [5, 6]))["id"]!;
+        var second = (int)(await CreateSegmentAsync(client, projectId, "2026-11-22"))["id"]!;
+        Assert.Equal(5, await CountRowsAsync("Stations", first, second));
+
+        var response = await client.DeleteAsync($"/api/projects/{projectId}");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Equal(0, await sql.QueryScalarAsync<int>(
+            "SELECT COUNT(*) FROM Segments WHERE ProjectId = @projectId", new SqlParameter("projectId", projectId)));
+        Assert.Equal(0, await CountRowsAsync("Stations", first, second));
+        Assert.Equal(0, await CountRowsAsync("Shots", first, second));
+    }
+
+    [Fact]
+    public async Task RunningTheMigrationsAgain_ChangesNothing()
+    {
+        using var client = TestApi.SignInAsNewUser(sql.Api);
+        await CreateSegmentAsync(client, await CreateProjectAsync(client), "2026-11-21");
+        var before = await SnapshotAsync();
+
+        sql.RunMigrations();
+
+        Assert.Equal(before, await SnapshotAsync());
+    }
+
+    // Two stations or more, joined by shots, with every name and note given.
+    private static JsonObject SegmentBody(
+        string unitSystem, string[] depths, string[] distances, string azimuth, string name, string note, string rowNote)
+    {
+        return new JsonObject
+        {
+            ["surveyDate"] = "2026-11-21",
+            ["unitSystem"] = unitSystem,
+            ["name"] = name,
+            ["note"] = note,
+            ["stations"] = new JsonArray([.. depths.Select(depth =>
+                new JsonObject { ["id"] = null, ["depth"] = Number(depth), ["note"] = rowNote })]),
+            ["shots"] = new JsonArray([.. distances.Select(distance =>
+                new JsonObject { ["id"] = null, ["distance"] = Number(distance), ["azimuth"] = Number(azimuth), ["note"] = rowNote })]),
+        };
+    }
+
+    // The request as it should be read back: with the saved segment's number and the ids it was given.
+    private static JsonObject Expected(JsonObject body, JsonNode created)
+    {
+        var expected = body.DeepClone().AsObject();
+        expected["id"] = created["id"]!.DeepClone();
+        expected["number"] = created["number"]!.DeepClone();
+        foreach (var list in new[] { "stations", "shots" })
+        {
+            var rows = expected[list]!.AsArray();
+            for (var index = 0; index < rows.Count; index++)
+            {
+                rows[index]!["id"] = created[list]![index]!["id"]!.DeepClone();
+            }
+        }
+
+        return expected;
+    }
+
+    private static async Task<JsonNode> PostCreatedAsync(HttpClient client, string url, JsonNode body)
+    {
+        var response = await client.PostAsJsonAsync(url, body);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<JsonNode>())!;
+    }
+
+    private Task<int> CountRowsAsync(string table, int firstSegmentId, int secondSegmentId)
+    {
+        var sqlText = table switch
+        {
+            "Stations" => "SELECT COUNT(*) FROM Stations WHERE SegmentId IN (@first, @second)",
+            "Shots" => "SELECT COUNT(*) FROM Shots WHERE SegmentId IN (@first, @second)",
+            _ => throw new ArgumentOutOfRangeException(nameof(table)),
+        };
+
+        return sql.QueryScalarAsync<int>(
+            sqlText, new SqlParameter("first", firstSegmentId), new SqlParameter("second", secondSegmentId));
+    }
+
+    // The schema, down to each column's type, size and constraints, the scripts DbUp has run, and how many rows each
+    // table has.
+    private async Task<List<string>> SnapshotAsync()
+    {
+        string[] queries =
+        [
+            """
+            SELECT TABLE_NAME, COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, NUMERIC_PRECISION, NUMERIC_SCALE,
+                IS_NULLABLE, COLUMN_DEFAULT
+            FROM INFORMATION_SCHEMA.COLUMNS ORDER BY TABLE_NAME, COLUMN_NAME
+            """,
+            "SELECT name, type, OBJECT_NAME(parent_object_id) FROM sys.objects WHERE is_ms_shipped = 0 ORDER BY name",
+            """
+            SELECT OBJECT_NAME(object_id), name, is_unique FROM sys.indexes
+            WHERE OBJECTPROPERTY(object_id, 'IsMsShipped') = 0 AND name IS NOT NULL ORDER BY name
+            """,
+            "SELECT ScriptName, Applied FROM SchemaVersions ORDER BY ScriptName",
+            """
+            SELECT (SELECT COUNT(*) FROM Users), (SELECT COUNT(*) FROM Projects), (SELECT COUNT(*) FROM Segments),
+                (SELECT COUNT(*) FROM Stations), (SELECT COUNT(*) FROM Shots)
+            """,
+        ];
+
+        var snapshot = new List<string>();
+        foreach (var query in queries)
+        {
+            snapshot.AddRange(await sql.QueryRowsAsync(query));
+        }
+
+        return snapshot;
+    }
+}
