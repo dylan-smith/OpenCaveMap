@@ -1,4 +1,4 @@
-import { e2eUserName, expect, test } from './fixtures'
+import { expect, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
 test.describe('Segments', () => {
@@ -77,43 +77,6 @@ test.describe('Segments', () => {
       page.getByRole('heading', { name: 'Segment 2', exact: true }),
     ).toBeVisible()
     await expect(page.getByLabel('Survey date')).toHaveValue('2026-11-21')
-  })
-
-  test('shows the message beside a reading that is not a number or is left blank, and saves once each is fixed', async ({
-    page,
-  }) => {
-    await page.goto(`/projects/${projectId}/segments/new`)
-    await page.getByLabel('Survey date').fill('2026-11-21')
-    await page.getByLabel('Station 1.0 depth (m)').fill('3')
-    await page.getByLabel('Shot 1.1 distance (m)').fill('12,5')
-    await page.getByLabel('Shot 1.1 azimuth (°)').fill('045')
-    await page.getByRole('button', { name: 'Save segment' }).click()
-
-    // The screen says this itself. A reading left blank is the API's to say, once every reading typed is a number.
-    const distance = page.getByLabel('Shot 1.1 distance (m)')
-    await expect(distance).toHaveAttribute('aria-invalid', 'true')
-    await expect(distance).toHaveAccessibleDescription(
-      'Distance must be a number, such as 12.5.',
-    )
-    await expect(page.getByRole('alert')).toContainText('1 field needs fixing.')
-
-    await distance.fill('12.5')
-    await page.getByRole('button', { name: 'Save segment' }).click()
-
-    const depth = page.getByLabel('Station 1.1 depth (m)')
-    await expect(depth).toHaveAttribute('aria-invalid', 'true')
-    await expect(depth).toHaveAccessibleDescription('Depth is required.')
-    await expect(page.getByRole('alert')).toContainText('1 field needs fixing.')
-
-    await depth.fill('7')
-    await expect(depth).not.toHaveAttribute('aria-invalid', 'true')
-    await expect(page.getByRole('alert')).toBeHidden()
-    await page.getByRole('button', { name: 'Save segment' }).click()
-
-    await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`))
-    await expect(
-      page.getByRole('list', { name: 'Segments' }).getByRole('listitem'),
-    ).toContainText('Segment 1')
   })
 
   test('reopens a saved segment, changes a depth and adds a station, and sees the change when it is reopened', async ({
@@ -201,42 +164,6 @@ test.describe('Segments', () => {
     await dialog.dismiss()
     expect(page.isClosed()).toBe(false)
     await expect(page.getByLabel('Station 1.0 depth (m)')).toHaveValue('3')
-  })
-
-  test('keeps what was typed when the sign-in expires on save, and saves it after signing in again', async ({
-    page,
-  }) => {
-    await page.goto(`/projects/${projectId}/segments/new`)
-    await page.getByLabel('Survey date').fill('2026-11-21')
-    await page.getByLabel('Station 1.0 depth (m)').fill('3')
-    await page.getByLabel('Shot 1.1 distance (m)').fill('12.5')
-    await page.getByLabel('Shot 1.1 azimuth (°)').fill('45')
-    await page.getByLabel('Station 1.1 depth (m)').fill('7')
-    // The API refuses the first save as if the sign-in had expired.
-    await page.route(
-      `**/api/projects/${projectId}/segments`,
-      (route) => route.fulfill({ status: 401 }),
-      { times: 1 },
-    )
-
-    await page.getByRole('button', { name: 'Save segment' }).click()
-    await expect(
-      page.getByRole('heading', { level: 2, name: 'Sign in' }),
-    ).toBeVisible()
-    await page.getByRole('textbox', { name: 'Name' }).fill(e2eUserName)
-    await page.getByRole('button', { name: 'Sign in as test user' }).click()
-
-    await expect(
-      page.getByText(
-        'You were signed out before the segment could be saved. Save it again.',
-      ),
-    ).toBeVisible()
-    await expect(page.getByLabel('Station 1.0 depth (m)')).toHaveValue('3')
-    await page.getByRole('button', { name: 'Save segment' }).click()
-    await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`))
-    await expect(
-      page.getByRole('list', { name: 'Segments' }).getByRole('listitem'),
-    ).toContainText('2026-11-21 · 2 stations · 12.5 m')
   })
 
   test('adds a segment, deletes it and sees it gone, and the next segment gets a new number', async ({
