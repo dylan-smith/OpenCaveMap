@@ -328,26 +328,17 @@ describe('reopening a saved segment', () => {
     ).toBeInTheDocument()
   })
 
-  it.each([
-    ['abc', '12'],
-    ['0', '12'],
-    ['7', 'abc'],
-    ['7', '0'],
-    ['7', '1.5'],
-    ['7', '-3'],
-  ])(
-    'shows the not found page for project %j and segment %j without calling the API',
-    (projectId, segmentId) => {
-      mockFetch(() => Promise.resolve(jsonResponse({})))
+  // What counts as an id is in parseId.test.ts.
+  it('shows the not found page for a segment id that is not one, without calling the API', () => {
+    mockFetch(() => Promise.resolve(jsonResponse({})))
 
-      renderAt(`/projects/${projectId}/segments/${segmentId}`)
+    renderAt('/projects/7/segments/first')
 
-      expect(
-        screen.getByRole('heading', { name: 'Page not found' }),
-      ).toBeInTheDocument()
-      expect(fetch).not.toHaveBeenCalled()
-    },
-  )
+    expect(
+      screen.getByRole('heading', { name: 'Page not found' }),
+    ).toBeInTheDocument()
+    expect(fetch).not.toHaveBeenCalled()
+  })
 
   it('shows a message when the API is unreachable', async () => {
     mockFetch(unreachable)
