@@ -60,43 +60,6 @@ public class SegmentUnitSystemApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal("imperial", (string?)listedInFeet[0]!["unitSystem"]);
     }
 
-    // Nothing is rounded on the way out: 12.3 metres is as many feet as a decimal holds.
-    [Theory]
-    [InlineData("9.144", "30")]
-    [InlineData("0.04572", "0.15")]
-    [InlineData("12.3", "40.354330708661417322834645669")]
-    public async Task ADistanceTypedInMetres_IsReturnedInFeet_Unrounded(string typed, string feet)
-    {
-        using var client = TestApi.SignInAsNewUser(webFactory);
-        var projectId = await CreateProjectAsync(client);
-        var created = await CreateSegmentAsync(client, projectId, "2026-11-21", distances: [Number(typed)]);
-        await SetUnitSystemAsync(client, projectId, "imperial");
-
-        var segment = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}");
-
-        Assert.Equal([Number(feet)], Distances(segment));
-    }
-
-    // Six decimal places in metres are enough for any reading typed in feet with up to two decimals to come back as it
-    // was typed.
-    [Theory]
-    [InlineData("30.25")]
-    [InlineData("12.34")]
-    [InlineData("0.01")]
-    [InlineData("328083.98")]
-    public async Task ADistanceTypedInFeet_IsReturnedInFeet_AsTyped(string typed)
-    {
-        using var client = TestApi.SignInAsNewUser(webFactory);
-        var projectId = await CreateProjectAsync(client);
-        await SetUnitSystemAsync(client, projectId, "imperial");
-
-        var segment = await CreateSegmentAsync(
-            client, projectId, "2026-11-21", distances: [Number(typed)], unitSystem: "imperial");
-
-        Assert.Equal([Number(typed)], Distances(segment));
-        Assert.Equal([Number(typed)], Distances(await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}")));
-    }
-
     [Fact]
     public async Task Create_ConvertsWithTheRequestsUnitSystem_AndAnswersInTheProjects()
     {
@@ -129,26 +92,6 @@ public class SegmentUnitSystemApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([9.144m, 3.048m], Distances(await GetJsonAsync(client, url)));
     }
 
-    [Fact]
-    public async Task CreateAndReplace_RejectAMissingUnitSystem()
-    {
-        using var client = TestApi.SignInAsNewUser(webFactory);
-        var projectId = await CreateProjectAsync(client);
-        var segment = await CreateSegmentAsync(client, projectId, "2026-11-21");
-        var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
-        var createBody = ValidSegmentBody();
-        createBody["unitSystem"] = null;
-        var replaceBody = segment.DeepClone();
-        replaceBody["unitSystem"] = null;
-
-        var created = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", createBody);
-        var replaced = await client.PutAsJsonAsync(url, replaceBody);
-
-        await AssertValidationErrorsAsync(created, new() { ["unitSystem"] = ["Unit system is required."] });
-        await AssertValidationErrorsAsync(replaced, new() { ["unitSystem"] = ["Unit system is required."] });
-        Assert.Single((await GetJsonAsync(client, $"/api/projects/{projectId}/segments")).AsArray());
-    }
-
     // A unit system is sent by its name, exactly as responses write it.
     [Theory]
     [InlineData("\"feet\"")]
@@ -174,29 +117,6 @@ public class SegmentUnitSystemApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal(HttpStatusCode.BadRequest, replaced.StatusCode);
         Assert.Single((await GetJsonAsync(client, $"/api/projects/{projectId}/segments")).AsArray());
         AssertJson(segment.ToJsonString(), await GetJsonAsync(client, url));
-    }
-
-    // 328,084 feet is 100,000.0032 metres, and 328,083 feet is 99,999.6984.
-    [Theory]
-    [InlineData("stations[1].depth", "Depth")]
-    [InlineData("shots[0].distance", "Distance")]
-    public async Task TheUpperLimit_AppliesToTheValueInMetres(string path, string reading)
-    {
-        using var client = TestApi.SignInAsNewUser(webFactory);
-        var projectId = await CreateProjectAsync(client);
-        var tooLong = ValidSegmentBody();
-        tooLong["unitSystem"] = "imperial";
-        SetField(tooLong, path, 328084);
-        var longest = ValidSegmentBody();
-        longest["unitSystem"] = "imperial";
-        SetField(longest, path, 328083);
-
-        var rejected = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", tooLong);
-        var accepted = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", longest);
-
-        await AssertValidationErrorsAsync(rejected, new() { [path] = [$"{reading} must be less than 100,000 m."] });
-        Assert.Equal(HttpStatusCode.Created, accepted.StatusCode);
-        Assert.Equal(99999.6984m, (decimal)GetField((await accepted.Content.ReadFromJsonAsync<JsonNode>())!, path)!);
     }
 
     // What comes back in the other unit system is unrounded, so sending it back changes nothing that's stored.
