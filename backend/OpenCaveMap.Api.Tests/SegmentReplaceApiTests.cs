@@ -27,7 +27,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         body["stations"]![1]!["depth"] = 21.5;
         body["stations"]![1]!["note"] = "Jump left";
         body["shots"]![0]!["distance"] = 7;
-        body["shots"]![0]!["azimuth"] = 360;
+        body["shots"]![0]!["azimuth"] = 270;
         body["shots"]![0]!["note"] = "Restriction";
 
         var response = await client.PutAsJsonAsync(url, body);
@@ -42,7 +42,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
                 { "id": {{segment["stations"]![1]!["id"]}}, "depth": 21.5, "note": "Jump left" }
               ],
               "shots": [
-                { "id": {{segment["shots"]![0]!["id"]}}, "distance": 7, "azimuth": 0, "note": "Restriction" }
+                { "id": {{segment["shots"]![0]!["id"]}}, "distance": 7, "azimuth": 270, "note": "Restriction" }
               ]
             }
             """;
@@ -120,69 +120,9 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         AssertJson(saved.ToJsonString(), await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}"));
     }
 
-    [Theory]
-    [InlineData("surveyDate", null, "Survey date is required.")]
-    [InlineData("stations[1].depth", null, "Depth is required.")]
-    [InlineData("stations[1].depth", -0.5, "Depth must be zero or more.")]
-    [InlineData("shots[0].distance", 0.0, "Distance must be more than zero.")]
-    [InlineData("shots[0].azimuth", 400.0, "Azimuth must be from 0 to 360.")]
-    public async Task Replace_RejectsAnInvalidField_WithAMessageKeyedByThatField_AndChangesNothing(
-        string path, double? value, string message)
-    {
-        using var client = TestApi.SignInAsNewUser(webFactory);
-        var projectId = await CreateProjectAsync(client);
-        var segment = await CreateSegmentAsync(client, projectId, "2026-11-21");
-        var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
-        var body = (JsonObject)segment.DeepClone();
-        body["name"] = "Changed";
-        SetField(body, path, value);
-
-        var response = await client.PutAsJsonAsync(url, body);
-
-        await AssertValidationErrorsAsync(response, new() { [path] = [message] });
-        AssertJson(segment.ToJsonString(), await GetJsonAsync(client, url));
-    }
-
-    [Theory]
-    [InlineData("surveyDate", "\"2026-02-30\"")]
-    [InlineData("stations[1].depth", "\"deep\"")]
-    [InlineData("shots[0].azimuth", "\"90\"")]
-    public async Task Replace_RejectsAFieldOfTheWrongType_AndChangesNothing(string path, string json)
-    {
-        using var client = TestApi.SignInAsNewUser(webFactory);
-        var projectId = await CreateProjectAsync(client);
-        var segment = await CreateSegmentAsync(client, projectId, "2026-11-21");
-        var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
-        var body = (JsonObject)segment.DeepClone();
-        body["name"] = "Changed";
-        SetField(body, path, JsonNode.Parse(json));
-
-        var response = await client.PutAsJsonAsync(url, body);
-
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        AssertJson(segment.ToJsonString(), await GetJsonAsync(client, url));
-    }
-
+    // The other rules, and the rest of the identities' cases, are in SegmentValidatorTests.
     [Fact]
-    public async Task Replace_RejectsTheWrongNumberOfStationsAndShots()
-    {
-        using var client = TestApi.SignInAsNewUser(webFactory);
-        var projectId = await CreateProjectAsync(client);
-        var segment = await CreateSegmentAsync(client, projectId, "2026-11-21");
-        var body = segment.DeepClone();
-        body["stations"]!.AsArray().RemoveAt(1);
-
-        var response = await client.PutAsJsonAsync($"/api/projects/{projectId}/segments/{segment["id"]}", body);
-
-        await AssertValidationErrorsAsync(response, new()
-        {
-            ["stations"] = ["A segment needs at least two stations."],
-            ["shots"] = ["A segment needs exactly one fewer shot than it has stations."],
-        });
-    }
-
-    [Fact]
-    public async Task Replace_RejectsIdentitiesFromOutsideTheSegment_AndIdentitiesThatRepeat_AndChangesNothing()
+    public async Task Replace_RejectsRowsOfAnotherSegment_AndChangesNothing()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
@@ -190,19 +130,16 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         var other = await CreateSegmentAsync(client, projectId, "2026-11-21");
         var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
         var body = segment.DeepClone();
+        body["name"] = "Changed";
         body["stations"]![1]!["id"] = (int)other["stations"]![1]!["id"]!;
-        body["stations"]![2]!["id"] = (int)segment["stations"]![0]!["id"]!;
         body["shots"]![0]!["id"] = (int)other["shots"]![0]!["id"]!;
-        body["shots"]![1]!["id"] = 999999;
 
         var response = await client.PutAsJsonAsync(url, body);
 
         await AssertValidationErrorsAsync(response, new()
         {
             ["stations[1].id"] = ["This station isn't part of the segment."],
-            ["stations[2].id"] = ["This station appears more than once."],
             ["shots[0].id"] = ["This shot isn't part of the segment."],
-            ["shots[1].id"] = ["This shot isn't part of the segment."],
         });
         AssertJson(segment.ToJsonString(), await GetJsonAsync(client, url));
     }
