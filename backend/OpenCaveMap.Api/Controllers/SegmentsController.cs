@@ -17,6 +17,9 @@ namespace OpenCaveMap.Api.Controllers;
 [Route("api/projects/{projectId:int}/segments")]
 public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<SegmentsController> logger) : ControllerBase
 {
+    // How many times a new segment's save is tried before a number taken by another request is an error.
+    private const int MaxSegmentNumberAttempts = 5;
+
     /// <summary>
     /// The project's segments, newest survey date first, then highest number first, with total lengths in the
     /// project's unit system.
@@ -119,14 +122,10 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             return ValidationProblem(ModelState);
         }
 
-        // The number is issued and the segment inserted in one save, so either both happen or neither does.
-        project.LastSegmentNumber++;
-
         // Ids in the request are ignored: every station and shot of a new segment is new.
         var segment = new Segment
         {
             ProjectId = projectId,
-            Number = project.LastSegmentNumber,
             SurveyDate = input.SurveyDate,
             Name = input.Name,
             Note = input.Note,
@@ -146,7 +145,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
         };
 
         dbContext.Segments.Add(segment);
-        await dbContext.SaveChangesAsync();
+        await SaveWithNextNumberAsync(project, segment);
 
         logger.LogInformation(
             "Created segment {SegmentId} with number {SegmentNumber} in project {ProjectId}",
@@ -221,6 +220,40 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
         logger.LogInformation("Deleted segment {SegmentId} in project {ProjectId}", segmentId, projectId);
 
         return NoContent();
+    }
+
+    // The number is issued and the segment inserted in one save, so either both happen or neither does. A request
+    // that read the project at the same moment may have issued the same number first, and the database then turns
+    // this save away: the project is read again and the next number tried.
+    private async Task SaveWithNextNumberAsync(Project project, Segment segment)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            project.LastSegmentNumber++;
+            segment.Number = project.LastSegmentNumber;
+
+            try
+            {
+                await dbContext.SaveChangesAsync();
+                return;
+            }
+            catch (DbUpdateException) when (attempt < MaxSegmentNumberAttempts)
+            {
+                var entry = dbContext.Entry(project);
+                await entry.ReloadAsync();
+
+                // Only a number that has since been issued is worth another attempt. A project deleted meanwhile is
+                // no longer tracked.
+                if (entry.State == EntityState.Detached || project.LastSegmentNumber < segment.Number)
+                {
+                    throw;
+                }
+
+                logger.LogInformation(
+                    "Segment number {SegmentNumber} in project {ProjectId} was issued by another request; trying the next",
+                    segment.Number, project.Id);
+            }
+        }
     }
 
     // The project's unit system, or null unless the project is the current user's.
