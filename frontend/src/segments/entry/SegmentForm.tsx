@@ -4,9 +4,8 @@ import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { lengthUnit } from '../../projects/api'
-import { segmentRejectedMessage } from '../api'
-import { fieldsToFix, shotsToCheck } from './messages'
+import { lengthUnit } from '../readings'
+import { rejectionSummary, shotsToCheck } from './messages'
 import { rowField, shotLabel, stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 import type { SegmentEditing } from './segmentEditing'
@@ -162,9 +161,7 @@ function SegmentForm({
 
       {messages && (
         <Alert severity="error">
-          {segmentRejectedMessage}
-          {Object.keys(messages.fields).length > 0 &&
-            ` ${fieldsToFix(Object.keys(messages.fields).length)}`}
+          {rejectionSummary(messages)}
           {messages.general.length > 0 && (
             <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5 }}>
               {messages.general.map((text, index) => (

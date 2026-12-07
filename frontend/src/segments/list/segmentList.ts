@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { describeFetchError } from '../../api/errors'
-import { lengthUnit, updateProject } from '../../projects/api'
+import { updateProject } from '../../projects/api'
 import type { Project, UnitSystem } from '../../projects/api'
 import { trackEvent, trackException } from '../../telemetry'
 import { listSegments } from '../api'
 import type { SegmentSummary } from '../api'
-import { roundLength } from '../readings'
+import { lengthUnit, roundLength } from '../readings'
 
 // The project's segments as the list shows them, and changing the project's unit system, which reloads the list in
 // it. onProjectChange gets the project once a new unit system is saved.
