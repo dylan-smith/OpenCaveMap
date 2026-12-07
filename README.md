@@ -1,4 +1,4 @@
-<h1 align="center"><img src="images/logo.svg" alt="OpenCaveMap" width="240"></h1>
+<h1 align="center"><img src="images/logo.webp" alt="OpenCaveMap" width="480"></h1>
 
 [![CI](https://github.com/dylan-smith/OpenCaveMap/actions/workflows/ci.yml/badge.svg)](https://github.com/dylan-smith/OpenCaveMap/actions/workflows/ci.yml)
 
