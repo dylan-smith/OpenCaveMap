@@ -68,6 +68,20 @@ public class SqlServerTests(SqlServerFixture sql)
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
 
+    // Requests that read the project's last number together each try the next one. The unique index turns all but
+    // one away, and the API saves those again with the numbers after it.
+    [Fact]
+    public async Task SegmentsCreatedAtOnce_GetDifferentNumbers()
+    {
+        using var client = TestApi.SignInAsNewUser(sql.Api);
+        var projectId = await CreateProjectAsync(client);
+
+        var created = await Task.WhenAll(
+            Enumerable.Range(0, 4).Select(_ => CreateSegmentAsync(client, projectId, "2026-11-21")));
+
+        Assert.Equal([1, 2, 3, 4], created.Select(segment => (int)segment["number"]!).Order());
+    }
+
     // The API's query filters would hide rows left behind, so the tables are read directly.
     [Fact]
     public async Task DeletingAProject_RemovesItsSegmentsStationsAndShots()
