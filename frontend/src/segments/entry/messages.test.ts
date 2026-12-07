@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest'
+import {
+  clearMessages,
+  fieldsRemovedWith,
+  fieldsToFix,
+  placeMessages,
+  shotsToCheck,
+  unreadableReadings,
+} from './messages'
+import type { Messages } from './messages'
+import { rowField, toDraft } from './segmentDraft'
+import type { Draft } from './segmentDraft'
+
+// A saved segment of three stations and the two shots between them.
+function savedDraft(): Draft {
+  return toDraft({
+    id: 12,
+    number: 3,
+    surveyDate: '2026-11-21',
+    name: 'Side passage',
+    note: 'Silty',
+    unitSystem: 'metric',
+    stations: [
+      { id: 101, depth: 3, note: 'S0' },
+      { id: 102, depth: 12.345, note: 'S1' },
+      { id: 103, depth: 7, note: 'S2' },
+    ],
+    shots: [
+      { id: 201, distance: 30, azimuth: 45, note: 'A' },
+      { id: 202, distance: 8.125, azimuth: 359.5, note: 'B' },
+    ],
+  })
+}
+
+describe('placeMessages', () => {
+  it.each([
+    ['surveyDate', () => 'surveyDate'],
+    ['name', () => 'name'],
+    ['note', () => 'note'],
+    ['stations[0].depth', (d: Draft) => rowField(d.stations[0].key, 'depth')],
+    ['stations[2].note', (d: Draft) => rowField(d.stations[2].key, 'note')],
+    ['shots[0].distance', (d: Draft) => rowField(d.shots[0].key, 'distance')],
+    ['shots[1].azimuth', (d: Draft) => rowField(d.shots[1].key, 'azimuth')],
+    ['shots[1].note', (d: Draft) => rowField(d.shots[1].key, 'note')],
+  ])('places the messages for %s on its field', (path, field) => {
+    const sent = savedDraft()
+
+    expect(placeMessages(sent, { [path]: ['First.', 'Second.'] })).toEqual({
+      fields: { [field(sent)]: 'First. Second.' },
+      general: [],
+    })
+  })
+
+  it.each([
+    ['stations'],
+    ['shots'],
+    ['unitSystem'],
+    ['stations[3].depth'],
+    ['shots[2].distance'],
+    ['stations[0].azimuth'],
+    ['shots[0].depth'],
+    ['stations[-1].depth'],
+    ['stations[0]'],
+  ])('keeps the messages for %s, which has no field, as general', (path) => {
+    const sent = savedDraft()
+
+    expect(placeMessages(sent, { [path]: ['First.', 'Second.'] })).toEqual({
+      fields: {},
+      general: ['First.', 'Second.'],
+    })
+  })
+})
+
+describe('clearMessages', () => {
+  const both: Messages = {
+    fields: { name: 'Name is wrong.', note: 'Note is wrong.' },
+    general: [],
+  }
+
+  it.each([
+    ['no messages', null, ['name'], null],
+    ['a field with no message', both, ['surveyDate'], both],
+    [
+      'one of two fields',
+      both,
+      ['name', 'surveyDate'],
+      { fields: { note: 'Note is wrong.' }, general: [] },
+    ],
+    ['every field', both, ['name', 'note'], null],
+    [
+      'every field, with a general message left',
+      { ...both, general: ['Needs two stations.'] },
+      ['name', 'note'],
+      { fields: {}, general: ['Needs two stations.'] },
+    ],
+  ])('clears %s', (_case, messages, fields, remaining) => {
+    expect(clearMessages(messages, fields)).toEqual(remaining)
+  })
+
+  it('returns the same messages when none of the fields had one', () => {
+    expect(clearMessages(both, ['surveyDate'])).toBe(both)
+  })
+})
+
+describe('fieldsRemovedWith', () => {
+  it.each([
+    [0, 0, 0],
+    [1, 1, 0],
+    [2, 2, 1],
+  ])(
+    'names the fields of station %d and of shot %d removed with it',
+    (index, station, shot) => {
+      const draft = savedDraft()
+      const stationKey = draft.stations[station].key
+      const shotKey = draft.shots[shot].key
+
+      expect(fieldsRemovedWith(draft, index)).toEqual([
+        rowField(stationKey, 'depth'),
+        rowField(stationKey, 'note'),
+        rowField(shotKey, 'distance'),
+        rowField(shotKey, 'azimuth'),
+        rowField(shotKey, 'note'),
+      ])
+    },
+  )
+})
+
+// Which text is a number is in segmentDraft.test.ts.
+describe('unreadableReadings', () => {
+  // The same text typed as a depth, a distance and an azimuth.
+  function typed(text: string) {
+    const draft = savedDraft()
+    draft.stations[0].depth = text
+    draft.shots[0].distance = text
+    draft.shots[0].azimuth = text
+    return draft
+  }
+
+  it.each([['12.5'], ['']])('has no message for %j', (text) => {
+    expect(unreadableReadings(typed(text))).toBeNull()
+  })
+
+  it('says a reading is not a number, for each kind of reading', () => {
+    const draft = typed('N')
+    const station = draft.stations[0].key
+    const shot = draft.shots[0].key
+
+    expect(unreadableReadings(draft)).toEqual({
+      fields: {
+        [rowField(station, 'depth')]: 'Depth must be a number, such as 12.5.',
+        [rowField(shot, 'distance')]:
+          'Distance must be a number, such as 12.5.',
+        [rowField(shot, 'azimuth')]: 'Azimuth must be a number, such as 12.5.',
+      },
+      general: [],
+    })
+  })
+})
+
+describe('counts', () => {
+  it.each([
+    [1, '1 field needs fixing.'],
+    [2, '2 fields need fixing.'],
+    [12, '12 fields need fixing.'],
+  ])('says %d as %j', (count, text) => {
+    expect(fieldsToFix(count)).toBe(text)
+  })
+
+  it.each([
+    [1, '1 shot needs checking.'],
+    [2, '2 shots need checking.'],
+    [12, '12 shots need checking.'],
+  ])('says %d as %j', (count, text) => {
+    expect(shotsToCheck(count)).toBe(text)
+  })
+})

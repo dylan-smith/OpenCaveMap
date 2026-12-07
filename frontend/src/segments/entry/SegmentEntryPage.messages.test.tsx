@@ -101,7 +101,8 @@ describe('messages on the segment entry screen', () => {
     expect(trackException).not.toHaveBeenCalled()
   })
 
-  // What is a number, and each reading's message, are in segmentDraft.test.ts.
+  // What is a number is in segmentDraft.test.ts, and each reading's message, and that the summary goes with the last
+  // message, are in messages.test.ts.
   it('says beside its field that a reading is not a number, without sending the segment, and saves once it is one', async () => {
     const user = userEvent.setup()
     const onCreate = vi.fn((body: unknown) =>
@@ -184,34 +185,6 @@ describe('messages on the segment entry screen', () => {
     expect(screen.getByLabelText('Shot 4.2 distance (m)')).toBeInvalid()
     expect(screen.getByLabelText(/Survey date/)).toBeInvalid()
     expect(summary).toHaveTextContent('2 fields need fixing.')
-  })
-
-  it('saves once every field is fixed, leaving no messages behind', async () => {
-    const user = userEvent.setup()
-    let attempts = 0
-    mockApi({
-      onCreate: () => {
-        attempts += 1
-        return attempts === 1
-          ? rejected({ 'stations[1].depth': ['Depth is required.'] })
-          : Promise.resolve(jsonResponse({}, 201))
-      },
-    })
-    await openNewSegment()
-    await user.click(screen.getByRole('button', { name: 'Save segment' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      '1 field needs fixing.',
-    )
-
-    await user.type(screen.getByLabelText('Station 4.1 depth (m)'), '7')
-    expect(screen.getByLabelText('Station 4.1 depth (m)')).toBeValid()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Save segment' }))
-
-    expect(
-      await screen.findByRole('heading', { name: 'Crystal Cave' }),
-    ).toBeInTheDocument()
-    expect(attempts).toBe(2)
   })
 
   it('shows a message the screen has no field for in the summary', async () => {
