@@ -1,17 +1,15 @@
-using System.ComponentModel.DataAnnotations;
 using OpenCaveMap.Api.Models;
+using OpenCaveMap.Api.Projects;
 
 namespace OpenCaveMap.Api.Contracts;
 
 /// <summary>
-/// A project to save. Each of its rules concerns one field, so they are attributes here: they are checked before the
-/// controller runs, and the OpenAPI document shows them.
+/// A project to save. Every field is optional here, so that <see cref="ProjectValidator"/> can report what is missing
+/// in its own words.
 /// </summary>
 public class ProjectRequest
 {
-    [Required(ErrorMessage = "Project name is required.")]
-    [MaxLength(200, ErrorMessage = "Project name must be {1} characters or fewer.")]
-    public string Name { get; set; } = string.Empty;
+    public string? Name { get; set; }
 
     /// <summary>
     /// Optional: a new project is metric, and an update without one leaves it unchanged.

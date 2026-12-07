@@ -25,6 +25,24 @@ public static class FieldRules
     }
 
     /// <summary>
+    /// The text trimmed, or null after adding a message when it's blank, or longer than
+    /// <paramref name="maxLength"/> once trimmed.
+    /// </summary>
+    public static string? RequiredText(
+        string? text, string key, string label, int maxLength, ModelStateDictionary errors)
+    {
+        var trimmed = text?.Trim();
+
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            errors.AddModelError(key, $"{label} is required.");
+            return null;
+        }
+
+        return WithinLength(trimmed, key, label, maxLength, errors);
+    }
+
+    /// <summary>
     /// The text trimmed, or null when it's blank. Null after adding a message when it's longer than
     /// <paramref name="maxLength"/> once trimmed.
     /// </summary>
@@ -33,18 +51,7 @@ public static class FieldRules
     {
         var trimmed = text?.Trim();
 
-        if (string.IsNullOrEmpty(trimmed))
-        {
-            return null;
-        }
-
-        if (trimmed.Length > maxLength)
-        {
-            errors.AddModelError(key, string.Create(CultureInfo.InvariantCulture, $"{label} must be {maxLength} characters or fewer."));
-            return null;
-        }
-
-        return trimmed;
+        return string.IsNullOrEmpty(trimmed) ? null : WithinLength(trimmed, key, label, maxLength, errors);
     }
 
     /// <summary>
@@ -53,5 +60,17 @@ public static class FieldRules
     public static string ItemKey(string list, int index)
     {
         return string.Create(CultureInfo.InvariantCulture, $"{list}[{index}]");
+    }
+
+    private static string? WithinLength(
+        string trimmed, string key, string label, int maxLength, ModelStateDictionary errors)
+    {
+        if (trimmed.Length > maxLength)
+        {
+            errors.AddModelError(key, string.Create(CultureInfo.InvariantCulture, $"{label} must be {maxLength} characters or fewer."));
+            return null;
+        }
+
+        return trimmed;
     }
 }

@@ -84,12 +84,11 @@ public class ProjectsApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal("Cave", (string?)(await GetJsonAsync(alice, $"/api/projects/{id}"))["name"]);
     }
 
+    // ProjectValidatorTests covers the rules. This shows that both endpoints apply them, and how JSON is read.
     [Theory]
     [InlineData("{}")]
     [InlineData("""{ "name": null }""")]
-    [InlineData("""{ "name": "" }""")]
-    [InlineData("""{ "name": "   " }""")]
-    public async Task CreateAndUpdate_RejectAMissingOrBlankName(string json)
+    public async Task CreateAndUpdate_RejectAMissingName(string json)
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var id = await CreateProjectAsync(client);
@@ -101,34 +100,6 @@ public class ProjectsApiTests(WebApplicationFactory<Program> factory)
         await AssertValidationErrorsAsync(updated, new() { ["name"] = ["Project name is required."] });
         var project = Assert.Single((await GetJsonAsync(client, "/api/projects")).AsArray())!;
         Assert.Equal("Cave", (string?)project["name"]);
-    }
-
-    [Fact]
-    public async Task CreateAndUpdate_RejectANameOver200Characters()
-    {
-        using var client = TestApi.SignInAsNewUser(webFactory);
-        var id = await CreateProjectAsync(client);
-        var name = new string('a', 201);
-
-        var created = await client.PostAsJsonAsync("/api/projects", new { name });
-        var updated = await client.PutAsJsonAsync($"/api/projects/{id}", new { name });
-
-        await AssertValidationErrorsAsync(created, new() { ["name"] = ["Project name must be 200 characters or fewer."] });
-        await AssertValidationErrorsAsync(updated, new() { ["name"] = ["Project name must be 200 characters or fewer."] });
-        var project = Assert.Single((await GetJsonAsync(client, "/api/projects")).AsArray())!;
-        Assert.Equal("Cave", (string?)project["name"]);
-    }
-
-    [Fact]
-    public async Task Create_AcceptsA200CharacterName()
-    {
-        using var client = TestApi.SignInAsNewUser(webFactory);
-        var name = new string('a', 200);
-
-        var response = await client.PostAsJsonAsync("/api/projects", new { name });
-
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        Assert.Equal(name, (string?)(await response.Content.ReadFromJsonAsync<JsonNode>())!["name"]);
     }
 
     [Fact]

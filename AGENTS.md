@@ -89,11 +89,12 @@ node .github/scripts/file-sizes.cjs
 - Give each request one home for its validation rules, attributes or a validator, never both. Either way a message
   is in the API's own wording ("Project name is required.") and keyed by the field's camelCase path (`name`,
   `stations[1].depth`).
-  - When every rule concerns a single field, use validation attributes on the request (`Contracts/ProjectRequest.cs`),
-    each with an `ErrorMessage`. They are checked before the controller runs, and the OpenAPI document shows them. A
-    required number, date or enum must be nullable with `[Required]`, or a missing one is read as its default.
-  - When a rule spans fields, needs the database or applies to a converted value, put all of the request's rules in a
-    validator beside its entity (`Segments/SegmentValidator.cs`), so they are reported together. Its `Validate` method
+  - When every rule concerns a single field as it was sent, use validation attributes on the request, each with an
+    `ErrorMessage`. They are checked before the controller runs, and the OpenAPI document shows them. A required
+    number, date or enum must be nullable with `[Required]`, or a missing one is read as its default.
+  - When a rule spans fields, needs the database or applies to a converted value, such as text that is
+    trimmed before it's measured, put all of the request's rules in a validator beside its entity
+    (`Segments/SegmentValidator.cs`), so they are reported together. Its `Validate` method
     returns a `ValidX` record, the checked values ready to store, or null after adding a message for every problem,
     and the controller then returns `ValidationProblem(ModelState)`. The request's fields are all optional and have no
     attributes, so the validator writes every message. Checks that validators share, such as required values and

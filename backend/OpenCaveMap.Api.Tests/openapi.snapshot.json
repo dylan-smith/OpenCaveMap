@@ -44,8 +44,10 @@
       "ProjectRequest": {
         "properties": {
           "name": {
-            "maxLength": 200,
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "unitSystem": {
             "oneOf": [
@@ -58,9 +60,6 @@
             ]
           }
         },
-        "required": [
-          "name"
-        ],
         "type": "object"
       },
       "SegmentRequest": {
