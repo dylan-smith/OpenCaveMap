@@ -7,7 +7,7 @@ import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { Link, useNavigate, useParams } from 'react-router'
-import { describeFetchError } from '../projects/api'
+import { describeFetchError } from '../api/errors'
 import {
   createSegment,
   deleteSegment,

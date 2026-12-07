@@ -5,10 +5,11 @@ import { setSession } from '../auth/session'
 import { trackEvent, trackException } from '../telemetry'
 import {
   jsonResponse,
+  mockFetch,
   unreachable,
   unreachableMessage,
 } from '../test/mockFetch'
-import { mockProjectFetch, waitForLoaded } from './fixtures'
+import { waitForLoaded } from './fixtures'
 import { renderAt } from '../test/renderAt'
 
 vi.mock('../telemetry', () => ({
@@ -31,7 +32,7 @@ afterEach(() => {
 
 describe('projects page', () => {
   it('shows loading state then displays projects as links', async () => {
-    mockProjectFetch(async () =>
+    mockFetch(async () =>
       jsonResponse([
         { id: 1, name: 'Crystal Cave' },
         { id: 2, name: 'Sump survey' },
@@ -55,7 +56,7 @@ describe('projects page', () => {
   })
 
   it('shows "No projects yet." when the list is empty', async () => {
-    mockProjectFetch(async () => jsonResponse([]))
+    mockFetch(async () => jsonResponse([]))
 
     renderAt('/')
 
@@ -65,7 +66,7 @@ describe('projects page', () => {
   })
 
   it('shows error message when loading fails', async () => {
-    mockProjectFetch(async () => new Response(null, { status: 500 }))
+    mockFetch(async () => new Response(null, { status: 500 }))
 
     renderAt('/')
 
@@ -76,7 +77,7 @@ describe('projects page', () => {
   })
 
   it('shows error message when the API is unreachable', async () => {
-    mockProjectFetch(unreachable)
+    mockFetch(unreachable)
 
     renderAt('/')
 
@@ -88,7 +89,7 @@ describe('projects page', () => {
   it('creates a project and reloads the list', async () => {
     const user = userEvent.setup()
     const projects = [{ id: 1, name: 'Crystal Cave' }]
-    const fetchMock = mockProjectFetch(async (_url, init) => {
+    const fetchMock = mockFetch(async (_url, init) => {
       if (init?.method === 'POST') {
         projects.push({ id: 2, name: 'Sump survey' })
         return jsonResponse(projects[1], 201)
@@ -117,7 +118,7 @@ describe('projects page', () => {
 
   it('asks for a name when it is only spaces', async () => {
     const user = userEvent.setup()
-    mockProjectFetch(async () => jsonResponse([]))
+    mockFetch(async () => jsonResponse([]))
 
     renderAt('/')
     await waitForLoaded()
@@ -131,7 +132,7 @@ describe('projects page', () => {
 
   it("shows the API's message for a duplicate name without reporting it", async () => {
     const user = userEvent.setup()
-    mockProjectFetch(async (_url, init) =>
+    mockFetch(async (_url, init) =>
       init?.method === 'POST'
         ? jsonResponse(
             { message: 'A project with this name already exists.' },
@@ -157,7 +158,7 @@ describe('projects page', () => {
 
   it('shows error message when saving fails', async () => {
     const user = userEvent.setup()
-    mockProjectFetch(async (_url, init) =>
+    mockFetch(async (_url, init) =>
       init?.method === 'POST'
         ? new Response(null, { status: 500 })
         : jsonResponse([]),
