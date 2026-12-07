@@ -3,6 +3,7 @@ import App from './App'
 import { ErrorFallback } from './ErrorBoundary'
 import ProjectDetailPage from './projects/ProjectDetailPage'
 import ProjectsPage from './projects/ProjectsPage'
+import ProjectSegments from './segments/ProjectSegments'
 import SegmentEntryPage from './segments/SegmentEntryPage'
 import NotFoundPage from './NotFoundPage'
 
@@ -16,7 +17,19 @@ export const routes = [
     ErrorBoundary: ErrorFallback,
     children: [
       { index: true, element: <ProjectsPage /> },
-      { path: 'projects/:id', element: <ProjectDetailPage /> },
+      {
+        path: 'projects/:id',
+        element: (
+          <ProjectDetailPage>
+            {(project, onProjectChange) => (
+              <ProjectSegments
+                project={project}
+                onProjectChange={onProjectChange}
+              />
+            )}
+          </ProjectDetailPage>
+        ),
+      },
       { path: 'projects/:id/segments/new', element: <SegmentEntryPage /> },
       {
         path: 'projects/:id/segments/:segmentId',
