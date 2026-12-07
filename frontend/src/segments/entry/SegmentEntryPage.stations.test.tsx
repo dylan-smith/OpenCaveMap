@@ -152,30 +152,19 @@ describe('inserting and removing stations', () => {
     ])
   })
 
-  it.each([
-    ['editing its distance', 'Shot 3.2 distance (m)'],
-    ['editing its azimuth', 'Shot 3.2 azimuth (°)'],
-  ])('clears the flag on %s', async (_action, name) => {
+  // Which changes clear the flag is in segmentDraft.test.ts.
+  it('clears the flag on editing its distance', async () => {
     const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
     await insertStationAfter('Station 3.0')
 
-    await user.type(screen.getByLabelText(name), '1')
+    await user.type(screen.getByLabelText('Shot 3.2 distance (m)'), '1')
 
     expect(flaggedShots()).toEqual([])
-    expect(screen.getByLabelText(name)).not.toHaveAccessibleDescription()
-  })
-
-  it('keeps the flag when only the note of the flagged shot is edited', async () => {
-    const user = userEvent.setup()
-    mockApi()
-    await openSavedSegment()
-    await insertStationAfter('Station 3.0')
-
-    await user.type(screen.getByLabelText('Shot 3.2 note'), 'Low')
-
-    expect(flaggedShots()).toEqual(['Shot 3.2'])
+    expect(
+      screen.getByLabelText('Shot 3.2 distance (m)'),
+    ).not.toHaveAccessibleDescription()
   })
 
   it('clears the flag when the surveyor confirms the values are right, keeping them', async () => {
@@ -239,8 +228,6 @@ describe('inserting and removing stations', () => {
     await openSavedSegment()
 
     await removeStation('Station 3.0')
-    // With no station before the removed one, focus moves to the new first station.
-    expect(screen.getByLabelText('Station 3.0 depth (m)')).toHaveFocus()
     await insertStationAfter('Station 3.0')
     await user.type(screen.getByLabelText('Shot 3.1 distance (m)'), '2')
     await user.type(screen.getByLabelText('Shot 3.1 azimuth (°)'), '90')

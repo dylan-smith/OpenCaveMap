@@ -1,22 +1,26 @@
 import { useState } from 'react'
+import { clearMessages, fieldsRemovedWith } from './messages'
+import type { Messages } from './messages'
 import { useReadingKeys } from './readingKeys'
 import {
+  appendShotAndStation,
+  changeShot,
+  changeStation,
+  focusAfterRemoving,
   insertStationAfter,
   newShot,
   newStation,
   removeStationAt,
   rowField,
-  shotFields,
-  shotRemovedWith,
-  stationFields,
 } from './segmentDraft'
-import type { Draft, DraftShot, DraftStation, Messages } from './segmentDraft'
+import type { Draft, DraftShot, DraftStation } from './segmentDraft'
 import { useStationChange } from './stationChange'
 
 // The segment as it is being entered, and every change the entry screen makes to it: typing in a field, and adding,
 // inserting and removing stations with their shots. The messages from a refused save are here too, since a change
-// clears the ones it deals with. Loading and saving the segment are the page's (SegmentEntryPage), which opens
-// the draft it loaded, shows the messages a save came back with, and refuses a save while shots are flagged.
+// clears the ones it deals with. Loading and saving the segment are useSegmentEntry's, which opens the draft it
+// loaded, shows the messages a save came back with, and refuses a save while shots are flagged. What each change
+// does to the draft and the messages is in segmentDraft and messages.
 export function useSegmentEditing() {
   const [draft, setDraft] = useState<Draft | null>(null)
   const [messages, setMessages] = useState<Messages | null>(null)
@@ -27,59 +31,27 @@ export function useSegmentEditing() {
     useReadingKeys(draft, addShotAndStation)
   const stationChange = useStationChange(draft, insertAfter, removeStation)
 
-  // A field's message goes once the user changes that field. The summary goes with the last message.
-  function clearMessages(fields: string[]) {
-    setMessages((previous) => {
-      if (
-        previous === null ||
-        !fields.some((field) => field in previous.fields)
-      ) {
-        return previous
-      }
-      const remaining = Object.fromEntries(
-        Object.entries(previous.fields).filter(
-          ([field]) => !fields.includes(field),
-        ),
-      )
-      return Object.keys(remaining).length === 0 &&
-        previous.general.length === 0
-        ? null
-        : { ...previous, fields: remaining }
-    })
+  function clearFieldMessages(fields: string[]) {
+    setMessages((previous) => clearMessages(previous, fields))
   }
 
   function update(changes: Partial<Draft>) {
     setDraft((previous) => previous && { ...previous, ...changes })
-    clearMessages(Object.keys(changes))
+    clearFieldMessages(Object.keys(changes))
   }
 
   function updateStation(key: string, changes: Partial<DraftStation>) {
-    setDraft(
-      (previous) =>
-        previous && {
-          ...previous,
-          stations: previous.stations.map((station) =>
-            station.key === key ? { ...station, ...changes } : station,
-          ),
-        },
+    setDraft((previous) => previous && changeStation(previous, key, changes))
+    clearFieldMessages(
+      Object.keys(changes).map((field) => rowField(key, field)),
     )
-    clearMessages(Object.keys(changes).map((field) => rowField(key, field)))
   }
 
-  // Editing a flagged shot's distance or azimuth deals with the flag, as confirming it does.
   function updateShot(key: string, changes: Partial<DraftShot>) {
-    const reviewed =
-      'distance' in changes || 'azimuth' in changes ? { review: false } : {}
-    setDraft(
-      (previous) =>
-        previous && {
-          ...previous,
-          shots: previous.shots.map((shot) =>
-            shot.key === key ? { ...shot, ...changes, ...reviewed } : shot,
-          ),
-        },
+    setDraft((previous) => previous && changeShot(previous, key, changes))
+    clearFieldMessages(
+      Object.keys(changes).map((field) => rowField(key, field)),
     )
-    clearMessages(Object.keys(changes).map((field) => rowField(key, field)))
   }
 
   function message(field: string) {
@@ -91,12 +63,7 @@ export function useSegmentEditing() {
     const station = newStation()
     const shot = newShot()
     setDraft(
-      (previous) =>
-        previous && {
-          ...previous,
-          stations: [...previous.stations, station],
-          shots: [...previous.shots, shot],
-        },
+      (previous) => previous && appendShotAndStation(previous, station, shot),
     )
     return shot
   }
@@ -117,22 +84,16 @@ export function useSegmentEditing() {
     focusOnceShown(rowField(shot.key, 'distance'))
   }
 
-  // Runs once the user has confirmed it. The removed rows' messages go with them. The button that asked goes too, so
-  // focus moves to the depth of the station before the removed one, or of the new first station.
+  // Runs once the user has confirmed it. The removed rows' messages go with them.
   function removeStation(stationKey: string) {
     if (draft === null || draft.stations.length <= 2) {
       return
     }
     const index = draft.stations.findIndex((row) => row.key === stationKey)
-    const shot = shotRemovedWith(draft, index)
     setDraft((previous) => previous && removeStationAt(previous, index))
-    clearMessages([
-      ...stationFields.map((field) => rowField(stationKey, field)),
-      ...(shot ? shotFields.map((field) => rowField(shot.key, field)) : []),
-    ])
+    clearFieldMessages(fieldsRemovedWith(draft, index))
     setReviewRefused(false)
-    const focusStation = draft.stations[index === 0 ? 1 : index - 1]
-    focusOnceShown(rowField(focusStation.key, 'depth'))
+    focusOnceShown(focusAfterRemoving(draft, index))
   }
 
   return {

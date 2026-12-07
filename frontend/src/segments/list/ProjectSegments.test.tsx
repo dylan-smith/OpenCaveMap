@@ -29,7 +29,8 @@ afterEach(() => {
 })
 
 describe('project page segments', () => {
-  it('lists each segment with its number, name, survey date, stations and total length', async () => {
+  // What a row's title and details say is in segmentList.test.ts.
+  it('lists each segment with its title and details', async () => {
     mockApi()
 
     renderAt('/projects/7')
@@ -39,9 +40,6 @@ describe('project page segments', () => {
     expect(items).toHaveLength(2)
     expect(items[0]).toHaveTextContent('Segment 3 · Side passage')
     expect(items[0]).toHaveTextContent('2026-11-21 · 4 stations · 15.5 m')
-    expect(items[1]).toHaveTextContent('Segment 1')
-    expect(items[1]).not.toHaveTextContent('Segment 1 ·')
-    expect(items[1]).toHaveTextContent('2026-03-02 · 2 stations · 30 m')
   })
 
   it('says when the project has no segments yet', async () => {

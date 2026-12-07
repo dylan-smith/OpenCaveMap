@@ -2,19 +2,19 @@ import { describe, expect, it } from 'vitest'
 import type { UnitSystem } from '../../projects/api'
 import type { Segment } from '../api'
 import {
-  fieldsToFix,
+  appendShotAndStation,
+  changeShot,
+  changeStation,
+  focusAfterRemoving,
   insertStationAfter,
   newShot,
   newStation,
-  placeMessages,
   readingOrder,
   removeStationAt,
   rowField,
   shotRemovedWith,
-  shotsToCheck,
   toDraft,
   toRequest,
-  unreadableReadings,
 } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
@@ -144,7 +144,6 @@ describe('toDraft and toRequest', () => {
     expect(request.stations[0].depth).toBe(reading)
     expect(request.shots[0].distance).toBe(reading)
     expect(request.shots[0].azimuth).toBe(reading)
-    expect(unreadableReadings(draft)).toBeNull()
   })
 
   it.each([
@@ -160,22 +159,13 @@ describe('toDraft and toRequest', () => {
     ['N'],
     ['-'],
     ['.'],
-  ])('says %j is not a number, for each kind of reading', (text) => {
-    const draft = typed(text)
-    const station = draft.stations[0].key
-    const shot = draft.shots[0].key
+  ])('reads %j as not a number, for each kind of reading', (text) => {
+    const request = toRequest(typed(text))
 
-    expect(unreadableReadings(draft)).toEqual({
-      fields: {
-        [rowField(station, 'depth')]: 'Depth must be a number, such as 12.5.',
-        [rowField(shot, 'distance')]:
-          'Distance must be a number, such as 12.5.',
-        [rowField(shot, 'azimuth')]: 'Azimuth must be a number, such as 12.5.',
-      },
-      general: [],
-    })
-    // The screen doesn't send these, but if it did, JSON would carry them as null.
-    expect(toRequest(draft).stations[0].depth).toBeNaN()
+    // The screen doesn't send these (see unreadableReadings), but if it did, JSON would carry them as null.
+    expect(request.stations[0].depth).toBeNaN()
+    expect(request.shots[0].distance).toBeNaN()
+    expect(request.shots[0].azimuth).toBeNaN()
   })
 
   // A depth or distance is shown rounded. While the text still reads as the number shown, the saved one goes back.
@@ -243,45 +233,71 @@ describe('inserting and removing stations', () => {
       })
     },
   )
+
+  it.each([
+    [0, 1],
+    [1, 0],
+    [2, 1],
+  ])(
+    'after removing station %d, moves to the depth of the station that was %d',
+    (index, focused) => {
+      const draft = toDraft(savedSegment())
+
+      expect(focusAfterRemoving(draft, index)).toBe(
+        rowField(draft.stations[focused].key, 'depth'),
+      )
+    },
+  )
+
+  it('appends a shot and station at the end', () => {
+    const draft = toDraft(savedSegment())
+
+    const appended = appendShotAndStation(
+      draft,
+      { ...newStation(), note: 'new' },
+      { ...newShot(), note: 'new' },
+    )
+
+    expect(outline(appended)).toEqual({
+      stations: ['S0', 'S1', 'S2', 'new'],
+      shots: ['A', 'B', 'new'],
+    })
+  })
 })
 
-describe('placeMessages', () => {
-  it.each([
-    ['surveyDate', () => 'surveyDate'],
-    ['name', () => 'name'],
-    ['note', () => 'note'],
-    ['stations[0].depth', (d: Draft) => rowField(d.stations[0].key, 'depth')],
-    ['stations[2].note', (d: Draft) => rowField(d.stations[2].key, 'note')],
-    ['shots[0].distance', (d: Draft) => rowField(d.shots[0].key, 'distance')],
-    ['shots[1].azimuth', (d: Draft) => rowField(d.shots[1].key, 'azimuth')],
-    ['shots[1].note', (d: Draft) => rowField(d.shots[1].key, 'note')],
-  ])('places the messages for %s on its field', (path, field) => {
-    const sent = toDraft(savedSegment())
+describe('changing a row', () => {
+  it('changes only the station with the key', () => {
+    const draft = toDraft(savedSegment())
 
-    expect(placeMessages(sent, { [path]: ['First.', 'Second.'] })).toEqual({
-      fields: { [field(sent)]: 'First. Second.' },
-      general: [],
+    const changed = changeStation(draft, draft.stations[1].key, {
+      depth: '9',
     })
+
+    expect(changed.stations.map((station) => station.depth)).toEqual([
+      '3',
+      '9',
+      '7',
+    ])
   })
 
+  // A flagged shot is dealt with by editing its distance or azimuth, not its note.
   it.each([
-    ['stations'],
-    ['shots'],
-    ['unitSystem'],
-    ['stations[3].depth'],
-    ['shots[2].distance'],
-    ['stations[0].azimuth'],
-    ['shots[0].depth'],
-    ['stations[-1].depth'],
-    ['stations[0]'],
-  ])('keeps the messages for %s, which has no field, as general', (path) => {
-    const sent = toDraft(savedSegment())
+    [{ distance: '9' }, 'A'],
+    [{ azimuth: '90' }, 'A'],
+    [{ distance: '9', note: 'Low' }, 'Low'],
+    [{ note: 'Low' }, 'Low*'],
+  ])(
+    'changes only the shot with the key, for %j, leaving it as %j',
+    (changes, outlined) => {
+      const draft = toDraft(savedSegment())
+      draft.shots = draft.shots.map((shot) => ({ ...shot, review: true }))
 
-    expect(placeMessages(sent, { [path]: ['First.', 'Second.'] })).toEqual({
-      fields: {},
-      general: ['First.', 'Second.'],
-    })
-  })
+      const changed = changeShot(draft, draft.shots[0].key, changes)
+
+      expect(outline(changed).shots).toEqual([outlined, 'B*'])
+      expect(changed.shots[0]).toMatchObject(changes)
+    },
+  )
 })
 
 describe('readingOrder', () => {
@@ -315,22 +331,4 @@ describe('readingOrder', () => {
       expect(readingOrder(draft)).toEqual(order(draft))
     },
   )
-})
-
-describe('counts', () => {
-  it.each([
-    [1, '1 field needs fixing.'],
-    [2, '2 fields need fixing.'],
-    [12, '12 fields need fixing.'],
-  ])('says %d as %j', (count, text) => {
-    expect(fieldsToFix(count)).toBe(text)
-  })
-
-  it.each([
-    [1, '1 shot needs checking.'],
-    [2, '2 shots need checking.'],
-    [12, '12 shots need checking.'],
-  ])('says %d as %j', (count, text) => {
-    expect(shotsToCheck(count)).toBe(text)
-  })
 })

@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -13,13 +12,8 @@ import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import { Link } from 'react-router'
-import { describeFetchError } from '../../api/errors'
-import { lengthUnit, updateProject } from '../../projects/api'
 import type { Project, UnitSystem } from '../../projects/api'
-import { listSegments } from '../api'
-import type { SegmentSummary } from '../api'
-import { trackEvent, trackException } from '../../telemetry'
-import { roundLength } from '../readings'
+import { segmentDetails, segmentTitle, useSegmentList } from './segmentList'
 
 // The segments section of a project page: the list, the way to add one, and the project's unit system. onProjectChange
 // gets the project once a new unit system is saved, and the list then reloads in it.
@@ -31,67 +25,14 @@ function ProjectSegments({
   onProjectChange: (project: Project) => void
 }) {
   const projectId = project.id
-  const [segments, setSegments] = useState<SegmentSummary[]>([])
-  const [loading, setLoading] = useState(true)
-  const [errorMessage, setErrorMessage] = useState('')
-  const [changingUnitSystem, setChangingUnitSystem] = useState(false)
-  const [unitSystemError, setUnitSystemError] = useState('')
-
-  useEffect(() => {
-    // Ignore a response that arrives after the user has left the page.
-    let current = true
-
-    async function load() {
-      try {
-        const loaded = await listSegments(projectId)
-        if (current) {
-          setSegments(loaded)
-          setErrorMessage('')
-        }
-      } catch (error) {
-        if (!current) {
-          return
-        }
-        trackException(error, { operation: 'loadSegments' })
-        setErrorMessage(describeFetchError(error, 'Unable to load segments.'))
-      } finally {
-        if (current) {
-          setLoading(false)
-        }
-      }
-    }
-
-    void load()
-
-    return () => {
-      current = false
-    }
-  }, [projectId, project.unitSystem])
-
-  // Saved straight away. The project's saved name goes with it, not whatever is in the rename field.
-  async function changeUnitSystem(unitSystem: UnitSystem | null) {
-    // The group passes null when its pressed button is clicked again.
-    if (unitSystem === null || unitSystem === project.unitSystem) {
-      return
-    }
-
-    setChangingUnitSystem(true)
-    setUnitSystemError('')
-
-    try {
-      const saved = await updateProject(projectId, project.name, unitSystem)
-      trackEvent('ProjectUnitSystemChanged', { unitSystem })
-      setLoading(true)
-      onProjectChange(saved)
-    } catch (error) {
-      trackException(error, { operation: 'saveUnitSystem' })
-      setUnitSystemError(
-        describeFetchError(error, 'Unable to change the unit system.'),
-      )
-    } finally {
-      setChangingUnitSystem(false)
-    }
-  }
+  const {
+    segments,
+    loading,
+    errorMessage,
+    changingUnitSystem,
+    unitSystemError,
+    changeUnitSystem,
+  } = useSegmentList(project, onProjectChange)
 
   return (
     <Paper
@@ -152,12 +93,8 @@ function ProjectSegments({
                   to={`/projects/${projectId}/segments/${segment.id}`}
                 >
                   <ListItemText
-                    primary={
-                      segment.name === null
-                        ? `Segment ${segment.number}`
-                        : `Segment ${segment.number} · ${segment.name}`
-                    }
-                    secondary={`${segment.surveyDate} · ${segment.stationCount} stations · ${roundLength(segment.totalLength, segment.unitSystem)} ${lengthUnit(segment.unitSystem)}`}
+                    primary={segmentTitle(segment)}
+                    secondary={segmentDetails(segment)}
                     slotProps={{
                       primary: { sx: { overflowWrap: 'anywhere' } },
                     }}
