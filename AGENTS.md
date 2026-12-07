@@ -125,7 +125,8 @@ node .github/scripts/file-sizes.cjs
     holds only the helpers that every feature's tests use.
   - The files directly in `src/` are the shell: the routes that put the features together, and what every feature
     uses. Code that only some features share goes in a small folder named for its concern, as `auth/` is.
-  - Imports between features go one way: `segments/` may import from `projects/`, never the reverse.
+  - Imports between features go one way: `segments/` may import from `projects/`, never the reverse. The routes put
+    one feature's section on another's page, as `ProjectDetailPage` takes its sections as children.
   - A feature folder stays flat until it has a second concern, and then splits by concern, not by kind.
 - The API's contract is committed as `backend/OpenCaveMap.Api.Tests/openapi.snapshot.json`, and a backend test fails
   when the OpenAPI document differs from it. When a change to the contract is intended, rewrite the snapshot with the
