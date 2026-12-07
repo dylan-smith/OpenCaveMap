@@ -1,9 +1,9 @@
 import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setSession } from '../auth/session'
-import { jsonResponse } from '../test/mockFetch'
-import { renderAt } from '../test/renderAt'
+import { setSession } from '../../auth/session'
+import { jsonResponse } from '../../test/mockFetch'
+import { renderAt } from '../../test/renderAt'
 import {
   insertStationAfter,
   mockApi,
@@ -11,9 +11,9 @@ import {
   rejected,
   removeStation,
   savedSegment,
-} from './fixtures'
+} from '../fixtures'
 
-vi.mock('../telemetry', () => ({
+vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
   trackException: vi.fn(),
   trackPageView: vi.fn(),

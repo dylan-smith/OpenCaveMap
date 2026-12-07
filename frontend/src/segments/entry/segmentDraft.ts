@@ -1,6 +1,6 @@
-import type { UnitSystem } from '../projects/api'
-import type { Segment, SegmentErrors, SegmentRequest } from './api'
-import { roundLength } from './readings'
+import type { UnitSystem } from '../../projects/api'
+import type { Segment, SegmentErrors, SegmentRequest } from '../api'
+import { roundLength } from '../readings'
 
 // What the user has typed. Readings are kept as text, and read as numbers when the segment is saved. key identifies a
 // row to React, since rows added here have no id until they're saved. shots[i] runs from stations[i] to

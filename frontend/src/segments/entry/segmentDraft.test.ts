@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { UnitSystem } from '../projects/api'
-import type { Segment } from './api'
+import type { UnitSystem } from '../../projects/api'
+import type { Segment } from '../api'
 import {
   fieldsToFix,
   insertStationAfter,

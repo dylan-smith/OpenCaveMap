@@ -1,12 +1,12 @@
 import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setSession } from '../auth/session'
-import { trackEvent, trackException } from '../telemetry'
-import { jsonResponse } from '../test/mockFetch'
-import { mockApi, openNewSegment, rejected, rejectedSegment } from './fixtures'
+import { setSession } from '../../auth/session'
+import { trackEvent, trackException } from '../../telemetry'
+import { jsonResponse } from '../../test/mockFetch'
+import { mockApi, openNewSegment, rejected, rejectedSegment } from '../fixtures'
 
-vi.mock('../telemetry', () => ({
+vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
   trackException: vi.fn(),
   trackPageView: vi.fn(),
@@ -22,7 +22,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-describe('segment entry screen', () => {
+describe('messages on the segment entry screen', () => {
   it('says the segment could not be saved when the API rejects it, and keeps what was typed', async () => {
     const user = userEvent.setup()
     mockApi({ onCreate: () => rejected() })

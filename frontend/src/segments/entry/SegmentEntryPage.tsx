@@ -7,7 +7,7 @@ import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import { Link, useNavigate, useParams } from 'react-router'
-import { describeFetchError } from '../api/errors'
+import { describeFetchError } from '../../api/errors'
 import {
   createSegment,
   deleteSegment,
@@ -15,12 +15,12 @@ import {
   getNewSegment,
   replaceSegment,
   SegmentRejectedError,
-} from './api'
-import { trackEvent, trackException } from '../telemetry'
-import LeaveDialog from './LeaveDialog'
-import { useLeaveWarning } from './leaveWarning'
-import NotFoundPage from '../NotFoundPage'
-import { parseId } from '../parseId'
+} from '../api'
+import { trackEvent, trackException } from '../../telemetry'
+import LeaveDialog from '../unsaved/LeaveDialog'
+import { useLeaveWarning } from '../unsaved/leaveWarning'
+import NotFoundPage from '../../NotFoundPage'
+import { parseId } from '../../parseId'
 import {
   comparisonText,
   placeMessages,
