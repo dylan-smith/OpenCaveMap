@@ -3,6 +3,20 @@ import type { KeyboardEvent, RefCallback } from 'react'
 import { readingOrder, rowField } from './segmentDraft'
 import type { Draft, DraftShot } from './segmentDraft'
 
+// Alt+I and Alt+R in a station's depth press the row's buttons, which Tab skips. Like Alt+N, they're matched by the
+// key's position. The note is left alone, since Alt with a letter can type an accented one there.
+export function stationKeyAction(
+  event: Pick<KeyboardEvent, 'altKey' | 'code'>,
+): 'insert' | 'remove' | null {
+  if (!event.altKey) {
+    return null
+  }
+  if (event.code === 'KeyI') {
+    return 'insert'
+  }
+  return event.code === 'KeyR' ? 'remove' : null
+}
+
 // Moving between the rows' fields from the keyboard, so a slate can be typed in without reaching for the mouse.
 // Each field registers its input with inputRef, keyed like its message, and passes its keys to handleReadingKeyDown
 // or handleNoteKeyDown. addShotAndStation adds a shot and station at the end, and returns the new shot.

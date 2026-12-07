@@ -4,6 +4,7 @@ import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { stationKeyAction } from './readingKeys'
 import { readingMaxLength } from './segmentDraft'
 import type { DraftShot, DraftStation } from './segmentDraft'
 
@@ -40,18 +41,17 @@ export function StationRow({
   onReadingKeyDown: (field: 'depth', event: KeyboardEvent) => void
   onNoteKeyDown: (event: KeyboardEvent) => void
 }) {
-  // Alt+I and Alt+R in the depth press the row's buttons, which Tab skips. Like Alt+N, they're matched by the key's
-  // position. The note is left alone, since Alt with a letter can type an accented one there.
+  // Alt+I and Alt+R in the depth press the row's buttons (see stationKeyAction).
   function handleDepthKeyDown(event: KeyboardEvent) {
     onReadingKeyDown('depth', event)
-    if (event.altKey && event.code === 'KeyI') {
+    const action = stationKeyAction(event)
+    if (action !== null) {
       event.preventDefault()
+    }
+    if (action === 'insert') {
       onInsertAfter()
-    } else if (event.altKey && event.code === 'KeyR') {
-      event.preventDefault()
-      if (canRemove) {
-        onRemove()
-      }
+    } else if (action === 'remove' && canRemove) {
+      onRemove()
     }
   }
 

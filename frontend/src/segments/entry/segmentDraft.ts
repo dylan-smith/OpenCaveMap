@@ -1,5 +1,5 @@
 import type { UnitSystem } from '../../projects/api'
-import type { Segment, SegmentErrors, SegmentRequest } from '../api'
+import type { Segment, SegmentRequest } from '../api'
 import { roundLength } from '../readings'
 
 // What the user has typed. Readings are kept as text, and read as numbers when the segment is saved. key identifies a
@@ -70,7 +70,7 @@ const plainDecimal = /^-?(\d+(\.\d*)?|\.\d+)$/
 export const readingMaxLength = 20
 
 // The number a reading's text stands for: null when nothing is typed, and NaN when what's typed isn't a number.
-function readNumber(text: string) {
+export function readNumber(text: string) {
   const trimmed = text.trim()
   if (trimmed === '') {
     return null
@@ -167,6 +167,55 @@ export function shotRemovedWith(draft: Draft, index: number) {
   return draft.shots.at(index === 0 ? 0 : index - 1)
 }
 
+// The button that asked to remove the station at index goes with it, so focus moves to the depth of the station
+// before it, or of the new first station.
+export function focusAfterRemoving(draft: Draft, index: number) {
+  const station = draft.stations[index === 0 ? 1 : index - 1]
+  return rowField(station.key, 'depth')
+}
+
+// Adds a shot and station at the end.
+export function appendShotAndStation(
+  draft: Draft,
+  station: DraftStation,
+  shot: DraftShot,
+): Draft {
+  return {
+    ...draft,
+    stations: [...draft.stations, station],
+    shots: [...draft.shots, shot],
+  }
+}
+
+export function changeStation(
+  draft: Draft,
+  key: string,
+  changes: Partial<DraftStation>,
+): Draft {
+  return {
+    ...draft,
+    stations: draft.stations.map((station) =>
+      station.key === key ? { ...station, ...changes } : station,
+    ),
+  }
+}
+
+// Editing a flagged shot's distance or azimuth deals with the flag, as confirming it does.
+export function changeShot(
+  draft: Draft,
+  key: string,
+  changes: Partial<DraftShot>,
+): Draft {
+  const reviewed =
+    'distance' in changes || 'azimuth' in changes ? { review: false } : {}
+  return {
+    ...draft,
+    shots: draft.shots.map((shot) =>
+      shot.key === key ? { ...shot, ...changes, ...reviewed } : shot,
+    ),
+  }
+}
+
 // A reading that isn't a number (see unreadableReadings) is written to JSON as null, like one that's missing.
 export function toRequest(draft: Draft): SegmentRequest {
   return {
@@ -196,85 +245,9 @@ export function comparisonText(draft: Draft) {
   return JSON.stringify(toRequest(draft))
 }
 
-// The messages from a rejected save, placed on the screen. fields holds one message per field, keyed by surveyDate,
-// name or note, or by a row's key and the field's name, so a message stays with the row it was reported for even if
-// rows move. general holds the messages that aren't tied to one field.
-export type Messages = {
-  fields: Record<string, string>
-  general: string[]
-}
-
-// The fields a message can be placed on.
-const segmentFields = ['surveyDate', 'name', 'note']
-export const stationFields = ['depth', 'note']
-export const shotFields = ['distance', 'azimuth', 'note']
-
+// A row's field, keyed like its message (see Messages) and its input.
 export function rowField(rowKey: string, field: string) {
   return `${rowKey}.${field}`
-}
-
-// The API keys each message by the field's path in the request, such as stations[1].depth, so the row is found by
-// its position in the draft that was sent. Returns null for a path with no field on the screen.
-function fieldForPath(sent: Draft, path: string) {
-  if (segmentFields.includes(path)) {
-    return path
-  }
-  const match = /^(stations|shots)\[(\d+)\]\.(\w+)$/.exec(path)
-  if (match === null) {
-    return null
-  }
-  const [, rows, index, field] = match
-  const row =
-    rows === 'stations'
-      ? sent.stations.at(Number(index))
-      : sent.shots.at(Number(index))
-  const fields = rows === 'stations' ? stationFields : shotFields
-  return row && fields.includes(field) ? rowField(row.key, field) : null
-}
-
-export function placeMessages(sent: Draft, errors: SegmentErrors): Messages {
-  const fields: Record<string, string> = {}
-  const general: string[] = []
-  for (const [path, messages] of Object.entries(errors)) {
-    const field = fieldForPath(sent, path)
-    if (field === null) {
-      general.push(...messages)
-    } else {
-      fields[field] = messages.join(' ')
-    }
-  }
-  return { fields, general }
-}
-
-// The API takes a reading as a number, so text that isn't one can't be sent, and the screen says so itself. This is
-// the only thing about a reading the screen checks: whether it's missing or out of range is the API's to say. Returns
-// null when every reading typed is a number.
-export function unreadableReadings(draft: Draft): Messages | null {
-  const fields: Record<string, string> = {}
-  function check(rowKey: string, field: string, name: string, text: string) {
-    if (Number.isNaN(readNumber(text))) {
-      fields[rowField(rowKey, field)] =
-        `${name} must be a number, such as 12.5.`
-    }
-  }
-  for (const station of draft.stations) {
-    check(station.key, 'depth', 'Depth', station.depth)
-  }
-  for (const shot of draft.shots) {
-    check(shot.key, 'distance', 'Distance', shot.distance)
-    check(shot.key, 'azimuth', 'Azimuth', shot.azimuth)
-  }
-  return Object.keys(fields).length === 0 ? null : { fields, general: [] }
-}
-
-export function fieldsToFix(count: number) {
-  return count === 1 ? '1 field needs fixing.' : `${count} fields need fixing.`
-}
-
-export function shotsToCheck(count: number) {
-  return count === 1
-    ? '1 shot needs checking.'
-    : `${count} shots need checking.`
 }
 
 // A label is the segment's number and the row's position, joined by a dot. Stations count from 0 and shots from 1.
