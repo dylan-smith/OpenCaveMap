@@ -82,8 +82,7 @@ node .github/scripts/file-sizes.cjs
   or heredoc for a script longer than one line, and `--body-file` or `-F` for issue, PR and commit text longer than a
   line or two.
 - Keep logic in the backend where possible, and limit the frontend to UI and rendering. Validation, business rules,
-  naming rules and generating files belong in the API: the frontend sends what the user gave it and shows what comes
-  back.
+  naming rules and generating files belong in the API.
 - Give API requests and responses typed values: a number is a JSON number, a date is `YYYY-MM-DD` and a fixed set
   of choices is an enum, not text for the API to parse. The frontend turns what the user typed into those values, and
   that is the only check it makes.
