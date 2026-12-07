@@ -10,8 +10,8 @@ import { disableGoogleAutoSelect } from './auth/google'
 import { setSession, useSession } from './auth/session'
 import type { Session } from './auth/session'
 import SignInPage from './auth/SignInPage'
-import LeaveDialog from './pages/LeaveDialog'
-import { useUnsavedEntries } from './pages/unsavedEntries'
+import LeaveDialog from './segments/LeaveDialog'
+import { useUnsavedEntries } from './segments/unsavedEntries'
 import { trackPageView } from './telemetry'
 
 function signOut() {
