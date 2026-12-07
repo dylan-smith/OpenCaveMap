@@ -6,13 +6,8 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { lengthUnit } from '../../projects/api'
 import { segmentRejectedMessage } from '../api'
-import {
-  fieldsToFix,
-  rowField,
-  shotLabel,
-  shotsToCheck,
-  stationLabel,
-} from './segmentDraft'
+import { fieldsToFix, shotsToCheck } from './messages'
+import { rowField, shotLabel, stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 import type { SegmentEditing } from './segmentEditing'
 import { ShotRow, StationRow } from './SegmentRows'
