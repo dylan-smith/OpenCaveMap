@@ -3,8 +3,8 @@ import App from './App'
 import { ErrorFallback } from './ErrorBoundary'
 import ProjectDetailPage from './projects/ProjectDetailPage'
 import ProjectsPage from './projects/ProjectsPage'
-import ProjectSegments from './segments/ProjectSegments'
-import SegmentEntryPage from './segments/SegmentEntryPage'
+import ProjectSegments from './segments/list/ProjectSegments'
+import SegmentEntryPage from './segments/entry/SegmentEntryPage'
 import NotFoundPage from './NotFoundPage'
 
 // The app's pages, rendered inside App's layout. Used by the browser router in main.tsx and the tests' memory router.

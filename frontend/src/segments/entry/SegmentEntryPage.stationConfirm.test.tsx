@@ -6,11 +6,11 @@ import {
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setSession } from '../auth/session'
-import { renderAt } from '../test/renderAt'
-import { mockApi, openNewSegment } from './fixtures'
+import { setSession } from '../../auth/session'
+import { renderAt } from '../../test/renderAt'
+import { mockApi, openNewSegment } from '../fixtures'
 
-vi.mock('../telemetry', () => ({
+vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
   trackException: vi.fn(),
   trackPageView: vi.fn(),
