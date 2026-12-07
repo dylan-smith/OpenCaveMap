@@ -15,14 +15,14 @@ survives refactoring.
 
 ## The layers
 
-| Layer      | What it proves                                                                        | Where                                                                             | How many                                                                 |
-| ---------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Unit       | Edge cases of pure logic: rules, conversions, parsing, index arithmetic               | xUnit calling the class; Vitest importing the module                              | Rows in a table, one for each boundary                                   |
-| API        | What each endpoint does, who may reach it, how JSON is read, that validation is wired | xUnit over HTTP, with the API in-process on the in-memory database (`TestApi.cs`) | One for each behaviour, and one rejected request for each endpoint       |
-| Route      | What the user sees and does on a screen                                               | Vitest, with the app rendered at a route and `fetch` mocked (`renderAt.tsx`)      | One for each interaction, and no tables of input values                  |
-| SQL Server | That the DbUp scripts and the EF model agree, and what only a real database enforces  | xUnit over HTTP, with the API on SQL Server in a container                        | A handful. Add one for a new constraint, or a script that could go wrong |
-| E2E        | Journeys through the real API and frontend, accessibility, what only a browser shows  | Playwright in `frontend/e2e`                                                      | About one journey for each feature, and one axe scan for each new state  |
-| Smoke      | That a deployment works                                                               | `smoke.spec.ts`, against a pull request's preview and against production          | Two. A feature doesn't add one                                           |
+| Layer      | What it proves                                                                         | Where                                                                                   | How many                                                                |
+| ---------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Unit       | Edge cases of pure logic: rules, conversions, parsing, index arithmetic                | xUnit calling the class; Vitest importing the module                                    | Rows in a table, one for each boundary                                  |
+| API        | What each endpoint does, who may reach it, how JSON is read, that validation is wired  | xUnit over HTTP, with the API in-process on the in-memory database (`TestApi.cs`)       | One for each behaviour, and one rejected request for each endpoint      |
+| Route      | What the user sees and does on a screen                                                | Vitest, with the app rendered at a route and `fetch` mocked (`renderAt.tsx`)            | One for each interaction, and no tables of input values                 |
+| SQL Server | That the DbUp scripts and the EF model agree, and what only a real database enforces   | xUnit over HTTP, with the API on SQL Server in a container                              | A handful. Add one for a new constraint, or a script that could go wrong |
+| E2E        | Journeys through the real API and frontend, accessibility, what only a browser shows   | Playwright in `frontend/e2e`                                                            | About one journey for each feature, and one axe scan for each new state  |
+| Smoke      | That a deployment works                                                                | `smoke.spec.ts`, against a pull request's preview and against production                | Two. A feature doesn't add one                                          |
 
 The SQL Server tests are in `SqlServerTests.cs`, and run with the rest of `dotnet test`. `SqlServerFixture.cs` starts
 one SQL Server container for the run, which needs Docker, runs the DbUp scripts on it, and starts the API on it. In
