@@ -42,10 +42,9 @@ its counterpart, and remove one when the two stop corresponding.
   `backend/OpenCaveMap.Api/`.
 - **Users and projects in the API**: `MeController`, `ProjectsController`, `MeResponse`, `ProjectRequest`, `Project`
   and `User`, with their tests and the test helpers in `backend/OpenCaveMap.Api.Tests/`.
-- **The frontend's shell and sign-in**: the files directly in `frontend/src/`, `frontend/src/auth/` and
-  `frontend/src/api/client.ts`.
-- **Projects in the frontend**: `api/projects.ts`, and `ProjectsPage`, `ProjectDetailPage`, `NotFoundPage` and
-  `parseId` in `pages/`, with their tests.
+- **The frontend's shell and sign-in**: the files directly in `frontend/src/`, `frontend/src/auth/`,
+  `frontend/src/api/client.ts` and the test helpers in `frontend/src/test/`.
+- **Projects in the frontend**: `frontend/src/projects/`.
 - **E2E tests**: in `frontend/e2e/`, the specs `a11y.spec.ts`, `auth.spec.ts`, `load.spec.ts`, `projects.spec.ts` and
   `smoke.spec.ts`, and what they run on: `fixtures.ts`, `urls.ts`, `load.global-teardown.ts` and
   `smoke.global-setup.ts`.
