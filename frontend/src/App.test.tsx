@@ -29,16 +29,13 @@ afterEach(() => {
 // The app's shell and moving between its pages. The pages have test files of their own.
 describe('App', () => {
   describe('static content', () => {
-    it('renders heading and subtitle', async () => {
+    it('renders the heading', async () => {
       mockFetch(async () => jsonResponse([]))
 
       renderAt('/')
 
       expect(
         screen.getByRole('heading', { level: 1, name: 'OpenCaveMap' }),
-      ).toBeInTheDocument()
-      expect(
-        screen.getByText('Survey, map and share caves.'),
       ).toBeInTheDocument()
       await waitForLoaded()
     })

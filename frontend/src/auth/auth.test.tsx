@@ -39,6 +39,7 @@ describe('signing in', () => {
     expect(
       screen.getByRole('heading', { level: 2, name: 'Sign in' }),
     ).toBeInTheDocument()
+    expect(screen.getByText('Survey, map and share caves.')).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
