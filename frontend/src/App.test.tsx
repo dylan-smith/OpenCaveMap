@@ -4,8 +4,8 @@ import { useBlocker } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from './auth/session'
 import { trackPageView } from './telemetry'
-import { jsonResponse } from './test/mockFetch'
-import { mockProjectFetch, waitForLoaded } from './projects/fixtures'
+import { jsonResponse, mockFetch } from './test/mockFetch'
+import { waitForLoaded } from './projects/fixtures'
 import { renderAt } from './test/renderAt'
 
 vi.mock('./telemetry', () => ({
@@ -30,7 +30,7 @@ afterEach(() => {
 describe('App', () => {
   describe('static content', () => {
     it('renders heading and subtitle', async () => {
-      mockProjectFetch(async () => jsonResponse([]))
+      mockFetch(async () => jsonResponse([]))
 
       renderAt('/')
 
@@ -44,7 +44,7 @@ describe('App', () => {
     })
 
     it('links the logo to the projects page', async () => {
-      mockProjectFetch(async () => jsonResponse([]))
+      mockFetch(async () => jsonResponse([]))
 
       renderAt('/')
 
@@ -56,7 +56,7 @@ describe('App', () => {
     })
 
     it('tracks a page view', async () => {
-      mockProjectFetch(async () => jsonResponse([]))
+      mockFetch(async () => jsonResponse([]))
 
       renderAt('/')
 
@@ -65,7 +65,7 @@ describe('App', () => {
     })
 
     it('shows the not found page for an unknown address', () => {
-      mockProjectFetch(async () => jsonResponse([]))
+      mockFetch(async () => jsonResponse([]))
 
       renderAt('/nowhere')
 
@@ -79,7 +79,7 @@ describe('App', () => {
   describe('navigation', () => {
     it('lets a page block leaving it', async () => {
       const user = userEvent.setup()
-      mockProjectFetch(async () => jsonResponse([]))
+      mockFetch(async () => jsonResponse([]))
       function UnsavedPage() {
         const blocker = useBlocker(true)
         return <p>Blocker {blocker.state}</p>
@@ -94,8 +94,9 @@ describe('App', () => {
 
     it('tracks a page view for each navigation', async () => {
       const user = userEvent.setup()
-      mockProjectFetch(async (url) =>
-        /\/api\/projects$/.test(url)
+      // The lists of projects and of the project's segments are empty.
+      mockFetch(async (url) =>
+        /\/(projects|segments)$/.test(url)
           ? jsonResponse([])
           : jsonResponse({ id: 7, name: 'Crystal Cave' }),
       )
@@ -112,7 +113,7 @@ describe('App', () => {
     it('shows the error fallback when the app throws', () => {
       // React and the router log caught render errors; keep the test output clean.
       vi.spyOn(console, 'error').mockImplementation(() => {})
-      mockProjectFetch(async () => jsonResponse([]))
+      mockFetch(async () => jsonResponse([]))
       vi.mocked(trackPageView).mockImplementationOnce(() => {
         throw new Error('boom')
       })

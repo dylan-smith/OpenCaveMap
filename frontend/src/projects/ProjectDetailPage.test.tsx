@@ -5,11 +5,12 @@ import { setSession } from '../auth/session'
 import { trackEvent, trackException } from '../telemetry'
 import {
   jsonResponse,
+  mockFetch,
   unreachable,
   unreachableMessage,
 } from '../test/mockFetch'
-import { mockProjectFetch } from './fixtures'
 import { renderAt } from '../test/renderAt'
+import ProjectDetailPage from './ProjectDetailPage'
 
 vi.mock('../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -29,11 +30,18 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
+// The page on its own, in place of the route's, which other features add their sections to. Their tests cover those.
+function renderProjectPage(path = '/projects/7') {
+  return renderAt(path, [
+    { path: 'projects/:id', element: <ProjectDetailPage /> },
+  ])
+}
+
 describe('project page', () => {
   it('shows the project with its name ready to edit', async () => {
-    mockProjectFetch(async () => jsonResponse({ id: 7, name: 'Crystal Cave' }))
+    mockFetch(async () => jsonResponse({ id: 7, name: 'Crystal Cave' }))
 
-    renderAt('/projects/7')
+    renderProjectPage()
 
     await waitFor(() => {
       expect(
@@ -47,9 +55,9 @@ describe('project page', () => {
   })
 
   it("shows the not found page when the project doesn't exist", async () => {
-    mockProjectFetch(async () => new Response(null, { status: 404 }))
+    mockFetch(async () => new Response(null, { status: 404 }))
 
-    renderAt('/projects/7')
+    renderProjectPage()
 
     await waitFor(() => {
       expect(
@@ -62,9 +70,9 @@ describe('project page', () => {
 
   // What counts as an id is in parseId.test.ts.
   it('shows the not found page for an id that is not one, without calling the API', () => {
-    mockProjectFetch(async () => jsonResponse({}))
+    mockFetch(async () => jsonResponse({}))
 
-    renderAt('/projects/cave')
+    renderProjectPage('/projects/cave')
 
     expect(
       screen.getByRole('heading', { name: 'Page not found' }),
@@ -73,9 +81,9 @@ describe('project page', () => {
   })
 
   it('shows error message when the API is unreachable', async () => {
-    mockProjectFetch(unreachable)
+    mockFetch(unreachable)
 
-    renderAt('/projects/7')
+    renderProjectPage()
 
     await waitFor(() => {
       expect(screen.getByText(unreachableMessage)).toBeInTheDocument()
@@ -84,13 +92,13 @@ describe('project page', () => {
 
   it('renames the project', async () => {
     const user = userEvent.setup()
-    const fetchMock = mockProjectFetch(async (_url, init) =>
+    const fetchMock = mockFetch(async (_url, init) =>
       init?.method === 'PUT'
         ? jsonResponse({ id: 7, name: 'Crystal Cave 2026' })
         : jsonResponse({ id: 7, name: 'Crystal Cave' }),
     )
 
-    renderAt('/projects/7')
+    renderProjectPage()
     const input = await screen.findByLabelText(/Project name/)
 
     await user.clear(input)
@@ -110,7 +118,7 @@ describe('project page', () => {
 
   it("shows the API's message when renaming to a name already in use", async () => {
     const user = userEvent.setup()
-    mockProjectFetch(async (_url, init) =>
+    mockFetch(async (_url, init) =>
       init?.method === 'PUT'
         ? jsonResponse(
             { message: 'A project with this name already exists.' },
@@ -119,7 +127,7 @@ describe('project page', () => {
         : jsonResponse({ id: 7, name: 'Crystal Cave' }),
     )
 
-    renderAt('/projects/7')
+    renderProjectPage()
     const input = await screen.findByLabelText(/Project name/)
 
     await user.clear(input)
@@ -140,7 +148,7 @@ describe('project page', () => {
   it('deletes the project and goes back to the list', async () => {
     const user = userEvent.setup()
     let deleted = false
-    const fetchMock = mockProjectFetch(async (url, init) => {
+    const fetchMock = mockFetch(async (url, init) => {
       if (init?.method === 'DELETE') {
         deleted = true
         return new Response(null, { status: 204 })
@@ -150,7 +158,7 @@ describe('project page', () => {
         : jsonResponse({ id: 7, name: 'Crystal Cave' })
     })
 
-    renderAt('/projects/7')
+    renderProjectPage()
     await user.click(await screen.findByRole('button', { name: 'Delete' }))
 
     await waitFor(() => {
@@ -165,13 +173,13 @@ describe('project page', () => {
 
   it('shows error message when deleting fails', async () => {
     const user = userEvent.setup()
-    mockProjectFetch(async (_url, init) =>
+    mockFetch(async (_url, init) =>
       init?.method === 'DELETE'
         ? new Response(null, { status: 500 })
         : jsonResponse({ id: 7, name: 'Crystal Cave' }),
     )
 
-    renderAt('/projects/7')
+    renderProjectPage()
     await user.click(await screen.findByRole('button', { name: 'Delete' }))
 
     await waitFor(() => {

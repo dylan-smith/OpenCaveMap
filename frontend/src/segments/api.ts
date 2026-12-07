@@ -1,6 +1,6 @@
 import { apiBaseUrl } from '../config'
 import { apiFetch } from '../api/client'
-import { ApiError } from '../projects/api'
+import { ApiError } from '../api/errors'
 import type { UnitSystem } from '../projects/api'
 
 // A row in a project's list of segments. totalLength is in unitSystem, the project's, unrounded.
