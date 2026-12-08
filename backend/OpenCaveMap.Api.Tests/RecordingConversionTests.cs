@@ -1,0 +1,125 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OpenCaveMap.Api.Mnemo;
+using OpenCaveMap.Api.Segments;
+using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
+
+namespace OpenCaveMap.Api.Tests;
+
+// Turning a recording into a segment's readings, by calling the conversion with recordings built here. The segment
+// validator's own limits are covered by SegmentValidatorTests; one row here shows they apply.
+public class RecordingConversionTests
+{
+    private static readonly DateOnly SurveyDate = new(2026, 11, 9);
+
+    [Fact]
+    public void ToSegment_GivesOneSegmentNamedForTheRecording_WithAStationEitherSideOfEachShot()
+    {
+        var recording = new Recording("B03", null, new TimeOnly(12, 21), [
+            Shot(length: 9.21m, depthIn: 0.49m, depthOut: 5.04m, headingIn: 166.7m, headingOut: 182.9m),
+            Shot(length: 6.63m, depthIn: 5.16m, depthOut: 6.99m, headingIn: 84.5m, headingOut: 81.4m),
+        ]);
+
+        var (segment, errors) = Convert(recording);
+
+        Assert.Empty(errors);
+        Assert.Equal(SurveyDate, segment!.SurveyDate);
+        Assert.Equal("B03", segment.Name);
+        Assert.Null(segment.Note);
+        Assert.Equal(
+            [new ValidStation(null, 0.49m, null), new ValidStation(null, 5.1m, null), new ValidStation(null, 6.99m, null)],
+            segment.Stations);
+        Assert.Equal([new ValidShot(null, 9.21m, 174.8m, null), new ValidShot(null, 6.63m, 82.95m, null)], segment.Shots);
+    }
+
+    // The circular mean, so two headings either side of north average to north, not south. Stored from 0 up to but
+    // not including 360, to three decimal places as the validator rounds them.
+    [Theory]
+    [InlineData("10", "20", "15")]
+    [InlineData("359", "1", "0")]
+    [InlineData("1", "359", "0")]
+    [InlineData("350", "4", "357")]
+    [InlineData("356", "10", "3")]
+    [InlineData("0", "0", "0")]
+    [InlineData("359.9", "359.9", "359.9")]
+    [InlineData("180", "182", "181")]
+    [InlineData("328.1", "330", "329.05")]
+    [InlineData("0", "180", "90")]
+    [InlineData("180", "0", "270")]
+    public void ToSegment_TakesEachShotsAzimuthAsTheMeanOfItsTwoHeadings(string headingIn, string headingOut, string azimuth)
+    {
+        var (segment, _) = Convert(Recording(Shot(headingIn: Number(headingIn), headingOut: Number(headingOut))));
+
+        Assert.Equal(Number(azimuth), segment!.Shots[0].Azimuth);
+    }
+
+    // Three shots, each reading its depth in and out: shot 1 reads 2 and 4, shot 2 reads 6 and 8, shot 3 reads 10 and
+    // 12. A middle station is the mean of the depth out before it and the depth in after it.
+    [Theory]
+    [InlineData(0, "2")]
+    [InlineData(1, "5")]
+    [InlineData(2, "9")]
+    [InlineData(3, "12")]
+    public void ToSegment_TakesEachStationsDepthFromTheReadingsAtIt(int station, string depth)
+    {
+        var (segment, _) = Convert(Recording(
+            Shot(depthIn: 2m, depthOut: 4m), Shot(depthIn: 6m, depthOut: 8m), Shot(depthIn: 10m, depthOut: 12m)));
+
+        Assert.Equal(4, segment!.Stations.Count);
+        Assert.Equal(3, segment.Shots.Count);
+        Assert.Equal(Number(depth), segment.Stations[station].Depth);
+    }
+
+    // A recording started above water reads small negative depths, which are stored as the surface.
+    [Theory]
+    [InlineData("-0.12", "-0.11", "0", "0")]
+    [InlineData("-0.02", "0.01", "0", "0.01")]
+    [InlineData("0.04", "-0.01", "0.04", "0")]
+    [InlineData("0", "0", "0", "0")]
+    public void ToSegment_StoresANegativeDepthAsZero(string depthIn, string depthOut, string first, string last)
+    {
+        var (segment, errors) = Convert(Recording(Shot(depthIn: Number(depthIn), depthOut: Number(depthOut))));
+
+        Assert.Empty(errors);
+        Assert.Equal([Number(first), Number(last)], segment!.Stations.Select(row => row.Depth));
+    }
+
+    // Middle stations are clamped after their readings are averaged: -0.04 and 0.02 give -0.01, stored as 0.
+    [Theory]
+    [InlineData("-0.04", "0.02", "0")]
+    [InlineData("-0.02", "0.04", "0.01")]
+    public void ToSegment_ClampsAMiddleStationsMeanDepth(string depthOut, string depthIn, string depth)
+    {
+        var (segment, _) = Convert(Recording(Shot(depthOut: Number(depthOut)), Shot(depthIn: Number(depthIn))));
+
+        Assert.Equal(Number(depth), segment!.Stations[1].Depth);
+    }
+
+    [Fact]
+    public void ToSegment_RefusesARecordingThatBreaksASegmentsLimits()
+    {
+        var (segment, errors) = Convert(Recording(Shot(), Shot(length: 0m)));
+
+        Assert.Null(segment);
+        Assert.Equal(["shots[1].distance"], errors.Keys);
+        Assert.Equal("Distance must be more than zero.", errors["shots[1].distance"]!.Errors.Single().ErrorMessage);
+    }
+
+    private static Recording Recording(params RecordingShot[] shots)
+    {
+        return new Recording("B01", null, new TimeOnly(2, 38), shots);
+    }
+
+    private static RecordingShot Shot(
+        decimal length = 10m, decimal depthIn = 1m, decimal depthOut = 1m, decimal headingIn = 90m, decimal headingOut = 90m)
+    {
+        return new RecordingShot(length, depthIn, depthOut, headingIn, headingOut);
+    }
+
+    private static (ValidSegment? Segment, ModelStateDictionary Errors) Convert(Recording recording)
+    {
+        var errors = new ModelStateDictionary();
+        var segment = RecordingConversion.ToSegment(recording, SurveyDate, errors);
+
+        return (segment, errors);
+    }
+}
