@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Models;
+using OpenCaveMap.Api.Projects;
 using OpenCaveMap.Api.Segments;
 
 namespace OpenCaveMap.Api.Controllers;
@@ -27,7 +28,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
     [HttpGet]
     public async Task<ActionResult<IEnumerable<SegmentSummary>>> GetAll(int projectId)
     {
-        if (await FindUnitSystemAsync(projectId) is not UnitSystem unitSystem)
+        if (await dbContext.Projects.FindUnitSystemAsync(projectId) is not UnitSystem unitSystem)
         {
             logger.LogWarning("Project {ProjectId} not found for listing segments", projectId);
             return NotFound();
@@ -236,20 +237,11 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
         }
     }
 
-    // The project's unit system, or null unless the project is the current user's.
-    private Task<UnitSystem?> FindUnitSystemAsync(int projectId)
-    {
-        return dbContext.Projects
-            .Where(item => item.Id == projectId)
-            .Select(item => (UnitSystem?)item.UnitSystem)
-            .FirstOrDefaultAsync();
-    }
-
     // The segment with its stations and shots, and its project's unit system, or null unless both the project is the
     // current user's and the segment belongs to it.
     private async Task<(Segment Segment, UnitSystem UnitSystem)?> FindSegmentAsync(int projectId, int segmentId, bool tracking)
     {
-        if (await FindUnitSystemAsync(projectId) is not UnitSystem unitSystem)
+        if (await dbContext.Projects.FindUnitSystemAsync(projectId) is not UnitSystem unitSystem)
         {
             return null;
         }

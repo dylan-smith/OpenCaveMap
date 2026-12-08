@@ -1,6 +1,10 @@
 {
   "components": {
     "schemas": {
+      "IFormFile": {
+        "format": "binary",
+        "type": "string"
+      },
       "MeResponse": {
         "properties": {
           "displayName": {
@@ -60,6 +64,49 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "RecordingSummary": {
+        "properties": {
+          "date": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxDepth": {
+            "format": "double",
+            "type": "number"
+          },
+          "name": {
+            "type": "string"
+          },
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "shotCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "totalLength": {
+            "format": "double",
+            "type": "number"
+          },
+          "unitSystem": {
+            "$ref": "#/components/schemas/UnitSystem"
+          }
+        },
+        "required": [
+          "position",
+          "name",
+          "date",
+          "shotCount",
+          "totalLength",
+          "maxDepth",
+          "unitSystem"
         ],
         "type": "object"
       },
@@ -697,6 +744,70 @@
         ]
       }
     },
+    "/api/projects/{projectId}/segments/mnemo/recordings": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecordingSummary"
+                  },
+                  "type": "array"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecordingSummary"
+                  },
+                  "type": "array"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecordingSummary"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Mnemo"
+        ]
+      }
+    },
     "/api/projects/{projectId}/segments/new": {
       "get": {
         "parameters": [
@@ -892,6 +1003,9 @@
   "tags": [
     {
       "name": "Me"
+    },
+    {
+      "name": "Mnemo"
     },
     {
       "name": "Projects"

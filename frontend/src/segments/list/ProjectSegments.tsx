@@ -13,6 +13,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import { Link } from 'react-router'
 import type { Project, UnitSystem } from '../../projects/api'
+import MnemoFileButton from '../mnemo/MnemoFileButton'
 import { segmentDetails, segmentTitle, useSegmentList } from './segmentList'
 
 // The segments section of a project page: the list, the way to add one, and the project's unit system. onProjectChange
@@ -49,13 +50,18 @@ function ProjectSegments({
         <Typography variant="h6" component="h3" id="segments-heading">
           Segments
         </Typography>
-        <Button
-          component={Link}
-          to={`/projects/${projectId}/segments/new`}
-          variant="contained"
-        >
-          Add segment
-        </Button>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+          <MnemoFileButton projectId={projectId} variant="outlined">
+            Import from Mnemo
+          </MnemoFileButton>
+          <Button
+            component={Link}
+            to={`/projects/${projectId}/segments/new`}
+            variant="contained"
+          >
+            Add segment
+          </Button>
+        </Stack>
       </Stack>
 
       <ToggleButtonGroup

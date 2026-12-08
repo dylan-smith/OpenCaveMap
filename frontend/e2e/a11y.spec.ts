@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect } from './fixtures'
+import { importFromMnemo } from './mnemoExcerpt'
 import { projectsApiUrl } from './urls'
 
 test.describe('Accessibility', () => {
@@ -213,6 +214,60 @@ test.describe('Accessibility', () => {
         'opacity',
         '1',
       )
+      const results = await new AxeBuilder({ page }).analyze()
+
+      expect(results.violations).toEqual([])
+    } finally {
+      await request.delete(`${projectsApiUrl}/${id}`)
+    }
+  })
+
+  test('import screen showing why a file was refused has no detectable accessibility violations', async ({
+    page,
+    request,
+  }) => {
+    const response = await request.post(projectsApiUrl, {
+      data: { name: `A11y import refused project ${Date.now()}` },
+    })
+    expect(response.ok()).toBe(true)
+    const { id, name } = (await response.json()) as { id: number; name: string }
+
+    try {
+      await page.goto(`/projects/${id}`)
+      await expect(page.getByRole('heading', { name })).toBeVisible()
+      await importFromMnemo(page, {
+        name: 'NOT-MNEMO.DMP',
+        mimeType: 'application/octet-stream',
+        buffer: Buffer.from('not a Mnemo file'),
+      })
+      await expect(
+        page.getByRole('button', { name: 'Choose another file' }),
+      ).toBeVisible()
+      const results = await new AxeBuilder({ page }).analyze()
+
+      expect(results.violations).toEqual([])
+    } finally {
+      await request.delete(`${projectsApiUrl}/${id}`)
+    }
+  })
+
+  test('import screen listing a file’s recordings has no detectable accessibility violations', async ({
+    page,
+    request,
+  }) => {
+    const response = await request.post(projectsApiUrl, {
+      data: { name: `A11y import list project ${Date.now()}` },
+    })
+    expect(response.ok()).toBe(true)
+    const { id, name } = (await response.json()) as { id: number; name: string }
+
+    try {
+      await page.goto(`/projects/${id}`)
+      await expect(page.getByRole('heading', { name })).toBeVisible()
+      await importFromMnemo(page)
+      await expect(
+        page.getByRole('table', { name: 'Recordings' }).getByRole('row'),
+      ).toHaveCount(4)
       const results = await new AxeBuilder({ page }).analyze()
 
       expect(results.violations).toEqual([])

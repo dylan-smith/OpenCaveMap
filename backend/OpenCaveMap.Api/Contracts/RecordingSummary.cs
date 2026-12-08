@@ -1,0 +1,22 @@
+using OpenCaveMap.Api.Models;
+
+namespace OpenCaveMap.Api.Contracts;
+
+/// <summary>
+/// A row in the list of the recordings a Mnemo file holds.
+/// </summary>
+/// <param name="Position">The recording's place among those listed, from 0, in the order they were recorded.</param>
+/// <param name="Name">The name the device gave the recording.</param>
+/// <param name="Date">The day the recording was made, or null when the device's clock was unset.</param>
+/// <param name="TotalLength">The sum of the shots' lengths in <paramref name="UnitSystem"/>, unrounded.</param>
+/// <param name="MaxDepth">The deepest depth the device read in <paramref name="UnitSystem"/>, unrounded. A depth
+/// above the surface counts as 0.</param>
+/// <param name="UnitSystem">The project's unit system.</param>
+public record RecordingSummary(
+    int Position,
+    string Name,
+    DateOnly? Date,
+    int ShotCount,
+    decimal TotalLength,
+    decimal MaxDepth,
+    UnitSystem UnitSystem);
