@@ -192,7 +192,7 @@ describe('importing from Mnemo', () => {
     ).toBeInTheDocument()
   })
 
-  it('returns to the project when opened without a file, as after a reload', async () => {
+  it('returns to the project when opened without a file, as from a bookmark', async () => {
     mockMnemoApi(() => Promise.resolve(new Response(null, { status: 404 })))
 
     const { router } = renderAt('/projects/7/segments/import')

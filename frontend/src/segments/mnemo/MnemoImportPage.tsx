@@ -110,7 +110,7 @@ function MnemoImport({ projectId, file }: { projectId: number; file: File }) {
 }
 
 // At /projects/:id/segments/import, opened by a project's Import from Mnemo button with the file the user picked.
-// Opened without one, as after a reload, it returns to the project, where the button is.
+// Opened without one, as from a bookmark, it returns to the project, where the button is.
 function MnemoImportPage() {
   const projectId = parseId(useParams().id)
   const location = useLocation()
