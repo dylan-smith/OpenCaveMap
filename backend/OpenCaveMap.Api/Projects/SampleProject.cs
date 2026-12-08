@@ -53,9 +53,8 @@ public static class SampleProject
         var project = new Project { Name = Name, User = owner, UnitSystem = UnitSystem.Metric };
         dbContext.Projects.Add(project);
 
-        foreach (var input in Segments)
+        foreach (var segment in Segments.Select(SegmentFactory.Create))
         {
-            var segment = SegmentFactory.Create(input);
             segment.Project = project;
             SegmentFactory.IssueNextNumber(project, segment);
             dbContext.Segments.Add(segment);
