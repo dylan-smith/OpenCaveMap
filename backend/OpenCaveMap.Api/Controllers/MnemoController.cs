@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Data;
@@ -50,8 +51,60 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
             recording.Date,
             recording.Shots.Count,
             LengthUnits.FromMetres(recording.Shots.Sum(shot => shot.Length), projectUnitSystem),
-            LengthUnits.FromMetres(
-                recording.Shots.Max(shot => Math.Max(Math.Max(shot.DepthIn, shot.DepthOut), 0)), projectUnitSystem),
+            LengthUnits.FromMetres(RecordingConversion.StationDepths(recording).Max(), projectUnitSystem),
             projectUnitSystem)));
+    }
+
+    /// <summary>
+    /// Imports the chosen recordings in the file, each as a new segment with the project's next number, in the order
+    /// chosen. Either every choice is imported or, when any is refused, none is. Returns the segments created, with
+    /// total lengths in the project's unit system.
+    /// </summary>
+    [HttpPost("import")]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<IEnumerable<SegmentSummary>>> Import(
+        int projectId, IFormFile? file, [FromForm] List<RecordingChoice?>? recordings)
+    {
+        var project = await dbContext.Projects.FirstOrDefaultAsync(item => item.Id == projectId);
+
+        if (project is null)
+        {
+            logger.LogWarning("Project {ProjectId} not found for importing from a Mnemo file", projectId);
+            return NotFound();
+        }
+
+        // Messages go in a dictionary of their own, since ModelState already holds the bound fields under the
+        // properties' names (recordings[0].Position), which would take the place of the messages' keys.
+        var errors = new ModelStateDictionary();
+
+        if (await MnemoUpload.ReadAsync(file, errors) is not { } fileRecordings
+            || MnemoImportValidator.Validate(fileRecordings, recordings, errors) is not { } choices)
+        {
+            logger.LogWarning("Import from a Mnemo file into project {ProjectId} was refused", projectId);
+            return ValidationProblem(errors);
+        }
+
+        // Each chosen recording becomes a segment as a typed-in one does.
+        var segments = choices.Select(choice =>
+        {
+            var segment = SegmentFactory.Create(choice.Segment);
+            segment.ProjectId = projectId;
+            return segment;
+        }).ToList();
+
+        dbContext.Segments.AddRange(segments);
+        await SegmentNumbering.SaveWithNextNumbersAsync(dbContext, project, segments, logger);
+
+        logger.LogInformation(
+            "Imported {Count} segments from a Mnemo file into project {ProjectId}", segments.Count, projectId);
+
+        return Ok(segments.Select(segment => new SegmentSummary(
+            segment.Id,
+            segment.Number,
+            segment.Name,
+            segment.SurveyDate,
+            segment.Stations.Count,
+            LengthUnits.FromMetres(segment.Shots.Sum(shot => shot.Distance), project.UnitSystem),
+            project.UnitSystem)));
     }
 }

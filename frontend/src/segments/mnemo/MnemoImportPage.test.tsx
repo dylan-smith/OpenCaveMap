@@ -10,34 +10,13 @@ import {
 } from '../../test/mockFetch'
 import { renderAt } from '../../test/renderAt'
 import { rejected } from '../fixtures'
+import { recordings } from './fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
   trackException: vi.fn(),
   trackPageView: vi.fn(),
 }))
-
-// The excerpt's recordings, as the API lists them for a metric project. B01's clock was unset.
-const recordings = [
-  {
-    position: 0,
-    name: 'B01',
-    date: null,
-    shotCount: 1,
-    totalLength: 2.98,
-    maxDepth: 0.02,
-    unitSystem: 'metric',
-  },
-  {
-    position: 1,
-    name: 'B03',
-    date: '2026-03-06',
-    shotCount: 2,
-    totalLength: 15.84,
-    maxDepth: 6.99,
-    unitSystem: 'metric',
-  },
-]
 
 const file = new File(['5;68;89;101;'], 'MNEMO.DMP')
 
@@ -60,7 +39,7 @@ async function pickFile() {
 
 describe('importing from Mnemo', () => {
   // What each cell says is in recordingList.test.ts.
-  it('lists the recordings in the picked file, in order, with a blank date for an unset clock', async () => {
+  it('lists the recordings in the picked file, in order, each with a checkbox', async () => {
     let sent: FormDataEntryValue | null = null
     mockFetch((url, init) => {
       sent = (init?.body as FormData).get('file')
@@ -76,7 +55,7 @@ describe('importing from Mnemo', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Name', 'Date', 'Shots', 'Length', 'Max depth'])
+    ).toEqual(['Import', 'Name', 'Date', 'Shots', 'Length', 'Max depth'])
     const rows = within(table).getAllByRole('row').slice(1)
     expect(
       rows.map((row) =>
@@ -85,8 +64,9 @@ describe('importing from Mnemo', () => {
           .map((cell) => cell.textContent),
       ),
     ).toEqual([
-      ['B01', '', '1', '2.98 m', '0.02 m'],
-      ['B03', '2026-03-06', '2', '15.84 m', '6.99 m'],
+      ['', 'B01', 'Needs a survey date', '1', '2.98 m', '0.02 m'],
+      ['', 'B03', '2026-03-06', '2', '15.84 m', '6.99 m'],
+      ['', 'B52', '2026-11-09', '1', '2.29 m', '0 m'],
     ])
     expect(sent).toBe(file)
   })

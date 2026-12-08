@@ -4,22 +4,18 @@ import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Paper from '@mui/material/Paper'
 import Stack from '@mui/material/Stack'
-import Table from '@mui/material/Table'
-import TableBody from '@mui/material/TableBody'
-import TableCell from '@mui/material/TableCell'
-import TableContainer from '@mui/material/TableContainer'
-import TableHead from '@mui/material/TableHead'
-import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { useRef } from 'react'
 import { Link, useParams } from 'react-router'
 import NotFoundPage from '../../NotFoundPage'
 import { parseId } from '../../parseId'
-import { recordingCells, useRecordingList } from './recordingList'
+import RecordingImportForm from './RecordingImportForm'
+import { useRecordingList } from './recordingList'
 
-// Picks a Mnemo file and lists the recordings it holds, one row each, in the order they were recorded.
+// Picks a Mnemo file, lists the recordings it holds, one row each, in the order they were recorded, and imports the
+// ones ticked.
 function MnemoImport({ projectId }: { projectId: number }) {
-  const { recordings, notFound, reading, errorMessage, pickFile } =
+  const { recordings, file, notFound, reading, errorMessage, pickFile } =
     useRecordingList(projectId)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -86,38 +82,17 @@ function MnemoImport({ projectId }: { projectId: number }) {
         )}
 
         {recordings &&
+          file &&
           (recordings.length === 0 ? (
             <Typography color="text.secondary" sx={{ mt: 2 }}>
               This file holds no recordings.
             </Typography>
           ) : (
-            <TableContainer sx={{ mt: 2 }}>
-              <Table size="small" aria-label="Recordings">
-                <TableHead>
-                  <TableRow>
-                    <TableCell>Name</TableCell>
-                    <TableCell>Date</TableCell>
-                    <TableCell align="right">Shots</TableCell>
-                    <TableCell align="right">Length</TableCell>
-                    <TableCell align="right">Max depth</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {recordings.map((recording) => {
-                    const cells = recordingCells(recording)
-                    return (
-                      <TableRow key={recording.position}>
-                        <TableCell>{recording.name}</TableCell>
-                        <TableCell>{cells.date}</TableCell>
-                        <TableCell align="right">{cells.shots}</TableCell>
-                        <TableCell align="right">{cells.length}</TableCell>
-                        <TableCell align="right">{cells.maxDepth}</TableCell>
-                      </TableRow>
-                    )
-                  })}
-                </TableBody>
-              </Table>
-            </TableContainer>
+            <RecordingImportForm
+              projectId={projectId}
+              file={file}
+              recordings={recordings}
+            />
           ))}
       </Paper>
     </Stack>

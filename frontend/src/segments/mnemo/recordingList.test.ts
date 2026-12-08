@@ -32,7 +32,12 @@ describe('recordingCells', () => {
     [
       'an unset clock',
       { ...recording, date: null, maxDepth: 0 },
-      { date: '', shots: '2', length: '15.84 m', maxDepth: '0 m' },
+      {
+        date: 'Needs a survey date',
+        shots: '2',
+        length: '15.84 m',
+        maxDepth: '0 m',
+      },
     ],
   ] as const)('shows a recording in %s', (_case, row, cells) => {
     expect(recordingCells(row)).toEqual(cells)

@@ -47,3 +47,65 @@ export async function listRecordings(
   }
   return (await response.json()) as RecordingSummary[]
 }
+
+// A recording to import: its position in the file's list and the survey date its segment gets, YYYY-MM-DD.
+export type RecordingChoice = {
+  position: number
+  surveyDate: string
+}
+
+// The API's messages when it refuses an import, keyed by the path of what each is about: recordings[i].surveyDate,
+// recordings[i].shots[j].distance and so on, where i is the choice's index in what was sent, or recordings or file
+// alone for the import as a whole.
+export type ImportErrors = Record<string, string[]>
+
+export const importRejectedMessage = "These recordings couldn't be imported."
+
+// Thrown when the API refuses an import, carrying its messages for the screen to place.
+export class ImportRejectedError extends ApiError {
+  readonly errors: ImportErrors
+
+  constructor(errors: ImportErrors) {
+    super(400, importRejectedMessage)
+    this.name = 'ImportRejectedError'
+    this.errors = errors
+  }
+}
+
+// Imports each chosen recording in the file as a new segment, all of them or, when any is refused, none. The file is
+// sent again, since the API keeps nothing between listing and importing. Returns false when there's no project with
+// this id.
+export async function importRecordings(
+  projectId: number,
+  file: File,
+  choices: RecordingChoice[],
+): Promise<boolean> {
+  const form = new FormData()
+  form.append('file', file)
+  choices.forEach((choice, index) => {
+    form.append(`recordings[${index}].position`, String(choice.position))
+    form.append(`recordings[${index}].surveyDate`, choice.surveyDate)
+  })
+  const response = await apiFetch(
+    `${apiBaseUrl}/api/projects/${projectId}/segments/mnemo/import`,
+    { method: 'POST', body: form },
+  )
+  if (response.status === 404) {
+    return false
+  }
+  if (response.status === 400) {
+    const problem = (await response.json()) as ValidationProblem
+    throw new ImportRejectedError(
+      Object.fromEntries(
+        Object.entries(problem.errors ?? {}).map(([key, messages]) => [
+          key,
+          messages ?? [],
+        ]),
+      ),
+    )
+  }
+  if (!response.ok) {
+    throw new Error('Unable to import the recordings.')
+  }
+  return true
+}
