@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Models;
+using OpenCaveMap.Api.Projects;
 using OpenCaveMap.Api.Segments;
 using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 
@@ -25,6 +26,25 @@ public class SegmentValidatorTests
         Assert.Equal("Good visibility", segment.Note);
         Assert.Equal([new ValidStation(null, 3m, null), new ValidStation(null, 12.5m, null)], segment.Stations);
         Assert.Equal([new ValidShot(null, 30m, 45m, null)], segment.Shots);
+    }
+
+    // The sample project is stored without going through the validator, so it must be data a user could have entered,
+    // and stored as the API would have stored it.
+    [Fact]
+    public void Validate_AcceptsTheSampleProjectsSegmentsUnchanged()
+    {
+        foreach (var request in SampleProject.Segments)
+        {
+            var (segment, errors) = Validate(request);
+
+            Assert.Empty(errors);
+            Assert.Equal(request.Name, segment!.Name);
+            Assert.Equal(request.Note, segment.Note);
+            Assert.Equal(request.Stations!.Select(row => new ValidStation(null, row!.Depth!.Value, row.Note)), segment.Stations);
+            Assert.Equal(
+                request.Shots!.Select(row => new ValidShot(null, row!.Distance!.Value, row.Azimuth!.Value, row.Note)),
+                segment.Shots);
+        }
     }
 
     [Theory]

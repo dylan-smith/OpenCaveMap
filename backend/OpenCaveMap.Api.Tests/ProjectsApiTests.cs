@@ -14,7 +14,7 @@ public class ProjectsApiTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task GetAll_OrdersProjectsByName()
     {
-        using var client = TestApi.SignInAsNewUser(webFactory);
+        using var client = await TestApi.SignInWithNoProjectsAsync(webFactory);
         await CreateProjectAsync(client, "Zulu");
         await CreateProjectAsync(client, "Alpha");
 
@@ -47,7 +47,7 @@ public class ProjectsApiTests(WebApplicationFactory<Program> factory)
     [InlineData("  DAILY  ")]
     public async Task CreateAndUpdate_RejectANameTheUserAlreadyHas(string name)
     {
-        using var client = TestApi.SignInAsNewUser(webFactory);
+        using var client = await TestApi.SignInWithNoProjectsAsync(webFactory);
         await CreateProjectAsync(client, "Daily");
         var otherId = await CreateProjectAsync(client, "Other");
 
@@ -91,7 +91,7 @@ public class ProjectsApiTests(WebApplicationFactory<Program> factory)
     [InlineData("""{ "name": "   " }""")]
     public async Task CreateAndUpdate_RejectAMissingOrBlankName(string json)
     {
-        using var client = TestApi.SignInAsNewUser(webFactory);
+        using var client = await TestApi.SignInWithNoProjectsAsync(webFactory);
         var id = await CreateProjectAsync(client);
 
         var created = await client.PostAsJsonAsync("/api/projects", JsonNode.Parse(json));
@@ -106,7 +106,7 @@ public class ProjectsApiTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task CreateAndUpdate_RejectANameOver200Characters()
     {
-        using var client = TestApi.SignInAsNewUser(webFactory);
+        using var client = await TestApi.SignInWithNoProjectsAsync(webFactory);
         var id = await CreateProjectAsync(client);
         var name = new string('a', 201);
 
@@ -134,7 +134,7 @@ public class ProjectsApiTests(WebApplicationFactory<Program> factory)
     [Fact]
     public async Task ANewProject_IsMetric()
     {
-        using var client = TestApi.SignInAsNewUser(webFactory);
+        using var client = await TestApi.SignInWithNoProjectsAsync(webFactory);
 
         var response = await client.PostAsJsonAsync("/api/projects", new { name = "Cave" });
 
@@ -197,7 +197,7 @@ public class ProjectsApiTests(WebApplicationFactory<Program> factory)
     [InlineData("1")]
     public async Task CreateAndUpdate_RejectAnUnknownUnitSystem(string json)
     {
-        using var client = TestApi.SignInAsNewUser(webFactory);
+        using var client = await TestApi.SignInWithNoProjectsAsync(webFactory);
         var id = await CreateProjectAsync(client);
         var unitSystem = JsonNode.Parse(json);
 

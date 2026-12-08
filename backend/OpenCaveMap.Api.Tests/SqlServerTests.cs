@@ -56,6 +56,20 @@ public class SqlServerTests(SqlServerFixture sql)
             await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}"));
     }
 
+    // The new user and their sample project are inserted in one save, which the real schema's keys must allow.
+    [Fact]
+    public async Task ANewUser_IsGivenTheSampleProject()
+    {
+        using var client = TestApi.SignInAsNewUser(sql.Api);
+
+        var project = Assert.Single((await GetJsonAsync(client, "/api/projects")).AsArray())!;
+
+        Assert.Equal("Sample: Crystal Cave", (string?)project["name"]);
+        var segments = (await GetJsonAsync(client, $"/api/projects/{project["id"]}/segments")).AsArray();
+        Assert.Equal([3, 2, 1], segments.Select(segment => (int)segment!["number"]!));
+        Assert.Equal([5, 4, 7], segments.Select(segment => (int)segment!["stationCount"]!));
+    }
+
     // On SQL Server the duplicate check leaves case to the column's collation.
     [Fact]
     public async Task ProjectName_DifferingOnlyInCaseFromAnother_IsAConflict()

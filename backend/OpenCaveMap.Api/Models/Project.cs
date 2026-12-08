@@ -15,6 +15,10 @@ public class Project
     [JsonIgnore]
     public int UserId { get; set; }
 
+    // Only set on a new user's sample project, which is saved together with the user, before the user has an id.
+    [JsonIgnore]
+    public User? User { get; set; }
+
     /// <summary>
     /// How the project's depths and distances are entered and shown. They're stored in metres either way.
     /// </summary>

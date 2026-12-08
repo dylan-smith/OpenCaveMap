@@ -1,5 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
-import { test, expect, sessionStorageEntry } from './fixtures'
+import {
+  test,
+  expect,
+  deleteAllProjects,
+  sessionStorageEntry,
+} from './fixtures'
 import { webUrl } from './urls'
 
 // These start signed out, unlike the other specs.
@@ -27,7 +32,9 @@ test('signs in as a test user, keeps the sign-in after a reload, and signs out',
   await page.getByRole('button', { name: 'Sign in as test user' }).click()
 
   await expect(page.getByText(name)).toBeVisible()
-  await expect(page.getByText('No projects yet.')).toBeVisible()
+  await expect(
+    page.getByRole('link', { name: 'Sample: Crystal Cave' }),
+  ).toBeVisible()
   await page.reload()
   await expect(page.getByText(name)).toBeVisible()
 
@@ -38,7 +45,10 @@ test('signs in as a test user, keeps the sign-in after a reload, and signs out',
   ).toBeVisible()
 })
 
-test('each user only sees their own projects', async ({ browser }) => {
+test('each user only sees their own projects', async ({
+  browser,
+  playwright,
+}) => {
   const stamp = Date.now()
   const signedInPage = async (name: string) => {
     const context = await browser.newContext({
@@ -57,8 +67,12 @@ test('each user only sees their own projects', async ({ browser }) => {
   const alice = await signedInPage(`Alice ${stamp}`)
   const bob = await signedInPage(`Bob ${stamp}`)
   const projectName = `Alice's project ${stamp}`
+  const bobsApi = await playwright.request.newContext({
+    extraHTTPHeaders: { Authorization: `Bearer test:Bob ${stamp}` },
+  })
 
   try {
+    await deleteAllProjects(bobsApi)
     await alice.page.goto('/')
     await alice.page.getByLabel('Project name').fill(projectName)
     await alice.page.getByRole('button', { name: 'Create project' }).click()
@@ -77,5 +91,6 @@ test('each user only sees their own projects', async ({ browser }) => {
   } finally {
     await alice.context.close()
     await bob.context.close()
+    await bobsApi.dispose()
   }
 })

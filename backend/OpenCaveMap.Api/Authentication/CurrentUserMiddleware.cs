@@ -1,11 +1,12 @@
 using Microsoft.EntityFrameworkCore;
 using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Models;
+using OpenCaveMap.Api.Projects;
 
 namespace OpenCaveMap.Api.Authentication;
 
 /// <summary>
-/// Finds the signed-in user's row, creating it on their first request, and makes it the request's
+/// Finds the signed-in user's row, creating it with their sample project on their first request, and makes it the request's
 /// <see cref="CurrentUser"/>.
 /// </summary>
 public class CurrentUserMiddleware(RequestDelegate next)
@@ -36,14 +37,18 @@ public class CurrentUserMiddleware(RequestDelegate next)
             user = new User { Subject = subject, DisplayName = name, Email = email, CreatedAt = DateTimeOffset.UtcNow };
             dbContext.Users.Add(user);
 
+            // In the same save as the user, so a user row always means the sample was given.
+            SampleProject.Add(dbContext, user);
+
             try
             {
                 await dbContext.SaveChangesAsync(cancellationToken);
             }
             catch (DbUpdateException)
             {
-                // Another request from the same user created the row first, which fails the unique Subject index.
-                dbContext.Entry(user).State = EntityState.Detached;
+                // Another request from the same user created the row first, which fails the unique Subject index. That
+                // request gave them their sample, so this one's is dropped with the user.
+                dbContext.ChangeTracker.Clear();
                 return await dbContext.Users
                     .AsNoTracking()
                     .Where(item => item.Subject == subject)
