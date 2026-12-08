@@ -10,6 +10,7 @@ import Typography from '@mui/material/Typography'
 import { Link, useParams } from 'react-router'
 import type { Project } from './api'
 import { useProjectDetail } from './projectDetail'
+import { projectNotFoundMessage } from './projectNotFound'
 import NotFoundPage from '../NotFoundPage'
 import { parseId } from '../parseId'
 
@@ -42,9 +43,7 @@ function ProjectDetail({
   } = useProjectDetail(id)
 
   if (notFound) {
-    return (
-      <NotFoundPage message="That project doesn't exist. It may have been deleted." />
-    )
+    return <NotFoundPage message={projectNotFoundMessage} />
   }
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {

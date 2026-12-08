@@ -13,7 +13,7 @@ namespace OpenCaveMap.Api.Tests;
 public class MnemoRecordingsApiTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
-    private static readonly byte[] Excerpt = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "MnemoExcerpt.dmp"));
+    private static readonly byte[] Excerpt = File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "MnemoExcerpt.dmp"));
 
     private readonly WebApplicationFactory<Program> webFactory = TestApi.Configure(factory);
 

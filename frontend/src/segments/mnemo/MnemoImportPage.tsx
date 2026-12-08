@@ -15,6 +15,7 @@ import { useRef } from 'react'
 import { Link, useParams } from 'react-router'
 import NotFoundPage from '../../NotFoundPage'
 import { parseId } from '../../parseId'
+import { projectNotFoundMessage } from '../../projects/projectNotFound'
 import { recordingCells, useRecordingList } from './recordingList'
 
 // Picks a Mnemo file and lists the recordings it holds, one row each, in the order they were recorded.
@@ -24,9 +25,7 @@ function MnemoImport({ projectId }: { projectId: number }) {
   const fileInput = useRef<HTMLInputElement>(null)
 
   if (notFound) {
-    return (
-      <NotFoundPage message="That project doesn't exist. It may have been deleted." />
-    )
+    return <NotFoundPage message={projectNotFoundMessage} />
   }
 
   return (

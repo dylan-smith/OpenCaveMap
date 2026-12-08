@@ -1,6 +1,7 @@
 import { apiBaseUrl } from '../config'
 import { apiFetch } from '../api/client'
 import { ApiError } from '../api/errors'
+import type { ValidationProblem } from '../api/errors'
 import type { UnitSystem } from '../projects/api'
 
 // A row in a project's list of segments. totalLength is in unitSystem, the project's, unrounded.
@@ -64,10 +65,6 @@ export const segmentRejectedMessage = "This segment couldn't be saved."
 // stations[i].depth, shots[i].azimuth and so on, where i is the row's position in the request. A message keyed by
 // stations or shots alone is about the segment as a whole.
 export type SegmentErrors = Record<string, string[]>
-
-type ValidationProblem = {
-  errors?: SegmentErrors
-}
 
 // Thrown when the API rejects what the user typed, carrying its messages for the screen to place.
 export class SegmentRejectedError extends ApiError {

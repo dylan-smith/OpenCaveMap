@@ -9,6 +9,7 @@ import { Link, useParams } from 'react-router'
 import LeaveDialog from '../unsaved/LeaveDialog'
 import NotFoundPage from '../../NotFoundPage'
 import { parseId } from '../../parseId'
+import { projectNotFoundMessage } from '../../projects/projectNotFound'
 import { useSegmentEntry } from './segmentEntry'
 import SegmentForm from './SegmentForm'
 
@@ -40,7 +41,7 @@ function SegmentEntry({
       <NotFoundPage
         message={
           segmentId === null
-            ? "That project doesn't exist. It may have been deleted."
+            ? projectNotFoundMessage
             : "That segment doesn't exist. It may have been deleted."
         }
       />

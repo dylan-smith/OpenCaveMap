@@ -1,9 +1,9 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Mnemo;
 using OpenCaveMap.Api.Models;
+using OpenCaveMap.Api.Projects;
 using OpenCaveMap.Api.Segments;
 
 namespace OpenCaveMap.Api.Controllers;
@@ -25,12 +25,7 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
     [Consumes("multipart/form-data")]
     public async Task<ActionResult<IEnumerable<RecordingSummary>>> ListRecordings(int projectId, IFormFile? file)
     {
-        var unitSystem = await dbContext.Projects
-            .Where(item => item.Id == projectId)
-            .Select(item => (UnitSystem?)item.UnitSystem)
-            .FirstOrDefaultAsync();
-
-        if (unitSystem is not UnitSystem projectUnitSystem)
+        if (await dbContext.Projects.FindUnitSystemAsync(projectId) is not UnitSystem projectUnitSystem)
         {
             logger.LogWarning("Project {ProjectId} not found for listing a Mnemo file's recordings", projectId);
             return NotFound();
