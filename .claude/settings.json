@@ -8,7 +8,7 @@
           {
             "type": "command",
             "shell": "bash",
-            "command": "if [ \"$(git rev-parse --git-dir)\" != \"$(git rev-parse --git-common-dir)\" ]; then git fetch -q origin main && if git merge-base --is-ancestor HEAD origin/main; then git merge -q --ff-only origin/main; fi; fi",
+            "command": "if [ \"$(git rev-parse --path-format=absolute --git-dir)\" != \"$(git rev-parse --path-format=absolute --git-common-dir)\" ]; then git fetch -q origin main && if git merge-base --is-ancestor HEAD origin/main; then git merge -q --ff-only origin/main; fi; fi",
             "timeout": 60,
             "statusMessage": "Bringing the worktree up to date with main"
           }
