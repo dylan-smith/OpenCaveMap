@@ -1,6 +1,6 @@
-using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Models;
+using OpenCaveMap.Api.Segments;
 
 namespace OpenCaveMap.Api.Projects;
 
@@ -17,27 +17,27 @@ public static class SampleProject
     public const string Name = "Sample: Crystal Cave";
 
     /// <summary>
-    /// The sample's segments, in the order they were added, as a user would have entered them: in metres, with tidy
-    /// readings.
+    /// The sample's segments, in the order they were added, as the segment validator would have passed them: in
+    /// metres, with tidy readings.
     /// </summary>
-    public static IReadOnlyList<SegmentRequest> Segments =>
+    public static IReadOnlyList<ValidSegment> Segments { get; } =
     [
-        Segment(
-            "2026-03-14",
+        new(
+            new DateOnly(2026, 3, 14),
             "Main line upstream",
             "Visibility about 12 m, light flow against us. Started at the T where the main line meets the upstream tunnel.",
             [Station(16, "Tie-off at the T"), Station(16.5m), Station(17.5m), Station(18.5m, "line arrow"), Station(19),
                 Station(18.5m, "jump left"), Station(19)],
             [Shot(12, 45), Shot(9, 62), Shot(15, 78), Shot(11.5m, 110, "restriction"), Shot(12, 95), Shot(6, 70)]),
-        Segment(
-            "2026-03-14",
+        new(
+            new DateOnly(2026, 3, 14),
             null,
             null,
             [Station(18.5m, "Jump from the main line"), Station(19.5m), Station(20),
                 Station(20, "line ends, passage continues")],
             [Shot(6, 350), Shot(9, 5, "low bedding plane"), Shot(7.5m, 330)]),
-        Segment(
-            "2026-04-02",
+        new(
+            new DateOnly(2026, 4, 2),
             "Downstream to the sump",
             "Second dive of the resurvey. Silted out on the way back, so the last shot was checked on the next dive.",
             [Station(16), Station(14.5m), Station(13.5m, "cookie"), Station(12.5m), Station(11.5m, "Sump pool, surface above")],
@@ -50,60 +50,25 @@ public static class SampleProject
     /// </summary>
     public static void Add(OpenCaveMapDbContext dbContext, User owner)
     {
-        var segments = Segments;
-        var project = new Project
-        {
-            Name = Name,
-            User = owner,
-            UnitSystem = UnitSystem.Metric,
-            LastSegmentNumber = segments.Count,
-        };
-
+        var project = new Project { Name = Name, User = owner, UnitSystem = UnitSystem.Metric };
         dbContext.Projects.Add(project);
-        dbContext.Segments.AddRange(segments.Select((segment, index) => new Segment
+
+        foreach (var input in Segments)
         {
-            Project = project,
-            Number = index + 1,
-            SurveyDate = segment.SurveyDate!.Value,
-            Name = segment.Name,
-            Note = segment.Note,
-            Stations = [.. segment.Stations!.Select((station, position) => new Station
-            {
-                Position = position,
-                Depth = station!.Depth!.Value,
-                Note = station.Note,
-            })],
-            Shots = [.. segment.Shots!.Select((shot, index) => new Shot
-            {
-                Position = index + 1,
-                Distance = shot!.Distance!.Value,
-                Azimuth = shot.Azimuth!.Value,
-                Note = shot.Note,
-            })],
-        }));
+            var segment = SegmentFactory.Create(input);
+            segment.Project = project;
+            SegmentFactory.IssueNextNumber(project, segment);
+            dbContext.Segments.Add(segment);
+        }
     }
 
-    private static SegmentRequest Segment(
-        string surveyDate, string? name, string? note, List<StationRequest?> stations, List<ShotRequest?> shots)
+    private static ValidStation Station(decimal depth, string? note = null)
     {
-        return new SegmentRequest
-        {
-            SurveyDate = DateOnly.Parse(surveyDate, System.Globalization.CultureInfo.InvariantCulture),
-            Name = name,
-            Note = note,
-            UnitSystem = UnitSystem.Metric,
-            Stations = stations,
-            Shots = shots,
-        };
+        return new ValidStation(Id: null, depth, note);
     }
 
-    private static StationRequest Station(decimal depth, string? note = null)
+    private static ValidShot Shot(decimal distance, decimal azimuth, string? note = null)
     {
-        return new StationRequest { Depth = depth, Note = note };
-    }
-
-    private static ShotRequest Shot(decimal distance, decimal azimuth, string? note = null)
-    {
-        return new ShotRequest { Distance = distance, Azimuth = azimuth, Note = note };
+        return new ValidShot(Id: null, distance, azimuth, note);
     }
 }

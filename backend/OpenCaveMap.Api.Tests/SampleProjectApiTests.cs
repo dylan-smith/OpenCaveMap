@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
+using OpenCaveMap.Api.Projects;
 using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 
 namespace OpenCaveMap.Api.Tests;
@@ -77,7 +78,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
 
         var projects = await GetJsonAsync(client, "/api/projects");
 
-        Assert.Equal("Sample: Crystal Cave", (string?)Assert.Single(projects.AsArray())!["name"]);
+        Assert.Equal(SampleProject.Name, (string?)Assert.Single(projects.AsArray())!["name"]);
     }
 
     [Fact]
@@ -105,7 +106,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
 
         var bobs = Assert.Single((await GetJsonAsync(bob, "/api/projects")).AsArray())!;
         Assert.NotEqual(alicesId, (int)bobs["id"]!);
-        Assert.Equal("Sample: Crystal Cave", (string?)bobs["name"]);
+        Assert.Equal(SampleProject.Name, (string?)bobs["name"]);
         Assert.Equal("metric", (string?)bobs["unitSystem"]);
         Assert.Equal(3, (await GetJsonAsync(bob, $"/api/projects/{bobs["id"]}/segments")).AsArray().Count);
     }

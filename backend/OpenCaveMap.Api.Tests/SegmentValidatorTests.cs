@@ -28,22 +28,30 @@ public class SegmentValidatorTests
         Assert.Equal([new ValidShot(null, 30m, 45m, null)], segment.Shots);
     }
 
-    // The sample project is stored without going through the validator, so it must be data a user could have entered,
-    // and stored as the API would have stored it.
+    // The sample project is written as checked segments, without going through the validator. Sent as a user would
+    // enter them, they must pass and come back unchanged.
     [Fact]
     public void Validate_AcceptsTheSampleProjectsSegmentsUnchanged()
     {
-        foreach (var request in SampleProject.Segments)
+        foreach (var sample in SampleProject.Segments)
         {
-            var (segment, errors) = Validate(request);
+            var (segment, errors) = Validate(new SegmentRequest
+            {
+                SurveyDate = sample.SurveyDate,
+                UnitSystem = UnitSystem.Metric,
+                Name = sample.Name,
+                Note = sample.Note,
+                Stations = [.. sample.Stations.Select(row => new StationRequest { Depth = row.Depth, Note = row.Note })],
+                Shots = [.. sample.Shots.Select(row =>
+                    new ShotRequest { Distance = row.Distance, Azimuth = row.Azimuth, Note = row.Note })],
+            });
 
             Assert.Empty(errors);
-            Assert.Equal(request.Name, segment!.Name);
-            Assert.Equal(request.Note, segment.Note);
-            Assert.Equal(request.Stations!.Select(row => new ValidStation(null, row!.Depth!.Value, row.Note)), segment.Stations);
-            Assert.Equal(
-                request.Shots!.Select(row => new ValidShot(null, row!.Distance!.Value, row.Azimuth!.Value, row.Note)),
-                segment.Shots);
+            Assert.Equal(sample.SurveyDate, segment!.SurveyDate);
+            Assert.Equal(sample.Name, segment.Name);
+            Assert.Equal(sample.Note, segment.Note);
+            Assert.Equal(sample.Stations, segment.Stations);
+            Assert.Equal(sample.Shots, segment.Shots);
         }
     }
 

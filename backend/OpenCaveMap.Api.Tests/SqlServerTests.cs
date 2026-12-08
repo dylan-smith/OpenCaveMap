@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Data.SqlClient;
+using OpenCaveMap.Api.Projects;
 using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 
 namespace OpenCaveMap.Api.Tests;
@@ -56,18 +57,17 @@ public class SqlServerTests(SqlServerFixture sql)
             await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}"));
     }
 
-    // The new user and their sample project are inserted in one save, which the real schema's keys must allow.
+    // The new user and their sample project are inserted in one save, which the real schema's keys and constraints
+    // must allow: if any row were refused, the user's first request would fail. What the sample holds is the API
+    // tests' to check.
     [Fact]
     public async Task ANewUser_IsGivenTheSampleProject()
     {
         using var client = TestApi.SignInAsNewUser(sql.Api);
 
-        var project = Assert.Single((await GetJsonAsync(client, "/api/projects")).AsArray())!;
+        var projects = await GetJsonAsync(client, "/api/projects");
 
-        Assert.Equal("Sample: Crystal Cave", (string?)project["name"]);
-        var segments = (await GetJsonAsync(client, $"/api/projects/{project["id"]}/segments")).AsArray();
-        Assert.Equal([3, 2, 1], segments.Select(segment => (int)segment!["number"]!));
-        Assert.Equal([5, 4, 7], segments.Select(segment => (int)segment!["stationCount"]!));
+        Assert.Equal(SampleProject.Name, (string?)Assert.Single(projects.AsArray())!["name"]);
     }
 
     // On SQL Server the duplicate check leaves case to the column's collation.

@@ -122,27 +122,8 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             return ValidationProblem(ModelState);
         }
 
-        // Ids in the request are ignored: every station and shot of a new segment is new.
-        var segment = new Segment
-        {
-            ProjectId = projectId,
-            SurveyDate = input.SurveyDate,
-            Name = input.Name,
-            Note = input.Note,
-            Stations = [.. input.Stations.Select((station, index) => new Station
-            {
-                Position = index,
-                Depth = station.Depth,
-                Note = station.Note,
-            })],
-            Shots = [.. input.Shots.Select((shot, index) => new Shot
-            {
-                Position = index + 1,
-                Distance = shot.Distance,
-                Azimuth = shot.Azimuth,
-                Note = shot.Note,
-            })],
-        };
+        var segment = SegmentFactory.Create(input);
+        segment.ProjectId = projectId;
 
         dbContext.Segments.Add(segment);
         await SaveWithNextNumberAsync(project, segment);
@@ -229,8 +210,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
     {
         for (var attempt = 1; ; attempt++)
         {
-            project.LastSegmentNumber++;
-            segment.Number = project.LastSegmentNumber;
+            SegmentFactory.IssueNextNumber(project, segment);
 
             try
             {
