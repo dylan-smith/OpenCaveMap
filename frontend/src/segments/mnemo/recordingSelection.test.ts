@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { RecordingSummary } from './api'
-import { canTick, selectAll, toggleTick } from './recordingSelection'
+import {
+  canTick,
+  selectAll,
+  selectionFor,
+  toggleTick,
+} from './recordingSelection'
+import type { Selection } from './recordingSelection'
 
 function recording(
   position: number,
@@ -46,5 +52,30 @@ describe('toggleTick', () => {
 
     expect([...toggleTick(before, position)]).toEqual(after)
     expect([...before]).toEqual(ticked)
+  })
+})
+
+describe('selectionFor', () => {
+  const list = [recording(0), recording(1)]
+  const stored: Selection = {
+    recordings: list,
+    ticked: new Set([1]),
+    rowMessages: { 1: ['Distance must be more than zero.'] },
+    messages: ["These recordings couldn't be imported."],
+  }
+
+  it('keeps what is stored for the same list', () => {
+    expect(selectionFor(stored, list)).toBe(stored)
+  })
+
+  it('starts blank for another file’s list, though it holds the same recordings', () => {
+    const replaced = [recording(0), recording(1)]
+
+    expect(selectionFor(stored, replaced)).toEqual({
+      recordings: replaced,
+      ticked: new Set(),
+      rowMessages: {},
+      messages: [],
+    })
   })
 })

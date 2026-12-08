@@ -92,14 +92,7 @@ export async function importRecordings(
   }
   if (response.status === 400) {
     const problem = (await response.json()) as ValidationProblem
-    throw new ImportRejectedError(
-      Object.fromEntries(
-        Object.entries(problem.errors ?? {}).map(([key, messages]) => [
-          key,
-          messages ?? [],
-        ]),
-      ),
-    )
+    throw new ImportRejectedError(problem.errors ?? {})
   }
   if (!response.ok) {
     throw new Error('Unable to import the recordings.')
