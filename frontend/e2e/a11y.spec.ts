@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect } from './fixtures'
+import { importFromMnemo } from './mnemoExcerpt'
 import { projectsApiUrl } from './urls'
 
 test.describe('Accessibility', () => {
@@ -221,20 +222,26 @@ test.describe('Accessibility', () => {
     }
   })
 
-  test('import screen before a file is chosen has no detectable accessibility violations', async ({
+  test('import screen showing why a file was refused has no detectable accessibility violations', async ({
     page,
     request,
   }) => {
     const response = await request.post(projectsApiUrl, {
-      data: { name: `A11y import project ${Date.now()}` },
+      data: { name: `A11y import refused project ${Date.now()}` },
     })
     expect(response.ok()).toBe(true)
-    const { id } = (await response.json()) as { id: number }
+    const { id, name } = (await response.json()) as { id: number; name: string }
 
     try {
-      await page.goto(`/projects/${id}/segments/import`)
+      await page.goto(`/projects/${id}`)
+      await expect(page.getByRole('heading', { name })).toBeVisible()
+      await importFromMnemo(page, {
+        name: 'NOT-MNEMO.DMP',
+        mimeType: 'application/octet-stream',
+        buffer: Buffer.from('not a Mnemo file'),
+      })
       await expect(
-        page.getByRole('button', { name: 'Choose a Mnemo file' }),
+        page.getByRole('button', { name: 'Choose another file' }),
       ).toBeVisible()
       const results = await new AxeBuilder({ page }).analyze()
 
