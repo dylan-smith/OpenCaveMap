@@ -1,0 +1,71 @@
+using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OpenCaveMap.Api.Contracts;
+using OpenCaveMap.Api.Models;
+using OpenCaveMap.Api.Segments;
+
+namespace OpenCaveMap.Api.Mnemo;
+
+/// <summary>
+/// Turns a recording into a segment's readings (ADR 0002): one depth for each station and one distance and azimuth for
+/// each shot, in recorded order. Everything else the device measured is dropped.
+/// </summary>
+public static class RecordingConversion
+{
+    /// <summary>
+    /// The segment, checked by <see cref="SegmentValidator"/> as a hand-entered one is, or null after its messages are
+    /// added to <paramref name="errors"/>, keyed as the validator keys them (shots[0].distance).
+    /// </summary>
+    public static ValidSegment? ToSegment(Recording recording, DateOnly surveyDate, ModelStateDictionary errors)
+    {
+        var shots = recording.Shots;
+
+        var request = new SegmentRequest
+        {
+            SurveyDate = surveyDate,
+            Name = recording.Name,
+            UnitSystem = UnitSystem.Metric,
+            Stations = [.. Enumerable.Range(0, shots.Count + 1)
+                .Select(index => new StationRequest { Depth = StationDepth(shots, index) })],
+            Shots = [.. shots.Select(shot => new ShotRequest
+            {
+                Distance = shot.Length,
+                Azimuth = MeanHeading(shot.HeadingIn, shot.HeadingOut),
+            })],
+        };
+
+        return SegmentValidator.Validate(request, errors);
+    }
+
+    // The circular mean of two headings is halfway along the shorter arc between them, so 359 and 1 give 0, not 180.
+    // Worked in decimals rather than through sines and cosines, so it is exact. Headings 180 apart have no mean, and
+    // are given the one 90 clockwise of the first.
+    private static decimal MeanHeading(decimal first, decimal second)
+    {
+        var turn = (second - first) % 360;
+
+        if (turn > 180)
+        {
+            turn -= 360;
+        }
+        else if (turn <= -180)
+        {
+            turn += 360;
+        }
+
+        var mean = (first + (turn / 2)) % 360;
+
+        return mean < 0 ? mean + 360 : mean;
+    }
+
+    // Each shot reads a depth at the station before it (depth in) and the one after it (depth out), so a middle station
+    // has two readings and takes their mean. A recording started above water reads a little below zero, which is
+    // stored as the surface.
+    private static decimal StationDepth(IReadOnlyList<RecordingShot> shots, int index)
+    {
+        var depth = index == 0 ? shots[0].DepthIn
+            : index == shots.Count ? shots[^1].DepthOut
+            : (shots[index - 1].DepthOut + shots[index].DepthIn) / 2;
+
+        return Math.Max(depth, 0);
+    }
+}
