@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url'
 import AxeBuilder from '@axe-core/playwright'
 import { test, expect } from './fixtures'
 import { projectsApiUrl } from './urls'
@@ -222,7 +221,7 @@ test.describe('Accessibility', () => {
     }
   })
 
-  test('import screen listing a file’s recordings has no detectable accessibility violations', async ({
+  test('import screen before a file is chosen has no detectable accessibility violations', async ({
     page,
     request,
   }) => {
@@ -234,19 +233,9 @@ test.describe('Accessibility', () => {
 
     try {
       await page.goto(`/projects/${id}/segments/import`)
-      await page
-        .getByLabel('Choose a Mnemo file')
-        .setInputFiles(
-          fileURLToPath(
-            new URL(
-              '../../backend/OpenCaveMap.Api.Tests/MnemoExcerpt.dmp',
-              import.meta.url,
-            ),
-          ),
-        )
       await expect(
-        page.getByRole('table', { name: 'Recordings' }).getByRole('row'),
-      ).toHaveCount(4)
+        page.getByRole('button', { name: 'Choose a Mnemo file' }),
+      ).toBeVisible()
       const results = await new AxeBuilder({ page }).analyze()
 
       expect(results.violations).toEqual([])

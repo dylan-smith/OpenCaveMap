@@ -130,11 +130,14 @@ public static class MnemoFile
                 HeadingOut: headingOut / 10m);
     }
 
+    // An unset clock is checked first, as its month or day can be 0.
     private static DateOnly? DateOf(int year, int month, int day)
     {
-        return month is < 1 or > 12 || day < 1 || day > DateTime.DaysInMonth(year, month)
-            ? throw new FormatException("The recording's date isn't a date.")
-            : year < FirstUsableYear ? null : new DateOnly(year, month, day);
+        return year < FirstUsableYear
+            ? null
+            : month is < 1 or > 12 || day < 1 || day > DateTime.DaysInMonth(year, month)
+                ? throw new FormatException("The recording's date isn't a date.")
+                : new DateOnly(year, month, day);
     }
 
     private static TimeOnly TimeOf(int hour, int minute)

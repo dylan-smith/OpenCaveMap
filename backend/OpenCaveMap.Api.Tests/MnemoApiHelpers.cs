@@ -5,7 +5,7 @@ namespace OpenCaveMap.Api.Tests;
 // What the Mnemo tests that go over HTTP share: the excerpt, and sending it as a browser sends a picked file.
 internal static class MnemoApiHelpers
 {
-    public static readonly byte[] Excerpt = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "MnemoExcerpt.dmp"));
+    public static readonly byte[] Excerpt = File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "MnemoExcerpt.dmp"));
 
     // The file as one part of a multipart form, named file, with the fields as the form's other parts. Null sends the
     // form without the file.

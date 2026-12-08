@@ -20,3 +20,9 @@ export function describeFetchError(error: unknown, fallback: string) {
   }
   return error instanceof ApiError ? error.message : fallback
 }
+
+// The body of the API's 400 for a request it refused: its messages, keyed by the camelCase path of the field each is
+// about.
+export type ValidationProblem = {
+  errors?: Record<string, string[]>
+}

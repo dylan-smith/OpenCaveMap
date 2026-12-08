@@ -5,7 +5,9 @@ using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Mnemo;
 using OpenCaveMap.Api.Models;
+using OpenCaveMap.Api.Projects;
 using OpenCaveMap.Api.Segments;
+using OpenCaveMap.Api.Validation;
 
 namespace OpenCaveMap.Api.Controllers;
 
@@ -26,12 +28,7 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
     [Consumes("multipart/form-data")]
     public async Task<ActionResult<IEnumerable<RecordingSummary>>> ListRecordings(int projectId, IFormFile? file)
     {
-        var unitSystem = await dbContext.Projects
-            .Where(item => item.Id == projectId)
-            .Select(item => (UnitSystem?)item.UnitSystem)
-            .FirstOrDefaultAsync();
-
-        if (unitSystem is not UnitSystem projectUnitSystem)
+        if (await dbContext.Projects.FindUnitSystemAsync(projectId) is not UnitSystem projectUnitSystem)
         {
             logger.LogWarning("Project {ProjectId} not found for listing a Mnemo file's recordings", projectId);
             return NotFound();
@@ -62,6 +59,7 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
     /// </summary>
     [HttpPost("import")]
     [Consumes("multipart/form-data")]
+    [ValidatedByTheAction]
     public async Task<ActionResult<IEnumerable<SegmentSummary>>> Import(
         int projectId, IFormFile? file, [FromForm] List<RecordingChoice?>? recordings)
     {
@@ -73,12 +71,12 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
             return NotFound();
         }
 
-        // Messages go in a dictionary of their own, since ModelState already holds the bound fields under the
-        // properties' names (recordings[0].Position), which would take the place of the messages' keys.
+        // Messages go in a dictionary of their own, since ModelState already holds the bound fields, and the binder's
+        // errors, under the properties' names (recordings[0].Position), which would take the place of the messages'
+        // keys.
         var errors = new ModelStateDictionary();
 
-        if (await MnemoUpload.ReadAsync(file, errors) is not { } fileRecordings
-            || MnemoImportValidator.Validate(fileRecordings, recordings, errors) is not { } choices)
+        if (await MnemoImportValidator.ValidateAsync(file, recordings, ModelState, errors) is not { } choices)
         {
             logger.LogWarning("Import from a Mnemo file into project {ProjectId} was refused", projectId);
             return ValidationProblem(errors);

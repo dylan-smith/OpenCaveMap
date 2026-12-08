@@ -1,5 +1,6 @@
 import { apiFetch } from '../../api/client'
 import { ApiError } from '../../api/errors'
+import type { ValidationProblem } from '../../api/errors'
 import { apiBaseUrl } from '../../config'
 import type { UnitSystem } from '../../projects/api'
 
@@ -14,10 +15,6 @@ export type RecordingSummary = {
   totalLength: number
   maxDepth: number
   unitSystem: UnitSystem
-}
-
-type ValidationProblem = {
-  errors?: Record<string, string[] | undefined>
 }
 
 // The recordings in the file, in the order they were recorded. Returns null when there's no project with this id. A
@@ -95,14 +92,7 @@ export async function importRecordings(
   }
   if (response.status === 400) {
     const problem = (await response.json()) as ValidationProblem
-    throw new ImportRejectedError(
-      Object.fromEntries(
-        Object.entries(problem.errors ?? {}).map(([key, messages]) => [
-          key,
-          messages ?? [],
-        ]),
-      ),
-    )
+    throw new ImportRejectedError(problem.errors ?? {})
   }
   if (!response.ok) {
     throw new Error('Unable to import the recordings.')
