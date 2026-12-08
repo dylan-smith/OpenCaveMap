@@ -5,6 +5,7 @@ import ProjectDetailPage from './projects/ProjectDetailPage'
 import ProjectsPage from './projects/ProjectsPage'
 import ProjectSegments from './segments/list/ProjectSegments'
 import SegmentEntryPage from './segments/entry/SegmentEntryPage'
+import MnemoImportPage from './segments/mnemo/MnemoImportPage'
 import NotFoundPage from './NotFoundPage'
 
 // The app's pages, rendered inside App's layout. Used by the browser router in main.tsx and the tests' memory router.
@@ -31,6 +32,7 @@ export const routes = [
         ),
       },
       { path: 'projects/:id/segments/new', element: <SegmentEntryPage /> },
+      { path: 'projects/:id/segments/import', element: <MnemoImportPage /> },
       {
         path: 'projects/:id/segments/:segmentId',
         element: <SegmentEntryPage />,

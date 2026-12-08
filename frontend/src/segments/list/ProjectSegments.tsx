@@ -49,13 +49,22 @@ function ProjectSegments({
         <Typography variant="h6" component="h3" id="segments-heading">
           Segments
         </Typography>
-        <Button
-          component={Link}
-          to={`/projects/${projectId}/segments/new`}
-          variant="contained"
-        >
-          Add segment
-        </Button>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
+          <Button
+            component={Link}
+            to={`/projects/${projectId}/segments/import`}
+            variant="outlined"
+          >
+            Import from Mnemo
+          </Button>
+          <Button
+            component={Link}
+            to={`/projects/${projectId}/segments/new`}
+            variant="contained"
+          >
+            Add segment
+          </Button>
+        </Stack>
       </Stack>
 
       <ToggleButtonGroup

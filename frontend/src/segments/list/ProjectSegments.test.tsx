@@ -60,6 +60,16 @@ describe('project page segments', () => {
     ).toHaveAttribute('href', '/projects/7/segments/new')
   })
 
+  it('links to the import screen to import from Mnemo', async () => {
+    mockApi()
+
+    renderAt('/projects/7')
+
+    expect(
+      await screen.findByRole('link', { name: 'Import from Mnemo' }),
+    ).toHaveAttribute('href', '/projects/7/segments/import')
+  })
+
   it('opens a segment from its row in the list', async () => {
     const user = userEvent.setup()
     mockApi()
