@@ -1,3 +1,7 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { jsonResponse, mockFetch } from '../../test/mockFetch'
+import { renderAt } from '../../test/renderAt'
 import type { RecordingSummary } from './api'
 
 // The excerpt's recordings, as the API lists them for a metric project. B01's clock was unset.
@@ -30,3 +34,42 @@ export const recordings: RecordingSummary[] = [
     unitSystem: 'metric',
   },
 ]
+
+export const file = new File(['5;68;89;101;'], 'MNEMO.DMP')
+
+// A fake API that lists the recordings, and answers an import with onImport, given the form sent.
+export function mockImportApi(
+  onImport: (form: FormData) => Promise<Response> = () =>
+    Promise.resolve(jsonResponse([])),
+) {
+  return mockFetch((url, init) => {
+    if (url.endsWith('/api/projects/7/segments/mnemo/recordings')) {
+      return Promise.resolve(jsonResponse(recordings))
+    }
+    if (url.endsWith('/api/projects/7/segments/mnemo/import')) {
+      return onImport(init?.body as FormData)
+    }
+    return Promise.resolve(new Response(null, { status: 404 }))
+  })
+}
+
+// Opens the import screen for project 7, picks the file and waits for its list.
+export async function pickFile() {
+  const user = userEvent.setup()
+  const { router } = renderAt('/projects/7/segments/import')
+  await user.upload(screen.getByLabelText('Choose a Mnemo file'), file)
+  await screen.findByRole('table', { name: 'Recordings' })
+  return { user, router }
+}
+
+export function checkbox(name: string) {
+  return screen.getByRole('checkbox', { name: `Import ${name}` })
+}
+
+// The labels of the ticked rows' checkboxes, in list order.
+export function ticked() {
+  return screen
+    .getAllByRole('checkbox')
+    .filter((box) => (box as HTMLInputElement).checked)
+    .map((box) => box.getAttribute('aria-label'))
+}

@@ -1,24 +1,19 @@
 import { act, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
 import {
   jsonResponse,
-  mockFetch,
   unreachable,
   unreachableMessage,
 } from '../../test/mockFetch'
-import { renderAt } from '../../test/renderAt'
 import { rejected } from '../fixtures'
-import { recordings } from './fixtures'
+import { checkbox, file, mockImportApi, pickFile, ticked } from './fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
   trackException: vi.fn(),
   trackPageView: vi.fn(),
 }))
-
-const file = new File(['5;68;89;101;'], 'MNEMO.DMP')
 
 beforeEach(() => {
   setSession({ token: 'test:Tester', name: 'Tester', provider: 'test' })
@@ -29,42 +24,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.clearAllMocks()
 })
-
-// A fake API that lists the recordings, and answers an import with onImport, given the form sent.
-function mockImportApi(
-  onImport: (form: FormData) => Promise<Response> = () =>
-    Promise.resolve(jsonResponse([])),
-) {
-  return mockFetch((url, init) => {
-    if (url.endsWith('/api/projects/7/segments/mnemo/recordings')) {
-      return Promise.resolve(jsonResponse(recordings))
-    }
-    if (url.endsWith('/api/projects/7/segments/mnemo/import')) {
-      return onImport(init?.body as FormData)
-    }
-    return Promise.resolve(new Response(null, { status: 404 }))
-  })
-}
-
-// Opens the import screen for project 7, picks the file and waits for its list.
-async function pickFile() {
-  const user = userEvent.setup()
-  const { router } = renderAt('/projects/7/segments/import')
-  await user.upload(screen.getByLabelText('Choose a Mnemo file'), file)
-  await screen.findByRole('table', { name: 'Recordings' })
-  return { user, router }
-}
-
-function checkbox(name: string) {
-  return screen.getByRole('checkbox', { name: `Import ${name}` })
-}
-
-function ticked() {
-  return screen
-    .getAllByRole('checkbox')
-    .filter((box) => (box as HTMLInputElement).checked)
-    .map((box) => box.getAttribute('aria-label'))
-}
 
 describe('choosing recordings to import', () => {
   it('starts with nothing ticked, and Import disabled until a row is', async () => {

@@ -8,6 +8,7 @@ import TableCell from '@mui/material/TableCell'
 import TableContainer from '@mui/material/TableContainer'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
+import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useId } from 'react'
 import type { RecordingSummary } from './api'
@@ -15,8 +16,8 @@ import { recordingCells } from './recordingList'
 import { useRecordingImport } from './recordingImport'
 import { canTick } from './recordingSelection'
 
-// The list of a file's recordings, one row each with a checkbox, and the Import button that makes each ticked one a
-// segment.
+// The list of a file's recordings, one row each with a checkbox and an editable date, and the Import button that makes
+// each ticked one a segment.
 function RecordingImportForm({
   projectId,
   file,
@@ -27,6 +28,7 @@ function RecordingImportForm({
   recordings: RecordingSummary[]
 }) {
   const {
+    rows,
     ticked,
     rowMessages,
     messages,
@@ -34,6 +36,7 @@ function RecordingImportForm({
     importing,
     notFound,
     toggle,
+    changeDate,
     selectAll,
     selectNone,
     importTicked,
@@ -60,14 +63,14 @@ function RecordingImportForm({
             </TableRow>
           </TableHead>
           <TableBody>
-            {recordings.map((recording) => {
+            {rows.map((recording) => {
               const cells = recordingCells(recording)
               const tickable = canTick(recording)
               const errors = rowMessages[recording.position] ?? []
               const dateId = `${id}-date-${recording.position}`
               const errorsId = `${id}-errors-${recording.position}`
               const describedBy = [
-                tickable ? null : dateId,
+                tickable ? null : `${dateId}-helper-text`,
                 errors.length > 0 ? errorsId : null,
               ]
                 .filter((part) => part !== null)
@@ -101,14 +104,25 @@ function RecordingImportForm({
                       </Typography>
                     )}
                   </TableCell>
-                  <TableCell
-                    id={dateId}
-                    sx={{
-                      whiteSpace: 'nowrap',
-                      color: tickable ? undefined : 'text.secondary',
-                    }}
-                  >
-                    {cells.date}
+                  <TableCell>
+                    <TextField
+                      id={dateId}
+                      variant="standard"
+                      size="small"
+                      type="date"
+                      value={recording.date ?? ''}
+                      onChange={(event) =>
+                        changeDate(recording.position, event.target.value)
+                      }
+                      helperText={tickable ? undefined : 'Needs a survey date'}
+                      slotProps={{
+                        htmlInput: {
+                          'aria-label': `Survey date of ${recording.name}`,
+                          // The last date the API can read, which also keeps the year to four digits.
+                          max: '9999-12-31',
+                        },
+                      }}
+                    />
                   </TableCell>
                   <TableCell align="right">{cells.shots}</TableCell>
                   <TableCell align="right">{cells.length}</TableCell>
