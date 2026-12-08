@@ -53,9 +53,9 @@ public class MnemoImportApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal(1, (int)(await GetJsonAsync(client, $"/api/projects/{projectId}/segments/new"))["number"]!);
     }
 
-    // Values the model binder can't read are the validator's to word, and are reported with the missing file.
+    // A missing file is reported with the choices' problems, each keyed to its choice.
     [Fact]
-    public async Task Import_ReportsAMissingFileAndUnreadableValuesTogether_InTheApisWordingKeyedToTheChoice()
+    public async Task Import_ReportsAMissingFileAndTheChoicesProblemsTogether_KeyedToTheChoice()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
@@ -64,13 +64,12 @@ public class MnemoImportApiTests(WebApplicationFactory<Program> factory)
             client,
             $"/api/projects/{projectId}/segments/mnemo/import",
             file: null,
-            [new("recordings[0].position", "first"), new("recordings[0].surveyDate", "2026-13-45")]);
+            [new("recordings[0].position", "0")]);
 
         await AssertValidationErrorsAsync(response, new()
         {
             ["file"] = ["Choose a Mnemo file."],
-            ["recordings[0].position"] = ["Position must be a whole number."],
-            ["recordings[0].surveyDate"] = ["Survey date must be a date."],
+            ["recordings[0].surveyDate"] = ["Survey date is required."],
         });
     }
 
