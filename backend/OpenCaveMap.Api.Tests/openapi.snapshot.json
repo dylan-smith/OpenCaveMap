@@ -88,6 +88,9 @@
       },
       "RecordingSummary": {
         "properties": {
+          "alreadyImported": {
+            "type": "boolean"
+          },
           "date": {
             "format": "date",
             "type": [
@@ -125,7 +128,8 @@
           "shotCount",
           "totalLength",
           "maxDepth",
-          "unitSystem"
+          "unitSystem",
+          "alreadyImported"
         ],
         "type": "object"
       },

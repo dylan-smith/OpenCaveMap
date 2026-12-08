@@ -44,7 +44,8 @@ export function useRecordingList(projectId: number) {
 }
 
 // What a recording's row shows besides its name: its date, or that it needs one when the device's clock was unset, its
-// number of shots, and its total length and maximum depth, rounded as the segment list rounds them.
+// number of shots, its total length and maximum depth, rounded as the segment list rounds them, and its mark when it's
+// already imported into the project.
 export function recordingCells(recording: RecordingSummary) {
   const unit = lengthUnit(recording.unitSystem)
   return {
@@ -52,5 +53,6 @@ export function recordingCells(recording: RecordingSummary) {
     shots: String(recording.shotCount),
     length: `${roundLength(recording.totalLength, recording.unitSystem)} ${unit}`,
     maxDepth: `${roundLength(recording.maxDepth, recording.unitSystem)} ${unit}`,
+    mark: recording.alreadyImported ? 'Already imported' : null,
   }
 }

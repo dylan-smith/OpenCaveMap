@@ -12,6 +12,7 @@ namespace OpenCaveMap.Api.Contracts;
 /// <param name="MaxDepth">The deepest depth the device read in <paramref name="UnitSystem"/>, unrounded. A depth
 /// above the surface counts as 0.</param>
 /// <param name="UnitSystem">The project's unit system.</param>
+/// <param name="AlreadyImported">Whether a segment in this project was imported from this recording.</param>
 public record RecordingSummary(
     int Position,
     string Name,
@@ -19,4 +20,5 @@ public record RecordingSummary(
     int ShotCount,
     decimal TotalLength,
     decimal MaxDepth,
-    UnitSystem UnitSystem);
+    UnitSystem UnitSystem,
+    bool AlreadyImported);

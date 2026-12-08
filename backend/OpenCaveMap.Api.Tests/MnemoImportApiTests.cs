@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
@@ -77,21 +76,5 @@ public class MnemoImportApiTests(WebApplicationFactory<Program> factory)
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         AssertJson("[]", await GetJsonAsync(owner, $"/api/projects/{projectId}/segments"));
-    }
-
-    // Each choice as the screen sends it: the form fields recordings[i].position and recordings[i].surveyDate. A null
-    // date is left out.
-    private static Task<HttpResponseMessage> ImportAsync(
-        HttpClient client, int projectId, byte[] file, params (int Position, string? SurveyDate)[] choices)
-    {
-        var fields = choices.SelectMany((choice, index) =>
-        {
-            var key = string.Create(CultureInfo.InvariantCulture, $"recordings[{index}]");
-            KeyValuePair<string, string>[] position =
-                [new($"{key}.position", choice.Position.ToString(CultureInfo.InvariantCulture))];
-            return choice.SurveyDate is null ? position : [.. position, new($"{key}.surveyDate", choice.SurveyDate)];
-        });
-
-        return PostFileAsync(client, $"/api/projects/{projectId}/segments/mnemo/import", file, fields);
     }
 }

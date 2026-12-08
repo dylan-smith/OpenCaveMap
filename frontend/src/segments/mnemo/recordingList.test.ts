@@ -10,6 +10,7 @@ const recording: RecordingSummary = {
   totalLength: 15.84,
   maxDepth: 6.99,
   unitSystem: 'metric',
+  alreadyImported: false,
 }
 
 describe('recordingCells', () => {
@@ -17,7 +18,24 @@ describe('recordingCells', () => {
     [
       'metric',
       { ...recording },
-      { date: '2026-03-06', shots: '2', length: '15.84 m', maxDepth: '6.99 m' },
+      {
+        date: '2026-03-06',
+        shots: '2',
+        length: '15.84 m',
+        maxDepth: '6.99 m',
+        mark: null,
+      },
+    ],
+    [
+      'a project it was imported into',
+      { ...recording, alreadyImported: true },
+      {
+        date: '2026-03-06',
+        shots: '2',
+        length: '15.84 m',
+        maxDepth: '6.99 m',
+        mark: 'Already imported',
+      },
     ],
     [
       'imperial',
@@ -27,7 +45,13 @@ describe('recordingCells', () => {
         maxDepth: 22.93307086614173,
         unitSystem: 'imperial',
       },
-      { date: '2026-03-06', shots: '2', length: '52 ft', maxDepth: '22.9 ft' },
+      {
+        date: '2026-03-06',
+        shots: '2',
+        length: '52 ft',
+        maxDepth: '22.9 ft',
+        mark: null,
+      },
     ],
     [
       'an unset clock',
@@ -37,6 +61,7 @@ describe('recordingCells', () => {
         shots: '2',
         length: '15.84 m',
         maxDepth: '0 m',
+        mark: null,
       },
     ],
   ] as const)('shows a recording in %s', (_case, row, cells) => {

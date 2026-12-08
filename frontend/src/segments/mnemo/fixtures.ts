@@ -10,6 +10,7 @@ export const recordings: RecordingSummary[] = [
     totalLength: 2.98,
     maxDepth: 0.02,
     unitSystem: 'metric',
+    alreadyImported: false,
   },
   {
     position: 1,
@@ -19,6 +20,7 @@ export const recordings: RecordingSummary[] = [
     totalLength: 15.84,
     maxDepth: 6.99,
     unitSystem: 'metric',
+    alreadyImported: false,
   },
   {
     position: 2,
@@ -28,5 +30,6 @@ export const recordings: RecordingSummary[] = [
     totalLength: 2.29,
     maxDepth: 0,
     unitSystem: 'metric',
+    alreadyImported: false,
   },
 ]

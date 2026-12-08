@@ -5,7 +5,7 @@ import type { UnitSystem } from '../../projects/api'
 
 // A recording in a Mnemo file, as the API lists it. position is its place in the file's list, from 0. date is
 // YYYY-MM-DD, or null when the device's clock was unset. totalLength and maxDepth are in unitSystem, the project's,
-// unrounded.
+// unrounded. alreadyImported is true when a segment in the project was imported from this recording.
 export type RecordingSummary = {
   position: number
   name: string
@@ -14,6 +14,7 @@ export type RecordingSummary = {
   totalLength: number
   maxDepth: number
   unitSystem: UnitSystem
+  alreadyImported: boolean
 }
 
 type ValidationProblem = {

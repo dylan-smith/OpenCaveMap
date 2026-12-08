@@ -1,6 +1,7 @@
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
+import Chip from '@mui/material/Chip'
 import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
@@ -66,8 +67,10 @@ function RecordingImportForm({
               const errors = rowMessages[recording.position] ?? []
               const dateId = `${id}-date-${recording.position}`
               const errorsId = `${id}-errors-${recording.position}`
+              const markId = `${id}-mark-${recording.position}`
               const describedBy = [
                 tickable ? null : dateId,
+                cells.mark === null ? null : markId,
                 errors.length > 0 ? errorsId : null,
               ]
                 .filter((part) => part !== null)
@@ -89,6 +92,14 @@ function RecordingImportForm({
                   </TableCell>
                   <TableCell>
                     {recording.name}
+                    {cells.mark !== null && (
+                      <Chip
+                        id={markId}
+                        label={cells.mark}
+                        size="small"
+                        sx={{ ml: 1 }}
+                      />
+                    )}
                     {errors.length > 0 && (
                       <Typography
                         id={errorsId}

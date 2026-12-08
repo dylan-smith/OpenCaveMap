@@ -30,14 +30,15 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-// A fake API that lists the recordings, and answers an import with onImport, given the form sent.
+// A fake API that lists the recordings, listed, and answers an import with onImport, given the form sent.
 function mockImportApi(
   onImport: (form: FormData) => Promise<Response> = () =>
     Promise.resolve(jsonResponse([])),
+  listed = recordings,
 ) {
   return mockFetch((url, init) => {
     if (url.endsWith('/api/projects/7/segments/mnemo/recordings')) {
-      return Promise.resolve(jsonResponse(recordings))
+      return Promise.resolve(jsonResponse(listed))
     }
     if (url.endsWith('/api/projects/7/segments/mnemo/import')) {
       return onImport(init?.body as FormData)
@@ -99,6 +100,25 @@ describe('choosing recordings to import', () => {
     expect(ticked()).toEqual(['Import B03', 'Import B52'])
     await user.click(screen.getByRole('button', { name: 'Select none' }))
     expect(ticked()).toEqual([])
+  })
+})
+
+describe('a recording already imported', () => {
+  it('is marked, skipped by select all, and can still be ticked by hand', async () => {
+    mockImportApi(undefined, [
+      recordings[0],
+      { ...recordings[1], alreadyImported: true },
+      recordings[2],
+    ])
+
+    const { user } = await pickFile()
+
+    expect(checkbox('B03')).toHaveAccessibleDescription('Already imported')
+    expect(checkbox('B52')).not.toHaveAccessibleDescription()
+    await user.click(screen.getByRole('button', { name: 'Select all' }))
+    expect(ticked()).toEqual(['Import B52'])
+    await user.click(checkbox('B03'))
+    expect(ticked()).toEqual(['Import B03', 'Import B52'])
   })
 })
 

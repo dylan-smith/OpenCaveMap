@@ -126,6 +126,15 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
             segment.Property(item => item.Note)
                 .HasMaxLength(2000);
 
+            segment.Property(item => item.RecordingFingerprint)
+                .HasMaxLength(Mnemo.RecordingFingerprint.Length)
+                .IsUnicode(false)
+                .IsFixedLength();
+
+            // Imported segments are looked up by fingerprint within their project.
+            segment.HasIndex(item => new { item.ProjectId, item.RecordingFingerprint })
+                .HasFilter("[RecordingFingerprint] IS NOT NULL");
+
             segment.HasMany(item => item.Stations)
                 .WithOne()
                 .HasForeignKey(station => station.SegmentId)

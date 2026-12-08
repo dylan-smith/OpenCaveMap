@@ -23,6 +23,12 @@ public class Segment
 
     public string? Note { get; set; }
 
+    /// <summary>
+    /// The fingerprint of the recording an import made this segment from, so a later file's copy of it is known as
+    /// already imported. Null for a segment typed in by hand. Never returned or shown.
+    /// </summary>
+    public string? RecordingFingerprint { get; set; }
+
     public List<Station> Stations { get; set; } = [];
 
     public List<Shot> Shots { get; set; } = [];
