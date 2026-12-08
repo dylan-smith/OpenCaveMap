@@ -53,27 +53,6 @@ public class MnemoImportValidatorTests
         Assert.Equal(message, errors[key]!.Errors.Single().ErrorMessage);
     }
 
-    // The model binder leaves a value it can't read null, with an error of its own keyed by the property's name.
-    [Theory]
-    [InlineData("Position", "recordings[0].position", "Position must be a whole number.")]
-    [InlineData("SurveyDate", "recordings[0].surveyDate", "Survey date must be a date.")]
-    public void Validate_RefusesAValueTheBinderCouldntRead(string property, string key, string message)
-    {
-        var binding = new ModelStateDictionary();
-        binding.AddModelError($"recordings[0].{property}", "The value 'x' is not valid.");
-        var choice = new RecordingChoice
-        {
-            Position = property == "Position" ? null : 0,
-            SurveyDate = property == "SurveyDate" ? null : Date,
-        };
-
-        var (choices, errors) = Validate([choice], binding: binding);
-
-        Assert.Null(choices);
-        Assert.Equal([key], errors.Keys);
-        Assert.Equal(message, errors[key]!.Errors.Single().ErrorMessage);
-    }
-
     // Without the file, a position can't be checked against it, nor a recording converted.
     [Fact]
     public void Validate_WithoutTheFile_ChecksOnlyTheChoices()
@@ -106,11 +85,10 @@ public class MnemoImportValidatorTests
     }
 
     private static (IReadOnlyList<ValidRecordingChoice>? Choices, ModelStateDictionary Errors) Validate(
-        RecordingChoice?[]? choices, bool withFile = true, ModelStateDictionary? binding = null)
+        RecordingChoice?[]? choices, bool withFile = true)
     {
         var errors = new ModelStateDictionary();
-        var valid = MnemoImportValidator.Validate(
-            withFile ? Recordings : null, choices, binding ?? new ModelStateDictionary(), errors);
+        var valid = MnemoImportValidator.Validate(withFile ? Recordings : null, choices, errors);
 
         return (valid, errors);
     }

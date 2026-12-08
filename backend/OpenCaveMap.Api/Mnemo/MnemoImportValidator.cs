@@ -21,18 +21,14 @@ public static class MnemoImportValidator
 
     /// <summary>
     /// Reads the file, then validates the choices against it, so the file's and the choices' problems are reported
-    /// together. <paramref name="binding"/> is the model binder's state: a choice's value it holds an error for is one
-    /// the binder couldn't read, which it left null.
+    /// together.
     /// </summary>
     public static async Task<IReadOnlyList<ValidRecordingChoice>?> ValidateAsync(
-        IFormFile? file,
-        IReadOnlyList<RecordingChoice?>? choices,
-        ModelStateDictionary binding,
-        ModelStateDictionary errors)
+        IFormFile? file, IReadOnlyList<RecordingChoice?>? choices, ModelStateDictionary errors)
     {
         var recordings = await MnemoUpload.ReadAsync(file, errors);
 
-        return Validate(recordings, choices, binding, errors);
+        return Validate(recordings, choices, errors);
     }
 
     /// <summary>
@@ -41,10 +37,7 @@ public static class MnemoImportValidator
     /// be read, only what the choices hold themselves is checked.
     /// </summary>
     public static IReadOnlyList<ValidRecordingChoice>? Validate(
-        IReadOnlyList<Recording>? recordings,
-        IReadOnlyList<RecordingChoice?>? choices,
-        ModelStateDictionary binding,
-        ModelStateDictionary errors)
+        IReadOnlyList<Recording>? recordings, IReadOnlyList<RecordingChoice?>? choices, ModelStateDictionary errors)
     {
         choices ??= [];
 
@@ -56,7 +49,7 @@ public static class MnemoImportValidator
         var chosen = new HashSet<int>();
         var valid = choices
             .Select((choice, index) =>
-                ValidateChoice(choice, FieldRules.ItemKey(ListKey, index), recordings, chosen, binding, errors))
+                ValidateChoice(choice, FieldRules.ItemKey(ListKey, index), recordings, chosen, errors))
             .ToList();
 
         // Every choice is present when nothing was rejected.
@@ -68,16 +61,13 @@ public static class MnemoImportValidator
         string path,
         IReadOnlyList<Recording>? recordings,
         HashSet<int> chosen,
-        ModelStateDictionary binding,
         ModelStateDictionary errors)
     {
         // A missing choice is read as a blank one, so its position and date are reported as required.
         choice ??= new RecordingChoice();
 
-        var position = Read(
-            choice.Position, binding, path, "position", "Position", "Position must be a whole number.", errors);
-        var surveyDate = Read(
-            choice.SurveyDate, binding, path, "surveyDate", "Survey date", "Survey date must be a date.", errors);
+        var position = FieldRules.Required(choice.Position, $"{path}.position", "Position", errors);
+        var surveyDate = FieldRules.Required(choice.SurveyDate, $"{path}.surveyDate", "Survey date", errors);
 
         if (position is not int index || recordings is null)
         {
@@ -114,29 +104,5 @@ public static class MnemoImportValidator
         }
 
         return segment is null ? null : new ValidRecordingChoice(recordings[index], segment);
-    }
-
-    // The value, or null after adding unreadable when the binder couldn't read it, or that it's required when it's
-    // missing. The binder keys its own errors by the property's name (recordings[0].SurveyDate), which ModelState
-    // matches whatever the case.
-    private static T? Read<T>(
-        T? value,
-        ModelStateDictionary binding,
-        string path,
-        string field,
-        string label,
-        string unreadable,
-        ModelStateDictionary errors)
-        where T : struct
-    {
-        var key = $"{path}.{field}";
-
-        if (binding.GetFieldValidationState(key) == ModelValidationState.Invalid)
-        {
-            errors.AddModelError(key, unreadable);
-            return null;
-        }
-
-        return FieldRules.Required(value, key, label, errors);
     }
 }
