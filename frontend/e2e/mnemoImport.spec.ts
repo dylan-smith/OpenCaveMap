@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './fixtures'
-import { mnemoExcerptPath } from './mnemoExcerpt'
+import { importFromMnemo } from './mnemoExcerpt'
 import { projectsApiUrl } from './urls'
 
 test.describe('Importing from Mnemo', () => {
@@ -22,8 +22,7 @@ test.describe('Importing from Mnemo', () => {
     page,
   }) => {
     await page.goto(`/projects/${projectId}`)
-    await page.getByRole('link', { name: 'Import from Mnemo' }).click()
-    await page.getByLabel('Choose a Mnemo file').setInputFiles(mnemoExcerptPath)
+    await importFromMnemo(page)
 
     await page.getByRole('button', { name: 'Select all' }).click()
     await expect(
