@@ -1,4 +1,7 @@
+using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
@@ -48,5 +51,20 @@ internal static class TestApi
     public static HttpClient SignInAsNewUser(WebApplicationFactory<Program> webFactory, string name = "Tester")
     {
         return CreateClient(webFactory, $"test:{name} {Guid.NewGuid()}");
+    }
+
+    // Signs in as a new test user and deletes the sample project they're given, for tests of the user's list of
+    // projects.
+    public static async Task<HttpClient> SignInWithNoProjectsAsync(WebApplicationFactory<Program> webFactory)
+    {
+        var client = SignInAsNewUser(webFactory);
+        var projects = await client.GetFromJsonAsync<JsonArray>("/api/projects");
+        foreach (var project in projects!)
+        {
+            var response = await client.DeleteAsync($"/api/projects/{project!["id"]}");
+            Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        }
+
+        return client;
     }
 }

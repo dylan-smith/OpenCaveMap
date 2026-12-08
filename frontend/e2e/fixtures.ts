@@ -1,5 +1,5 @@
-import { test as base } from '@playwright/test'
-import { webUrl } from './urls'
+import { test as base, expect, type APIRequestContext } from '@playwright/test'
+import { projectsApiUrl, webUrl } from './urls'
 
 // The E2E backend has test sign-in turned on (see playwright.config.ts), so the tests sign in as a test user: pages
 // start with the user's session saved, as if they'd signed in before, and API calls send the user's token.
@@ -35,4 +35,14 @@ export const test = base.extend({
   },
 })
 
-export { expect } from '@playwright/test'
+// Deletes every project of the user the request is made as, including the sample project a new user is given. Made
+// through the API, since deleting them in the UI races the page's initial load.
+export async function deleteAllProjects(request: APIRequestContext) {
+  const response = await request.get(projectsApiUrl)
+  expect(response.ok()).toBe(true)
+  for (const { id } of (await response.json()) as { id: number }[]) {
+    expect((await request.delete(`${projectsApiUrl}/${id}`)).ok()).toBe(true)
+  }
+}
+
+export { expect }

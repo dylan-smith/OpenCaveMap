@@ -36,10 +36,24 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
     {
         foreach (var entry in ChangeTracker.Entries().Where(entry => entry.State == EntityState.Added))
         {
-            if (entry.Entity is Project project)
+            if (entry.Entity is not Project project)
             {
-                project.UserId = CurrentUserId ?? throw NoCurrentUser();
+                continue;
             }
+
+            // A new user's sample project is saved with the user, who is not the current user yet, so it keeps the
+            // owner it was given. No other project may be given one.
+            if (project.User is { } owner)
+            {
+                if (Entry(owner).State != EntityState.Added)
+                {
+                    throw new InvalidOperationException("Only a user saved with a project can be given it.");
+                }
+
+                continue;
+            }
+
+            project.UserId = CurrentUserId ?? throw NoCurrentUser();
         }
 
         static InvalidOperationException NoCurrentUser()
@@ -71,7 +85,7 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
             .HasQueryFilter(project => project.UserId == CurrentUserId);
 
         modelBuilder.Entity<Project>()
-            .HasOne<User>()
+            .HasOne(project => project.User)
             .WithMany()
             .HasForeignKey(project => project.UserId)
             .OnDelete(DeleteBehavior.Cascade);

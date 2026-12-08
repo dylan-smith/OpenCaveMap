@@ -1,6 +1,5 @@
 import type { Page } from '@playwright/test'
-import { test, expect } from './fixtures'
-import { projectsApiUrl } from './urls'
+import { test, expect, deleteAllProjects } from './fixtures'
 
 // Creates a project from the list page and waits for it to appear.
 async function createProject(page: Page, name: string) {
@@ -18,13 +17,8 @@ async function openProject(page: Page, name: string) {
 
 test.describe('Project management', () => {
   test.beforeEach(async ({ page, request }) => {
-    // Delete leftover projects (including ones other spec files created) through the API, since
-    // deleting them in the UI races the page's initial load.
-    const response = await request.get(projectsApiUrl)
-    expect(response.ok()).toBe(true)
-    for (const { id } of (await response.json()) as { id: number }[]) {
-      expect((await request.delete(`${projectsApiUrl}/${id}`)).ok()).toBe(true)
-    }
+    // Delete leftover projects, including ones other spec files created and the sample project.
+    await deleteAllProjects(request)
 
     // Wait for the initial load to finish, so its response can't overwrite a list the test changes.
     await page.goto('/')

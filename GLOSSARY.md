@@ -8,6 +8,10 @@ Recording underwater cave survey data and, eventually, turning it into cave maps
 One cave, and all the survey data collected in it over time.
 _Avoid_: Cave, system, trip, expedition
 
+**Sample project**:
+A project the software adds to a new user's account, filled with example survey data, so they can see how the app works. Once added it is the user's own, like any other project.
+_Avoid_: Demo project, example project, seed data
+
 **Segment**:
 A continuous sequence of stations joined by shots, surveyed in one go. A project holds many segments, and one day of diving can produce several.
 _Avoid_: Survey, section, traverse, line

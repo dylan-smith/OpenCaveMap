@@ -1,0 +1,123 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Mvc.Testing;
+using OpenCaveMap.Api.Projects;
+using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
+
+namespace OpenCaveMap.Api.Tests;
+
+// The sample project every user is given on their first request, read back through the endpoints.
+public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
+    : IClassFixture<WebApplicationFactory<Program>>
+{
+    private readonly WebApplicationFactory<Program> webFactory = TestApi.Configure(factory);
+
+    [Fact]
+    public async Task ANewUser_HasTheSampleProject()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+
+        var projects = await GetJsonAsync(client, "/api/projects");
+
+        var project = Assert.Single(projects.AsArray())!;
+        var projectId = (int)project["id"]!;
+        AssertJson($$"""{ "id": {{projectId}}, "name": "Sample: Crystal Cave", "unitSystem": "metric" }""", project);
+        var segments = await GetJsonAsync(client, $"/api/projects/{projectId}/segments");
+        AssertJson(
+            $$"""
+            [
+              { "id": {{segments[0]!["id"]}}, "number": 3, "name": "Downstream to the sump", "surveyDate": "2026-04-02",
+                "stationCount": 5, "totalLength": 55, "unitSystem": "metric" },
+              { "id": {{segments[1]!["id"]}}, "number": 2, "name": null, "surveyDate": "2026-03-14",
+                "stationCount": 4, "totalLength": 22.5, "unitSystem": "metric" },
+              { "id": {{segments[2]!["id"]}}, "number": 1, "name": "Main line upstream", "surveyDate": "2026-03-14",
+                "stationCount": 7, "totalLength": 65.5, "unitSystem": "metric" }
+            ]
+            """,
+            segments);
+        Assert.Equal(4, (await GetJsonAsync(client, $"/api/projects/{projectId}/segments/new"))["number"]!.GetValue<int>());
+
+        var main = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segments[2]!["id"]}");
+        Assert.Equal(
+            "Visibility about 12 m, light flow against us. Started at the T where the main line meets the upstream tunnel.",
+            (string?)main["note"]);
+        Assert.Equal([16, 16.5m, 17.5m, 18.5m, 19, 18.5m, 19], Depths(main));
+        Assert.Equal(
+            ["Tie-off at the T", null, null, "line arrow", null, "jump left", null],
+            Notes(main["stations"]));
+        Assert.Equal([12, 9, 15, 11.5m, 12, 6], Distances(main));
+        Assert.Equal([45, 62, 78, 110, 95, 70], Azimuths(main));
+        Assert.Equal([null, null, null, "restriction", null, null], Notes(main["shots"]));
+
+        var jump = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segments[1]!["id"]}");
+        Assert.Null((string?)jump["note"]);
+        Assert.Equal([18.5m, 19.5m, 20, 20], Depths(jump));
+        Assert.Equal(
+            ["Jump from the main line", null, null, "line ends, passage continues"], Notes(jump["stations"]));
+        Assert.Equal([6, 9, 7.5m], Distances(jump));
+        Assert.Equal([350, 5, 330], Azimuths(jump));
+        Assert.Equal([null, "low bedding plane", null], Notes(jump["shots"]));
+
+        var downstream = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segments[0]!["id"]}");
+        Assert.Equal(
+            "Second dive of the resurvey. Silted out on the way back, so the last shot was checked on the next dive.",
+            (string?)downstream["note"]);
+        Assert.Equal([16, 14.5m, 13.5m, 12.5m, 11.5m], Depths(downstream));
+        Assert.Equal([null, null, "cookie", null, "Sump pool, surface above"], Notes(downstream["stations"]));
+        Assert.Equal([15, 12, 18, 10], Distances(downstream));
+        Assert.Equal([225, 210, 238, 190], Azimuths(downstream));
+        Assert.Equal([null, null, null, "restriction"], Notes(downstream["shots"]));
+    }
+
+    [Fact]
+    public async Task ALaterRequest_DoesNotAddAnotherSample()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        await GetJsonAsync(client, "/api/me");
+
+        var projects = await GetJsonAsync(client, "/api/projects");
+
+        Assert.Equal(SampleProject.Name, (string?)Assert.Single(projects.AsArray())!["name"]);
+    }
+
+    [Fact]
+    public async Task ADeletedSample_IsNotAddedAgain()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var sample = Assert.Single((await GetJsonAsync(client, "/api/projects")).AsArray())!;
+
+        var deleted = await client.DeleteAsync($"/api/projects/{sample["id"]}");
+
+        Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
+        Assert.Empty((await GetJsonAsync(client, "/api/projects")).AsArray());
+    }
+
+    [Fact]
+    public async Task ChangesToOneUsersSample_DoNotShowInAnothers()
+    {
+        using var alice = TestApi.SignInAsNewUser(webFactory, "Alice");
+        using var bob = TestApi.SignInAsNewUser(webFactory, "Bob");
+        var alicesId = (int)Assert.Single((await GetJsonAsync(alice, "/api/projects")).AsArray())!["id"]!;
+        var alicesSegment = (await GetJsonAsync(alice, $"/api/projects/{alicesId}/segments"))[0]!["id"];
+
+        await alice.DeleteAsync($"/api/projects/{alicesId}/segments/{alicesSegment}");
+        await alice.PutAsJsonAsync($"/api/projects/{alicesId}", new { name = "Alice's cave", unitSystem = "imperial" });
+
+        var bobs = Assert.Single((await GetJsonAsync(bob, "/api/projects")).AsArray())!;
+        Assert.NotEqual(alicesId, (int)bobs["id"]!);
+        Assert.Equal(SampleProject.Name, (string?)bobs["name"]);
+        Assert.Equal("metric", (string?)bobs["unitSystem"]);
+        Assert.Equal(3, (await GetJsonAsync(bob, $"/api/projects/{bobs["id"]}/segments")).AsArray().Count);
+    }
+
+    private static IEnumerable<decimal> Azimuths(JsonNode segment)
+    {
+        return segment["shots"]!.AsArray().Select(row => (decimal)row!["azimuth"]!);
+    }
+
+    private static IEnumerable<string?> Notes(JsonNode? rows)
+    {
+        return rows!.AsArray().Select(row => (string?)row!["note"]);
+    }
+}
