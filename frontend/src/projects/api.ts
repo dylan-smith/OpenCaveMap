@@ -12,11 +12,6 @@ export type Project = {
   unitSystem: UnitSystem
 }
 
-// The unit depths and distances are shown with.
-export function lengthUnit(unitSystem: UnitSystem) {
-  return unitSystem === 'imperial' ? 'ft' : 'm'
-}
-
 type ErrorResponse = {
   message?: string
 }

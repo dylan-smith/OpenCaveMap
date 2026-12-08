@@ -6,6 +6,11 @@ export function roundLength(value: number, unitSystem: UnitSystem) {
   return roundHalfAwayFromZero(value, unitSystem === 'imperial' ? 1 : 2)
 }
 
+// The unit depths and distances are shown with.
+export function lengthUnit(unitSystem: UnitSystem) {
+  return unitSystem === 'imperial' ? 'ft' : 'm'
+}
+
 // Rounds the number as it's written in decimal, so 1.005 rounds up to 1.01 even though the nearest binary number to it
 // is a little less. toExponential gives the shortest digits that read back as the same number, and moving the decimal
 // point by changing the exponent leaves those digits as they are, where multiplying wouldn't.

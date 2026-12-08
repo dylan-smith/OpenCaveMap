@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   clearMessages,
   fieldsRemovedWith,
-  fieldsToFix,
   placeMessages,
+  rejectionSummary,
   shotsToCheck,
   unreadableReadings,
 } from './messages'
@@ -159,11 +159,17 @@ describe('unreadableReadings', () => {
 
 describe('counts', () => {
   it.each([
-    [1, '1 field needs fixing.'],
-    [2, '2 fields need fixing.'],
-    [12, '12 fields need fixing.'],
-  ])('says %d as %j', (count, text) => {
-    expect(fieldsToFix(count)).toBe(text)
+    [0, "This segment couldn't be saved."],
+    [1, "This segment couldn't be saved. 1 field needs fixing."],
+    [2, "This segment couldn't be saved. 2 fields need fixing."],
+    [12, "This segment couldn't be saved. 12 fields need fixing."],
+  ])('heads the messages for %d fields with %j', (count, text) => {
+    const fields = Object.fromEntries(
+      Array.from({ length: count }, (_, index) => [`field${index}`, 'Wrong.']),
+    )
+    expect(rejectionSummary({ fields, general: ['Too few stations.'] })).toBe(
+      text,
+    )
   })
 
   it.each([

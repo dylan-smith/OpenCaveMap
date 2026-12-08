@@ -1,3 +1,4 @@
+import { segmentRejectedMessage } from '../api'
 import type { SegmentErrors } from '../api'
 import { readNumber, rowField, shotRemovedWith } from './segmentDraft'
 import type { Draft } from './segmentDraft'
@@ -99,8 +100,16 @@ export function unreadableReadings(draft: Draft): Messages | null {
   return Object.keys(fields).length === 0 ? null : { fields, general: [] }
 }
 
-export function fieldsToFix(count: number) {
+function fieldsToFix(count: number) {
   return count === 1 ? '1 field needs fixing.' : `${count} fields need fixing.`
+}
+
+// The line that heads the messages from a rejected save: that it wasn't saved, and how many fields have a message.
+export function rejectionSummary(messages: Messages) {
+  const count = Object.keys(messages.fields).length
+  return count === 0
+    ? segmentRejectedMessage
+    : `${segmentRejectedMessage} ${fieldsToFix(count)}`
 }
 
 export function shotsToCheck(count: number) {
