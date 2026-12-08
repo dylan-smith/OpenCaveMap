@@ -16,6 +16,10 @@ _Avoid_: Demo project, example project, seed data
 A continuous sequence of stations joined by shots, surveyed in one go. A project holds many segments, and one day of diving can produce several.
 _Avoid_: Survey, section, traverse, line
 
+**Recording**:
+One run of shots a survey device stored, from when the surveyor started it to when they stopped it. A device's file holds many recordings, and importing a recording makes exactly one segment: recordings are never merged or split.
+_Avoid_: Dive, track, log, survey
+
 **Station**:
 A fixed point along the cave line where the surveyor stops and records a depth.
 _Avoid_: Point, node, waypoint
