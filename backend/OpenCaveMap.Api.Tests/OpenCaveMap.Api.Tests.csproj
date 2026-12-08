@@ -21,6 +21,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="MnemoExcerpt.dmp" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\OpenCaveMap.Api\OpenCaveMap.Api.csproj" />
     <!-- For DbUpRunner. Both projects have a top-level Program, so the database's is reached through an alias. -->
     <ProjectReference Include="..\OpenCaveMap.Database\OpenCaveMap.Database.csproj" Aliases="Database" />
