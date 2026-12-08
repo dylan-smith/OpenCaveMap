@@ -1,15 +1,7 @@
-import { fileURLToPath } from 'node:url'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from './fixtures'
+import { mnemoExcerptPath } from './mnemoExcerpt'
 import { projectsApiUrl } from './urls'
-
-// The excerpt the API's tests read: B01 with an unset clock, B03 and B52.
-const excerpt = fileURLToPath(
-  new URL(
-    '../../backend/OpenCaveMap.Api.Tests/MnemoExcerpt.dmp',
-    import.meta.url,
-  ),
-)
 
 test.describe('Importing from Mnemo', () => {
   let projectId: number
@@ -31,7 +23,7 @@ test.describe('Importing from Mnemo', () => {
   }) => {
     await page.goto(`/projects/${projectId}`)
     await page.getByRole('link', { name: 'Import from Mnemo' }).click()
-    await page.getByLabel('Choose a Mnemo file').setInputFiles(excerpt)
+    await page.getByLabel('Choose a Mnemo file').setInputFiles(mnemoExcerptPath)
 
     await page.getByRole('button', { name: 'Select all' }).click()
     await expect(
@@ -55,15 +47,10 @@ test.describe('Importing from Mnemo', () => {
       .getByRole('list', { name: 'Segments' })
       .getByRole('listitem')
     await expect(segments).toHaveCount(2)
+    // How each recording's readings are converted is in the API's RecordingConversionTests.
     await expect(segments.nth(0)).toContainText('Segment 2 · B52')
-    await expect(segments.nth(0)).toContainText('2026-11-09 · 2 stations')
+    await expect(segments.nth(0)).toContainText('2026-11-09')
     await expect(segments.nth(1)).toContainText('Segment 1 · B03')
-    await expect(segments.nth(1)).toContainText(
-      '2026-03-06 · 3 stations · 15.84 m',
-    )
-
-    await segments.nth(1).getByRole('link').click()
-    await expect(page.getByLabel('Station 1.1 depth (m)')).toHaveValue('5.1')
-    await expect(page.getByLabel('Shot 1.1 azimuth (°)')).toHaveValue('174.8')
+    await expect(segments.nth(1)).toContainText('2026-03-06')
   })
 })

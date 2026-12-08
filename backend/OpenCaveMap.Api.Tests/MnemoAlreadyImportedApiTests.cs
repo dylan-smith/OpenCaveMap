@@ -8,7 +8,7 @@ using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 namespace OpenCaveMap.Api.Tests;
 
 // Which of a file's recordings are listed as already imported into the project, over HTTP. What makes two recordings
-// the same is in RecordingFingerprintTests.
+// the same is in RecordingFingerprintsTests.
 public class MnemoAlreadyImportedApiTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {

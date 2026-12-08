@@ -3,7 +3,7 @@ using OpenCaveMap.Api.Mnemo;
 namespace OpenCaveMap.Api.Tests;
 
 // The fingerprint that tells whether a recording was imported before, by calling it with recordings built here.
-public class RecordingFingerprintTests
+public class RecordingFingerprintsTests
 {
     private static readonly Recording B03 = new("B03", new DateOnly(2026, 3, 6), new TimeOnly(12, 21), [
         new RecordingShot(9.21m, 0.49m, 5.04m, 166.7m, 182.9m),
@@ -22,7 +22,7 @@ public class RecordingFingerprintTests
             ],
         };
 
-        Assert.Equal(RecordingFingerprint.Of(B03), RecordingFingerprint.Of(readAgain));
+        Assert.Equal(RecordingFingerprints.Of(B03), RecordingFingerprints.Of(readAgain));
     }
 
     public static TheoryData<string, Recording> ChangedRecordings => new()
@@ -46,7 +46,7 @@ public class RecordingFingerprintTests
     [MemberData(nameof(ChangedRecordings))]
     public void Of_Differs_ForARecordingWithAnythingChanged(string change, Recording changed)
     {
-        Assert.True(RecordingFingerprint.Of(B03) != RecordingFingerprint.Of(changed), change);
+        Assert.True(RecordingFingerprints.Of(B03) != RecordingFingerprints.Of(changed), change);
     }
 
     private static Recording WithFirstShot(RecordingShot shot)

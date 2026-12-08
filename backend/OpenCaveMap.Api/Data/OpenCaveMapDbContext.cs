@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OpenCaveMap.Api.Authentication;
+using OpenCaveMap.Api.Mnemo;
 using OpenCaveMap.Api.Models;
 
 namespace OpenCaveMap.Api.Data;
@@ -127,7 +128,7 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
                 .HasMaxLength(2000);
 
             segment.Property(item => item.RecordingFingerprint)
-                .HasMaxLength(Mnemo.RecordingFingerprint.Length)
+                .HasMaxLength(RecordingFingerprints.Length)
                 .IsUnicode(false)
                 .IsFixedLength();
 

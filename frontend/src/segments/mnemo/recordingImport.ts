@@ -5,20 +5,13 @@ import { trackEvent, trackException } from '../../telemetry'
 import { importRecordings, ImportRejectedError } from './api'
 import type { RecordingSummary } from './api'
 import { importChoices, importMessages } from './importRequest'
-import { selectAll, toggleTick } from './recordingSelection'
-
-type Selection = {
-  // The list the ticks and messages are for.
-  recordings: RecordingSummary[]
-  ticked: ReadonlySet<number>
-  // An import's messages about each row, by the recording's position, and about the import as a whole.
-  rowMessages: Record<number, string[]>
-  messages: string[]
-}
-
-function blankSelection(recordings: RecordingSummary[]): Selection {
-  return { recordings, ticked: new Set(), rowMessages: {}, messages: [] }
-}
+import {
+  blankSelection,
+  selectAll,
+  selectionFor,
+  toggleTick,
+} from './recordingSelection'
+import type { Selection } from './recordingSelection'
 
 // The rows ticked in the list of a file's recordings, and importing them. A new list starts with nothing ticked. On
 // success the user is returned to the project; when the API refuses, its messages are kept with the ticks.
@@ -32,14 +25,11 @@ export function useRecordingImport(
   const [importing, setImporting] = useState(false)
   const [notFound, setNotFound] = useState(false)
 
-  const selection =
-    stored.recordings === recordings ? stored : blankSelection(recordings)
+  const selection = selectionFor(stored, recordings)
 
   function update(change: Partial<Selection>) {
     setStored((previous) => ({
-      ...(previous.recordings === recordings
-        ? previous
-        : blankSelection(recordings)),
+      ...selectionFor(previous, recordings),
       ...change,
     }))
   }

@@ -9,6 +9,7 @@ import { useRef } from 'react'
 import { Link, useParams } from 'react-router'
 import NotFoundPage from '../../NotFoundPage'
 import { parseId } from '../../parseId'
+import { projectNotFoundMessage } from '../../projects/projectNotFound'
 import RecordingImportForm from './RecordingImportForm'
 import { useRecordingList } from './recordingList'
 
@@ -20,9 +21,7 @@ function MnemoImport({ projectId }: { projectId: number }) {
   const fileInput = useRef<HTMLInputElement>(null)
 
   if (notFound) {
-    return (
-      <NotFoundPage message="That project doesn't exist. It may have been deleted." />
-    )
+    return <NotFoundPage message={projectNotFoundMessage} />
   }
 
   return (

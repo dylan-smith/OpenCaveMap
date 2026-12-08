@@ -11,8 +11,9 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { useId } from 'react'
+import { projectNotFoundMessage } from '../../projects/projectNotFound'
 import type { RecordingSummary } from './api'
-import { recordingCells } from './recordingList'
+import { recordingCells, recordingRowIds } from './recordingRow'
 import { useRecordingImport } from './recordingImport'
 import { canTick } from './recordingSelection'
 
@@ -65,16 +66,11 @@ function RecordingImportForm({
               const cells = recordingCells(recording)
               const tickable = canTick(recording)
               const errors = rowMessages[recording.position] ?? []
-              const dateId = `${id}-date-${recording.position}`
-              const errorsId = `${id}-errors-${recording.position}`
-              const markId = `${id}-mark-${recording.position}`
-              const describedBy = [
-                tickable ? null : dateId,
-                cells.mark === null ? null : markId,
-                errors.length > 0 ? errorsId : null,
-              ]
-                .filter((part) => part !== null)
-                .join(' ')
+              const { dateId, errorsId, markId, describedBy } = recordingRowIds(
+                id,
+                recording,
+                errors.length > 0,
+              )
               return (
                 <TableRow key={recording.position}>
                   <TableCell padding="checkbox">
@@ -85,7 +81,7 @@ function RecordingImportForm({
                       slotProps={{
                         input: {
                           'aria-label': `Import ${recording.name}`,
-                          'aria-describedby': describedBy || undefined,
+                          'aria-describedby': describedBy,
                         },
                       }}
                     />
@@ -131,11 +127,7 @@ function RecordingImportForm({
         </Table>
       </TableContainer>
 
-      {notFound && (
-        <Alert severity="error">
-          That project doesn't exist. It may have been deleted.
-        </Alert>
-      )}
+      {notFound && <Alert severity="error">{projectNotFoundMessage}</Alert>}
       {messages.length > 0 && (
         <Alert severity="error">
           {messages.map((message) => (

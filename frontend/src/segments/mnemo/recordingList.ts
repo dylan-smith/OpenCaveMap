@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { describeFetchError } from '../../api/errors'
 import { trackEvent, trackException } from '../../telemetry'
-import { lengthUnit, roundLength } from '../readings'
 import { listRecordings } from './api'
 import type { RecordingSummary } from './api'
 
@@ -41,18 +40,4 @@ export function useRecordingList(projectId: number) {
   }
 
   return { recordings, file, notFound, reading, errorMessage, pickFile }
-}
-
-// What a recording's row shows besides its name: its date, or that it needs one when the device's clock was unset, its
-// number of shots, its total length and maximum depth, rounded as the segment list rounds them, and its mark when it's
-// already imported into the project.
-export function recordingCells(recording: RecordingSummary) {
-  const unit = lengthUnit(recording.unitSystem)
-  return {
-    date: recording.date ?? 'Needs a survey date',
-    shots: String(recording.shotCount),
-    length: `${roundLength(recording.totalLength, recording.unitSystem)} ${unit}`,
-    maxDepth: `${roundLength(recording.maxDepth, recording.unitSystem)} ${unit}`,
-    mark: recording.alreadyImported ? 'Already imported' : null,
-  }
 }

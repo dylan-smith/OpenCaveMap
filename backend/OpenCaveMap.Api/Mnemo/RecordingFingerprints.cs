@@ -8,7 +8,7 @@ namespace OpenCaveMap.Api.Mnemo;
 /// What a segment made by an import remembers of its recording, so a later file's copy of the recording is known as
 /// already imported. It is taken from the recording as read from the file, so editing the segment doesn't change it.
 /// </summary>
-public static class RecordingFingerprint
+public static class RecordingFingerprints
 {
     /// <summary>The length of every fingerprint, in characters.</summary>
     public const int Length = 64;
