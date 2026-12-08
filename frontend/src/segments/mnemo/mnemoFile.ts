@@ -16,7 +16,8 @@ export function useMnemoFilePicker(projectId: number, replace = false) {
   }
 }
 
-// The file in the import screen's navigation state, or null when it was opened without one, as by a link or a reload.
+// The file in the import screen's navigation state, or null when it was opened without one, as from a bookmark. A
+// reload keeps the state, so the screen reads the file again.
 export function pickedFile(state: unknown): File | null {
   if (typeof state === 'object' && state !== null && 'file' in state) {
     return state.file instanceof File ? state.file : null
