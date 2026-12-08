@@ -45,7 +45,7 @@ function RecordingImportForm({
   const id = useId()
 
   return (
-    <Stack spacing={2} sx={{ mt: 2 }}>
+    <Stack spacing={2}>
       <Stack direction="row" spacing={1}>
         <Button onClick={selectAll}>Select all</Button>
         <Button onClick={selectNone}>Select none</Button>
