@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
 import { jsonResponse } from '../../test/mockFetch'
 import { rejected } from '../fixtures'
-import { checkbox, mockImportApi, pickFile, ticked } from './fixtures'
+import { checkbox, mockImportApi, openList, ticked } from './fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -29,7 +29,7 @@ describe('correcting a recording’s date', () => {
   it('starts each row’s date field from the recording’s date, or blank', async () => {
     mockImportApi()
 
-    await pickFile()
+    await openList()
 
     expect(dateField('B01')).toHaveValue('')
     expect(dateField('B03')).toHaveValue('2026-03-06')
@@ -43,7 +43,7 @@ describe('correcting a recording’s date', () => {
       return Promise.resolve(jsonResponse([]))
     })
 
-    const { user, router } = await pickFile()
+    const { user, router } = await openList()
     await user.type(dateField('B01'), '2026-02-14')
 
     expect(checkbox('B01')).toBeEnabled()
@@ -63,7 +63,7 @@ describe('correcting a recording’s date', () => {
   it('unticks and disables a ticked row whose date is cleared', async () => {
     mockImportApi()
 
-    const { user } = await pickFile()
+    const { user } = await openList()
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     await user.clear(dateField('B03'))
 
@@ -79,7 +79,7 @@ describe('correcting a recording’s date', () => {
       }),
     )
 
-    const { user } = await pickFile()
+    const { user } = await openList()
     await user.clear(dateField('B52'))
     await user.type(dateField('B52'), '2099-01-01')
     await user.click(screen.getByRole('button', { name: 'Select all' }))

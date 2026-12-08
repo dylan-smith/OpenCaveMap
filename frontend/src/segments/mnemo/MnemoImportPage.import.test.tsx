@@ -7,7 +7,7 @@ import {
   unreachableMessage,
 } from '../../test/mockFetch'
 import { rejected } from '../fixtures'
-import { checkbox, file, mockImportApi, pickFile, ticked } from './fixtures'
+import { checkbox, file, mockImportApi, openList, ticked } from './fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -29,7 +29,7 @@ describe('choosing recordings to import', () => {
   it('starts with nothing ticked, and Import disabled until a row is', async () => {
     mockImportApi()
 
-    const { user } = await pickFile()
+    const { user } = await openList()
 
     expect(ticked()).toEqual([])
     expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled()
@@ -43,7 +43,7 @@ describe('choosing recordings to import', () => {
   it('disables a row with no date, saying it needs one', async () => {
     mockImportApi()
 
-    await pickFile()
+    await openList()
 
     expect(checkbox('B01')).toBeDisabled()
     expect(checkbox('B01')).toHaveAccessibleDescription('Needs a survey date')
@@ -52,7 +52,7 @@ describe('choosing recordings to import', () => {
   it('selects every row that has a date, then none', async () => {
     mockImportApi()
 
-    const { user } = await pickFile()
+    const { user } = await openList()
 
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     expect(ticked()).toEqual(['Import B03', 'Import B52'])
@@ -69,7 +69,7 @@ describe('importing the chosen recordings', () => {
       return Promise.resolve(jsonResponse([]))
     })
 
-    const { user, router } = await pickFile()
+    const { user, router } = await openList()
     await user.click(checkbox('B52'))
     await user.click(checkbox('B03'))
     await user.click(screen.getByRole('button', { name: 'Import' }))
@@ -93,7 +93,7 @@ describe('importing the chosen recordings', () => {
       }),
     )
 
-    const { user } = await pickFile()
+    const { user } = await openList()
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     await user.click(screen.getByRole('button', { name: 'Import' }))
 
@@ -113,7 +113,7 @@ describe('importing the chosen recordings', () => {
   it('shows why the file was refused', async () => {
     mockImportApi(() => rejected({ file: ["This file can't be read."] }))
 
-    const { user } = await pickFile()
+    const { user } = await openList()
     await user.click(checkbox('B03'))
     await user.click(screen.getByRole('button', { name: 'Import' }))
 
@@ -125,7 +125,7 @@ describe('importing the chosen recordings', () => {
   it('shows a message when the API cannot be reached, with the ticks kept', async () => {
     mockImportApi(unreachable)
 
-    const { user } = await pickFile()
+    const { user } = await openList()
     await user.click(checkbox('B03'))
     await user.click(screen.getByRole('button', { name: 'Import' }))
 
@@ -136,7 +136,7 @@ describe('importing the chosen recordings', () => {
   it('says the project does not exist when it is not the user’s', async () => {
     mockImportApi(() => Promise.resolve(new Response(null, { status: 404 })))
 
-    const { user } = await pickFile()
+    const { user } = await openList()
     await user.click(checkbox('B03'))
     await user.click(screen.getByRole('button', { name: 'Import' }))
 
