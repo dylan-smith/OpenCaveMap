@@ -9,7 +9,7 @@ import {
   unreachableMessage,
 } from '../../test/mockFetch'
 import { renderAt } from '../../test/renderAt'
-import { rejected } from '../fixtures'
+import { project, rejected } from '../fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -51,27 +51,45 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-// Opens the import screen for project 7, and picks the file.
+// A fake API for project 7, which has no segments. Reading a file goes to onRecordings.
+function mockMnemoApi(
+  onRecordings: (url: string, init?: RequestInit) => Promise<Response>,
+) {
+  return mockFetch((url, init) => {
+    if (url.endsWith('/api/projects/7')) {
+      return Promise.resolve(jsonResponse(project))
+    }
+    if (url.endsWith('/api/projects/7/segments')) {
+      return Promise.resolve(jsonResponse([]))
+    }
+    return onRecordings(url, init)
+  })
+}
+
+// Picks the file with project 7's Import from Mnemo button, which opens the import screen with it.
 async function pickFile() {
   const user = userEvent.setup()
-  renderAt('/projects/7/segments/import')
+  const { router } = renderAt('/projects/7')
+  await screen.findByRole('button', { name: 'Import from Mnemo' })
   await user.upload(screen.getByLabelText('Choose a Mnemo file'), file)
+  return { user, router }
 }
 
 describe('importing from Mnemo', () => {
   // What each cell says is in recordingList.test.ts.
   it('lists the recordings in the picked file, in order, with a blank date for an unset clock', async () => {
     let sent: FormDataEntryValue | null = null
-    mockFetch((url, init) => {
+    mockMnemoApi((url, init) => {
       sent = (init?.body as FormData).get('file')
       return url.endsWith('/api/projects/7/segments/mnemo/recordings')
         ? Promise.resolve(jsonResponse(recordings))
         : Promise.resolve(new Response(null, { status: 404 }))
     })
 
-    await pickFile()
+    const { router } = await pickFile()
 
     const table = await screen.findByRole('table', { name: 'Recordings' })
+    expect(router.state.location.pathname).toBe('/projects/7/segments/import')
     expect(
       within(table)
         .getAllByRole('columnheader')
@@ -92,7 +110,7 @@ describe('importing from Mnemo', () => {
   })
 
   it('says when the file holds no recordings', async () => {
-    mockFetch(() => Promise.resolve(jsonResponse([])))
+    mockMnemoApi(() => Promise.resolve(jsonResponse([])))
 
     await pickFile()
 
@@ -102,7 +120,7 @@ describe('importing from Mnemo', () => {
   })
 
   it('shows why a file was refused, in place of the list', async () => {
-    mockFetch(() =>
+    mockMnemoApi(() =>
       rejected({
         file: [
           "This file can't be read. It isn't a complete Mnemo version 5 file.",
@@ -120,8 +138,32 @@ describe('importing from Mnemo', () => {
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
 
+  it('reads another file chosen after one was refused', async () => {
+    let reads = 0
+    mockMnemoApi(() => {
+      reads += 1
+      return reads === 1
+        ? rejected({ file: ["This file can't be read."] })
+        : Promise.resolve(jsonResponse(recordings))
+    })
+    const { user } = await pickFile()
+    await screen.findByText("This file can't be read.")
+
+    await user.click(
+      screen.getByRole('button', { name: 'Choose another file' }),
+    )
+    await user.upload(screen.getByLabelText('Choose a Mnemo file'), file)
+
+    expect(
+      await screen.findByRole('table', { name: 'Recordings' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.queryByText("This file can't be read."),
+    ).not.toBeInTheDocument()
+  })
+
   it('shows a message when the API cannot be reached', async () => {
-    mockFetch(unreachable)
+    mockMnemoApi(unreachable)
 
     await pickFile()
 
@@ -129,7 +171,7 @@ describe('importing from Mnemo', () => {
   })
 
   it('shows a message when the API fails', async () => {
-    mockFetch(() => Promise.resolve(new Response(null, { status: 500 })))
+    mockMnemoApi(() => Promise.resolve(new Response(null, { status: 500 })))
 
     await pickFile()
 
@@ -139,7 +181,7 @@ describe('importing from Mnemo', () => {
   })
 
   it('says the project does not exist when it is not the user’s', async () => {
-    mockFetch(() => Promise.resolve(new Response(null, { status: 404 })))
+    mockMnemoApi(() => Promise.resolve(new Response(null, { status: 404 })))
 
     await pickFile()
 
@@ -148,5 +190,16 @@ describe('importing from Mnemo', () => {
         "That project doesn't exist. It may have been deleted.",
       ),
     ).toBeInTheDocument()
+  })
+
+  it('returns to the project when opened without a file, as after a reload', async () => {
+    mockMnemoApi(() => Promise.resolve(new Response(null, { status: 404 })))
+
+    const { router } = renderAt('/projects/7/segments/import')
+
+    expect(
+      await screen.findByRole('button', { name: 'Import from Mnemo' }),
+    ).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/projects/7')
   })
 })

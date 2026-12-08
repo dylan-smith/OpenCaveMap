@@ -11,18 +11,20 @@ import TableContainer from '@mui/material/TableContainer'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
-import { useRef } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, Navigate, useLocation, useParams } from 'react-router'
 import NotFoundPage from '../../NotFoundPage'
 import { parseId } from '../../parseId'
 import { projectNotFoundMessage } from '../../projects/projectNotFound'
+import MnemoFileButton from './MnemoFileButton'
+import { pickedFile } from './mnemoFile'
 import { recordingCells, useRecordingList } from './recordingList'
 
-// Picks a Mnemo file and lists the recordings it holds, one row each, in the order they were recorded.
-function MnemoImport({ projectId }: { projectId: number }) {
-  const { recordings, notFound, reading, errorMessage, pickFile } =
-    useRecordingList(projectId)
-  const fileInput = useRef<HTMLInputElement>(null)
+// Lists the recordings in the Mnemo file the user picked, one row each, in the order they were recorded.
+function MnemoImport({ projectId, file }: { projectId: number; file: File }) {
+  const { recordings, notFound, reading, errorMessage } = useRecordingList(
+    projectId,
+    file,
+  )
 
   if (notFound) {
     return <NotFoundPage message={projectNotFoundMessage} />
@@ -51,31 +53,15 @@ function MnemoImport({ projectId }: { projectId: number }) {
           Import from Mnemo
         </Typography>
 
-        {/* The browser's own file input can't be styled, so a button opens it. */}
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".dmp"
-          aria-label="Choose a Mnemo file"
-          hidden
-          onChange={(event) => {
-            void pickFile(event.target.files?.[0])
-            // So picking the same file again reads it again.
-            event.target.value = ''
-          }}
-        />
-        <Button
-          variant="contained"
-          disabled={reading}
-          onClick={() => fileInput.current?.click()}
-        >
-          Choose a Mnemo file
-        </Button>
-
         {errorMessage && (
-          <Alert severity="error" sx={{ mt: 2 }}>
-            {errorMessage}
-          </Alert>
+          <Stack spacing={2} sx={{ alignItems: 'flex-start' }}>
+            <Alert severity="error" sx={{ alignSelf: 'stretch' }}>
+              {errorMessage}
+            </Alert>
+            <MnemoFileButton projectId={projectId} replace variant="contained">
+              Choose another file
+            </MnemoFileButton>
+          </Stack>
         )}
 
         {reading && (
@@ -86,11 +72,11 @@ function MnemoImport({ projectId }: { projectId: number }) {
 
         {recordings &&
           (recordings.length === 0 ? (
-            <Typography color="text.secondary" sx={{ mt: 2 }}>
+            <Typography color="text.secondary">
               This file holds no recordings.
             </Typography>
           ) : (
-            <TableContainer sx={{ mt: 2 }}>
+            <TableContainer>
               <Table size="small" aria-label="Recordings">
                 <TableHead>
                   <TableRow>
@@ -123,14 +109,20 @@ function MnemoImport({ projectId }: { projectId: number }) {
   )
 }
 
-// At /projects/:id/segments/import.
+// At /projects/:id/segments/import, opened by a project's Import from Mnemo button with the file the user picked.
+// Opened without one, as after a reload, it returns to the project, where the button is.
 function MnemoImportPage() {
   const projectId = parseId(useParams().id)
+  const location = useLocation()
   if (projectId === null) {
     return <NotFoundPage />
   }
-  // Keyed by id so moving between two projects' import screens starts each one with fresh state.
-  return <MnemoImport key={projectId} projectId={projectId} />
+  const file = pickedFile(location.state)
+  if (file === null) {
+    return <Navigate to={`/projects/${projectId}`} replace />
+  }
+  // Keyed by the visit so each file picked starts the screen with fresh state.
+  return <MnemoImport key={location.key} projectId={projectId} file={file} />
 }
 
 export default MnemoImportPage
