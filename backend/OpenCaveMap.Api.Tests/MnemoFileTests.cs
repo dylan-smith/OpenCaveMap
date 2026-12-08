@@ -9,7 +9,7 @@ namespace OpenCaveMap.Api.Tests;
 // values were decoded from the file by hand.
 public class MnemoFileTests
 {
-    private static readonly string Excerpt = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "MnemoExcerpt.dmp"));
+    private static readonly string Excerpt = File.ReadAllText(Path.Join(AppContext.BaseDirectory, "MnemoExcerpt.dmp"));
 
     // B03's header from the year on: 2026-03-06 12:21.
     private const string B03Date = "26;3;6;12;21;";
@@ -35,12 +35,14 @@ public class MnemoFileTests
         Assert.Equal(TimeOnly.Parse(time, null), recording.Time);
     }
 
+    // An unset clock can give a month or day of 0, which is no date at all, but the file is still read.
     [Theory]
-    [InlineData("14", null)]
-    [InlineData("15", "2015-03-06")]
-    public void TryRead_TreatsADateBefore2015AsAnUnsetClock(string year, string? date)
+    [InlineData("14;3;6;", null)]
+    [InlineData("15;3;6;", "2015-03-06")]
+    [InlineData("0;0;0;", null)]
+    public void TryRead_TreatsADateBefore2015AsAnUnsetClock(string yearMonthDay, string? date)
     {
-        var recording = Read(Excerpt.Replace(B03Date, year + B03Date[2..], StringComparison.Ordinal))[1];
+        var recording = Read(Excerpt.Replace(B03Date, yearMonthDay + B03Date[7..], StringComparison.Ordinal))[1];
 
         Assert.Equal(date is null ? null : DateOnly.Parse(date, null), recording.Date);
     }
