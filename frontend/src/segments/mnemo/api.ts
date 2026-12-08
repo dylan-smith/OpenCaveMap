@@ -1,5 +1,6 @@
 import { apiFetch } from '../../api/client'
 import { ApiError } from '../../api/errors'
+import type { ValidationProblem } from '../../api/errors'
 import { apiBaseUrl } from '../../config'
 import type { UnitSystem } from '../../projects/api'
 
@@ -14,10 +15,6 @@ export type RecordingSummary = {
   totalLength: number
   maxDepth: number
   unitSystem: UnitSystem
-}
-
-type ValidationProblem = {
-  errors?: Record<string, string[] | undefined>
 }
 
 // The recordings in the file, in the order they were recorded. Returns null when there's no project with this id. A
