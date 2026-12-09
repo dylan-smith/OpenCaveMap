@@ -1,0 +1,82 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import { describeFetchError } from '../../api/errors'
+import { trackEvent, trackException } from '../../telemetry'
+import { importRecordings, ImportRejectedError } from './api'
+import type { RecordingSummary } from './api'
+import { importChoices, importMessages } from './importRequest'
+import {
+  blankSelection,
+  selectAll,
+  selectionFor,
+  toggleTick,
+} from './recordingSelection'
+import type { Selection } from './recordingSelection'
+
+// The rows ticked in the list of a file's recordings, and importing them. A new list starts with nothing ticked. On
+// success the user is returned to the project; when the API refuses, its messages are kept with the ticks.
+export function useRecordingImport(
+  projectId: number,
+  file: File,
+  recordings: RecordingSummary[],
+) {
+  const navigate = useNavigate()
+  const [stored, setStored] = useState(() => blankSelection(recordings))
+  const [importing, setImporting] = useState(false)
+  const [notFound, setNotFound] = useState(false)
+
+  const selection = selectionFor(stored, recordings)
+
+  function update(change: Partial<Selection>) {
+    setStored((previous) => ({
+      ...selectionFor(previous, recordings),
+      ...change,
+    }))
+  }
+
+  async function importTicked() {
+    const choices = importChoices(recordings, selection.ticked)
+    setImporting(true)
+    update({ rowMessages: {}, messages: [] })
+
+    try {
+      if (!(await importRecordings(projectId, file, choices))) {
+        setNotFound(true)
+        return
+      }
+      trackEvent('MnemoRecordingsImported', {
+        segments: String(choices.length),
+      })
+      void navigate(`/projects/${projectId}`)
+    } catch (error) {
+      trackException(error, { operation: 'importMnemoRecordings' })
+      if (error instanceof ImportRejectedError) {
+        const { rows, other } = importMessages(error.errors, choices)
+        update({ rowMessages: rows, messages: [error.message, ...other] })
+      } else {
+        update({
+          messages: [
+            describeFetchError(error, 'Unable to import the recordings.'),
+          ],
+        })
+      }
+    } finally {
+      setImporting(false)
+    }
+  }
+
+  return {
+    ticked: selection.ticked,
+    rowMessages: selection.rowMessages,
+    messages: selection.messages,
+    canImport:
+      !importing && importChoices(recordings, selection.ticked).length > 0,
+    importing,
+    notFound,
+    toggle: (position: number) =>
+      update({ ticked: toggleTick(selection.ticked, position) }),
+    selectAll: () => update({ ticked: selectAll(recordings) }),
+    selectNone: () => update({ ticked: new Set() }),
+    importTicked,
+  }
+}

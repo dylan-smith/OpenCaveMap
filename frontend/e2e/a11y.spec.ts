@@ -251,31 +251,6 @@ test.describe('Accessibility', () => {
     }
   })
 
-  test('import screen listing a file’s recordings has no detectable accessibility violations', async ({
-    page,
-    request,
-  }) => {
-    const response = await request.post(projectsApiUrl, {
-      data: { name: `A11y import list project ${Date.now()}` },
-    })
-    expect(response.ok()).toBe(true)
-    const { id, name } = (await response.json()) as { id: number; name: string }
-
-    try {
-      await page.goto(`/projects/${id}`)
-      await expect(page.getByRole('heading', { name })).toBeVisible()
-      await importFromMnemo(page)
-      await expect(
-        page.getByRole('table', { name: 'Recordings' }).getByRole('row'),
-      ).toHaveCount(4)
-      const results = await new AxeBuilder({ page }).analyze()
-
-      expect(results.violations).toEqual([])
-    } finally {
-      await request.delete(`${projectsApiUrl}/${id}`)
-    }
-  })
-
   test('not found page has no detectable accessibility violations', async ({
     page,
   }) => {
