@@ -17,7 +17,7 @@ test.describe('Segment map', () => {
     await request.delete(`${projectsApiUrl}/${projectId}`)
   })
 
-  test('draws a segment as it is typed, and again when it is reopened', async ({
+  test('draws a segment as it is typed, as a thumbnail in the list once saved, and again when it is reopened', async ({
     page,
   }) => {
     await page.goto(`/projects/${projectId}/segments/new`)
@@ -43,11 +43,13 @@ test.describe('Segment map', () => {
 
     await page.getByRole('button', { name: 'Save segment' }).click()
     await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`))
-    await page
+    const row = page
       .getByRole('list', { name: 'Segments' })
       .getByRole('link')
       .first()
-      .click()
+    await expect(row.getByTestId('segment-map-station')).toHaveCount(3)
+    await expect(row.getByTestId('segment-map-shot')).toHaveCount(2)
+    await row.click()
 
     await expect(stations).toHaveCount(3)
     await expect(shots).toHaveCount(2)

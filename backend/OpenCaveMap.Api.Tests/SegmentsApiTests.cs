@@ -124,6 +124,7 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
 
         var segments = await GetJsonAsync(client, $"/api/projects/{projectId}/segments");
 
+        // Each segment's readings are shown in List_GivesEachSegmentsReadings_InOrderAndInTheProjectsUnitSystem.
         AssertJson(
             $$"""
             [
@@ -132,7 +133,43 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
               { "id": {{first["id"]}}, "number": 1, "name": "Downstream", "surveyDate": "2026-03-02", "stationCount": 3, "totalLength": 12.504, "unitSystem": "metric" }
             ]
             """,
-            segments);
+            WithoutReadings(segments));
+    }
+
+    // Saved in metres, and listed after the project has switched to feet: 3.048 metres is 10 feet.
+    [Fact]
+    public async Task List_GivesEachSegmentsReadings_InOrderAndInTheProjectsUnitSystem()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var response = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", new JsonObject
+        {
+            ["surveyDate"] = "2026-11-21",
+            ["unitSystem"] = "metric",
+            ["stations"] = new JsonArray(
+                new JsonObject { ["depth"] = 3.048m, ["note"] = "Line arrow" },
+                new JsonObject { ["depth"] = 7.62m },
+                new JsonObject { ["depth"] = 0 }),
+            ["shots"] = new JsonArray(
+                new JsonObject { ["distance"] = 9.144m, ["azimuth"] = 359.5m, ["note"] = "Restriction" },
+                new JsonObject { ["distance"] = 1.524m, ["azimuth"] = 45 }),
+        });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        await SetUnitSystemAsync(client, projectId, "imperial");
+
+        var segments = await GetJsonAsync(client, $"/api/projects/{projectId}/segments");
+
+        AssertJson(
+            """
+            {
+              "depths": [10, 25, 0],
+              "shots": [
+                { "distance": 30, "azimuth": 359.5 },
+                { "distance": 5, "azimuth": 45 }
+              ]
+            }
+            """,
+            Assert.Single(segments.AsArray())!["readings"]);
     }
 
     [Fact]

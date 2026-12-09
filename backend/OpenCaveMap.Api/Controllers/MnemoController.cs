@@ -64,7 +64,7 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
     /// <summary>
     /// Imports the chosen recordings in the file, each as a new segment with the project's next number, in the order
     /// chosen. Either every choice is imported or, when any is refused, none is. Returns the segments created, with
-    /// total lengths in the project's unit system.
+    /// total lengths and readings in the project's unit system.
     /// </summary>
     [HttpPost("import")]
     [Consumes("multipart/form-data")]
@@ -108,13 +108,6 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
         logger.LogInformation(
             "Imported {Count} segments from a Mnemo file into project {ProjectId}", segments.Count, projectId);
 
-        return Ok(segments.Select(segment => new SegmentSummary(
-            segment.Id,
-            segment.Number,
-            segment.Name,
-            segment.SurveyDate,
-            segment.Stations.Count,
-            LengthUnits.FromMetres(segment.Shots.Sum(shot => shot.Distance), project.UnitSystem),
-            project.UnitSystem)));
+        return Ok(segments.Select(segment => SegmentSummaryMapping.Of(segment, project.UnitSystem)));
     }
 }

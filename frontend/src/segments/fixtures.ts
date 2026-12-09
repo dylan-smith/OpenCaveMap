@@ -19,6 +19,14 @@ export const savedSegments = [
     // Unrounded, as the API sends it.
     totalLength: 15.504,
     unitSystem: 'metric',
+    readings: {
+      depths: [3, 9, 7, 8],
+      shots: [
+        { distance: 10, azimuth: 45 },
+        { distance: 4, azimuth: 359.5 },
+        { distance: 1.504, azimuth: 120 },
+      ],
+    },
   },
   {
     id: 10,
@@ -28,6 +36,7 @@ export const savedSegments = [
     stationCount: 2,
     totalLength: 30,
     unitSystem: 'metric',
+    readings: { depths: [0, 5], shots: [{ distance: 30, azimuth: 180 }] },
   },
 ]
 

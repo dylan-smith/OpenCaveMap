@@ -7,6 +7,7 @@ namespace OpenCaveMap.Api.Contracts;
 /// </summary>
 /// <param name="TotalLength">The sum of the shots' distances in <paramref name="UnitSystem"/>, unrounded.</param>
 /// <param name="UnitSystem">The project's unit system.</param>
+/// <param name="Readings">The segment's readings in <paramref name="UnitSystem"/>, for its thumbnail segment map.</param>
 public record SegmentSummary(
     int Id,
     int Number,
@@ -14,4 +15,5 @@ public record SegmentSummary(
     DateOnly? SurveyDate,
     int StationCount,
     decimal TotalLength,
-    UnitSystem UnitSystem);
+    UnitSystem UnitSystem,
+    SegmentReadings Readings);

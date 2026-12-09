@@ -94,6 +94,17 @@ internal static class SegmentApiHelpers
         return (decimal)Assert.Single(segments.AsArray())!["totalLength"]!;
     }
 
+    // The segment list with each segment's readings left out, for a test about the rest of each row.
+    public static JsonNode WithoutReadings(JsonNode segments)
+    {
+        foreach (var segment in segments.AsArray())
+        {
+            segment!.AsObject().Remove("readings");
+        }
+
+        return segments;
+    }
+
     public static IEnumerable<decimal> Distances(JsonNode segment)
     {
         return segment["shots"]!.AsArray().Select(row => (decimal)row!["distance"]!);

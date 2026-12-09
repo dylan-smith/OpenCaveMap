@@ -35,7 +35,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
                 "stationCount": 7, "totalLength": 65.5, "unitSystem": "metric" }
             ]
             """,
-            segments);
+            WithoutReadings(segments));
         Assert.Equal(4, (await GetJsonAsync(client, $"/api/projects/{projectId}/segments/new"))["number"]!.GetValue<int>());
 
         var main = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segments[2]!["id"]}");
