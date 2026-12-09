@@ -64,3 +64,39 @@ export const recordings: RecordingSummary[] = [
     alreadyImported: false,
   },
 ]
+
+// A fake API that lists the recordings, listed, and answers an import with onImport, given the form sent.
+export function mockImportApi(
+  onImport: (form: FormData) => Promise<Response> = () =>
+    Promise.resolve(jsonResponse([])),
+  listed = recordings,
+) {
+  return mockMnemoApi((url, init) => {
+    if (url.endsWith('/api/projects/7/segments/mnemo/recordings')) {
+      return Promise.resolve(jsonResponse(listed))
+    }
+    if (url.endsWith('/api/projects/7/segments/mnemo/import')) {
+      return onImport(init?.body as FormData)
+    }
+    return Promise.resolve(new Response(null, { status: 404 }))
+  })
+}
+
+// Picks the file for project 7 and waits for its list.
+export async function openList() {
+  const opened = await pickFile()
+  await screen.findByRole('table', { name: 'Recordings' })
+  return opened
+}
+
+export function checkbox(name: string) {
+  return screen.getByRole('checkbox', { name: `Import ${name}` })
+}
+
+// The labels of the ticked rows' checkboxes, in list order.
+export function ticked() {
+  return screen
+    .getAllByRole('checkbox')
+    .filter((box) => (box as HTMLInputElement).checked)
+    .map((box) => box.getAttribute('aria-label'))
+}

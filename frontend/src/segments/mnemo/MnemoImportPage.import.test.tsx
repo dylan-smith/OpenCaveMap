@@ -7,7 +7,14 @@ import {
   unreachableMessage,
 } from '../../test/mockFetch'
 import { rejected } from '../fixtures'
-import { file, mockMnemoApi, pickFile, recordings } from './fixtures'
+import {
+  checkbox,
+  file,
+  mockImportApi,
+  openList,
+  recordings,
+  ticked,
+} from './fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -24,41 +31,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.clearAllMocks()
 })
-
-// A fake API that lists the recordings, listed, and answers an import with onImport, given the form sent.
-function mockImportApi(
-  onImport: (form: FormData) => Promise<Response> = () =>
-    Promise.resolve(jsonResponse([])),
-  listed = recordings,
-) {
-  return mockMnemoApi((url, init) => {
-    if (url.endsWith('/api/projects/7/segments/mnemo/recordings')) {
-      return Promise.resolve(jsonResponse(listed))
-    }
-    if (url.endsWith('/api/projects/7/segments/mnemo/import')) {
-      return onImport(init?.body as FormData)
-    }
-    return Promise.resolve(new Response(null, { status: 404 }))
-  })
-}
-
-// Picks the file for project 7 and waits for its list.
-async function openList() {
-  const opened = await pickFile()
-  await screen.findByRole('table', { name: 'Recordings' })
-  return opened
-}
-
-function checkbox(name: string) {
-  return screen.getByRole('checkbox', { name: `Import ${name}` })
-}
-
-function ticked() {
-  return screen
-    .getAllByRole('checkbox')
-    .filter((box) => (box as HTMLInputElement).checked)
-    .map((box) => box.getAttribute('aria-label'))
-}
 
 describe('choosing recordings to import', () => {
   it('starts with nothing ticked, and Import disabled until a row is', async () => {
@@ -104,7 +76,7 @@ describe('a recording already imported', () => {
       recordings[2],
     ])
 
-    const { user } = await pickFile()
+    const { user } = await openList()
 
     expect(checkbox('B03')).toHaveAccessibleDescription('Already imported')
     expect(checkbox('B52')).not.toHaveAccessibleDescription()

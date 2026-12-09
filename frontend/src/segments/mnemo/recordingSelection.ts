@@ -1,4 +1,5 @@
 import type { RecordingSummary } from './api'
+import type { EditedDates } from './recordingDates'
 
 // Which rows of the list are ticked to import, by each recording's position in the file.
 
@@ -30,19 +31,26 @@ export function toggleTick(
   return next
 }
 
-// What the import form keeps about a list: its ticks, and an import's messages about each row, by the recording's
-// position, and about the import as a whole.
+// What the import form keeps about a list: its ticks, its dates as edited, and an import's messages about each row,
+// by the recording's position, and about the import as a whole.
 export type Selection = {
-  // The list the ticks and messages are for.
+  // The list the ticks, dates and messages are for.
   recordings: RecordingSummary[]
   ticked: ReadonlySet<number>
+  dates: EditedDates
   rowMessages: Record<number, string[]>
   messages: string[]
 }
 
-// A new list's selection: nothing ticked, and no messages.
+// A new list's selection: nothing ticked, the device's dates, and no messages.
 export function blankSelection(recordings: RecordingSummary[]): Selection {
-  return { recordings, ticked: new Set(), rowMessages: {}, messages: [] }
+  return {
+    recordings,
+    ticked: new Set(),
+    dates: {},
+    rowMessages: {},
+    messages: [],
+  }
 }
 
 // The selection for a list: the one stored when it's for that list, or a blank one when the list has since been
