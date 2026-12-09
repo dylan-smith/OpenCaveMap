@@ -70,8 +70,8 @@ function SegmentEntry({
             <Typography variant="h5" component="h2" sx={{ mb: 2 }}>
               Segment {draft.number}
             </Typography>
-            {/* The segment map is above the readings on a narrow screen, and beside them on a wide one, where it
-                stays in view as they scroll. */}
+            {/* The segment map is above the readings on a narrow screen, no wider than it is beside them, and
+                beside them on a wide one, where it stays in view as they scroll. */}
             <Box
               sx={{
                 display: 'grid',
@@ -87,6 +87,7 @@ function SegmentEntry({
                 sx={{
                   gridColumn: { lg: 2 },
                   gridRow: { lg: 1 },
+                  maxWidth: { xs: 320, lg: 'none' },
                   position: { lg: 'sticky' },
                   top: { lg: 16 },
                 }}
