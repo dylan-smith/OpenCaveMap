@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RecordingSummary } from './api'
-import {
-  canTick,
-  selectAll,
-  selectionFor,
-  toggleTick,
-} from './recordingSelection'
+import { selectAll, selectionFor, toggleTick } from './recordingSelection'
 import type { Selection } from './recordingSelection'
 
 function recording(
@@ -25,20 +20,10 @@ function recording(
   }
 }
 
-describe('canTick', () => {
-  it.each([
-    ['2026-03-06', true],
-    [null, false],
-  ])('ticks a recording dated %s: %s', (date, tickable) => {
-    expect(canTick(recording(0, date))).toBe(tickable)
-  })
-})
-
 describe('selectAll', () => {
   it.each([
     ['every recording', [recording(0), recording(1)], [0, 1]],
-    ['those with a date', [recording(0, null), recording(1)], [1]],
-    ['nothing when none has a date', [recording(0, null)], []],
+    ['those with no date too', [recording(0, null), recording(1)], [0, 1]],
     [
       'those not already imported',
       [recording(0), recording(1, '2026-03-06', true), recording(2)],

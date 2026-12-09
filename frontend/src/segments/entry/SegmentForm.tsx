@@ -4,6 +4,7 @@ import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { useRef } from 'react'
 import { lengthUnit } from '../readings'
 import { rejectionSummary, shotsToCheck } from './messages'
 import { rowField, shotLabel, stationLabel } from './segmentDraft'
@@ -30,7 +31,8 @@ function SegmentForm({
   deleting: boolean
   saveError: string
   deleteError: string
-  onSave: () => void
+  // Given whether the survey date field holds a partly typed date.
+  onSave: (surveyDateIncomplete: boolean) => void
   onDelete: (() => void) | null
 }) {
   const {
@@ -46,6 +48,7 @@ function SegmentForm({
     handleReadingKeyDown,
     handleNoteKeyDown,
   } = editing
+  const surveyDateRef = useRef<HTMLInputElement>(null)
   const busy = saving || deleting
   const flagged = draft.shots.filter((shot) => shot.review).length
 
@@ -56,7 +59,8 @@ function SegmentForm({
       noValidate
       onSubmit={(event) => {
         event.preventDefault()
-        onSave()
+        // A partly typed date has no value, as a blank one hasn't, and fires no change, so the field is asked.
+        onSave(surveyDateRef.current?.validity.badInput ?? false)
       }}
       sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}
     >
@@ -65,9 +69,9 @@ function SegmentForm({
           size="small"
           type="date"
           label="Survey date"
+          inputRef={surveyDateRef}
           value={draft.surveyDate}
           onChange={(event) => update({ surveyDate: event.target.value })}
-          required
           error={Boolean(message('surveyDate'))}
           helperText={message('surveyDate')}
           slotProps={{

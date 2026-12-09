@@ -5,7 +5,7 @@ using OpenCaveMap.Api.Mnemo;
 namespace OpenCaveMap.Api.Tests;
 
 // The import's rules that need the file, by calling the validator with recordings built here: A1 at position 0, A2 at
-// 1 and A3 at 2. The contract's rules, that each choice has a position of 0 or more and a survey date, are in
+// 1 and A3 at 2. The contract's rules, that each choice has a position of 0 or more, are in
 // MnemoImportApiTests, and how each recording's readings are converted in RecordingConversionTests.
 public class MnemoImportValidatorTests
 {

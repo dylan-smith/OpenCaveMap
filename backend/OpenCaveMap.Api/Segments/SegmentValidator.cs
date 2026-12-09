@@ -10,7 +10,7 @@ namespace OpenCaveMap.Api.Segments;
 /// the database keeps, and names and notes are trimmed, with blank ones absent.
 /// </summary>
 public sealed record ValidSegment(
-    DateOnly SurveyDate,
+    DateOnly? SurveyDate,
     string? Name,
     string? Note,
     IReadOnlyList<ValidStation> Stations,
@@ -23,7 +23,7 @@ public sealed record ValidShot(int? Id, decimal Distance, decimal Azimuth, strin
 /// <summary>
 /// Validates a segment request and turns it into a <see cref="ValidSegment"/>: the rules the contract can't express,
 /// which span fields, apply to a converted value or need the saved segment. The request is one that has met the
-/// contract's rules (<see cref="SegmentRequest"/>), so its survey date, unit system, every station and shot and their
+/// contract's rules (<see cref="SegmentRequest"/>), so its unit system, every station and shot and their
 /// readings are present, and there are at least two stations. Each message is keyed by the camelCase path of the field
 /// it belongs to (shots, stations[1].depth, stations[2].id), so the entry screen can put it beside that field.
 /// </summary>
@@ -81,7 +81,7 @@ public static class SegmentValidator
 
         // Every station and shot is present when nothing was rejected.
         return errors.IsValid
-            ? new ValidSegment(request.SurveyDate!.Value, name, note, stations!, shots!)
+            ? new ValidSegment(request.SurveyDate, name, note, stations!, shots!)
             : null;
     }
 

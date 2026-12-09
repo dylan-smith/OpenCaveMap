@@ -11,7 +11,7 @@ import {
 } from '../api'
 import { trackEvent, trackException } from '../../telemetry'
 import { useLeaveWarning } from '../unsaved/leaveWarning'
-import { placeMessages, unreadableReadings } from './messages'
+import { placeMessages, unreadableEntries } from './messages'
 import { comparisonText, toDraft, toRequest } from './segmentDraft'
 import { useSegmentEditing } from './segmentEditing'
 
@@ -78,7 +78,8 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
   const changed = draft !== null && comparisonText(draft) !== openedEntries
   const leaveWarning = useLeaveWarning(changed)
 
-  async function save() {
+  // surveyDateIncomplete is whether the survey date field holds a partly typed date, which only the field can tell.
+  async function save(surveyDateIncomplete: boolean) {
     if (draft === null) {
       return
     }
@@ -89,8 +90,9 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
       return
     }
 
-    // A reading that isn't a number can't be sent, so it gets its message here instead of from the API.
-    const unreadable = unreadableReadings(draft)
+    // A reading that isn't a number or a partly typed date can't be sent, so it gets its message here instead of from
+    // the API.
+    const unreadable = unreadableEntries(draft, surveyDateIncomplete)
     if (unreadable !== null) {
       setSaveError('')
       showMessages(unreadable)

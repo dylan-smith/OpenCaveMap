@@ -64,6 +64,27 @@ describe('segment entry screen', () => {
     expect(screen.getByLabelText(/Survey date/)).toHaveValue('')
   })
 
+  it('does not require a survey date, and saves the segment without one', async () => {
+    const user = userEvent.setup()
+    let created: unknown
+    mockApi({
+      blank: blankSegment(null),
+      onCreate: (body) => {
+        created = body
+        return Promise.resolve(jsonResponse({}, 201))
+      },
+    })
+    await openNewSegment()
+
+    expect(screen.getByLabelText('Survey date')).not.toBeRequired()
+    await user.click(screen.getByRole('button', { name: 'Save segment' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Crystal Cave' }),
+    ).toBeInTheDocument()
+    expect(created).toMatchObject({ surveyDate: null })
+  })
+
   it('shows every label with the word Station or Shot, in sequence order', async () => {
     mockApi()
 

@@ -11,12 +11,15 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { useId } from 'react'
+import { useId, useRef } from 'react'
 import { projectNotFoundMessage } from '../../projects/projectNotFound'
 import type { RecordingSummary } from './api'
 import { recordingCells, recordingRowIds } from './recordingRow'
+import {
+  datePositionAttribute,
+  incompleteDatePositions,
+} from './recordingDates'
 import { useRecordingImport } from './recordingImport'
-import { canTick } from './recordingSelection'
 
 // The list of a file's recordings, one row each with a checkbox and an editable date, and the Import button that makes
 // each ticked one a segment.
@@ -44,6 +47,8 @@ function RecordingImportForm({
     importTicked,
   } = useRecordingImport(projectId, file, recordings)
   const id = useId()
+  // The list, whose date fields are asked whether they hold a partly typed date.
+  const list = useRef<HTMLDivElement>(null)
 
   return (
     <Stack spacing={2}>
@@ -52,7 +57,7 @@ function RecordingImportForm({
         <Button onClick={selectNone}>Select none</Button>
       </Stack>
 
-      <TableContainer>
+      <TableContainer ref={list}>
         <Table size="small" aria-label="Recordings">
           <TableHead>
             <TableRow>
@@ -67,7 +72,6 @@ function RecordingImportForm({
           <TableBody>
             {rows.map((recording) => {
               const cells = recordingCells(recording)
-              const tickable = canTick(recording)
               const errors = rowMessages[recording.position] ?? []
               const { dateId, errorsId, markId, describedBy } = recordingRowIds(
                 id,
@@ -79,7 +83,6 @@ function RecordingImportForm({
                   <TableCell padding="checkbox">
                     <Checkbox
                       checked={ticked.has(recording.position)}
-                      disabled={!tickable}
                       onChange={() => toggle(recording.position)}
                       slotProps={{
                         input: {
@@ -121,10 +124,10 @@ function RecordingImportForm({
                       onChange={(event) =>
                         changeDate(recording.position, event.target.value)
                       }
-                      helperText={tickable ? undefined : 'Needs a survey date'}
                       slotProps={{
                         htmlInput: {
                           'aria-label': `Survey date of ${recording.name}`,
+                          [datePositionAttribute]: recording.position,
                           // The last date the API can read, which also keeps the year to four digits.
                           max: '9999-12-31',
                         },
@@ -157,7 +160,9 @@ function RecordingImportForm({
           variant="contained"
           disabled={!canImport}
           loading={importing}
-          onClick={() => void importTicked()}
+          onClick={() =>
+            void importTicked(incompleteDatePositions(list.current))
+          }
         >
           Import
         </Button>

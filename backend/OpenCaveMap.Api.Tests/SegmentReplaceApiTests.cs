@@ -53,6 +53,27 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal(7m, (decimal)listed[0]!["totalLength"]!);
     }
 
+    // A segment saved with no survey date can be given one later, and a date can be cleared again.
+    [Fact]
+    public async Task Replace_GivesAnUndatedSegmentASurveyDate_AndClearsItAgain()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var segment = await CreateSegmentAsync(client, projectId, surveyDate: null);
+        var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
+        Assert.Null((string?)segment["surveyDate"]);
+        var body = segment.DeepClone();
+
+        body["surveyDate"] = "2026-03-02";
+        var dated = await PutJsonAsync(client, url, body);
+        body["surveyDate"] = null;
+        var undated = await PutJsonAsync(client, url, body);
+
+        Assert.Equal("2026-03-02", (string?)dated["surveyDate"]);
+        Assert.Null((string?)undated["surveyDate"]);
+        Assert.Null((string?)(await GetJsonAsync(client, url))["surveyDate"]);
+    }
+
     [Fact]
     public async Task Replace_AddingAShotAndStationAtTheEnd_GivesThemNewIdentitiesAtTheEnd()
     {

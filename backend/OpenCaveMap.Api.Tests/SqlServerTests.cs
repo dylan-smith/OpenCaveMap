@@ -13,10 +13,11 @@ namespace OpenCaveMap.Api.Tests;
 [Collection(SqlServerGroup.Name)]
 public class SqlServerTests(SqlServerFixture sql)
 {
+    // A segment with no survey date shows that the column takes none.
     [Theory]
-    [InlineData("metric")]
-    [InlineData("imperial")]
-    public async Task ProjectAndSegment_AreReadBackAsSent(string unitSystem)
+    [InlineData("metric", "2026-11-21")]
+    [InlineData("imperial", null)]
+    public async Task ProjectAndSegment_AreReadBackAsSent(string unitSystem, string? surveyDate)
     {
         using var client = TestApi.SignInAsNewUser(sql.Api);
         var project = await PostCreatedAsync(client, "/api/projects", new JsonObject
@@ -25,7 +26,7 @@ public class SqlServerTests(SqlServerFixture sql)
             ["unitSystem"] = unitSystem,
         });
         var projectId = (int)project["id"]!;
-        var body = SegmentBody(unitSystem, ["3", "12.5"], ["30"], "45", "Main line", "Good visibility", "Line arrow");
+        var body = SegmentBody(unitSystem, surveyDate, ["3", "12.5"], ["30"], "45", "Main line", "Good visibility", "Line arrow");
 
         var created = await PostCreatedAsync(client, $"/api/projects/{projectId}/segments", body);
 
@@ -48,7 +49,7 @@ public class SqlServerTests(SqlServerFixture sql)
         var projectId = (int)project["id"]!;
         var rowNote = new string('ü', 500);
         var body = SegmentBody(
-            "metric", ["0.000001", "99999.999999"], ["99999.999999"], "359.999", new string('ñ', 200), new string('ø', 2000), rowNote);
+            "metric", "2026-11-21", ["0.000001", "99999.999999"], ["99999.999999"], "359.999", new string('ñ', 200), new string('ø', 2000), rowNote);
 
         var created = await PostCreatedAsync(client, $"/api/projects/{projectId}/segments", body);
 
@@ -146,11 +147,11 @@ public class SqlServerTests(SqlServerFixture sql)
 
     // Two stations or more, joined by shots, with every name and note given.
     private static JsonObject SegmentBody(
-        string unitSystem, string[] depths, string[] distances, string azimuth, string name, string note, string rowNote)
+        string unitSystem, string? surveyDate, string[] depths, string[] distances, string azimuth, string name, string note, string rowNote)
     {
         return new JsonObject
         {
-            ["surveyDate"] = "2026-11-21",
+            ["surveyDate"] = surveyDate,
             ["unitSystem"] = unitSystem,
             ["name"] = name,
             ["note"] = note,

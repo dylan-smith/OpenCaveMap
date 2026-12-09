@@ -46,10 +46,11 @@ export async function listRecordings(
   return (await response.json()) as RecordingSummary[]
 }
 
-// A recording to import: its position in the file's list and the survey date its segment gets, YYYY-MM-DD.
+// A recording to import: its position in the file's list and the survey date its segment gets, YYYY-MM-DD, or null
+// when it has none.
 export type RecordingChoice = {
   position: number
-  surveyDate: string
+  surveyDate: string | null
 }
 
 // The API's messages when it refuses an import, keyed by the path of what each is about: recordings[i].surveyDate,
@@ -82,7 +83,10 @@ export async function importRecordings(
   form.append('file', file)
   choices.forEach((choice, index) => {
     form.append(`recordings[${index}].position`, String(choice.position))
-    form.append(`recordings[${index}].surveyDate`, choice.surveyDate)
+    // A choice with no survey date sends no field for it.
+    if (choice.surveyDate !== null) {
+      form.append(`recordings[${index}].surveyDate`, choice.surveyDate)
+    }
   })
   const response = await apiFetch(
     `${apiBaseUrl}/api/projects/${projectId}/segments/mnemo/import`,

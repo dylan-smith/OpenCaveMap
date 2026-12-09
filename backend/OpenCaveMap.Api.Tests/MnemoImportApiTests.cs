@@ -15,7 +15,8 @@ public class MnemoImportApiTests(WebApplicationFactory<Program> factory)
 {
     private readonly WebApplicationFactory<Program> webFactory = TestApi.Configure(factory);
 
-    // The excerpt's B52 (position 2) and B03 (position 1), chosen in that order, after a segment typed in by hand.
+    // The excerpt's B52 (position 2) and B03 (position 1), chosen in that order, after a segment typed in by hand. B03
+    // is sent with no survey date.
     [Fact]
     public async Task Import_CreatesASegmentForEachChoice_WithTheProjectsNextNumbersTheRecordingsNamesAndTheGivenDates()
     {
@@ -23,16 +24,18 @@ public class MnemoImportApiTests(WebApplicationFactory<Program> factory)
         var projectId = await CreateProjectAsync(client);
         await CreateSegmentAsync(client, projectId, "2026-01-02", "By hand");
 
-        var response = await ImportAsync(client, projectId, Excerpt, (2, "2026-11-10"), (1, "2026-03-06"));
+        var response = await ImportAsync(client, projectId, Excerpt, (2, "2026-11-10"), (1, null));
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var created = (await response.Content.ReadFromJsonAsync<JsonNode>())!.AsArray();
         Assert.Equal(["B52", "B03"], created.Select(segment => (string?)segment!["name"]));
         Assert.Equal([2, 3], created.Select(segment => (int)segment!["number"]!));
+        Assert.Equal(["2026-11-10", null], created.Select(segment => (string?)segment!["surveyDate"]));
         var listed = await GetJsonAsync(client, $"/api/projects/{projectId}/segments");
         Assert.Equal(
-            ["3 B03 2026-03-06", "2 B52 2026-11-10", "1 By hand 2026-01-02"],
-            listed.AsArray().Select(segment => $"{segment!["number"]} {segment["name"]} {segment["surveyDate"]}"));
+            ["3 B03 none", "2 B52 2026-11-10", "1 By hand 2026-01-02"],
+            listed.AsArray().Select(segment =>
+                $"{segment!["number"]} {segment["name"]} {(string?)segment["surveyDate"] ?? "none"}"));
 
         var b03 = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created[1]!["id"]}");
         Assert.Equal([0.49m, 5.1m, 6.99m], Depths(b03));
@@ -62,7 +65,6 @@ public class MnemoImportApiTests(WebApplicationFactory<Program> factory)
         { "No choices", null, null, "recordings", "Choose at least one recording to import." },
         { "No position", null, "2026-11-10", "recordings[0].position", "Position is required." },
         { "Below the first", "-1", "2026-11-10", "recordings[0].position", "Position must be 0 or more." },
-        { "No survey date", "1", null, "recordings[0].surveyDate", "Survey date is required." },
     };
 
     [Theory]
@@ -91,7 +93,7 @@ public class MnemoImportApiTests(WebApplicationFactory<Program> factory)
     }
 
     // The contract's rules are checked before the action runs, so a missing file is reported with a choice's missing
-    // survey date, and a recording chosen twice, which needs the file, only in the response once those are fixed.
+    // position, and a recording chosen twice, which needs the file, only in the response once those are fixed.
     [Fact]
     public async Task Import_ReportsTheContractsProblemsTogether_BeforeTheChecksThatNeedTheFile()
     {
@@ -103,16 +105,31 @@ public class MnemoImportApiTests(WebApplicationFactory<Program> factory)
             $"/api/projects/{projectId}/segments/mnemo/import",
             file: null,
             [
-                new("recordings[0].position", "0"),
+                new("recordings[0].surveyDate", "2026-11-10"),
                 new("recordings[1].position", "0"),
-                new("recordings[1].surveyDate", "2026-11-10"),
+                new("recordings[2].position", "0"),
             ]);
 
         await AssertValidationErrorsAsync(response, new()
         {
             ["file"] = ["Choose a Mnemo file."],
-            ["recordings[0].surveyDate"] = ["Survey date is required."],
+            ["recordings[0].position"] = ["Position is required."],
         });
+    }
+
+    // A date that can't be read is answered by the model binder, in its own words, and nothing is imported.
+    [Fact]
+    public async Task Import_RefusesASurveyDateThatIsNotADate_AndSavesNothing()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+
+        var response = await ImportAsync(client, projectId, Excerpt, (1, "2026-02-30"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<ValidationProblem>();
+        Assert.Contains("recordings[0].surveyDate", problem!.Errors.Keys);
+        AssertJson("[]", await GetJsonAsync(client, $"/api/projects/{projectId}/segments"));
     }
 
     [Fact]

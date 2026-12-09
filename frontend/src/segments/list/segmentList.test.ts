@@ -23,15 +23,21 @@ describe('segmentTitle', () => {
 
 describe('segmentDetails', () => {
   it.each([
-    [15.504, 'metric', '2026-11-21 · 4 stations · 15.5 m'],
-    [30, 'metric', '2026-11-21 · 4 stations · 30 m'],
-    [50.86614173228346, 'imperial', '2026-11-21 · 4 stations · 50.9 ft'],
+    ['2026-11-21', 15.504, 'metric', '2026-11-21 · 4 stations · 15.5 m'],
+    ['2026-11-21', 30, 'metric', '2026-11-21 · 4 stations · 30 m'],
+    [
+      '2026-11-21',
+      50.86614173228346,
+      'imperial',
+      '2026-11-21 · 4 stations · 50.9 ft',
+    ],
+    [null, 15, 'metric', 'No survey date · 4 stations · 15 m'],
   ] as const)(
-    'describes %d in %s as %s',
-    (totalLength, unitSystem, details) => {
-      expect(segmentDetails({ ...summary, totalLength, unitSystem })).toBe(
-        details,
-      )
+    'describes %s, %d in %s, as %s',
+    (surveyDate, totalLength, unitSystem, details) => {
+      expect(
+        segmentDetails({ ...summary, surveyDate, totalLength, unitSystem }),
+      ).toBe(details)
     },
   )
 })

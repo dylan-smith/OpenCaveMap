@@ -11,7 +11,7 @@ public record SegmentSummary(
     int Id,
     int Number,
     string? Name,
-    DateOnly SurveyDate,
+    DateOnly? SurveyDate,
     int StationCount,
     decimal TotalLength,
     UnitSystem UnitSystem);

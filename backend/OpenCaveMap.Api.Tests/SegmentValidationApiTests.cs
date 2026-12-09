@@ -43,7 +43,6 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
 
     // Each rule of the contract, with its message keyed by the field's path in the request.
     [Theory]
-    [InlineData("surveyDate", "null", "surveyDate", "Survey date is required.")]
     [InlineData("unitSystem", "null", "unitSystem", "Unit system is required.")]
     [InlineData("stations", "null", "stations", "A segment needs at least two stations.")]
     [InlineData("stations", """[{ "depth": 3 }]""", "stations", "A segment needs at least two stations.")]
@@ -89,7 +88,6 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
         var body = ValidSegmentBody();
-        SetField(body, "surveyDate", null);
         SetField(body, "stations[0].depth", null);
         SetField(body, "shots[0].azimuth", 400);
         SetField(body, "shots[0].note", new string('a', 501));
@@ -98,12 +96,10 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
 
         await AssertValidationErrorsAsync(first, new()
         {
-            ["surveyDate"] = ["Survey date is required."],
             ["stations[0].depth"] = ["Depth is required."],
             ["shots[0].azimuth"] = ["Azimuth must be from 0 to 360."],
         });
 
-        SetField(body, "surveyDate", "2026-11-21");
         SetField(body, "stations[0].depth", 3);
         SetField(body, "shots[0].azimuth", 45);
 

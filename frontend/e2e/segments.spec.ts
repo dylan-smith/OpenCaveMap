@@ -50,6 +50,34 @@ test.describe('Segments', () => {
     await expect(segment).toContainText('2026-11-21 · 3 stations · 20.5 m')
   })
 
+  // A date field has no value while it's partly typed, as when it's blank, so only the browser's field can tell them
+  // apart, which jsdom's can't.
+  test('refuses a partly typed survey date, and saves the segment with no date once the field is blank', async ({
+    page,
+  }) => {
+    await page.goto(`/projects/${projectId}/segments/new`)
+    await page.getByLabel('Station 1.0 depth (m)').fill('3')
+    await page.getByLabel('Shot 1.1 distance (m)').fill('5')
+    await page.getByLabel('Shot 1.1 azimuth (°)').fill('90')
+    await page.getByLabel('Station 1.1 depth (m)').fill('4')
+    await page.getByLabel('Survey date').click()
+    await page.keyboard.type('11')
+    await page.getByRole('button', { name: 'Save segment' }).click()
+
+    await expect(page.getByLabel('Survey date')).toHaveAccessibleDescription(
+      'Survey date must have a day, month and year, or be left blank.',
+    )
+    await expect(page).toHaveURL(/\/segments\/new$/)
+
+    await page.getByLabel('Survey date').fill('')
+    await page.getByRole('button', { name: 'Save segment' }).click()
+
+    await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`))
+    await expect(
+      page.getByRole('list', { name: 'Segments' }).getByRole('listitem'),
+    ).toContainText('No survey date · 2 stations · 5 m')
+  })
+
   test('keeps what was typed when the segment is rejected, and starts the next one on the same day', async ({
     page,
   }) => {

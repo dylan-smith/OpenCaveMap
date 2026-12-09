@@ -78,7 +78,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
         var lastSurveyDate = await dbContext.Segments
             .Where(segment => segment.ProjectId == projectId)
             .OrderByDescending(segment => segment.Number)
-            .Select(segment => (DateOnly?)segment.SurveyDate)
+            .Select(segment => segment.SurveyDate)
             .FirstOrDefaultAsync();
 
         var number = project.LastSegmentNumber + 1;

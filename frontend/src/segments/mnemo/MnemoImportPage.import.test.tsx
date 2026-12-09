@@ -47,22 +47,13 @@ describe('choosing recordings to import', () => {
     expect(ticked()).toEqual([])
   })
 
-  it('disables a row with no date, saying it needs one', async () => {
-    mockImportApi()
-
-    await openList()
-
-    expect(checkbox('B01')).toBeDisabled()
-    expect(checkbox('B01')).toHaveAccessibleDescription('Needs a survey date')
-  })
-
-  it('selects every row that has a date, then none', async () => {
+  it('selects every row, with a date or without, then none', async () => {
     mockImportApi()
 
     const { user } = await openList()
 
     await user.click(screen.getByRole('button', { name: 'Select all' }))
-    expect(ticked()).toEqual(['Import B03', 'Import B52'])
+    expect(ticked()).toEqual(['Import B01', 'Import B03', 'Import B52'])
     await user.click(screen.getByRole('button', { name: 'Select none' }))
     expect(ticked()).toEqual([])
   })
@@ -81,14 +72,14 @@ describe('a recording already imported', () => {
     expect(checkbox('B03')).toHaveAccessibleDescription('Already imported')
     expect(checkbox('B52')).not.toHaveAccessibleDescription()
     await user.click(screen.getByRole('button', { name: 'Select all' }))
-    expect(ticked()).toEqual(['Import B52'])
+    expect(ticked()).toEqual(['Import B01', 'Import B52'])
     await user.click(checkbox('B03'))
-    expect(ticked()).toEqual(['Import B03', 'Import B52'])
+    expect(ticked()).toEqual(['Import B01', 'Import B03', 'Import B52'])
   })
 })
 
 describe('importing the chosen recordings', () => {
-  it('sends the file and each ticked row’s position and date, then returns to the project', async () => {
+  it('sends the file and each ticked row’s position and date, if it has one, then returns to the project', async () => {
     let sent: [string, FormDataEntryValue][] = []
     mockImportApi((form) => {
       sent = [...form.entries()]
@@ -97,6 +88,7 @@ describe('importing the chosen recordings', () => {
 
     const { user, router } = await openList()
     await user.click(checkbox('B52'))
+    await user.click(checkbox('B01'))
     await user.click(checkbox('B03'))
     await user.click(screen.getByRole('button', { name: 'Import' }))
 
@@ -105,17 +97,18 @@ describe('importing the chosen recordings', () => {
     })
     expect(sent).toEqual([
       ['file', file],
-      ['recordings[0].position', '1'],
-      ['recordings[0].surveyDate', '2026-03-06'],
-      ['recordings[1].position', '2'],
-      ['recordings[1].surveyDate', '2026-11-09'],
+      ['recordings[0].position', '0'],
+      ['recordings[1].position', '1'],
+      ['recordings[1].surveyDate', '2026-03-06'],
+      ['recordings[2].position', '2'],
+      ['recordings[2].surveyDate', '2026-11-09'],
     ])
   })
 
   it('shows a refused choice’s message on its row, with the ticks kept', async () => {
     mockImportApi(() =>
       rejected({
-        'recordings[1].shots[0].distance': ['Distance must be more than zero.'],
+        'recordings[2].shots[0].distance': ['Distance must be more than zero.'],
       }),
     )
 
@@ -133,7 +126,7 @@ describe('importing the chosen recordings', () => {
     expect(checkbox('B52')).toHaveAccessibleDescription(
       'Distance must be more than zero.',
     )
-    expect(ticked()).toEqual(['Import B03', 'Import B52'])
+    expect(ticked()).toEqual(['Import B01', 'Import B03', 'Import B52'])
   })
 
   it('shows why the file was refused', async () => {

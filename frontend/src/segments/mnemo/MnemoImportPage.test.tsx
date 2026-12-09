@@ -54,7 +54,7 @@ describe('importing from Mnemo', () => {
           .map((cell) => cell.textContent),
       ),
     ).toEqual([
-      ['', 'B01', 'Needs a survey date', '1', '2.98 m', '0.02 m'],
+      ['', 'B01', '', '1', '2.98 m', '0.02 m'],
       ['', 'B03', '', '2', '15.84 m', '6.99 m'],
       ['', 'B52', '', '1', '2.29 m', '0 m'],
     ])

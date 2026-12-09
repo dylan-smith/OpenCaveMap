@@ -12,7 +12,7 @@ public sealed record ValidRecordingChoice(Recording Recording, ValidSegment Segm
 
 /// <summary>
 /// Validates an import's choices against the recordings read from its file: the rules that need the file. The rules
-/// that need only the request, that the file is sent and each choice has a position and a survey date, are the
+/// that need only the request, that the file is sent and each choice has a position, are the
 /// contract's, checked before this runs. A choice's messages are keyed by its path (recordings[1].position,
 /// recordings[0].shots[2].distance), so the screen can put each on that row, and the file's by file.
 /// </summary>
@@ -56,9 +56,9 @@ public static class MnemoImportValidator
         HashSet<int> chosen,
         ModelStateDictionary errors)
     {
-        // The contract requires both, and a position of 0 or more.
+        // The contract requires a position, of 0 or more.
         var index = choice.Position!.Value;
-        var date = choice.SurveyDate!.Value;
+        var date = choice.SurveyDate;
 
         if (index >= recordings.Count)
         {
