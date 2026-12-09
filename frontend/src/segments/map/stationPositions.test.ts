@@ -232,6 +232,10 @@ describe('stationPositions', () => {
       'only the first depth is typed',
       { depths: [3, null], shots: [{ distance: 10, azimuth: 90 }] },
     ],
+    [
+      'only the first depth is missing',
+      { depths: [null, 3], shots: [{ distance: 10, azimuth: 90 }] },
+    ],
   ])('places the first station alone when %s', (_, readings) => {
     expect(stationPositions(readings)).toEqual([{ x: 0, y: 0 }])
   })
