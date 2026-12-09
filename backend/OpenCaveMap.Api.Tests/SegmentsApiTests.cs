@@ -55,7 +55,7 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
                 new JsonObject { ["id"] = null, ["depth"] = 0, ["note"] = null }),
             ["shots"] = new JsonArray(
                 new JsonObject { ["id"] = null, ["distance"] = 30.00m, ["azimuth"] = 45, ["note"] = "Restriction" },
-                new JsonObject { ["id"] = null, ["distance"] = 8.125, ["azimuth"] = 359.5, ["note"] = null }),
+                new JsonObject { ["id"] = null, ["distance"] = 18.125, ["azimuth"] = 359.5, ["note"] = null }),
         });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -79,7 +79,7 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
               ],
               "shots": [
                 { "distance": 30, "azimuth": 45, "note": "Restriction" },
-                { "distance": 8.125, "azimuth": 359.5, "note": null }
+                { "distance": 18.125, "azimuth": 359.5, "note": null }
               ]
             }
             """,

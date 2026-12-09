@@ -24,7 +24,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         body["surveyDate"] = "2026-03-02";
         body["name"] = "  Upstream  ";
         body["note"] = "Silty";
-        body["stations"]![1]!["depth"] = 21.5;
+        body["stations"]![1]!["depth"] = 15.5;
         body["stations"]![1]!["note"] = "Jump left";
         body["shots"]![0]!["distance"] = 7;
         body["shots"]![0]!["azimuth"] = 270;
@@ -39,7 +39,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
               "id": {{segment["id"]}}, "number": 2, "surveyDate": "2026-03-02", "name": "Upstream", "note": "Silty", "unitSystem": "metric",
               "stations": [
                 { "id": {{segment["stations"]![0]!["id"]}}, "depth": 10, "note": null },
-                { "id": {{segment["stations"]![1]!["id"]}}, "depth": 21.5, "note": "Jump left" }
+                { "id": {{segment["stations"]![1]!["id"]}}, "depth": 15.5, "note": "Jump left" }
               ],
               "shots": [
                 { "id": {{segment["shots"]![0]!["id"]}}, "distance": 7, "azimuth": 270, "note": "Restriction" }
@@ -128,7 +128,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         body["stations"]![1]!["note"] = "Jump left";
         body["shots"]![1]!["note"] = "Restriction";
         // Inserts a station after 1.0, with the shot arriving at it.
-        body["stations"]!.AsArray().Insert(1, new JsonObject { ["id"] = null, ["depth"] = 11, ["note"] = "Missed" });
+        body["stations"]!.AsArray().Insert(1, new JsonObject { ["id"] = null, ["depth"] = 10.5, ["note"] = "Missed" });
         body["shots"]!.AsArray().Insert(0, new JsonObject { ["id"] = null, ["distance"] = 0.5, ["azimuth"] = 10, ["note"] = null });
 
         var saved = await PutJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}", body);
