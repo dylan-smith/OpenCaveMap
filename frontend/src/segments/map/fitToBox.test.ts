@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fitToBox } from './fitToBox'
+import { fitScale, fitToBox } from './fitToBox'
 import type { Box } from './fitToBox'
 import type { Point } from './stationPositions'
 
@@ -71,5 +71,47 @@ describe('fitToBox', () => {
     ],
   ])('fits %s', (_, points, fitted) => {
     expect(fitToBox(points, box)).toEqual(fitted)
+  })
+})
+
+describe('fitScale', () => {
+  it.each<[string, Point[], number]>([
+    ['nothing', [], 0],
+    ['a single station', [{ x: 5, y: -3 }], 0],
+    [
+      'stations all in one place',
+      [
+        { x: 1, y: 1 },
+        { x: 1, y: 1 },
+      ],
+      0,
+    ],
+    [
+      'a line east, by its width',
+      [
+        { x: 0, y: 0 },
+        { x: 3, y: 0 },
+      ],
+      60,
+    ],
+    [
+      'a line north, by its height',
+      [
+        { x: 0, y: 0 },
+        { x: 0, y: 4 },
+      ],
+      20,
+    ],
+    [
+      'a segment, by whichever span fills the box first',
+      [
+        { x: 0, y: 0 },
+        { x: 9, y: 0 },
+        { x: 9, y: 8 },
+      ],
+      10,
+    ],
+  ])('gives the box units to a reading unit for %s', (_, points, scale) => {
+    expect(fitScale(points, box)).toBe(scale)
   })
 })

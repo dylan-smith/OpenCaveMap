@@ -94,6 +94,8 @@ function SegmentEntry({
                 <SegmentMap
                   readings={draftReadings(draft)}
                   label={`Segment map of segment ${draft.number}`}
+                  labels={{ segmentNumber: draft.number }}
+                  scaleBar={{ unitSystem: draft.unitSystem }}
                 />
               </Box>
               <SegmentForm

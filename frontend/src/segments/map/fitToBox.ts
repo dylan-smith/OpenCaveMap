@@ -10,24 +10,39 @@ export function fitToBox(points: Point[], box: Box): Point[] {
   if (points.length === 0) {
     return []
   }
-  const xs = points.map((point) => point.x)
-  const ys = points.map((point) => point.y)
-  const minX = Math.min(...xs)
-  const maxX = Math.max(...xs)
-  const minY = Math.min(...ys)
-  const maxY = Math.max(...ys)
-  const spanX = maxX - minX
-  const spanY = maxY - minY
-  const scales = [
-    spanX > 0 ? (box.width - 2 * box.margin) / spanX : Infinity,
-    spanY > 0 ? (box.height - 2 * box.margin) / spanY : Infinity,
-  ]
-  const fitted = Math.min(...scales)
-  const scale = Number.isFinite(fitted) ? fitted : 0
+  const { minX, maxX, minY, maxY } = bounds(points)
+  const scale = fitScale(points, box)
   const centreX = (minX + maxX) / 2
   const centreY = (minY + maxY) / 2
   return points.map((point) => ({
     x: box.width / 2 + (point.x - centreX) * scale,
     y: box.height / 2 - (point.y - centreY) * scale,
   }))
+}
+
+// The scale fitToBox draws the positions at: how many of the box's units one unit of the readings takes. It is 0 when
+// there is no length to scale, with fewer than two stations or all of them in one place.
+export function fitScale(points: Point[], box: Box) {
+  if (points.length === 0) {
+    return 0
+  }
+  const { minX, maxX, minY, maxY } = bounds(points)
+  const spanX = maxX - minX
+  const spanY = maxY - minY
+  const fitted = Math.min(
+    spanX > 0 ? (box.width - 2 * box.margin) / spanX : Infinity,
+    spanY > 0 ? (box.height - 2 * box.margin) / spanY : Infinity,
+  )
+  return Number.isFinite(fitted) ? fitted : 0
+}
+
+function bounds(points: Point[]) {
+  const xs = points.map((point) => point.x)
+  const ys = points.map((point) => point.y)
+  return {
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+    minY: Math.min(...ys),
+    maxY: Math.max(...ys),
+  }
 }

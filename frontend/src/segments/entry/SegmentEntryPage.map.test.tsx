@@ -49,6 +49,23 @@ describe('segment map on the segment entry screen', () => {
     expect(drawn(3)).toEqual({ stations: 3, shots: 2 })
   })
 
+  it('labels the stations and shows a scale bar in the segment’s unit system', async () => {
+    mockApi()
+
+    renderAt('/projects/7/segments/12')
+    await screen.findByRole('heading', { name: 'Segment 3' })
+
+    const map = within(
+      screen.getByRole('img', { name: 'Segment map of segment 3' }),
+    )
+    expect(
+      map.getAllByTestId('segment-map-label').map((label) => label.textContent),
+    ).toEqual(['3.0', '3.1', '3.2'])
+    expect(map.getByTestId('segment-map-scale-bar')).toHaveTextContent(
+      /^\d+(\.\d+)? m$/,
+    )
+  })
+
   it('draws a new segment’s first station alone, and its first shot once its readings are typed', async () => {
     const user = userEvent.setup()
     mockApi()
