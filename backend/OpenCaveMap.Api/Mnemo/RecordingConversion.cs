@@ -24,8 +24,7 @@ public static class RecordingConversion
             SurveyDate = surveyDate,
             Name = recording.Name,
             UnitSystem = UnitSystem.Metric,
-            Stations = [.. Enumerable.Range(0, shots.Count + 1)
-                .Select(index => new StationRequest { Depth = StationDepth(shots, index) })],
+            Stations = [.. StationDepths(recording).Select(depth => new StationRequest { Depth = depth })],
             Shots = [.. shots.Select(shot => new ShotRequest
             {
                 Distance = shot.Length,
@@ -57,9 +56,16 @@ public static class RecordingConversion
         return mean < 0 ? mean + 360 : mean;
     }
 
-    // Each shot reads a depth at the station before it (depth in) and the one after it (depth out), so a middle station
-    // has two readings and takes their mean. A recording started above water reads a little below zero, which is
-    // stored as the surface.
+    /// <summary>
+    /// The depth of each station in metres, in recorded order: one more than the shots. Each shot reads a depth at the
+    /// station before it (depth in) and the one after it (depth out), so a middle station has two readings and takes
+    /// their mean. A recording started above water reads a little below zero, which is stored as the surface.
+    /// </summary>
+    public static IEnumerable<decimal> StationDepths(Recording recording)
+    {
+        return Enumerable.Range(0, recording.Shots.Count + 1).Select(index => StationDepth(recording.Shots, index));
+    }
+
     private static decimal StationDepth(IReadOnlyList<RecordingShot> shots, int index)
     {
         var depth = index == 0 ? shots[0].DepthIn

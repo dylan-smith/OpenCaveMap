@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { describeFetchError } from '../../api/errors'
 import { trackEvent, trackException } from '../../telemetry'
-import { lengthUnit, roundLength } from '../readings'
 import { listRecordings } from './api'
 import type { RecordingSummary } from './api'
 
@@ -49,16 +48,4 @@ export function useRecordingList(projectId: number, file: File) {
   }, [projectId, file])
 
   return { recordings, notFound, reading, errorMessage }
-}
-
-// What a recording's row shows besides its name: its date, blank when the device's clock was unset, its number of
-// shots, and its total length and maximum depth, rounded as the segment list rounds them.
-export function recordingCells(recording: RecordingSummary) {
-  const unit = lengthUnit(recording.unitSystem)
-  return {
-    date: recording.date ?? '',
-    shots: String(recording.shotCount),
-    length: `${roundLength(recording.totalLength, recording.unitSystem)} ${unit}`,
-    maxDepth: `${roundLength(recording.maxDepth, recording.unitSystem)} ${unit}`,
-  }
 }

@@ -1,9 +1,9 @@
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
+using static OpenCaveMap.Api.Tests.MnemoApiHelpers;
 using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 
 namespace OpenCaveMap.Api.Tests;
@@ -13,8 +13,6 @@ namespace OpenCaveMap.Api.Tests;
 public class MnemoRecordingsApiTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
-    private static readonly byte[] Excerpt = File.ReadAllBytes(Path.Join(AppContext.BaseDirectory, "MnemoExcerpt.dmp"));
-
     private readonly WebApplicationFactory<Program> webFactory = TestApi.Configure(factory);
 
     // B01's clock was unset, and B52's depths are all just above the surface.
@@ -86,22 +84,8 @@ public class MnemoRecordingsApiTests(WebApplicationFactory<Program> factory)
         await AssertValidationErrorsAsync(response, new() { ["file"] = [message] });
     }
 
-    // The file as a browser sends a picked file: one part of a multipart form, named file. Null sends the form
-    // without it.
-    private static async Task<HttpResponseMessage> ListAsync(HttpClient client, int projectId, byte[]? file)
+    private static Task<HttpResponseMessage> ListAsync(HttpClient client, int projectId, byte[]? file)
     {
-        using var form = new MultipartFormDataContent();
-        if (file is not null)
-        {
-            var part = new ByteArrayContent(file);
-            part.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
-            form.Add(part, "file", "MNEMO.DMP");
-        }
-        else
-        {
-            form.Add(new StringContent(""), "other");
-        }
-
-        return await client.PostAsync($"/api/projects/{projectId}/segments/mnemo/recordings", form);
+        return PostFileAsync(client, $"/api/projects/{projectId}/segments/mnemo/recordings", file);
     }
 }
