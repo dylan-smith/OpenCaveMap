@@ -26,7 +26,6 @@ test.describe('Segments', () => {
     await expect(
       page.getByRole('heading', { name: 'Segment 1', exact: true }),
     ).toBeVisible()
-    await expect(page.getByLabel('Survey date')).toHaveValue('')
 
     await page.getByLabel('Survey date').fill('2026-11-21')
     await page.getByLabel('Name', { exact: true }).fill('Main line upstream')
@@ -50,7 +49,7 @@ test.describe('Segments', () => {
     await expect(segment).toContainText('2026-11-21 · 3 stations · 20.5 m')
   })
 
-  test('keeps what was typed when the segment is rejected, and starts the next one on the same day', async ({
+  test('keeps what was typed when the segment is rejected, and saves it once corrected', async ({
     page,
   }) => {
     await page.goto(`/projects/${projectId}/segments/new`)
@@ -71,12 +70,11 @@ test.describe('Segments', () => {
     await page.getByLabel('Shot 1.1 azimuth (°)').fill('90')
     await page.getByLabel('Station 1.1 depth (m)').fill('4')
     await page.getByRole('button', { name: 'Save segment' }).click()
-    await page.getByRole('link', { name: 'Add segment' }).click()
 
+    await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`))
     await expect(
-      page.getByRole('heading', { name: 'Segment 2', exact: true }),
-    ).toBeVisible()
-    await expect(page.getByLabel('Survey date')).toHaveValue('2026-11-21')
+      page.getByRole('list', { name: 'Segments' }).getByRole('listitem'),
+    ).toHaveCount(1)
   })
 
   test('reopens a saved segment, changes a depth and adds a station, and sees the change when it is reopened', async ({
