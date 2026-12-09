@@ -23,22 +23,35 @@ public static class RecordingConversion
     /// </remarks>
     public static ValidSegment? ToSegment(Recording recording, DateOnly? surveyDate, ModelStateDictionary errors)
     {
-        var shots = recording.Shots;
-
         var request = new SegmentRequest
         {
             SurveyDate = surveyDate,
             Name = recording.Name,
             UnitSystem = UnitSystem.Metric,
             Stations = [.. StationDepths(recording).Select(depth => new StationRequest { Depth = depth })],
-            Shots = [.. shots.Select(shot => new ShotRequest
+            Shots = [.. ShotReadings(recording).Select(shot => new ShotRequest
             {
-                Distance = shot.Length,
-                Azimuth = MeanHeading(shot.HeadingIn, shot.HeadingOut),
+                Distance = shot.Distance,
+                Azimuth = shot.Azimuth,
             })],
         };
 
         return SegmentValidator.Validate(request, errors);
+    }
+
+    /// <summary>
+    /// The segment's readings in the project's unit system, as <see cref="ToSegment"/> would give them, whether or not
+    /// the validator would accept the segment.
+    /// </summary>
+    public static SegmentReadings Readings(Recording recording, UnitSystem unitSystem)
+    {
+        return SegmentReadingsMapping.FromMetres(StationDepths(recording), ShotReadings(recording), unitSystem);
+    }
+
+    // Each shot's distance in metres and its azimuth, the mean of the headings the device read at its two ends.
+    private static IEnumerable<(decimal Distance, decimal Azimuth)> ShotReadings(Recording recording)
+    {
+        return recording.Shots.Select(shot => (shot.Length, MeanHeading(shot.HeadingIn, shot.HeadingOut)));
     }
 
     // The circular mean of two headings is halfway along the shorter arc between them, so 359 and 1 give 0, not 180.

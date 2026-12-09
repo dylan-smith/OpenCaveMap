@@ -15,7 +15,8 @@ public class MnemoRecordingsApiTests(WebApplicationFactory<Program> factory)
 {
     private readonly WebApplicationFactory<Program> webFactory = TestApi.Configure(factory);
 
-    // B01's clock was unset, and B52's depths are all just above the surface.
+    // B01's clock was unset, and B52's depths are all just above the surface. Each recording's readings are shown in
+    // List_GivesEachRecordingTheReadingsImportingItWouldStore_InTheProjectsUnitSystem.
     [Fact]
     public async Task List_ReturnsEachRecordingInFileOrder_WithItsShotCountTotalLengthAndMaximumDepth()
     {
@@ -33,7 +34,25 @@ public class MnemoRecordingsApiTests(WebApplicationFactory<Program> factory)
               { "position": 2, "name": "B52", "date": "2026-11-09", "shotCount": 1, "totalLength": 2.29, "maxDepth": 0, "unitSystem": "metric", "alreadyImported": false }
             ]
             """,
-            await response.Content.ReadFromJsonAsync<JsonNode>());
+            WithoutReadings((await response.Content.ReadFromJsonAsync<JsonNode>())!));
+    }
+
+    // B03 is listed and then imported, in a project in feet: the readings listed are those its segment is stored with.
+    [Fact]
+    public async Task List_GivesEachRecordingTheReadingsImportingItWouldStore_InTheProjectsUnitSystem()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        await SetUnitSystemAsync(client, projectId, "imperial");
+
+        var response = await ListAsync(client, projectId, Excerpt);
+        var listed = (await response.Content.ReadFromJsonAsync<JsonNode>())![1]!["readings"];
+        await ImportAsync(client, projectId, Excerpt, (1, "2026-03-06"));
+
+        var segments = await GetJsonAsync(client, $"/api/projects/{projectId}/segments");
+        var stored = Assert.Single(segments.AsArray())!["readings"]!;
+        Assert.Equal(3, stored["depths"]!.AsArray().Count);
+        AssertJson(stored.ToJsonString(), listed);
     }
 
     [Fact]

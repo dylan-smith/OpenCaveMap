@@ -1,17 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import type { RecordingSummary } from './api'
+import { recordings } from './fixtures'
 import { recordingCells, recordingRowIds } from './recordingRow'
 
-const recording: RecordingSummary = {
-  position: 1,
-  name: 'B03',
-  date: '2026-03-06',
-  shotCount: 2,
-  totalLength: 15.84,
-  maxDepth: 6.99,
-  unitSystem: 'metric',
-  alreadyImported: false,
-}
+// B03: 2 shots, 15.84 m long and 6.99 m deep, dated 2026-03-06.
+const recording = recordings[1]
 
 describe('recordingCells', () => {
   it.each([

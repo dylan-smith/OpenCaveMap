@@ -14,6 +14,8 @@ namespace OpenCaveMap.Api.Contracts;
 /// counted as 0.</param>
 /// <param name="UnitSystem">The project's unit system.</param>
 /// <param name="AlreadyImported">Whether a segment in this project was imported from this recording.</param>
+/// <param name="Readings">The readings importing the recording would give its segment, in
+/// <paramref name="UnitSystem"/>, for its segment map. Given even when importing it would be refused.</param>
 public record RecordingSummary(
     int Position,
     string Name,
@@ -22,4 +24,5 @@ public record RecordingSummary(
     decimal TotalLength,
     decimal MaxDepth,
     UnitSystem UnitSystem,
-    bool AlreadyImported);
+    bool AlreadyImported,
+    SegmentReadings Readings);

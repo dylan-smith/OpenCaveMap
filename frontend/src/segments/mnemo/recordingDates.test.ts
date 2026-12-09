@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RecordingSummary } from './api'
+import { recordings } from './fixtures'
 import {
   datedRecordings,
   datePositionAttribute,
@@ -11,16 +12,7 @@ function recording(
   position: number,
   date: string | null = '2026-03-06',
 ): RecordingSummary {
-  return {
-    position,
-    name: `B0${position}`,
-    date,
-    shotCount: 2,
-    totalLength: 15.84,
-    maxDepth: 6.99,
-    unitSystem: 'metric',
-    alreadyImported: false,
-  }
+  return { ...recordings[1], position, name: `B0${position}`, date }
 }
 
 describe('datedRecordings', () => {

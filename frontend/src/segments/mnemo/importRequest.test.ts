@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RecordingSummary } from './api'
+import { recordings as listed } from './fixtures'
 import {
   importChoices,
   importMessages,
@@ -10,16 +11,7 @@ function recording(
   position: number,
   date: string | null = `2026-03-0${position + 1}`,
 ): RecordingSummary {
-  return {
-    position,
-    name: `B0${position}`,
-    date,
-    shotCount: 2,
-    totalLength: 15.84,
-    maxDepth: 6.99,
-    unitSystem: 'metric',
-    alreadyImported: false,
-  }
+  return { ...listed[1], position, name: `B0${position}`, date }
 }
 
 const recordings = [recording(0), recording(1), recording(2, null)]

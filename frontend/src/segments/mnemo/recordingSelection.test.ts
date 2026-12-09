@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RecordingSummary } from './api'
+import { recordings } from './fixtures'
 import { selectAll, selectionFor, toggleTick } from './recordingSelection'
 import type { Selection } from './recordingSelection'
 
@@ -9,13 +10,10 @@ function recording(
   alreadyImported = false,
 ): RecordingSummary {
   return {
+    ...recordings[1],
     position,
     name: `B0${position}`,
     date,
-    shotCount: 2,
-    totalLength: 15.84,
-    maxDepth: 6.99,
-    unitSystem: 'metric',
     alreadyImported,
   }
 }
