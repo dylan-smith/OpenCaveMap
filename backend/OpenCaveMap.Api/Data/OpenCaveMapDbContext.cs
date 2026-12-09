@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OpenCaveMap.Api.Authentication;
+using OpenCaveMap.Api.Mnemo;
 using OpenCaveMap.Api.Models;
 
 namespace OpenCaveMap.Api.Data;
@@ -125,6 +126,15 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
 
             segment.Property(item => item.Note)
                 .HasMaxLength(2000);
+
+            segment.Property(item => item.RecordingFingerprint)
+                .HasMaxLength(RecordingFingerprints.Length)
+                .IsUnicode(false)
+                .IsFixedLength();
+
+            // Imported segments are looked up by fingerprint within their project.
+            segment.HasIndex(item => new { item.ProjectId, item.RecordingFingerprint })
+                .HasFilter("[RecordingFingerprint] IS NOT NULL");
 
             segment.HasMany(item => item.Stations)
                 .WithOne()

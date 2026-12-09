@@ -11,6 +11,7 @@ import type { Selection } from './recordingSelection'
 function recording(
   position: number,
   date: string | null = '2026-03-06',
+  alreadyImported = false,
 ): RecordingSummary {
   return {
     position,
@@ -20,6 +21,7 @@ function recording(
     totalLength: 15.84,
     maxDepth: 6.99,
     unitSystem: 'metric',
+    alreadyImported,
   }
 }
 
@@ -37,6 +39,11 @@ describe('selectAll', () => {
     ['every recording', [recording(0), recording(1)], [0, 1]],
     ['those with a date', [recording(0, null), recording(1)], [1]],
     ['nothing when none has a date', [recording(0, null)], []],
+    [
+      'those not already imported',
+      [recording(0), recording(1, '2026-03-06', true), recording(2)],
+      [0, 2],
+    ],
     ['nothing from an empty list', [], []],
   ])('picks %s', (_case, recordings, positions) => {
     expect([...selectAll(recordings)]).toEqual(positions)

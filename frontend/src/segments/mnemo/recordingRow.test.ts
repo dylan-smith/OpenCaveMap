@@ -10,6 +10,7 @@ const recording: RecordingSummary = {
   totalLength: 15.84,
   maxDepth: 6.99,
   unitSystem: 'metric',
+  alreadyImported: false,
 }
 
 describe('recordingCells', () => {
@@ -17,7 +18,17 @@ describe('recordingCells', () => {
     [
       'metric',
       { ...recording },
-      { shots: '2', length: '15.84 m', maxDepth: '6.99 m' },
+      { shots: '2', length: '15.84 m', maxDepth: '6.99 m', mark: null },
+    ],
+    [
+      'a project it was imported into',
+      { ...recording, alreadyImported: true },
+      {
+        shots: '2',
+        length: '15.84 m',
+        maxDepth: '6.99 m',
+        mark: 'Already imported',
+      },
     ],
     [
       'imperial',
@@ -27,12 +38,12 @@ describe('recordingCells', () => {
         maxDepth: 22.93307086614173,
         unitSystem: 'imperial',
       },
-      { shots: '2', length: '52 ft', maxDepth: '22.9 ft' },
+      { shots: '2', length: '52 ft', maxDepth: '22.9 ft', mark: null },
     ],
     [
       'metric, at the surface',
       { ...recording, maxDepth: 0 },
-      { shots: '2', length: '15.84 m', maxDepth: '0 m' },
+      { shots: '2', length: '15.84 m', maxDepth: '0 m', mark: null },
     ],
   ] as const)('shows a recording in %s', (_case, row, cells) => {
     expect(recordingCells(row)).toEqual(cells)
@@ -49,7 +60,15 @@ describe('recordingRowIds', () => {
     expect(recordingRowIds('form', { ...recording, date }, hasErrors)).toEqual({
       dateId: 'form-date-1',
       errorsId: 'form-errors-1',
+      markId: 'form-mark-1',
       describedBy,
     })
+  })
+
+  it('describes an already imported row by its mark too', () => {
+    expect(
+      recordingRowIds('form', { ...recording, alreadyImported: true }, true)
+        .describedBy,
+    ).toBe('form-mark-1 form-errors-1')
   })
 })

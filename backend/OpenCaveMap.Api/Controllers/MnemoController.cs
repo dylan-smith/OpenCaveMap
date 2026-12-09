@@ -42,6 +42,12 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
             return ValidationProblem(ModelState);
         }
 
+        // A recording is already imported when a segment in this project was made from it.
+        var imported = await dbContext.Segments
+            .Where(segment => segment.ProjectId == projectId && segment.RecordingFingerprint != null)
+            .Select(segment => segment.RecordingFingerprint!)
+            .ToHashSetAsync();
+
         logger.LogInformation("Read {Count} recordings from a Mnemo file for project {ProjectId}", recordings.Count, projectId);
 
         return Ok(recordings.Select((recording, position) => new RecordingSummary(
@@ -51,7 +57,8 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
             recording.Shots.Count,
             LengthUnits.FromMetres(recording.Shots.Sum(shot => shot.Length), projectUnitSystem),
             LengthUnits.FromMetres(RecordingConversion.StationDepths(recording).Max(), projectUnitSystem),
-            projectUnitSystem)));
+            projectUnitSystem,
+            imported.Contains(RecordingFingerprints.Of(recording)))));
     }
 
     /// <summary>
@@ -91,6 +98,7 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
         {
             var segment = SegmentFactory.Create(choice.Segment);
             segment.ProjectId = projectId;
+            segment.RecordingFingerprint = RecordingFingerprints.Of(choice.Recording);
             return segment;
         }).ToList();
 

@@ -9,10 +9,13 @@ export function canTick(recording: RecordingSummary) {
   return recording.date !== null
 }
 
-// What "select all" ticks: every row that can be ticked.
+// What "select all" ticks: every row that can be ticked and isn't already imported, so that "select all, Import"
+// brings in only what's new. An already-imported row can still be ticked by hand.
 export function selectAll(recordings: RecordingSummary[]): Set<number> {
   return new Set(
-    recordings.filter(canTick).map((recording) => recording.position),
+    recordings
+      .filter((recording) => canTick(recording) && !recording.alreadyImported)
+      .map((recording) => recording.position),
   )
 }
 

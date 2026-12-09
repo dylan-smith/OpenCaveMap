@@ -28,9 +28,9 @@ public class MnemoRecordingsApiTests(WebApplicationFactory<Program> factory)
         AssertJson(
             """
             [
-              { "position": 0, "name": "B01", "date": null, "shotCount": 1, "totalLength": 2.98, "maxDepth": 0.02, "unitSystem": "metric" },
-              { "position": 1, "name": "B03", "date": "2026-03-06", "shotCount": 2, "totalLength": 15.84, "maxDepth": 6.99, "unitSystem": "metric" },
-              { "position": 2, "name": "B52", "date": "2026-11-09", "shotCount": 1, "totalLength": 2.29, "maxDepth": 0, "unitSystem": "metric" }
+              { "position": 0, "name": "B01", "date": null, "shotCount": 1, "totalLength": 2.98, "maxDepth": 0.02, "unitSystem": "metric", "alreadyImported": false },
+              { "position": 1, "name": "B03", "date": "2026-03-06", "shotCount": 2, "totalLength": 15.84, "maxDepth": 6.99, "unitSystem": "metric", "alreadyImported": false },
+              { "position": 2, "name": "B52", "date": "2026-11-09", "shotCount": 1, "totalLength": 2.29, "maxDepth": 0, "unitSystem": "metric", "alreadyImported": false }
             ]
             """,
             await response.Content.ReadFromJsonAsync<JsonNode>());
@@ -82,10 +82,5 @@ public class MnemoRecordingsApiTests(WebApplicationFactory<Program> factory)
 
         Assert.True(response.StatusCode == HttpStatusCode.BadRequest, refusal);
         await AssertValidationErrorsAsync(response, new() { ["file"] = [message] });
-    }
-
-    private static Task<HttpResponseMessage> ListAsync(HttpClient client, int projectId, byte[]? file)
-    {
-        return PostFileAsync(client, $"/api/projects/{projectId}/segments/mnemo/recordings", file);
     }
 }

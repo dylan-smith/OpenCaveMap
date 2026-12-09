@@ -1,6 +1,7 @@
 import Alert from '@mui/material/Alert'
 import Button from '@mui/material/Button'
 import Checkbox from '@mui/material/Checkbox'
+import Chip from '@mui/material/Chip'
 import Stack from '@mui/material/Stack'
 import Table from '@mui/material/Table'
 import TableBody from '@mui/material/TableBody'
@@ -68,7 +69,7 @@ function RecordingImportForm({
               const cells = recordingCells(recording)
               const tickable = canTick(recording)
               const errors = rowMessages[recording.position] ?? []
-              const { dateId, errorsId, describedBy } = recordingRowIds(
+              const { dateId, errorsId, markId, describedBy } = recordingRowIds(
                 id,
                 recording,
                 errors.length > 0,
@@ -90,6 +91,14 @@ function RecordingImportForm({
                   </TableCell>
                   <TableCell>
                     {recording.name}
+                    {cells.mark !== null && (
+                      <Chip
+                        id={markId}
+                        label={cells.mark}
+                        size="small"
+                        sx={{ ml: 1 }}
+                      />
+                    )}
                     {errors.length > 0 && (
                       <Typography
                         id={errorsId}

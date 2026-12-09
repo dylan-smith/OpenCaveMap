@@ -41,6 +41,7 @@ export const recordings: RecordingSummary[] = [
     totalLength: 2.98,
     maxDepth: 0.02,
     unitSystem: 'metric',
+    alreadyImported: false,
   },
   {
     position: 1,
@@ -50,6 +51,7 @@ export const recordings: RecordingSummary[] = [
     totalLength: 15.84,
     maxDepth: 6.99,
     unitSystem: 'metric',
+    alreadyImported: false,
   },
   {
     position: 2,
@@ -59,17 +61,19 @@ export const recordings: RecordingSummary[] = [
     totalLength: 2.29,
     maxDepth: 0,
     unitSystem: 'metric',
+    alreadyImported: false,
   },
 ]
 
-// A fake API that lists the recordings, and answers an import with onImport, given the form sent.
+// A fake API that lists the recordings, listed, and answers an import with onImport, given the form sent.
 export function mockImportApi(
   onImport: (form: FormData) => Promise<Response> = () =>
     Promise.resolve(jsonResponse([])),
+  listed = recordings,
 ) {
   return mockMnemoApi((url, init) => {
     if (url.endsWith('/api/projects/7/segments/mnemo/recordings')) {
-      return Promise.resolve(jsonResponse(recordings))
+      return Promise.resolve(jsonResponse(listed))
     }
     if (url.endsWith('/api/projects/7/segments/mnemo/import')) {
       return onImport(init?.body as FormData)

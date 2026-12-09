@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Data.SqlClient;
 using OpenCaveMap.Api.Projects;
+using static OpenCaveMap.Api.Tests.MnemoApiHelpers;
 using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 
 namespace OpenCaveMap.Api.Tests;
@@ -55,6 +56,22 @@ public class SqlServerTests(SqlServerFixture sql)
         AssertJson(
             Expected(body, created).ToJsonString(),
             await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}"));
+    }
+
+    // The fingerprint an import stores is read back whole, so the recording is listed as already imported. The
+    // excerpt's B03 is at position 1.
+    [Fact]
+    public async Task ImportedSegment_KeepsItsRecordingsFingerprint()
+    {
+        using var client = TestApi.SignInAsNewUser(sql.Api);
+        var projectId = await CreateProjectAsync(client);
+
+        var imported = await ImportAsync(client, projectId, Excerpt, (1, "2026-03-06"));
+
+        Assert.Equal(HttpStatusCode.OK, imported.StatusCode);
+        var listed = await ListAsync(client, projectId, Excerpt);
+        var recordings = (await listed.Content.ReadFromJsonAsync<JsonNode>())!.AsArray();
+        Assert.Equal([false, true, false], recordings.Select(recording => (bool)recording!["alreadyImported"]!));
     }
 
     // The new user and their sample project are inserted in one save, which the real schema's keys and constraints

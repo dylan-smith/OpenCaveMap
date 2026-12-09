@@ -14,6 +14,7 @@ function recording(
     totalLength: 15.84,
     maxDepth: 6.99,
     unitSystem: 'metric',
+    alreadyImported: false,
   }
 }
 

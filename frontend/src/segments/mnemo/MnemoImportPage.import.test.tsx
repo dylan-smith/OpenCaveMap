@@ -7,7 +7,14 @@ import {
   unreachableMessage,
 } from '../../test/mockFetch'
 import { rejected } from '../fixtures'
-import { checkbox, file, mockImportApi, openList, ticked } from './fixtures'
+import {
+  checkbox,
+  file,
+  mockImportApi,
+  openList,
+  recordings,
+  ticked,
+} from './fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -58,6 +65,25 @@ describe('choosing recordings to import', () => {
     expect(ticked()).toEqual(['Import B03', 'Import B52'])
     await user.click(screen.getByRole('button', { name: 'Select none' }))
     expect(ticked()).toEqual([])
+  })
+})
+
+describe('a recording already imported', () => {
+  it('is marked, skipped by select all, and can still be ticked by hand', async () => {
+    mockImportApi(undefined, [
+      recordings[0],
+      { ...recordings[1], alreadyImported: true },
+      recordings[2],
+    ])
+
+    const { user } = await openList()
+
+    expect(checkbox('B03')).toHaveAccessibleDescription('Already imported')
+    expect(checkbox('B52')).not.toHaveAccessibleDescription()
+    await user.click(screen.getByRole('button', { name: 'Select all' }))
+    expect(ticked()).toEqual(['Import B52'])
+    await user.click(checkbox('B03'))
+    expect(ticked()).toEqual(['Import B03', 'Import B52'])
   })
 })
 
