@@ -32,7 +32,8 @@ public class RecordingConversionTests
     }
 
     // The circular mean, so two headings either side of north average to north, not south. Stored from 0 up to but
-    // not including 360, to three decimal places as the validator rounds them.
+    // not including 360, to three decimal places as the validator rounds them. The contract's azimuth range doesn't
+    // run on a converted recording, so any heading the file can hold (-3276.8 to 3276.7) must give one in range.
     [Theory]
     [InlineData("10", "20", "15")]
     [InlineData("359", "1", "0")]
@@ -45,6 +46,9 @@ public class RecordingConversionTests
     [InlineData("328.1", "330", "329.05")]
     [InlineData("0", "180", "90")]
     [InlineData("180", "0", "270")]
+    [InlineData("-10", "10", "0")]
+    [InlineData("3276.7", "3276.7", "36.7")]
+    [InlineData("-3276.8", "-3276.8", "323.2")]
     public void ToSegment_TakesEachShotsAzimuthAsTheMeanOfItsTwoHeadings(string headingIn, string headingOut, string azimuth)
     {
         var (segment, _) = Convert(Recording(Shot(headingIn: Number(headingIn), headingOut: Number(headingOut))));

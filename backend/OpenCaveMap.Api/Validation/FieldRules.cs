@@ -11,20 +11,6 @@ namespace OpenCaveMap.Api.Validation;
 public static class FieldRules
 {
     /// <summary>
-    /// The value, or null after adding "{label} is required."
-    /// </summary>
-    public static T? Required<T>(T? value, string key, string label, ModelStateDictionary errors)
-        where T : struct
-    {
-        if (value is null)
-        {
-            errors.AddModelError(key, $"{label} is required.");
-        }
-
-        return value;
-    }
-
-    /// <summary>
     /// The text trimmed, or null when it's blank. Null after adding a message when it's longer than
     /// <paramref name="maxLength"/> once trimmed.
     /// </summary>

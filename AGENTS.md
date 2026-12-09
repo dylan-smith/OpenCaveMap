@@ -104,8 +104,6 @@ node .github/scripts/file-sizes.cjs
     a second response once the first is fixed.
   - A value that doesn't parse as its declared type is answered by the framework's 400 as it is, in the binder's own
     wording. That is no rule for a validator: never suppress that response or re-word its messages.
-  - `SegmentRequest` predates this: its required fields, azimuth range and station count are single-field rules still
-    in `SegmentValidator`, and move to attributes when that request is next changed.
 - Formatting is enforced: `.editorconfig` + `dotnet format` for C#, Prettier + ESLint for the
   frontend. Line endings are LF.
 - Warnings fail the build. The backend uses `AnalysisLevel` `latest-recommended` with

@@ -15,6 +15,12 @@ public static class RecordingConversion
     /// The segment, checked by <see cref="SegmentValidator"/> as a hand-entered one is, or null after its messages are
     /// added to <paramref name="errors"/>, keyed as the validator keys them (shots[0].distance).
     /// </summary>
+    /// <remarks>
+    /// The request is built here, not sent, so <see cref="SegmentRequest"/>'s attributes don't run on it. It meets
+    /// them by construction instead: the survey date, unit system and every reading are set, a recording has at least
+    /// one shot (<see cref="MnemoFile"/> leaves out those without), so at least two stations, and each azimuth is a
+    /// mean heading, from 0 up to but not including 360.
+    /// </remarks>
     public static ValidSegment? ToSegment(Recording recording, DateOnly surveyDate, ModelStateDictionary errors)
     {
         var shots = recording.Shots;
