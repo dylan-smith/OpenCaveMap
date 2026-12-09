@@ -104,7 +104,8 @@ describe('project page segments', () => {
 })
 
 describe('unit system toggle', () => {
-  // savedSegments as the API lists them once the project is imperial, with their lengths in feet, unrounded.
+  // savedSegments' total lengths and unit system as the API lists them once the project is imperial, in feet,
+  // unrounded. Their readings are left in metres, as no test here looks at the thumbnails.
   const segmentsInFeet = [
     {
       ...savedSegments[0],

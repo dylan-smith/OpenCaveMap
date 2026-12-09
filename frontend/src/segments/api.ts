@@ -3,7 +3,6 @@ import { apiFetch } from '../api/client'
 import { ApiError } from '../api/errors'
 import type { ValidationProblem } from '../api/errors'
 import type { UnitSystem } from '../projects/api'
-import type { SegmentReadings } from './map/stationPositions'
 
 // A row in a project's list of segments. surveyDate is YYYY-MM-DD, or null when it's unknown. totalLength is in
 // unitSystem, the project's, unrounded, and so are the depths and distances in readings, which its thumbnail segment
@@ -16,7 +15,13 @@ export type SegmentSummary = {
   stationCount: number
   totalLength: number
   unitSystem: UnitSystem
-  readings: SegmentReadings
+  readings: SavedReadings
+}
+
+// A saved segment's readings, in order along the line: every one is there. Azimuths are in degrees.
+export type SavedReadings = {
+  depths: number[]
+  shots: { distance: number; azimuth: number }[]
 }
 
 // A segment as the entry screen shows it: a saved one, or a blank new one without ids or readings. Stations and

@@ -30,14 +30,23 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             return NotFound();
         }
 
-        // Split, so the stations and shots of every segment come in one query each, not one per segment.
+        // Only the readings, not the notes, and split, so the stations and shots of every segment come in one query
+        // each, not one per segment.
         var segments = await dbContext.Segments
             .AsNoTracking()
-            .Include(segment => segment.Stations)
-            .Include(segment => segment.Shots)
-            .AsSplitQuery()
             .Where(segment => segment.ProjectId == projectId)
             .OrderByDescending(segment => segment.Number)
+            .Select(segment => new SegmentInMetres(
+                segment.Id,
+                segment.Number,
+                segment.Name,
+                segment.SurveyDate,
+                segment.Stations.OrderBy(station => station.Position).Select(station => station.Depth).ToList(),
+                segment.Shots
+                    .OrderBy(shot => shot.Position)
+                    .Select(shot => new ShotInMetres(shot.Distance, shot.Azimuth))
+                    .ToList()))
+            .AsSplitQuery()
             .ToListAsync();
 
         logger.LogInformation("Retrieved {Count} segments in project {ProjectId}", segments.Count, projectId);
