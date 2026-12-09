@@ -5,16 +5,22 @@ import { useAppSession } from './appSession'
 import SignInPage from './auth/SignInPage'
 import LeaveDialog from './segments/unsaved/LeaveDialog'
 import { usePageViews } from './pageViews'
+import { usePageWidth } from './pageWidth'
 
 function App() {
   const { session, owner, showPages, hidePages, onSignOut, signOutDialog } =
     useAppSession()
   usePageViews()
+  const pageWidth = usePageWidth()
 
   return (
     <>
-      <AppHeader session={session} onSignOut={onSignOut} />
-      <Container maxWidth="md" component="main" sx={{ py: 4 }}>
+      <AppHeader
+        session={session}
+        onSignOut={onSignOut}
+        pageWidth={pageWidth}
+      />
+      <Container maxWidth={pageWidth} component="main" sx={{ py: 4 }}>
         {session === null && <SignInPage />}
         {showPages && (
           <div key={owner} hidden={hidePages}>

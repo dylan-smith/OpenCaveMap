@@ -41,6 +41,10 @@ _Avoid_: Leg, vector
 The compass direction of a shot, from one station towards the next.
 _Avoid_: Bearing, heading
 
+**Segment map**:
+A drawing of one segment seen from above: its stations joined by straight shots, with no walls or passage detail. It shows the segment on its own, not where it lies in the cave.
+_Avoid_: Stick map, map view, line plot, visualization
+
 **Note**:
 Free text the surveyor recorded about a segment, a station or a shot.
 _Avoid_: Comment, remark, annotation

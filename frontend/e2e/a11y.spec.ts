@@ -74,7 +74,7 @@ test.describe('Accessibility', () => {
     }
   })
 
-  test('segment entry screen has no detectable accessibility violations', async ({
+  test('segment entry screen with a segment map has no detectable accessibility violations', async ({
     page,
     request,
   }) => {
@@ -86,9 +86,15 @@ test.describe('Accessibility', () => {
 
     try {
       await page.goto(`/projects/${id}/segments/new`)
+      await page.getByLabel('Station 1.0 depth (m)').fill('3')
+      await page.getByLabel('Shot 1.1 distance (m)').fill('12.5')
+      await page.getByLabel('Shot 1.1 azimuth (°)').fill('45')
+      await page.getByLabel('Station 1.1 depth (m)').fill('7')
       await expect(
-        page.getByRole('heading', { name: 'Segment 1', exact: true }),
-      ).toBeVisible()
+        page
+          .getByRole('img', { name: 'Segment map of segment 1' })
+          .getByTestId('segment-map-shot'),
+      ).toHaveCount(1)
       const results = await new AxeBuilder({ page }).analyze()
 
       expect(results.violations).toEqual([])
