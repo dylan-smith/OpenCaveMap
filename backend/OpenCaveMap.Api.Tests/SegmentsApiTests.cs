@@ -114,22 +114,22 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
-    public async Task List_IsNewestSurveyDateFirstThenHighestNumber_WithStationCountAndTotalLength()
+    public async Task List_IsHighestNumberFirst_WhateverTheSurveyDates_WithStationCountAndTotalLength()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
-        var older = await CreateSegmentAsync(client, projectId, "2026-03-02", name: "Downstream", distances: [10.004m, 2.5m]);
-        var sameDayFirst = await CreateSegmentAsync(client, projectId, "2026-11-21", distances: [30m]);
-        var sameDaySecond = await CreateSegmentAsync(client, projectId, "2026-11-21", name: "Side passage", distances: [4m, 5m, 6m]);
+        var first = await CreateSegmentAsync(client, projectId, "2026-03-02", name: "Downstream", distances: [10.004m, 2.5m]);
+        var second = await CreateSegmentAsync(client, projectId, "2026-11-21", distances: [30m]);
+        var addedLateSurveyedEarly = await CreateSegmentAsync(client, projectId, "2026-02-14", name: "Side passage", distances: [4m, 5m, 6m]);
 
         var segments = await GetJsonAsync(client, $"/api/projects/{projectId}/segments");
 
         AssertJson(
             $$"""
             [
-              { "id": {{sameDaySecond["id"]}}, "number": 3, "name": "Side passage", "surveyDate": "2026-11-21", "stationCount": 4, "totalLength": 15, "unitSystem": "metric" },
-              { "id": {{sameDayFirst["id"]}}, "number": 2, "name": null, "surveyDate": "2026-11-21", "stationCount": 2, "totalLength": 30, "unitSystem": "metric" },
-              { "id": {{older["id"]}}, "number": 1, "name": "Downstream", "surveyDate": "2026-03-02", "stationCount": 3, "totalLength": 12.504, "unitSystem": "metric" }
+              { "id": {{addedLateSurveyedEarly["id"]}}, "number": 3, "name": "Side passage", "surveyDate": "2026-02-14", "stationCount": 4, "totalLength": 15, "unitSystem": "metric" },
+              { "id": {{second["id"]}}, "number": 2, "name": null, "surveyDate": "2026-11-21", "stationCount": 2, "totalLength": 30, "unitSystem": "metric" },
+              { "id": {{first["id"]}}, "number": 1, "name": "Downstream", "surveyDate": "2026-03-02", "stationCount": 3, "totalLength": 12.504, "unitSystem": "metric" }
             ]
             """,
             segments);

@@ -16,6 +16,10 @@ _Avoid_: Demo project, example project, seed data
 A continuous sequence of stations joined by shots, surveyed in one go. A project holds many segments, and one day of diving can produce several.
 _Avoid_: Survey, section, traverse, line
 
+**Segment number**:
+The number the software gives a segment when it is added to a project, counting from 1 in the order segments are added. It never changes and is never reused, and surveyors never choose it.
+_Avoid_: Index, sequence, ID
+
 **Recording**:
 One run of shots a survey device stored, from when the surveyor started it to when they stopped it. A device's file holds many recordings, and importing a recording makes exactly one segment: recordings are never merged or split.
 A recording's shots hold the device's own readings: a length, and a depth and a heading taken at each end of the shot (in and out). A heading is a raw reading of the device, distinct from a shot's azimuth, and a length is distinct from a shot's distance: importing turns the readings into a segment's depths, distances and azimuths.

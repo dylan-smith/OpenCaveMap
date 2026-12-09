@@ -19,8 +19,7 @@ namespace OpenCaveMap.Api.Controllers;
 public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<SegmentsController> logger) : ControllerBase
 {
     /// <summary>
-    /// The project's segments, newest survey date first, then highest number first, with total lengths in the
-    /// project's unit system.
+    /// The project's segments, highest number first, with total lengths in the project's unit system.
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<SegmentSummary>>> GetAll(int projectId)
@@ -34,8 +33,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
         var segments = await dbContext.Segments
             .AsNoTracking()
             .Where(segment => segment.ProjectId == projectId)
-            .OrderByDescending(segment => segment.SurveyDate)
-            .ThenByDescending(segment => segment.Number)
+            .OrderByDescending(segment => segment.Number)
             .Select(segment => new
             {
                 segment.Id,
