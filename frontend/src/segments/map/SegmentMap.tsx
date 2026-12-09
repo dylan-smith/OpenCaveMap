@@ -5,21 +5,35 @@ import type { SegmentReadings } from './stationPositions'
 
 const stationRadius = 5
 
+// A station or a shot to highlight, by its position along the segment, counting each from 0.
+export type SegmentMapHighlight = { station: number } | { shot: number }
+
+// A highlighted station or shot is drawn larger or wider as well as in another colour, so it doesn't rely on colour.
+const highlightedStationRadius = 9
+const highlightedShotWidth = 5
+
 // A segment map: the segment seen from above with north up, a dot for each station that can be placed and a line for
 // each shot between them, fitted to the box. With a label it is an image of that name. Without one it is hidden from
 // assistive technology, as a thumbnail beside text that already names the segment would be. width and height are the
-// drawing's own units, which set its shape: it fills the width it is given.
+// drawing's own units, which set its shape: it fills the width it is given. highlight is a station or shot to pick out,
+// and one that isn't drawn picks out nothing.
 function SegmentMap({
   readings,
   label,
   width = 400,
   height = 300,
+  highlight,
 }: {
   readings: SegmentReadings
   label?: string
   width?: number
   height?: number
+  highlight?: SegmentMapHighlight
 }) {
+  const highlightedStation =
+    highlight && 'station' in highlight ? highlight.station : null
+  const highlightedShot =
+    highlight && 'shot' in highlight ? highlight.shot : null
   const points = fitToBox(stationPositions(readings), {
     width,
     height,
@@ -34,6 +48,7 @@ function SegmentMap({
         borderRadius: 1,
         color: 'primary.main',
         lineHeight: 0,
+        '& [data-highlighted]': { color: 'secondary.main' },
       }}
     >
       <svg
@@ -54,6 +69,10 @@ function SegmentMap({
             stroke="currentColor"
             strokeWidth={2}
             strokeLinecap="round"
+            {...(index === highlightedShot && {
+              'data-highlighted': true,
+              strokeWidth: highlightedShotWidth,
+            })}
           />
         ))}
         {points.map((point, index) => (
@@ -64,6 +83,10 @@ function SegmentMap({
             cy={point.y}
             r={stationRadius}
             fill="currentColor"
+            {...(index === highlightedStation && {
+              'data-highlighted': true,
+              r: highlightedStationRadius,
+            })}
           />
         ))}
       </svg>

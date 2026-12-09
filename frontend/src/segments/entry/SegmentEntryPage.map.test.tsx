@@ -39,6 +39,23 @@ function drawn(segmentNumber: number) {
   }
 }
 
+// Which stations and shots the segment map highlights, by their position along the segment.
+function highlighted(segmentNumber: number) {
+  const map = within(
+    screen.getByRole('img', {
+      name: `Segment map of segment ${segmentNumber}`,
+    }),
+  )
+  const indexes = (elements: HTMLElement[]) =>
+    elements.flatMap((element, index) =>
+      element.hasAttribute('data-highlighted') ? [index] : [],
+    )
+  return {
+    stations: indexes(map.queryAllByTestId('segment-map-station')),
+    shots: indexes(map.queryAllByTestId('segment-map-shot')),
+  }
+}
+
 describe('segment map on the segment entry screen', () => {
   it('draws every station and shot of a saved segment', async () => {
     mockApi()
@@ -92,5 +109,33 @@ describe('segment map on the segment entry screen', () => {
     // The new station has no depth yet, so the shot to it can't be placed.
     await insertStationAfter('Station 3.0')
     expect(drawn(3)).toEqual({ stations: 1, shots: 0 })
+  })
+
+  it('highlights the station or shot whose row has focus, and nothing when no row has', async () => {
+    const user = userEvent.setup()
+    mockApi()
+    renderAt('/projects/7/segments/12')
+    await screen.findByRole('heading', { name: 'Segment 3' })
+    expect(highlighted(3)).toEqual({ stations: [], shots: [] })
+
+    await user.click(screen.getByLabelText('Station 3.1 depth (m)'))
+    expect(highlighted(3)).toEqual({ stations: [1], shots: [] })
+
+    await user.click(screen.getByLabelText('Shot 3.2 note'))
+    expect(highlighted(3)).toEqual({ stations: [], shots: [1] })
+
+    await user.click(screen.getByLabelText('Name'))
+    expect(highlighted(3)).toEqual({ stations: [], shots: [] })
+  })
+
+  it('highlights nothing for a row past the first shot that can’t be placed', async () => {
+    const user = userEvent.setup()
+    mockApi()
+    renderAt('/projects/7/segments/12')
+    await screen.findByRole('heading', { name: 'Segment 3' })
+
+    await user.clear(screen.getByLabelText('Shot 3.1 azimuth (°)'))
+    await user.click(screen.getByLabelText('Station 3.2 depth (m)'))
+    expect(highlighted(3)).toEqual({ stations: [], shots: [] })
   })
 })
