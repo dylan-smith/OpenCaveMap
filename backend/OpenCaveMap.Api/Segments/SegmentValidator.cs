@@ -21,9 +21,11 @@ public sealed record ValidStation(int? Id, decimal Depth, string? Note);
 public sealed record ValidShot(int? Id, decimal Distance, decimal Azimuth, string? Note);
 
 /// <summary>
-/// Validates a segment request and turns it into a <see cref="ValidSegment"/>. Each message is keyed by the camelCase
-/// path of the field it belongs to (surveyDate, stations[1].depth, shots[0].azimuth, stations[2].id), so the entry
-/// screen can put it beside that field.
+/// Validates a segment request and turns it into a <see cref="ValidSegment"/>: the rules the contract can't express,
+/// which span fields, apply to a converted value or need the saved segment. The request is one that has met the
+/// contract's rules (<see cref="SegmentRequest"/>), so its survey date, unit system, every station and shot and their
+/// readings are present, and there are at least two stations. Each message is keyed by the camelCase path of the field
+/// it belongs to (shots, stations[1].depth, stations[2].id), so the entry screen can put it beside that field.
 /// </summary>
 public static class SegmentValidator
 {
@@ -47,22 +49,12 @@ public static class SegmentValidator
     /// </param>
     public static ValidSegment? Validate(SegmentRequest request, ModelStateDictionary errors, Segment? replacing = null)
     {
-        var surveyDate = FieldRules.Required(request.SurveyDate, "surveyDate", "Survey date", errors);
-        var unitSystem = FieldRules.Required(request.UnitSystem, "unitSystem", "Unit system", errors);
+        var unitSystem = request.UnitSystem!.Value;
         var name = FieldRules.OptionalText(request.Name, "name", "Name", NameMaxLength, errors);
         var note = FieldRules.OptionalText(request.Note, "note", "Note", SegmentNoteMaxLength, errors);
 
-        // Without a unit system the request is rejected anyway, but its readings are still checked as metres so that
-        // every other problem is reported too.
-        var readingUnitSystem = unitSystem ?? UnitSystem.Metric;
-
-        var stationRequests = request.Stations ?? [];
+        var stationRequests = request.Stations!;
         var shotRequests = request.Shots ?? [];
-
-        if (stationRequests.Count < 2)
-        {
-            errors.AddModelError("stations", "A segment needs at least two stations.");
-        }
 
         if (shotRequests.Count != stationRequests.Count - 1)
         {
@@ -71,52 +63,45 @@ public static class SegmentValidator
 
         var stations = stationRequests
             .Select((station, index) =>
-                ValidateStation(station, FieldRules.ItemKey("stations", index), readingUnitSystem, errors))
+                ValidateStation(station, FieldRules.ItemKey("stations", index), unitSystem, errors))
             .ToList();
 
         var shots = shotRequests
             .Select((shot, index) =>
-                ValidateShot(shot, FieldRules.ItemKey("shots", index), readingUnitSystem, errors))
+                ValidateShot(shot, FieldRules.ItemKey("shots", index), unitSystem, errors))
             .ToList();
 
         if (replacing is not null)
         {
             CheckIdentities(
-                stationRequests.Select(station => station?.Id), replacing.Stations.Select(station => station.Id), "stations", "station", errors);
+                stationRequests.Select(station => station.Id), replacing.Stations.Select(station => station.Id), "stations", "station", errors);
             CheckIdentities(
-                shotRequests.Select(shot => shot?.Id), replacing.Shots.Select(shot => shot.Id), "shots", "shot", errors);
+                shotRequests.Select(shot => shot.Id), replacing.Shots.Select(shot => shot.Id), "shots", "shot", errors);
         }
 
-        // The survey date and every station and shot are present when nothing was rejected.
+        // Every station and shot is present when nothing was rejected.
         return errors.IsValid
-            ? new ValidSegment(surveyDate!.Value, name, note, stations!, shots!)
+            ? new ValidSegment(request.SurveyDate!.Value, name, note, stations!, shots!)
             : null;
     }
 
     private static ValidStation? ValidateStation(
-        StationRequest? station, string path, UnitSystem unitSystem, ModelStateDictionary errors)
+        StationRequest station, string path, UnitSystem unitSystem, ModelStateDictionary errors)
     {
-        // A missing station is read as a blank one, so its depth is reported as required.
-        station ??= new StationRequest();
-
-        var depth = ValidateLength(station.Depth, $"{path}.depth", "Depth", allowZero: true, unitSystem, errors);
+        var depth = ValidateLength(station.Depth!.Value, $"{path}.depth", "Depth", allowZero: true, unitSystem, errors);
         var note = FieldRules.OptionalText(station.Note, $"{path}.note", "Note", RowNoteMaxLength, errors);
 
         return depth is decimal value ? new ValidStation(station.Id, value, note) : null;
     }
 
     private static ValidShot? ValidateShot(
-        ShotRequest? shot, string path, UnitSystem unitSystem, ModelStateDictionary errors)
+        ShotRequest shot, string path, UnitSystem unitSystem, ModelStateDictionary errors)
     {
-        // A missing shot is read as a blank one, so its distance and azimuth are reported as required.
-        shot ??= new ShotRequest();
-
-        var distance = ValidateLength(shot.Distance, $"{path}.distance", "Distance", allowZero: false, unitSystem, errors);
-        var azimuth = ValidateAzimuth(shot.Azimuth, $"{path}.azimuth", errors);
+        var distance = ValidateLength(shot.Distance!.Value, $"{path}.distance", "Distance", allowZero: false, unitSystem, errors);
         var note = FieldRules.OptionalText(shot.Note, $"{path}.note", "Note", RowNoteMaxLength, errors);
 
-        return distance is decimal distanceValue && azimuth is decimal azimuthValue
-            ? new ValidShot(shot.Id, distanceValue, azimuthValue, note)
+        return distance is decimal value
+            ? new ValidShot(shot.Id, value, StoredAzimuth(shot.Azimuth!.Value), note)
             : null;
     }
 
@@ -149,13 +134,8 @@ public static class SegmentValidator
 
     // Converted to metres before it's rounded and checked, so the limits apply to the value that's stored.
     private static decimal? ValidateLength(
-        decimal? sent, string key, string reading, bool allowZero, UnitSystem unitSystem, ModelStateDictionary errors)
+        decimal value, string key, string reading, bool allowZero, UnitSystem unitSystem, ModelStateDictionary errors)
     {
-        if (FieldRules.Required(sent, key, reading, errors) is not decimal value)
-        {
-            return null;
-        }
-
         var metres = Math.Round(LengthUnits.ToMetres(value, unitSystem), LengthDecimals, MidpointRounding.AwayFromZero);
 
         if (allowZero && value < 0)
@@ -179,20 +159,9 @@ public static class SegmentValidator
         return metres;
     }
 
-    // 360 is stored as 0, so due north is stored one way.
-    private static decimal? ValidateAzimuth(decimal? sent, string key, ModelStateDictionary errors)
+    // 360 is stored as 0, so due north is stored one way. The contract keeps it from 0 to 360.
+    private static decimal StoredAzimuth(decimal value)
     {
-        if (FieldRules.Required(sent, key, "Azimuth", errors) is not decimal value)
-        {
-            return null;
-        }
-
-        if (value is < 0 or > 360)
-        {
-            errors.AddModelError(key, "Azimuth must be from 0 to 360.");
-            return null;
-        }
-
         var degrees = Math.Round(value, AzimuthDecimals, MidpointRounding.AwayFromZero);
 
         return degrees == 360 ? 0 : degrees;

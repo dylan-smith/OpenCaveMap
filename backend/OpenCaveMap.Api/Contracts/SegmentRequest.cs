@@ -1,13 +1,17 @@
+using System.ComponentModel.DataAnnotations;
 using OpenCaveMap.Api.Models;
+using OpenCaveMap.Api.Validation;
 
 namespace OpenCaveMap.Api.Contracts;
 
 /// <summary>
-/// A whole segment to save. Everything is optional, so that the API, not the model binder, decides what's missing
-/// and writes that message, keyed by its field.
+/// A whole segment to save. The rules that concern one field are attributes here: they are checked before the
+/// controller runs, and the OpenAPI document shows them. The rules that span fields, apply to a value once it's
+/// converted (a reading in metres, trimmed text) or need the saved segment are in SegmentValidator.
 /// </summary>
 public class SegmentRequest
 {
+    [Required(ErrorMessage = "Survey date is required.")]
     public DateOnly? SurveyDate { get; set; }
 
     public string? Name { get; set; }
@@ -18,17 +22,22 @@ public class SegmentRequest
     /// The unit system the depths and distances are in. It's used to convert them even when the project's own setting
     /// has changed since.
     /// </summary>
+    [Required(ErrorMessage = "Unit system is required.")]
     public UnitSystem? UnitSystem { get; set; }
 
     /// <summary>
     /// In order along the segment.
     /// </summary>
-    public List<StationRequest?>? Stations { get; set; }
+    [Required(ErrorMessage = "A segment needs at least two stations.")]
+    [MinLength(2, ErrorMessage = "A segment needs at least two stations.")]
+    [NoNullItems(ErrorMessage = "A station can't be null.")]
+    public List<StationRequest>? Stations { get; set; }
 
     /// <summary>
     /// In order along the segment: one fewer than the stations.
     /// </summary>
-    public List<ShotRequest?>? Shots { get; set; }
+    [NoNullItems(ErrorMessage = "A shot can't be null.")]
+    public List<ShotRequest>? Shots { get; set; }
 }
 
 public class StationRequest
@@ -38,6 +47,7 @@ public class StationRequest
     /// <summary>
     /// In the request's unit system.
     /// </summary>
+    [Required(ErrorMessage = "Depth is required.")]
     public decimal? Depth { get; set; }
 
     public string? Note { get; set; }
@@ -50,11 +60,20 @@ public class ShotRequest
     /// <summary>
     /// In the request's unit system.
     /// </summary>
+    [Required(ErrorMessage = "Distance is required.")]
     public decimal? Distance { get; set; }
 
     /// <summary>
     /// In degrees.
     /// </summary>
+    [Required(ErrorMessage = "Azimuth is required.")]
+    [Range(
+        typeof(decimal),
+        "0",
+        "360",
+        ParseLimitsInInvariantCulture = true,
+        ConvertValueInInvariantCulture = true,
+        ErrorMessage = "Azimuth must be from 0 to 360.")]
     public decimal? Azimuth { get; set; }
 
     public string? Note { get; set; }
