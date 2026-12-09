@@ -62,7 +62,7 @@ internal static class SegmentApiHelpers
     public static async Task<JsonNode> CreateSegmentAsync(
         HttpClient client,
         int projectId,
-        string surveyDate,
+        string? surveyDate,
         string? name = null,
         decimal[]? distances = null,
         string unitSystem = "metric")

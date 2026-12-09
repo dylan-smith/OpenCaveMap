@@ -2,9 +2,17 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { describeFetchError } from '../../api/errors'
 import { trackEvent, trackException } from '../../telemetry'
-import { importRecordings, ImportRejectedError } from './api'
+import {
+  importRecordings,
+  importRejectedMessage,
+  ImportRejectedError,
+} from './api'
 import type { RecordingSummary } from './api'
-import { importChoices, importMessages } from './importRequest'
+import {
+  importChoices,
+  importMessages,
+  incompleteDateMessages,
+} from './importRequest'
 import { datedRecordings, editDate } from './recordingDates'
 import {
   blankSelection,
@@ -37,7 +45,15 @@ export function useRecordingImport(
     }))
   }
 
-  async function importTicked() {
+  // incomplete holds the positions of the rows whose date field holds a partly typed date (see
+  // incompleteDatePositions).
+  async function importTicked(incomplete: number[]) {
+    const incompleteRows = incompleteDateMessages(selection.ticked, incomplete)
+    if (incompleteRows !== null) {
+      update({ rowMessages: incompleteRows, messages: [importRejectedMessage] })
+      return
+    }
+
     const choices = importChoices(dated, selection.ticked)
     setImporting(true)
     update({ rowMessages: {}, messages: [] })
@@ -80,7 +96,7 @@ export function useRecordingImport(
     toggle: (position: number) =>
       update({ ticked: toggleTick(selection.ticked, position) }),
     changeDate: (position: number, value: string) =>
-      update(editDate(selection, position, value)),
+      update({ dates: editDate(selection.dates, position, value) }),
     selectAll: () => update({ ticked: selectAll(dated) }),
     selectNone: () => update({ ticked: new Set() }),
     importTicked,

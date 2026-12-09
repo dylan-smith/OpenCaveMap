@@ -57,7 +57,6 @@ describe('messages on the segment entry screen', () => {
     await user.click(
       screen.getByRole('button', { name: 'Add shot and station' }),
     )
-    await user.clear(screen.getByLabelText(/Survey date/))
     await user.type(screen.getByLabelText('Name'), 'Main line')
     await user.type(screen.getByLabelText('Station 4.0 depth (m)'), '3')
     await user.type(screen.getByLabelText('Station 4.0 note'), 'Line arrow')
@@ -71,7 +70,7 @@ describe('messages on the segment entry screen', () => {
     expect(summary).toHaveTextContent('A segment needs at least two stations.')
 
     const invalid = [
-      [/Survey date/, 'Survey date is required.'],
+      ['Segment note', 'Note must be 2000 characters or fewer.'],
       ['Station 4.1 depth (m)', 'Depth is required.'],
       ['Shot 4.2 distance (m)', 'Distance must be more than zero.'],
       ['Shot 4.2 azimuth (°)', 'Azimuth must be from 0 to 360.'],
@@ -183,7 +182,7 @@ describe('messages on the segment entry screen', () => {
       expect(field).not.toHaveAccessibleDescription()
     }
     expect(screen.getByLabelText('Shot 4.2 distance (m)')).toBeInvalid()
-    expect(screen.getByLabelText(/Survey date/)).toBeInvalid()
+    expect(screen.getByLabelText('Segment note')).toBeInvalid()
     expect(summary).toHaveTextContent('2 fields need fixing.')
   })
 

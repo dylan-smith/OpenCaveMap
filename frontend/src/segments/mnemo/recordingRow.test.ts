@@ -52,12 +52,10 @@ describe('recordingCells', () => {
 
 describe('recordingRowIds', () => {
   it.each([
-    ['a dated row', '2026-03-06', false, undefined],
-    ['a row with no date', null, false, 'form-date-1-helper-text'],
-    ['a row with messages', '2026-03-06', true, 'form-errors-1'],
-    ['a row with both', null, true, 'form-date-1-helper-text form-errors-1'],
-  ])('describes %s', (_case, date, hasErrors, describedBy) => {
-    expect(recordingRowIds('form', { ...recording, date }, hasErrors)).toEqual({
+    ['a row with no messages', false, undefined],
+    ['a row with messages', true, 'form-errors-1'],
+  ])('describes %s', (_case, hasErrors, describedBy) => {
+    expect(recordingRowIds('form', recording, hasErrors)).toEqual({
       dateId: 'form-date-1',
       errorsId: 'form-errors-1',
       markId: 'form-mark-1',

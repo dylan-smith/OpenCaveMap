@@ -11,7 +11,9 @@ namespace OpenCaveMap.Api.Contracts;
 /// </summary>
 public class SegmentRequest
 {
-    [Required(ErrorMessage = "Survey date is required.")]
+    /// <summary>
+    /// Null when the survey date is unknown.
+    /// </summary>
     public DateOnly? SurveyDate { get; set; }
 
     public string? Name { get; set; }

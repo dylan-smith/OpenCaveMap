@@ -1,5 +1,6 @@
 import { segmentRejectedMessage } from '../api'
 import type { SegmentErrors } from '../api'
+import { incompleteDateMessage } from '../surveyDate'
 import { readNumber, rowField, shotRemovedWith } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
@@ -79,11 +80,19 @@ export function fieldsRemovedWith(draft: Draft, index: number) {
   ]
 }
 
-// The API takes a reading as a number, so text that isn't one can't be sent, and the screen says so itself. This is
-// the only thing about a reading the screen checks: whether it's missing or out of range is the API's to say. Returns
-// null when every reading typed is a number.
-export function unreadableReadings(draft: Draft): Messages | null {
+// The API takes a reading as a number and a date as a whole date, so what isn't one can't be sent, and the screen says
+// so itself. A date field holds no value until its day, month and year are all typed, so surveyDateIncomplete, which
+// the field itself reports, tells a partly typed date from one left blank: a blank one is sent as no survey date. This
+// is the only thing about these entries the screen checks: whether a reading is missing or out of range is the API's
+// to say. Returns null when every entry can be sent.
+export function unreadableEntries(
+  draft: Draft,
+  surveyDateIncomplete: boolean,
+): Messages | null {
   const fields: Record<string, string> = {}
+  if (surveyDateIncomplete) {
+    fields.surveyDate = incompleteDateMessage
+  }
   function check(rowKey: string, field: string, name: string, text: string) {
     if (Number.isNaN(readNumber(text))) {
       fields[rowField(rowKey, field)] =

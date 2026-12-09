@@ -4,8 +4,9 @@
 # to be ready.
 #
 # Each sample project has a unit system and a list of segments, so reviewers can see survey data straight away. A
-# segment has its survey date, name, note, and stations and shots with their readings and notes. Readings are numbers
-# in the project's unit system (feet for imperial, metres for metric), and each segment is sent with it.
+# segment has its survey date (one has none), name, note, and stations and shots with their readings and notes.
+# Readings are numbers in the project's unit system (feet for imperial, metres for metric), and each segment is sent
+# with it.
 #
 # Every deployment starts the preview over: it deletes every project of the seed's user first, which also removes
 # their segments, so whatever reviewers changed as that user is gone and the samples are never duplicated. Projects
@@ -59,7 +60,7 @@ for i in $(seq 0 $((count - 1))); do
   for j in $(seq 0 $((segment_count - 1))); do
     segment="$(jq -c ".[${i}] | .segments[${j}] + {unitSystem}" "${seed_file}" |
       send "segment $((j + 1)) of \"${name}\"" -X POST "${API_URL}/api/projects/${id}/segments")"
-    echo "  Added segment $(jq -r '"\(.number), \(.surveyDate), \(.stations | length) stations"' <<<"${segment}")"
+    echo "  Added segment $(jq -r '"\(.number), \(.surveyDate // "no survey date"), \(.stations | length) stations"' <<<"${segment}")"
     segments=$((segments + 1))
   done
 done

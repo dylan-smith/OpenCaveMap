@@ -222,7 +222,8 @@ export function changeShot(
   }
 }
 
-// A reading that isn't a number (see unreadableReadings) is written to JSON as null, like one that's missing.
+// A reading that isn't a number (see unreadableEntries) is written to JSON as null, like one that's missing, and a
+// blank survey date as null, for no survey date.
 export function toRequest(draft: Draft): SegmentRequest {
   return {
     surveyDate: draft.surveyDate === '' ? null : draft.surveyDate,

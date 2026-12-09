@@ -86,7 +86,7 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
             return NotFound();
         }
 
-        // The contract's rules have been checked: the file is sent, and each choice has a position and a date.
+        // The contract's rules have been checked: the file is sent, and each choice has a position.
         if (await MnemoImportValidator.ValidateAsync(file, recordings, ModelState) is not { } choices)
         {
             logger.LogWarning("Import from a Mnemo file into project {ProjectId} was refused", projectId);

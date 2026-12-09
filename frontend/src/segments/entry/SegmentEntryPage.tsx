@@ -75,7 +75,7 @@ function SegmentEntry({
               deleting={deleting}
               saveError={saveError}
               deleteError={deleteError}
-              onSave={() => void save()}
+              onSave={(surveyDateIncomplete) => void save(surveyDateIncomplete)}
               onDelete={remove && (() => void remove())}
             />
           </Paper>

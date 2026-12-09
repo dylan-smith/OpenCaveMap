@@ -17,7 +17,7 @@ public class Segment
     /// </summary>
     public int Number { get; set; }
 
-    public DateOnly SurveyDate { get; set; }
+    public DateOnly? SurveyDate { get; set; }
 
     public string? Name { get; set; }
 

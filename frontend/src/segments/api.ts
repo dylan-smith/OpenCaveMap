@@ -4,12 +4,13 @@ import { ApiError } from '../api/errors'
 import type { ValidationProblem } from '../api/errors'
 import type { UnitSystem } from '../projects/api'
 
-// A row in a project's list of segments. totalLength is in unitSystem, the project's, unrounded.
+// A row in a project's list of segments. surveyDate is YYYY-MM-DD, or null when it's unknown. totalLength is in
+// unitSystem, the project's, unrounded.
 export type SegmentSummary = {
   id: number
   number: number
   name: string | null
-  surveyDate: string
+  surveyDate: string | null
   stationCount: number
   totalLength: number
   unitSystem: UnitSystem

@@ -20,7 +20,9 @@ public class RecordingChoice
     [Range(0, int.MaxValue, ErrorMessage = "Position must be 0 or more.")]
     public int? Position { get; set; }
 
+    /// <summary>
+    /// Left out when the survey date is unknown.
+    /// </summary>
     [FromForm(Name = "surveyDate")]
-    [Required(ErrorMessage = "Survey date is required.")]
     public DateOnly? SurveyDate { get; set; }
 }

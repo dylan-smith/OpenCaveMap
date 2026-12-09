@@ -87,8 +87,7 @@
           }
         },
         "required": [
-          "position",
-          "surveyDate"
+          "position"
         ],
         "type": "object"
       },
@@ -191,7 +190,6 @@
           }
         },
         "required": [
-          "surveyDate",
           "unitSystem",
           "stations"
         ],
@@ -279,7 +277,10 @@
           },
           "surveyDate": {
             "format": "date",
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "totalLength": {
             "format": "double",

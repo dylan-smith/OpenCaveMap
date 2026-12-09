@@ -145,10 +145,10 @@ export function rejected(
   )
 }
 
-// A rejection covering the survey date, the second station's depth, the second shot's distance and azimuth, and a
+// A rejection covering the segment's note, the second station's depth, the second shot's distance and azimuth, and a
 // message that isn't tied to one field.
 export const rejectedSegment = {
-  surveyDate: ['Survey date is required.'],
+  note: ['Note must be 2000 characters or fewer.'],
   'stations[1].depth': ['Depth is required.'],
   'shots[1].distance': ['Distance must be more than zero.'],
   'shots[1].azimuth': ['Azimuth must be from 0 to 360.'],

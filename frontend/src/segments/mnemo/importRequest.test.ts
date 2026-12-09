@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { RecordingSummary } from './api'
-import { importChoices, importMessages } from './importRequest'
+import {
+  importChoices,
+  importMessages,
+  incompleteDateMessages,
+} from './importRequest'
 
 function recording(
   position: number,
@@ -31,14 +35,34 @@ describe('importChoices', () => {
         { position: 1, surveyDate: '2026-03-02' },
       ],
     ],
-    // A tick left on a row that has lost its date.
     [
-      'no row without a date',
+      'a row without a date with no survey date',
       [0, 2],
-      [{ position: 0, surveyDate: '2026-03-01' }],
+      [
+        { position: 0, surveyDate: '2026-03-01' },
+        { position: 2, surveyDate: null },
+      ],
     ],
   ])('sends %s', (_case, ticked, choices) => {
     expect(importChoices(recordings, new Set(ticked))).toEqual(choices)
+  })
+})
+
+describe('incompleteDateMessages', () => {
+  const message =
+    'Survey date must have a day, month and year, or be left blank.'
+
+  it.each([
+    ['nothing when no date is partly typed', [0, 2], [], null],
+    ['nothing when the partly typed date’s row is unticked', [0], [2], null],
+    [
+      'a message on each ticked row with a partly typed date',
+      [0, 1, 2],
+      [0, 2],
+      { 0: [message], 2: [message] },
+    ],
+  ])('gives %s', (_case, ticked, incomplete, rows) => {
+    expect(incompleteDateMessages(new Set(ticked), incomplete)).toEqual(rows)
   })
 })
 
@@ -53,8 +77,10 @@ describe('importMessages', () => {
     ['no messages', {}, {}, []],
     [
       'a choice’s message on its row',
-      { 'recordings[1].surveyDate': ['Survey date is required.'] },
-      { 2: ['Survey date is required.'] },
+      {
+        'recordings[1].position': ['This recording is chosen more than once.'],
+      },
+      { 2: ['This recording is chosen more than once.'] },
       [],
     ],
     [

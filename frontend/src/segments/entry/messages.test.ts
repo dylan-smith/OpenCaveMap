@@ -5,7 +5,7 @@ import {
   placeMessages,
   rejectionSummary,
   shotsToCheck,
-  unreadableReadings,
+  unreadableEntries,
 } from './messages'
 import type { Messages } from './messages'
 import { rowField, toDraft } from './segmentDraft'
@@ -126,7 +126,7 @@ describe('fieldsRemovedWith', () => {
 })
 
 // Which text is a number is in segmentDraft.test.ts.
-describe('unreadableReadings', () => {
+describe('unreadableEntries', () => {
   // The same text typed as a depth, a distance and an azimuth.
   function typed(text: string) {
     const draft = savedDraft()
@@ -137,7 +137,30 @@ describe('unreadableReadings', () => {
   }
 
   it.each([['12.5'], ['']])('has no message for %j', (text) => {
-    expect(unreadableReadings(typed(text))).toBeNull()
+    expect(unreadableEntries(typed(text), false)).toBeNull()
+  })
+
+  // A blank survey date is sent as none. The field's value is blank for a partly typed date too, and only whether
+  // the field reports it incomplete tells them apart.
+  it.each([
+    ['a whole date', '2026-11-21', false, null],
+    ['a blank date', '', false, null],
+    [
+      'a partly typed date',
+      '',
+      true,
+      {
+        fields: {
+          surveyDate:
+            'Survey date must have a day, month and year, or be left blank.',
+        },
+        general: [],
+      },
+    ],
+  ])('for %s, says %j', (_case, surveyDate, incomplete, messages) => {
+    const draft = { ...typed('12.5'), surveyDate }
+
+    expect(unreadableEntries(draft, incomplete)).toEqual(messages)
   })
 
   it('says a reading is not a number, for each kind of reading', () => {
@@ -145,7 +168,7 @@ describe('unreadableReadings', () => {
     const station = draft.stations[0].key
     const shot = draft.shots[0].key
 
-    expect(unreadableReadings(draft)).toEqual({
+    expect(unreadableEntries(draft, false)).toEqual({
       fields: {
         [rowField(station, 'depth')]: 'Depth must be a number, such as 12.5.',
         [rowField(shot, 'distance')]:

@@ -93,7 +93,9 @@ export function segmentTitle(segment: SegmentSummary) {
     : `Segment ${segment.number} · ${segment.name}`
 }
 
-// The line under a segment's title: its survey date, how many stations it has, and its total length.
+// The line under a segment's title: its survey date, or that it has none, how many stations it has, and its total
+// length.
 export function segmentDetails(segment: SegmentSummary) {
-  return `${segment.surveyDate} · ${segment.stationCount} stations · ${roundLength(segment.totalLength, segment.unitSystem)} ${lengthUnit(segment.unitSystem)}`
+  const date = segment.surveyDate ?? 'No survey date'
+  return `${date} · ${segment.stationCount} stations · ${roundLength(segment.totalLength, segment.unitSystem)} ${lengthUnit(segment.unitSystem)}`
 }

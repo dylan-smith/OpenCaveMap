@@ -1,20 +1,35 @@
+import { incompleteDateMessage } from '../surveyDate'
 import type { ImportErrors, RecordingChoice, RecordingSummary } from './api'
-import { canTick } from './recordingSelection'
 
 // What an import sends, and where the API's messages about it go.
 
-// The ticked rows that can be imported, in file order, each with the survey date its segment gets.
+// The ticked rows, in file order, each with the survey date its segment gets, or null when it has none.
 export function importChoices(
   recordings: RecordingSummary[],
   ticked: ReadonlySet<number>,
 ): RecordingChoice[] {
   return recordings
-    .filter((recording) => ticked.has(recording.position) && canTick(recording))
+    .filter((recording) => ticked.has(recording.position))
     .map((recording) => ({
       position: recording.position,
-      // canTick has checked that there is a date.
-      surveyDate: recording.date as string,
+      surveyDate: recording.date,
     }))
+}
+
+// A row's date field holds no value until its day, month and year are all typed, so a partly typed date would be sent
+// as no survey date. incomplete holds the positions of the rows whose field says its date is partly typed. Each of
+// those that is ticked gets a message on its row, and the import isn't sent; an unticked one doesn't matter. Returns
+// null when none is ticked. A blank date is imported as no survey date.
+export function incompleteDateMessages(
+  ticked: ReadonlySet<number>,
+  incomplete: number[],
+): Record<number, string[]> | null {
+  const rows = incomplete.filter((position) => ticked.has(position))
+  return rows.length === 0
+    ? null
+    : Object.fromEntries(
+        rows.map((position) => [position, [incompleteDateMessage]]),
+      )
 }
 
 // The API keys a message about a choice by its index in what was sent (recordings[1].surveyDate,
