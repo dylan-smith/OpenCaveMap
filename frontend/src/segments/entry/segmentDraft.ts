@@ -1,5 +1,6 @@
 import type { UnitSystem } from '../../projects/api'
 import type { Segment, SegmentRequest } from '../api'
+import { shotLabelText, stationLabelText } from '../labels'
 import type { SegmentReadings } from '../map/stationPositions'
 import { roundLength } from '../readings'
 import { localDate } from './localDate'
@@ -267,13 +268,13 @@ export function rowField(rowKey: string, field: string) {
   return `${rowKey}.${field}`
 }
 
-// A label is the segment's number and the row's position, joined by a dot. Stations count from 0 and shots from 1.
+// A row's name: Station or Shot, and its label.
 export function stationLabel(draft: Draft, index: number) {
-  return `Station ${draft.number}.${index}`
+  return `Station ${stationLabelText(draft.number, index)}`
 }
 
 export function shotLabel(draft: Draft, index: number) {
-  return `Shot ${draft.number}.${index + 1}`
+  return `Shot ${shotLabelText(draft.number, index)}`
 }
 
 // The readings in the order they're written on a slate: each station's depth, then the distance and azimuth of the

@@ -1,18 +1,7 @@
 import Box from '@mui/material/Box'
 import type { UnitSystem } from '../../projects/api'
-import { fitScale, fitToBox } from './fitToBox'
-import { roundScaleBar } from './scaleBar'
-import { stationLabels } from './stationLabels'
-import { stationPositions } from './stationPositions'
+import { fontSize, segmentMapLayout, stationRadius } from './segmentMapLayout'
 import type { SegmentReadings } from './stationPositions'
-
-const stationRadius = 5
-// Labels and the scale bar's text are this size, in the drawing's units, and with either the drawing keeps this much
-// clear inside its edges, for a label beside a station at the edge and for the scale bar at the bottom.
-const fontSize = 14
-const textMargin = 40
-// The scale bar's distance from the drawing's left and bottom edges.
-const barInset = 10
 
 // A segment map: the segment seen from above with north up, a dot for each station that can be placed and a line for
 // each shot between them, fitted to the box. With a label it is an image of that name. Without one it is hidden from
@@ -35,16 +24,13 @@ function SegmentMap({
   // With scaleBar, a scale bar up to a quarter of the width is drawn in the bottom left, in the readings' unit system.
   scaleBar?: { unitSystem: UnitSystem }
 }) {
-  const positions = stationPositions(readings)
-  const box = {
+  const layout = segmentMapLayout(readings, {
     width,
     height,
-    margin: labels || scaleBar ? textMargin : stationRadius * 3,
-  }
-  const points = fitToBox(positions, box)
-  const bar =
-    scaleBar &&
-    roundScaleBar(fitScale(positions, box), width / 4, scaleBar.unitSystem)
+    labels,
+    scaleBar,
+  })
+  const { points } = layout
 
   return (
     <Box
@@ -86,28 +72,25 @@ function SegmentMap({
             fill="currentColor"
           />
         ))}
-        {labels && (
-          <Box
-            component="g"
-            sx={{ color: 'text.primary' }}
-            fill="currentColor"
-            fontSize={fontSize}
-          >
-            {stationLabels(points, labels.segmentNumber, fontSize).map(
-              ({ text, at }) => (
-                <text
-                  key={text}
-                  data-testid="segment-map-label"
-                  x={at.x + stationRadius}
-                  y={at.y - stationRadius}
-                >
-                  {text}
-                </text>
-              ),
-            )}
-          </Box>
-        )}
-        {bar && (
+        <Box
+          component="g"
+          sx={{ color: 'text.primary' }}
+          fill="currentColor"
+          fontSize={fontSize}
+        >
+          {layout.labels.map(({ text, x, y, anchor }) => (
+            <text
+              key={text}
+              data-testid="segment-map-label"
+              x={x}
+              y={y}
+              textAnchor={anchor}
+            >
+              {text}
+            </text>
+          ))}
+        </Box>
+        {layout.scaleBar && (
           <Box
             component="g"
             data-testid="segment-map-scale-bar"
@@ -116,13 +99,13 @@ function SegmentMap({
             fontSize={fontSize}
           >
             <rect
-              x={barInset}
-              y={height - barInset - 3}
-              width={bar.length}
-              height={3}
+              x={layout.scaleBar.x}
+              y={layout.scaleBar.y}
+              width={layout.scaleBar.length}
+              height={layout.scaleBar.thickness}
             />
-            <text x={barInset} y={height - barInset - 7}>
-              {bar.text}
+            <text x={layout.scaleBar.x} y={layout.scaleBar.textY}>
+              {layout.scaleBar.text}
             </text>
           </Box>
         )}
