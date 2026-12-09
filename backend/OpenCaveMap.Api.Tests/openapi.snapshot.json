@@ -71,6 +71,8 @@
         "properties": {
           "position": {
             "format": "int32",
+            "maximum": 2147483647,
+            "minimum": 0,
             "type": [
               "null",
               "integer"
@@ -84,6 +86,10 @@
             ]
           }
         },
+        "required": [
+          "position",
+          "surveyDate"
+        ],
         "type": "object"
       },
       "RecordingSummary": {
@@ -795,11 +801,16 @@
                         "items": {
                           "$ref": "#/components/schemas/RecordingChoice"
                         },
+                        "minItems": 1,
                         "type": "array"
                       }
                     },
                     "type": "object"
                   }
+                ],
+                "required": [
+                  "file",
+                  "recordings"
                 ],
                 "type": "object"
               }
@@ -865,6 +876,9 @@
                     "$ref": "#/components/schemas/IFormFile"
                   }
                 },
+                "required": [
+                  "file"
+                ],
                 "type": "object"
               }
             }
