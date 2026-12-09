@@ -5,6 +5,7 @@ import { trackEvent, trackException } from '../../telemetry'
 import { importRecordings, ImportRejectedError } from './api'
 import type { RecordingSummary } from './api'
 import { importChoices, importMessages } from './importRequest'
+import { datedRecordings, editDate } from './recordingDates'
 import {
   blankSelection,
   selectAll,
@@ -13,8 +14,9 @@ import {
 } from './recordingSelection'
 import type { Selection } from './recordingSelection'
 
-// The rows ticked in the list of a file's recordings, and importing them. A new list starts with nothing ticked. On
-// success the user is returned to the project; when the API refuses, its messages are kept with the ticks.
+// The rows ticked in the list of a file's recordings, their dates as edited, and importing them. A new list starts
+// with nothing ticked and the device's dates. On success the user is returned to the project; when the API refuses,
+// its messages are kept with the ticks and dates.
 export function useRecordingImport(
   projectId: number,
   file: File,
@@ -26,6 +28,7 @@ export function useRecordingImport(
   const [notFound, setNotFound] = useState(false)
 
   const selection = selectionFor(stored, recordings)
+  const dated = datedRecordings(recordings, selection.dates)
 
   function update(change: Partial<Selection>) {
     setStored((previous) => ({
@@ -35,7 +38,7 @@ export function useRecordingImport(
   }
 
   async function importTicked() {
-    const choices = importChoices(recordings, selection.ticked)
+    const choices = importChoices(dated, selection.ticked)
     setImporting(true)
     update({ rowMessages: {}, messages: [] })
 
@@ -66,16 +69,19 @@ export function useRecordingImport(
   }
 
   return {
+    // The recordings with their dates as edited, which the rows show.
+    rows: dated,
     ticked: selection.ticked,
     rowMessages: selection.rowMessages,
     messages: selection.messages,
-    canImport:
-      !importing && importChoices(recordings, selection.ticked).length > 0,
+    canImport: !importing && importChoices(dated, selection.ticked).length > 0,
     importing,
     notFound,
     toggle: (position: number) =>
       update({ ticked: toggleTick(selection.ticked, position) }),
-    selectAll: () => update({ ticked: selectAll(recordings) }),
+    changeDate: (position: number, value: string) =>
+      update(editDate(selection, position, value)),
+    selectAll: () => update({ ticked: selectAll(dated) }),
     selectNone: () => update({ ticked: new Set() }),
     importTicked,
   }

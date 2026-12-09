@@ -60,6 +60,7 @@ describe('selectionFor', () => {
   const stored: Selection = {
     recordings: list,
     ticked: new Set([1]),
+    dates: { 0: '2026-03-07' },
     rowMessages: { 1: ['Distance must be more than zero.'] },
     messages: ["These recordings couldn't be imported."],
   }
@@ -74,6 +75,7 @@ describe('selectionFor', () => {
     expect(selectionFor(stored, replaced)).toEqual({
       recordings: replaced,
       ticked: new Set(),
+      dates: {},
       rowMessages: {},
       messages: [],
     })
