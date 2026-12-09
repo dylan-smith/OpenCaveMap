@@ -49,8 +49,8 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         AssertJson(expected, await response.Content.ReadFromJsonAsync<JsonNode>());
         AssertJson(expected, await GetJsonAsync(client, url));
         var listed = (await GetJsonAsync(client, $"/api/projects/{projectId}/segments")).AsArray();
-        Assert.Equal(["2026-11-20", "2026-03-02"], listed.Select(row => (string?)row!["surveyDate"]));
-        Assert.Equal(7m, (decimal)listed[1]!["totalLength"]!);
+        Assert.Equal(["2026-03-02", "2026-11-20"], listed.Select(row => (string?)row!["surveyDate"]));
+        Assert.Equal(7m, (decimal)listed[0]!["totalLength"]!);
     }
 
     [Fact]

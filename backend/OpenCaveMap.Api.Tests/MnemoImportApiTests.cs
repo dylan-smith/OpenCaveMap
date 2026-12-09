@@ -31,7 +31,7 @@ public class MnemoImportApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([2, 3], created.Select(segment => (int)segment!["number"]!));
         var listed = await GetJsonAsync(client, $"/api/projects/{projectId}/segments");
         Assert.Equal(
-            ["2 B52 2026-11-10", "3 B03 2026-03-06", "1 By hand 2026-01-02"],
+            ["3 B03 2026-03-06", "2 B52 2026-11-10", "1 By hand 2026-01-02"],
             listed.AsArray().Select(segment => $"{segment!["number"]} {segment["name"]} {segment["surveyDate"]}"));
 
         var b03 = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created[1]!["id"]}");
