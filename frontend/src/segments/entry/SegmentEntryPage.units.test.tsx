@@ -29,7 +29,7 @@ afterEach(() => {
 
 describe('unit system on the segment entry screen', () => {
   it('shows feet on the depth and distance fields of a segment in imperial, and not on azimuths', async () => {
-    mockApi({ blank: blankSegment('2026-11-21', 'imperial') })
+    mockApi({ blank: blankSegment('imperial') })
 
     await openNewSegment()
 
@@ -61,7 +61,7 @@ describe('unit system on the segment entry screen', () => {
     const user = userEvent.setup()
     let created: { unitSystem?: unknown; shots?: unknown } | undefined
     mockApi({
-      blank: blankSegment('2026-11-21', 'imperial'),
+      blank: blankSegment('imperial'),
       onCreate: (body) => {
         created = body as typeof created
         return Promise.resolve(jsonResponse({}, 201))

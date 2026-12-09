@@ -31,16 +31,13 @@ export const savedSegments = [
   },
 ]
 
-// What the API returns for the blank new segment: its number, the default survey date, the project's unit system,
-// two stations and a shot.
-export function blankSegment(
-  surveyDate: string | null = '2026-11-21',
-  unitSystem = 'metric',
-) {
+// What the API returns for the blank new segment: its number, no survey date, the project's unit system, two
+// stations and a shot.
+export function blankSegment(unitSystem = 'metric') {
   return {
     id: null,
     number: 4,
-    surveyDate,
+    surveyDate: null,
     name: null,
     note: null,
     unitSystem,

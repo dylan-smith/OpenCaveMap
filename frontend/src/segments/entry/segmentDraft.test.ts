@@ -81,13 +81,26 @@ describe('toDraft and toRequest', () => {
       ['30', '45'],
       ['8.13', '359.5'],
     ])
-    expect(blank).toMatchObject({ surveyDate: '', name: '', note: '' })
+    expect(blank).toMatchObject({ name: '', note: '' })
     expect(blank.stations[0]).toMatchObject({ depth: '', note: '' })
     expect(blank.shots[0]).toMatchObject({
       distance: '',
       azimuth: '',
       note: '',
     })
+  })
+
+  // Today is 2026-12-09. Only a new segment, which has no id yet, starts on it.
+  it.each([
+    ['a new segment', '2026-12-09', blankSegment()],
+    ['a saved segment', '2026-11-21', savedSegment()],
+    [
+      'a saved segment with no survey date',
+      '',
+      { ...savedSegment(), surveyDate: null },
+    ],
+  ])('starts %s on survey date "%s"', (_, surveyDate, segment) => {
+    expect(toDraft(segment, '2026-12-09').surveyDate).toBe(surveyDate)
   })
 
   it('sends a saved segment back exactly as the API sent it when nothing was changed', () => {

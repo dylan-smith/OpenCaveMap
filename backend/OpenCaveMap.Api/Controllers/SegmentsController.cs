@@ -59,8 +59,8 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
     }
 
     /// <summary>
-    /// The segment the entry screen starts from: the number it will get, the survey date of the project's most
-    /// recently added segment, the project's unit system, two blank stations and one blank shot.
+    /// The segment the entry screen starts from: the number it will get, no survey date (the entry screen fills in
+    /// the date on the surveyor's device), the project's unit system, two blank stations and one blank shot.
     /// </summary>
     [HttpGet("new")]
     public async Task<ActionResult<SegmentResponse>> GetNew(int projectId)
@@ -75,18 +75,12 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             return NotFound();
         }
 
-        var lastSurveyDate = await dbContext.Segments
-            .Where(segment => segment.ProjectId == projectId)
-            .OrderByDescending(segment => segment.Number)
-            .Select(segment => segment.SurveyDate)
-            .FirstOrDefaultAsync();
-
         var number = project.LastSegmentNumber + 1;
 
         return Ok(new SegmentResponse(
             Id: null,
             number,
-            lastSurveyDate,
+            SurveyDate: null,
             Name: null,
             Note: null,
             project.UnitSystem,

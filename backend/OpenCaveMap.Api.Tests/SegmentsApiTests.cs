@@ -87,7 +87,7 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
-    public async Task Create_IssuesNumbersFromOneInCreationOrder_AndTheNextNewSegmentDefaultsToTheLastSurveyDate()
+    public async Task Create_IssuesNumbersFromOneInCreationOrder_AndTheNextNewSegmentHasNoSurveyDate()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
@@ -99,7 +99,7 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal(1, (int)first["number"]!);
         Assert.Equal(2, (int)second["number"]!);
         Assert.Equal(3, (int)next["number"]!);
-        Assert.Equal("2026-03-02", (string?)next["surveyDate"]);
+        Assert.Null(next["surveyDate"]);
     }
 
     [Fact]

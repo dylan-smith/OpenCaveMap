@@ -10,12 +10,7 @@ import {
   unreachableMessage,
 } from '../../test/mockFetch'
 import { renderAt } from '../../test/renderAt'
-import {
-  blankSegment,
-  mockApi,
-  openNewSegment,
-  savedSegments,
-} from '../fixtures'
+import { mockApi, openNewSegment, savedSegments } from '../fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -31,15 +26,18 @@ afterEach(() => {
   act(() => setSession(null))
   vi.restoreAllMocks()
   vi.clearAllMocks()
+  vi.useRealTimers()
 })
 
 describe('segment entry screen', () => {
-  it('opens the new segment the API supplies, with the default survey date', async () => {
+  it("opens the new segment the API supplies, on today's date", async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 11, 9, 21, 30))
     mockApi()
 
     await openNewSegment()
 
-    expect(screen.getByLabelText(/Survey date/)).toHaveValue('2026-11-21')
+    expect(screen.getByLabelText(/Survey date/)).toHaveValue('2026-12-09')
     expect(screen.getByLabelText('Name')).toHaveValue('')
     expect(screen.getByLabelText('Segment note')).toHaveValue('')
     for (const name of [
@@ -56,19 +54,10 @@ describe('segment entry screen', () => {
     expect(screen.queryByLabelText(/Shot 4\.2/)).not.toBeInTheDocument()
   })
 
-  it('leaves the survey date empty for a project with no segments', async () => {
-    mockApi({ blank: blankSegment(null) })
-
-    await openNewSegment()
-
-    expect(screen.getByLabelText(/Survey date/)).toHaveValue('')
-  })
-
   it('does not require a survey date, and saves the segment without one', async () => {
     const user = userEvent.setup()
     let created: unknown
     mockApi({
-      blank: blankSegment(null),
       onCreate: (body) => {
         created = body
         return Promise.resolve(jsonResponse({}, 201))
@@ -77,6 +66,7 @@ describe('segment entry screen', () => {
     await openNewSegment()
 
     expect(screen.getByLabelText('Survey date')).not.toBeRequired()
+    await user.clear(screen.getByLabelText('Survey date'))
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     expect(
@@ -125,6 +115,8 @@ describe('segment entry screen', () => {
   })
 
   it('saves what was typed and returns to the project page, where the segment is listed', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 10, 21, 12, 0))
     const user = userEvent.setup()
     let created: unknown
     mockApi({

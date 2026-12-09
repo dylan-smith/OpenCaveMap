@@ -1,6 +1,7 @@
 import type { UnitSystem } from '../../projects/api'
 import type { Segment, SegmentRequest } from '../api'
 import { roundLength } from '../readings'
+import { localDate } from './localDate'
 
 // What the user has typed. Readings are kept as text, and read as numbers when the segment is saved. key identifies a
 // row to React, since rows added here have no id until they're saved. shots[i] runs from stations[i] to
@@ -100,11 +101,16 @@ function lengthToSend(
     : typed
 }
 
-export function toDraft(segment: Segment): Draft {
+// A new segment, which has no id yet, starts on today's date, YYYY-MM-DD on the device's calendar. A saved one shows
+// its own date, or none.
+export function toDraft(
+  segment: Segment,
+  today = localDate(new Date()),
+): Draft {
   return {
     number: segment.number,
     unitSystem: segment.unitSystem,
-    surveyDate: segment.surveyDate ?? '',
+    surveyDate: segment.id === null ? today : (segment.surveyDate ?? ''),
     name: segment.name ?? '',
     note: segment.note ?? '',
     stations: segment.stations.map((station) => ({
