@@ -16,15 +16,15 @@ export function mapHighlight(
   return shot >= 0 ? { shot } : undefined
 }
 
-// Which station or shot row has focus, so the segment map can highlight it. A row reports its focus and its blur,
-// and moving between rows blurs one before focusing the next.
+// Which station or shot row has focus, so the segment map can highlight it. It records focus, and never moves it: a
+// row reports focus coming into it and leaving it, and moving between rows leaves one before coming into the next.
 export function useRowFocus(draft: Draft | null) {
   const [focusedRow, setFocusedRow] = useState<string | null>(null)
 
   return {
     highlight: draft === null ? undefined : mapHighlight(draft, focusedRow),
-    focus: setFocusedRow,
-    blur: () => setFocusedRow(null),
+    rowFocused: setFocusedRow,
+    rowBlurred: () => setFocusedRow(null),
   }
 }
 

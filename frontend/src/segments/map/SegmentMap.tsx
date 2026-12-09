@@ -8,7 +8,8 @@ const stationRadius = 5
 // A station or a shot to highlight, by its position along the segment, counting each from 0.
 export type SegmentMapHighlight = { station: number } | { shot: number }
 
-// A highlighted station or shot is drawn larger or wider as well as in another colour, so it doesn't rely on colour.
+// A highlighted station or shot is drawn larger or wider as well as in another colour, so it doesn't rely on colour. A
+// highlighted shot also rings the stations at its ends, so one of no length, hidden under their dots, still shows.
 const highlightedStationRadius = 9
 const highlightedShotWidth = 5
 
@@ -39,6 +40,10 @@ function SegmentMap({
     height,
     margin: stationRadius * 3,
   })
+  const shotEnds =
+    highlightedShot !== null && highlightedShot + 1 < points.length
+      ? points.slice(highlightedShot, highlightedShot + 2)
+      : []
 
   return (
     <Box
@@ -67,12 +72,9 @@ function SegmentMap({
             x2={to.x}
             y2={to.y}
             stroke="currentColor"
-            strokeWidth={2}
+            strokeWidth={index === highlightedShot ? highlightedShotWidth : 2}
             strokeLinecap="round"
-            {...(index === highlightedShot && {
-              'data-highlighted': true,
-              strokeWidth: highlightedShotWidth,
-            })}
+            data-highlighted={index === highlightedShot || undefined}
           />
         ))}
         {points.map((point, index) => (
@@ -81,12 +83,26 @@ function SegmentMap({
             data-testid="segment-map-station"
             cx={point.x}
             cy={point.y}
-            r={stationRadius}
+            r={
+              index === highlightedStation
+                ? highlightedStationRadius
+                : stationRadius
+            }
             fill="currentColor"
-            {...(index === highlightedStation && {
-              'data-highlighted': true,
-              r: highlightedStationRadius,
-            })}
+            data-highlighted={index === highlightedStation || undefined}
+          />
+        ))}
+        {shotEnds.map((point, index) => (
+          <circle
+            key={index}
+            data-testid="segment-map-shot-end"
+            data-highlighted
+            cx={point.x}
+            cy={point.y}
+            r={highlightedStationRadius}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
           />
         ))}
       </svg>

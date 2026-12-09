@@ -17,8 +17,9 @@ import { comparisonText, toDraft, toRequest } from './segmentDraft'
 import { useSegmentEditing } from './segmentEditing'
 
 // Enters a new segment when segmentId is null, and otherwise corrects that saved segment. This loads, saves and
-// deletes the segment. The changes made in between are useSegmentEditing's, and the fields are SegmentForm's.
-// remove is null for a segment that isn't saved yet, which has nothing to delete.
+// deletes the segment, and gives the screen the row with focus (see useRowFocus) for the segment map to highlight.
+// The changes made in between are useSegmentEditing's, and the fields are SegmentForm's. remove is null for a segment
+// that isn't saved yet, which has nothing to delete.
 export function useSegmentEntry(projectId: number, segmentId: number | null) {
   const navigate = useNavigate()
   const editing = useSegmentEditing()

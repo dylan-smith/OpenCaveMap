@@ -139,8 +139,8 @@ function SegmentForm({
                 onNoteKeyDown={(event) =>
                   handleNoteKeyDown(rowField(station.key, 'depth'), event)
                 }
-                onFocus={() => rowFocus.focus(station.key)}
-                onBlur={rowFocus.blur}
+                onFocus={() => rowFocus.rowFocused(station.key)}
+                onBlur={rowFocus.rowBlurred}
               />
               {shot && (
                 <ShotRow
@@ -157,8 +157,8 @@ function SegmentForm({
                   onNoteKeyDown={(event) =>
                     handleNoteKeyDown(rowField(shot.key, 'azimuth'), event)
                   }
-                  onFocus={() => rowFocus.focus(shot.key)}
-                  onBlur={rowFocus.blur}
+                  onFocus={() => rowFocus.rowFocused(shot.key)}
+                  onBlur={rowFocus.rowBlurred}
                 />
               )}
             </Box>
