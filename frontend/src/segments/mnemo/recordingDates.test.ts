@@ -1,19 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { RecordingSummary } from './api'
-import { recordings } from './fixtures'
+import { recording } from './fixtures'
 import {
   datedRecordings,
   datePositionAttribute,
   editDate,
   incompleteDatePositions,
 } from './recordingDates'
-
-function recording(
-  position: number,
-  date: string | null = '2026-03-06',
-): RecordingSummary {
-  return { ...recordings[1], position, name: `B0${position}`, date }
-}
 
 describe('datedRecordings', () => {
   it.each([
@@ -34,9 +26,9 @@ describe('datedRecordings', () => {
     ['blanks a date that was cleared', '2026-03-06', { 0: '' }, null],
     ['ignores another row’s edit', '2026-03-06', { 1: '' }, '2026-03-06'],
   ])('%s', (_case, date, dates: Record<number, string>, after) => {
-    const [edited] = datedRecordings([recording(0, date)], dates)
+    const [edited] = datedRecordings([recording(0, { date })], dates)
 
-    expect(edited).toEqual(recording(0, after))
+    expect(edited).toEqual(recording(0, { date: after }))
   })
 })
 

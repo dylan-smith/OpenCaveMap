@@ -29,7 +29,7 @@ public static class RecordingConversion
             Name = recording.Name,
             UnitSystem = UnitSystem.Metric,
             Stations = [.. StationDepths(recording).Select(depth => new StationRequest { Depth = depth })],
-            Shots = [.. ShotReadings(recording).Select(shot => new ShotRequest
+            Shots = [.. ShotsInMetres(recording).Select(shot => new ShotRequest
             {
                 Distance = shot.Distance,
                 Azimuth = shot.Azimuth,
@@ -40,16 +40,17 @@ public static class RecordingConversion
     }
 
     /// <summary>
-    /// The segment's readings in the project's unit system, as <see cref="ToSegment"/> would give them, whether or not
-    /// the validator would accept the segment.
+    /// The readings <see cref="ToSegment"/> sends to the validator, converted to <paramref name="unitSystem"/>: not
+    /// checked, rounded or normalised as the validator would, so they are given for every recording, including one
+    /// it would refuse.
     /// </summary>
     public static SegmentReadings Readings(Recording recording, UnitSystem unitSystem)
     {
-        return SegmentReadingsMapping.FromMetres(StationDepths(recording), ShotReadings(recording), unitSystem);
+        return SegmentReadingsMapping.FromMetres(StationDepths(recording), ShotsInMetres(recording), unitSystem);
     }
 
     // Each shot's distance in metres and its azimuth, the mean of the headings the device read at its two ends.
-    private static IEnumerable<(decimal Distance, decimal Azimuth)> ShotReadings(Recording recording)
+    private static IEnumerable<(decimal Distance, decimal Azimuth)> ShotsInMetres(Recording recording)
     {
         return recording.Shots.Select(shot => (shot.Length, MeanHeading(shot.HeadingIn, shot.HeadingOut)));
     }

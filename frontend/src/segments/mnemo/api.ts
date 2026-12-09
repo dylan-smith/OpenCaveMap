@@ -3,7 +3,7 @@ import { ApiError } from '../../api/errors'
 import type { ValidationProblem } from '../../api/errors'
 import { apiBaseUrl } from '../../config'
 import type { UnitSystem } from '../../projects/api'
-import type { SegmentReadings } from '../map/stationPositions'
+import type { SavedReadings } from '../api'
 
 // A recording in a Mnemo file, as the API lists it. position is its place in the file's list, from 0. date is
 // YYYY-MM-DD, or null when the device's clock was unset. totalLength and maxDepth are in unitSystem, the project's,
@@ -18,7 +18,7 @@ export type RecordingSummary = {
   maxDepth: number
   unitSystem: UnitSystem
   alreadyImported: boolean
-  readings: SegmentReadings
+  readings: SavedReadings
 }
 
 // The recordings in the file, in the order they were recorded. Returns null when there's no project with this id. A

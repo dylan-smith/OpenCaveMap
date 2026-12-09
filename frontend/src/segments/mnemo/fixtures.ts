@@ -80,6 +80,21 @@ export const recordings: RecordingSummary[] = [
   },
 ]
 
+// A recording at position, named B0 and its position, dated 2026-03-06 and otherwise B03 in a metric project, with
+// changes made to it.
+export function recording(
+  position: number,
+  changes: Partial<RecordingSummary> = {},
+): RecordingSummary {
+  return {
+    ...recordings[1],
+    position,
+    name: `B0${position}`,
+    date: '2026-03-06',
+    ...changes,
+  }
+}
+
 // A fake API that lists the recordings, listed, and answers an import with onImport, given the form sent.
 export function mockImportApi(
   onImport: (form: FormData) => Promise<Response> = () =>
