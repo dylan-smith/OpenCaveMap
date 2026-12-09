@@ -1,5 +1,5 @@
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Data;
@@ -19,13 +19,16 @@ namespace OpenCaveMap.Api.Controllers;
 [Route("api/projects/{projectId:int}/segments/mnemo")]
 public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoController> logger) : ControllerBase
 {
+    private const string NoChoices = "Choose at least one recording to import.";
+
     /// <summary>
     /// The recordings in a Mnemo file, in the order they were recorded, with lengths and depths in the project's unit
     /// system. Recordings with no shots are left out.
     /// </summary>
     [HttpPost("recordings")]
     [Consumes("multipart/form-data")]
-    public async Task<ActionResult<IEnumerable<RecordingSummary>>> ListRecordings(int projectId, IFormFile? file)
+    public async Task<ActionResult<IEnumerable<RecordingSummary>>> ListRecordings(
+        int projectId, [Required(ErrorMessage = MnemoUpload.Missing)] IFormFile file)
     {
         if (await dbContext.Projects.FindUnitSystemAsync(projectId) is not UnitSystem projectUnitSystem)
         {
@@ -66,7 +69,14 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
     [HttpPost("import")]
     [Consumes("multipart/form-data")]
     public async Task<ActionResult<IEnumerable<SegmentSummary>>> Import(
-        int projectId, IFormFile? file, [FromForm] List<RecordingChoice?>? recordings)
+        int projectId,
+        [Required(ErrorMessage = MnemoUpload.Missing)] IFormFile file,
+        // Named, so that an empty list's message is keyed by recordings and not by the empty prefix the binder falls
+        // back to when no field starts with recordings.
+        [FromForm(Name = "recordings")]
+        [Required(ErrorMessage = NoChoices)]
+        [MinLength(1, ErrorMessage = NoChoices)]
+        List<RecordingChoice> recordings)
     {
         var project = await dbContext.Projects.FirstOrDefaultAsync(item => item.Id == projectId);
 
@@ -76,14 +86,11 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
             return NotFound();
         }
 
-        // Messages go in a dictionary of their own, since ModelState already holds the bound fields under the
-        // properties' names (recordings[0].Position), which would take the place of the messages' keys.
-        var errors = new ModelStateDictionary();
-
-        if (await MnemoImportValidator.ValidateAsync(file, recordings, errors) is not { } choices)
+        // The contract's rules have been checked: the file is sent, and each choice has a position and a date.
+        if (await MnemoImportValidator.ValidateAsync(file, recordings, ModelState) is not { } choices)
         {
             logger.LogWarning("Import from a Mnemo file into project {ProjectId} was refused", projectId);
-            return ValidationProblem(errors);
+            return ValidationProblem(ModelState);
         }
 
         // Each chosen recording becomes a segment as a typed-in one does.

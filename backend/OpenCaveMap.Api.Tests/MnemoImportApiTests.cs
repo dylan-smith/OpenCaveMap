@@ -7,8 +7,9 @@ using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 
 namespace OpenCaveMap.Api.Tests;
 
-// Importing chosen recordings from a Mnemo file, over HTTP. The import's rules are in MnemoImportValidatorTests and
-// how a recording becomes a segment's readings in RecordingConversionTests: these show that both are wired in.
+// Importing chosen recordings from a Mnemo file, over HTTP, with the contract's rules, which only a request can show.
+// The rules that need the file are in MnemoImportValidatorTests and how a recording becomes a segment's readings in
+// RecordingConversionTests: these show that both are wired in.
 public class MnemoImportApiTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
@@ -39,23 +40,60 @@ public class MnemoImportApiTests(WebApplicationFactory<Program> factory)
         Assert.Null((string?)b03["note"]);
     }
 
-    // B03 is chosen with no survey date, so B52, chosen with one, isn't imported either.
+    // B52 is chosen at a position the file has, and the second choice at one it hasn't, so neither is imported.
     [Fact]
     public async Task Import_RefusesTheWholeRequest_WithAMessageKeyedToTheChoice_AndSavesNothing()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
 
-        var response = await ImportAsync(client, projectId, Excerpt, (2, "2026-11-10"), (1, null));
+        var response = await ImportAsync(client, projectId, Excerpt, (2, "2026-11-10"), (9, "2026-03-06"));
 
-        await AssertValidationErrorsAsync(response, new() { ["recordings[1].surveyDate"] = ["Survey date is required."] });
+        await AssertValidationErrorsAsync(
+            response, new() { ["recordings[1].position"] = ["This file has no recording at this position."] });
         AssertJson("[]", await GetJsonAsync(client, $"/api/projects/{projectId}/segments"));
         Assert.Equal(1, (int)(await GetJsonAsync(client, $"/api/projects/{projectId}/segments/new"))["number"]!);
     }
 
-    // A missing file is reported with the choices' problems, each keyed to its choice.
+    // The contract's rules, from the attributes on the request. Null leaves a field out, so the first row sends no
+    // choice at all.
+    public static TheoryData<string, string?, string?, string, string> ContractRefusals => new()
+    {
+        { "No choices", null, null, "recordings", "Choose at least one recording to import." },
+        { "No position", null, "2026-11-10", "recordings[0].position", "Position is required." },
+        { "Below the first", "-1", "2026-11-10", "recordings[0].position", "Position must be 0 or more." },
+        { "No survey date", "1", null, "recordings[0].surveyDate", "Survey date is required." },
+    };
+
+    [Theory]
+    [MemberData(nameof(ContractRefusals))]
+    public async Task Import_RefusesWhatTheContractRefuses_WithAMessageKeyedToItsField(
+        string refusal, string? position, string? surveyDate, string key, string message)
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var fields = new Dictionary<string, string?>
+        {
+            ["recordings[0].position"] = position,
+            ["recordings[0].surveyDate"] = surveyDate,
+        };
+
+        var response = await PostFileAsync(
+            client,
+            $"/api/projects/{projectId}/segments/mnemo/import",
+            Excerpt,
+            fields
+                .Where(field => field.Value is not null)
+                .Select(field => KeyValuePair.Create(field.Key, field.Value!)));
+
+        Assert.True(response.StatusCode == HttpStatusCode.BadRequest, refusal);
+        await AssertValidationErrorsAsync(response, new() { [key] = [message] });
+    }
+
+    // The contract's rules are checked before the action runs, so a missing file is reported with a choice's missing
+    // survey date, and a recording chosen twice, which needs the file, only in the response once those are fixed.
     [Fact]
-    public async Task Import_ReportsAMissingFileAndTheChoicesProblemsTogether_KeyedToTheChoice()
+    public async Task Import_ReportsTheContractsProblemsTogether_BeforeTheChecksThatNeedTheFile()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
@@ -64,7 +102,11 @@ public class MnemoImportApiTests(WebApplicationFactory<Program> factory)
             client,
             $"/api/projects/{projectId}/segments/mnemo/import",
             file: null,
-            [new("recordings[0].position", "0")]);
+            [
+                new("recordings[0].position", "0"),
+                new("recordings[1].position", "0"),
+                new("recordings[1].surveyDate", "2026-11-10"),
+            ]);
 
         await AssertValidationErrorsAsync(response, new()
         {
