@@ -6,7 +6,8 @@ using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 
 namespace OpenCaveMap.Api.Tests;
 
-// That a new segment is checked before it's saved, over HTTP. The rules themselves are in SegmentValidatorTests.
+// That a new segment is checked before it's saved, over HTTP, and the contract's rules, which only a request can show.
+// The validator's rules are in SegmentValidatorTests.
 public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
@@ -40,8 +41,50 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
         AssertJson("[]", await GetJsonAsync(client, $"/api/projects/{projectId}/segments"));
     }
 
+    // Each rule of the contract, with its message keyed by the field's path in the request.
+    [Theory]
+    [InlineData("surveyDate", "null", "surveyDate", "Survey date is required.")]
+    [InlineData("unitSystem", "null", "unitSystem", "Unit system is required.")]
+    [InlineData("stations", "null", "stations", "A segment needs at least two stations.")]
+    [InlineData("stations", """[{ "depth": 3 }]""", "stations", "A segment needs at least two stations.")]
+    [InlineData("stations", """[{ "depth": 3 }, null]""", "stations", "A station can't be null.")]
+    [InlineData("shots", "[null]", "shots", "A shot can't be null.")]
+    [InlineData("stations[1].depth", "null", "stations[1].depth", "Depth is required.")]
+    [InlineData("shots[0].distance", "null", "shots[0].distance", "Distance is required.")]
+    [InlineData("shots[0].azimuth", "null", "shots[0].azimuth", "Azimuth is required.")]
+    [InlineData("shots[0].azimuth", "-0.0001", "shots[0].azimuth", "Azimuth must be from 0 to 360.")]
+    // Would round to 360, but it was sent over it.
+    [InlineData("shots[0].azimuth", "360.0001", "shots[0].azimuth", "Azimuth must be from 0 to 360.")]
+    public async Task Create_RejectsARequestThatBreaksTheContract(string path, string json, string key, string message)
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var body = ValidSegmentBody();
+        SetField(body, path, JsonNode.Parse(json));
+
+        var response = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", body);
+
+        await AssertValidationErrorsAsync(response, new() { [key] = [message] });
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(360)]
+    public async Task Create_AcceptsAnAzimuthFrom0To360(int azimuth)
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var body = ValidSegmentBody();
+        SetField(body, "shots[0].azimuth", azimuth);
+
+        var response = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", body);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    // The contract's rules are checked first, and the validator's once they pass.
     [Fact]
-    public async Task Create_ReportsEveryProblemAtOnce_AndSavesNothing()
+    public async Task Create_ReportsTheContractsProblemsTogether_ThenTheValidators_AndSavesNothing()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
@@ -49,15 +92,24 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
         SetField(body, "surveyDate", null);
         SetField(body, "stations[0].depth", null);
         SetField(body, "shots[0].azimuth", 400);
+        SetField(body, "shots[0].note", new string('a', 501));
 
-        var response = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", body);
+        var first = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", body);
 
-        await AssertValidationErrorsAsync(response, new()
+        await AssertValidationErrorsAsync(first, new()
         {
             ["surveyDate"] = ["Survey date is required."],
             ["stations[0].depth"] = ["Depth is required."],
             ["shots[0].azimuth"] = ["Azimuth must be from 0 to 360."],
         });
+
+        SetField(body, "surveyDate", "2026-11-21");
+        SetField(body, "stations[0].depth", 3);
+        SetField(body, "shots[0].azimuth", 45);
+
+        var second = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", body);
+
+        await AssertValidationErrorsAsync(second, new() { ["shots[0].note"] = ["Note must be 500 characters or fewer."] });
         AssertJson("[]", await GetJsonAsync(client, $"/api/projects/{projectId}/segments"));
         Assert.Equal(1, (int)(await GetJsonAsync(client, $"/api/projects/{projectId}/segments/new"))["number"]!);
     }

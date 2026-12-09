@@ -55,40 +55,6 @@ public class SegmentValidatorTests
         }
     }
 
-    [Theory]
-    [InlineData("surveyDate", "Survey date is required.")]
-    [InlineData("unitSystem", "Unit system is required.")]
-    public void Validate_RejectsAMissingSegmentField(string key, string message)
-    {
-        var request = ValidRequest();
-        if (key == "surveyDate")
-        {
-            request.SurveyDate = null;
-        }
-        else
-        {
-            request.UnitSystem = null;
-        }
-
-        AssertRejected(request, new() { [key] = [message] });
-    }
-
-    // Without a unit system the readings are checked as metres, so 328,083 is over the limit, which it isn't in feet.
-    [Fact]
-    public void Validate_StillChecksTheReadings_WhenTheUnitSystemIsMissing()
-    {
-        var request = ValidRequest(unitSystem: null);
-        request.Stations![1]!.Depth = 328083m;
-        request.Shots![0]!.Distance = 0m;
-
-        AssertRejected(request, new()
-        {
-            ["unitSystem"] = ["Unit system is required."],
-            [Depth] = ["Depth must be less than 100,000 m."],
-            [Distance] = ["Distance must be more than zero."],
-        });
-    }
-
     // Depths are converted to metres and rounded to six decimal places, half away from zero.
     public static TheoryData<UnitSystem, decimal, decimal> StoredDepths => new()
     {
@@ -111,9 +77,8 @@ public class SegmentValidatorTests
         Assert.Equal(stored, StoredReading(Depth, sent, unitSystem));
     }
 
-    public static TheoryData<UnitSystem, decimal?, string> RejectedDepths => new()
+    public static TheoryData<UnitSystem, decimal, string> RejectedDepths => new()
     {
-        { UnitSystem.Metric, null, "Depth is required." },
         { UnitSystem.Metric, -0.5m, "Depth must be zero or more." },
         // Rounds to 0 m, but it was sent below zero.
         { UnitSystem.Metric, -0.0000001m, "Depth must be zero or more." },
@@ -127,7 +92,7 @@ public class SegmentValidatorTests
 
     [Theory]
     [MemberData(nameof(RejectedDepths))]
-    public void Validate_RejectsADepth(UnitSystem unitSystem, decimal? sent, string message)
+    public void Validate_RejectsADepth(UnitSystem unitSystem, decimal sent, string message)
     {
         AssertRejected(WithReading(Depth, sent, unitSystem), new() { [Depth] = [message] });
     }
@@ -150,9 +115,8 @@ public class SegmentValidatorTests
         Assert.Equal(stored, StoredReading(Distance, sent, unitSystem));
     }
 
-    public static TheoryData<UnitSystem, decimal?, string> RejectedDistances => new()
+    public static TheoryData<UnitSystem, decimal, string> RejectedDistances => new()
     {
-        { UnitSystem.Metric, null, "Distance is required." },
         { UnitSystem.Metric, 0m, "Distance must be more than zero." },
         { UnitSystem.Metric, -3m, "Distance must be more than zero." },
         // More than zero as sent, but 0 m once rounded.
@@ -165,7 +129,7 @@ public class SegmentValidatorTests
 
     [Theory]
     [MemberData(nameof(RejectedDistances))]
-    public void Validate_RejectsADistance(UnitSystem unitSystem, decimal? sent, string message)
+    public void Validate_RejectsADistance(UnitSystem unitSystem, decimal sent, string message)
     {
         AssertRejected(WithReading(Distance, sent, unitSystem), new() { [Distance] = [message] });
     }
@@ -205,23 +169,6 @@ public class SegmentValidatorTests
     public void Validate_StoresAnAzimuth_Rounded(UnitSystem unitSystem, decimal sent, decimal stored)
     {
         Assert.Equal(stored, StoredReading(Azimuth, sent, unitSystem));
-    }
-
-    public static TheoryData<decimal?, string> RejectedAzimuths => new()
-    {
-        { null, "Azimuth is required." },
-        { -1m, "Azimuth must be from 0 to 360." },
-        { -0.0001m, "Azimuth must be from 0 to 360." },
-        // Would round to 360, but it was sent over it.
-        { 360.0001m, "Azimuth must be from 0 to 360." },
-        { 360.5m, "Azimuth must be from 0 to 360." },
-    };
-
-    [Theory]
-    [MemberData(nameof(RejectedAzimuths))]
-    public void Validate_RejectsAnAzimuth(decimal? sent, string message)
-    {
-        AssertRejected(WithReading(Azimuth, sent, UnitSystem.Metric), new() { [Azimuth] = [message] });
     }
 
     [Theory]
@@ -271,59 +218,21 @@ public class SegmentValidatorTests
         Assert.Null(GetText(segment!, key));
     }
 
+    // A missing list of shots is read as an empty one.
     [Theory]
-    [InlineData(1, 0, true, false)]
-    [InlineData(0, 0, true, true)]
-    [InlineData(2, 0, false, true)]
-    [InlineData(2, 2, false, true)]
-    [InlineData(3, 1, false, true)]
-    public void Validate_RejectsTooFewStations_OrAnyNumberOfShotsButOneFewer(
-        int stationCount, int shotCount, bool tooFewStations, bool wrongShots)
+    [InlineData(2, null)]
+    [InlineData(2, 0)]
+    [InlineData(2, 2)]
+    [InlineData(3, 1)]
+    public void Validate_RejectsAnyNumberOfShotsButOneFewerThanTheStations(int stationCount, int? shotCount)
     {
         var request = ValidRequest();
         request.Stations = [.. Enumerable.Range(0, stationCount).Select(_ => new StationRequest { Depth = 3 })];
-        request.Shots = [.. Enumerable.Range(0, shotCount).Select(_ => new ShotRequest { Distance = 5, Azimuth = 90 })];
-        var expected = new Dictionary<string, string[]>();
-        if (tooFewStations)
-        {
-            expected["stations"] = ["A segment needs at least two stations."];
-        }
+        request.Shots = shotCount is int count
+            ? [.. Enumerable.Range(0, count).Select(_ => new ShotRequest { Distance = 5, Azimuth = 90 })]
+            : null;
 
-        if (wrongShots)
-        {
-            expected["shots"] = ["A segment needs exactly one fewer shot than it has stations."];
-        }
-
-        AssertRejected(request, expected);
-    }
-
-    [Fact]
-    public void Validate_ReadsMissingStationAndShotListsAsEmpty()
-    {
-        var request = ValidRequest();
-        request.Stations = null;
-        request.Shots = null;
-
-        AssertRejected(request, new()
-        {
-            ["stations"] = ["A segment needs at least two stations."],
-            ["shots"] = ["A segment needs exactly one fewer shot than it has stations."],
-        });
-    }
-
-    [Fact]
-    public void Validate_ReadsAMissingStationOrShotAsABlankOne()
-    {
-        var request = ValidRequest();
-        request.Stations![1] = null;
-        request.Shots![0] = null;
-
-        AssertRejected(request, new()
-        {
-            [Depth] = ["Depth is required."],
-            [Distance] = ["Distance is required."],
-            [Azimuth] = ["Azimuth is required."],
-        });
+        AssertRejected(request, new() { ["shots"] = ["A segment needs exactly one fewer shot than it has stations."] });
     }
 
     // The segment being replaced has stations 1, 2 and 3, and shots 11 and 12.
@@ -366,7 +275,7 @@ public class SegmentValidatorTests
     }
 
     // Two stations and one shot, all valid.
-    private static SegmentRequest ValidRequest(UnitSystem? unitSystem = UnitSystem.Metric)
+    private static SegmentRequest ValidRequest(UnitSystem unitSystem = UnitSystem.Metric)
     {
         return new SegmentRequest
         {
@@ -379,19 +288,19 @@ public class SegmentValidatorTests
         };
     }
 
-    private static SegmentRequest WithReading(string key, decimal? value, UnitSystem unitSystem)
+    private static SegmentRequest WithReading(string key, decimal value, UnitSystem unitSystem)
     {
         var request = ValidRequest(unitSystem);
         switch (key)
         {
             case Depth:
-                request.Stations![1]!.Depth = value;
+                request.Stations![1].Depth = value;
                 break;
             case Distance:
-                request.Shots![0]!.Distance = value;
+                request.Shots![0].Distance = value;
                 break;
             default:
-                request.Shots![0]!.Azimuth = value;
+                request.Shots![0].Azimuth = value;
                 break;
         }
 
@@ -422,10 +331,10 @@ public class SegmentValidatorTests
                 request.Note = text;
                 break;
             case "stations[0].note":
-                request.Stations![0]!.Note = text;
+                request.Stations![0].Note = text;
                 break;
             default:
-                request.Shots![0]!.Note = text;
+                request.Shots![0].Note = text;
                 break;
         }
     }

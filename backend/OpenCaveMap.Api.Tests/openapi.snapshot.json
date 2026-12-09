@@ -166,6 +166,7 @@
             "items": {
               "$ref": "#/components/schemas/StationRequest"
             },
+            "minItems": 2,
             "type": [
               "null",
               "array"
@@ -189,6 +190,11 @@
             ]
           }
         },
+        "required": [
+          "surveyDate",
+          "unitSystem",
+          "stations"
+        ],
         "type": "object"
       },
       "SegmentResponse": {
@@ -298,6 +304,8 @@
         "properties": {
           "azimuth": {
             "format": "double",
+            "maximum": 360,
+            "minimum": 0,
             "type": [
               "null",
               "number"
@@ -324,6 +332,10 @@
             ]
           }
         },
+        "required": [
+          "distance",
+          "azimuth"
+        ],
         "type": "object"
       },
       "ShotResponse": {
@@ -387,6 +399,9 @@
             ]
           }
         },
+        "required": [
+          "depth"
+        ],
         "type": "object"
       },
       "StationResponse": {
