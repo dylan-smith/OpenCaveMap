@@ -1,7 +1,6 @@
 import Box from '@mui/material/Box'
 import SegmentMap from '../map/SegmentMap'
 import DenseReadings from './DenseReadings'
-import { rowText } from './denseRows'
 import type { RowFocus } from './rowFocus'
 import { draftReadings } from './segmentDraft'
 import type { Draft } from './segmentDraft'
@@ -41,7 +40,7 @@ function MapMode({
         highlight={rowFocus.highlight}
         onHover={rowFocus.mapHovered}
         onHoverEnd={rowFocus.hoverEnded}
-        tooltip={rowText(draft, rowFocus.mapHoveredRow)}
+        tooltip={rowFocus.mapTooltip}
       />
     </Box>
   )
