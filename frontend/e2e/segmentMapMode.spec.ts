@@ -71,4 +71,45 @@ test.describe('Map mode', () => {
       page.getByRole('button', { name: 'Enlarge segment map' }),
     ).toBeHidden()
   })
+
+  test('scrolls the dense list, and not the page, to the row of a station pointed at on the segment map', async ({
+    page,
+    request,
+  }) => {
+    // A straight line of 40 stations, too many rows for the dense list's column to show at once.
+    const created = await request.post(
+      `${projectsApiUrl}/${projectId}/segments`,
+      {
+        data: {
+          surveyDate: '2026-11-21',
+          name: 'Long line',
+          unitSystem: 'metric',
+          stations: Array.from({ length: 40 }, () => ({ depth: 5 })),
+          shots: Array.from({ length: 39 }, () => ({
+            distance: 10,
+            azimuth: 90,
+          })),
+        },
+      },
+    )
+    expect(created.ok()).toBe(true)
+    const { id } = (await created.json()) as { id: number }
+
+    await page.goto(`/projects/${projectId}/segments/${id}`)
+    const map = page.getByRole('img', { name: 'Segment map of segment 1' })
+    const lastRow = page
+      .getByRole('table', { name: 'Readings' })
+      .getByTestId('segment-row')
+      .filter({ hasText: 'Station 1.39' })
+    await expect(lastRow).not.toBeInViewport()
+
+    await map.getByTestId('segment-map-station').last().hover()
+
+    await expect(lastRow).toBeInViewport()
+    await expect(lastRow).toHaveAttribute('data-highlighted')
+    await expect(map.getByTestId('segment-map-station').last()).toHaveAttribute(
+      'data-highlighted',
+    )
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+  })
 })

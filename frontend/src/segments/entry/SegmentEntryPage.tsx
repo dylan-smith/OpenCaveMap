@@ -74,7 +74,7 @@ function SegmentEntry({
             </Typography>
             {/* Both modes show the same draft, so switching never saves or discards. */}
             {mode.mode === 'map' ? (
-              <MapMode draft={draft} onEdit={mode.edit} />
+              <MapMode draft={draft} rowFocus={rowFocus} onEdit={mode.edit} />
             ) : (
               <EditMode
                 draft={draft}

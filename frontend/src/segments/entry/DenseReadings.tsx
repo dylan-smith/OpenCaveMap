@@ -8,6 +8,9 @@ import Typography from '@mui/material/Typography'
 import { denseRows, segmentLine } from './denseRows'
 import type { Draft } from './segmentDraft'
 import { activateOnKey } from './activateOnKey'
+import { useScrollToRow } from './denseScroll'
+import type { RowFocus } from './rowFocus'
+import { tableRowBarSpace, tableRowHighlightSx } from './rowHighlight'
 
 // Text that is cut to fit its line shows in full under the pointer.
 const cutToFit = {
@@ -27,17 +30,22 @@ const visuallyHidden = {
 } as const
 
 // Map mode's readings: a read-only line with the survey date, name and segment note, then a table with a line for each
-// station and shot. The whole list is one control that switches to edit mode, and scrolls on its own.
+// station and shot. The whole list is one control that switches to edit mode, and scrolls on its own. Its rows are
+// highlighted, and report hover, as the form's are (see useRowFocus).
 function DenseReadings({
   draft,
+  rowFocus,
   onEdit,
 }: {
   draft: Draft
+  rowFocus: RowFocus
   onEdit: () => void
 }) {
   const line = segmentLine(draft)
+  const listRef = useScrollToRow<HTMLDivElement>(rowFocus.mapHoveredRow)
   return (
     <Box
+      ref={listRef}
       role="group"
       aria-label="Edit readings"
       tabIndex={0}
@@ -66,11 +74,13 @@ function DenseReadings({
         sx={{
           tableLayout: 'fixed',
           '& th, & td': { px: 0.5, py: 0.25, ...cutToFit },
+          // Room for a highlighted row's bar.
+          '& tr > th:first-of-type': { pl: `${tableRowBarSpace}px` },
         }}
       >
         <TableHead>
           <TableRow>
-            <TableCell sx={{ width: 80 }}>
+            <TableCell sx={{ width: 80 + tableRowBarSpace }}>
               <Box component="span" sx={visuallyHidden}>
                 Station or shot
               </Box>
@@ -83,7 +93,19 @@ function DenseReadings({
         </TableHead>
         <TableBody>
           {denseRows(draft).map((row) => (
-            <TableRow key={row.key}>
+            <TableRow
+              key={row.key}
+              data-testid="segment-row"
+              data-row-key={row.key}
+              data-highlighted={
+                rowFocus.highlightedRow === row.key || undefined
+              }
+              onPointerEnter={(event) =>
+                rowFocus.rowHovered(row.key, event.pointerType)
+              }
+              onPointerLeave={rowFocus.hoverEnded}
+              sx={tableRowHighlightSx(rowFocus.highlightedRow === row.key)}
+            >
               <TableCell component="th" scope="row">
                 {row.label}
               </TableCell>
