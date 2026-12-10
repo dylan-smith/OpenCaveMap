@@ -62,16 +62,16 @@ When the pull request has merged, remove the worktree with `git worktree remove 
 ## Working in an isolated worktree
 
 A Claude Code session started in a worktree, and every subagent it starts, is isolated to that worktree: the harness
-refuses any command or write that it can't verify stays inside, and no setting turns the checks off. Each refusal
-costs a retry, so work within them:
+refuses any command or write that it can't verify stays inside. Each refusal costs a retry, so work within the
+checks:
 
 - **Run git as one plain command per call, from the worktree.** `git fetch origin main` in one call, then
   `git merge --ff-only origin/main` in the next. Git chained with `&&` or `;`, or inside a loop or pipeline, is
   refused as "too complex to verify", and so can be a loop whose search pattern only contains the word "git".
 - **Put multi-step git or `gh` work in a script file** in the session's scratch directory, outside the repo, and run
   it with `sh <path>`.
-- **Stay in your own worktree.** Read other worktrees' files freely, but don't write to them or point git at them:
-  a write there is refused, and so is `git -C <path>`, `--git-dir` or a `cd` into another checkout before git.
+- **Stay in your own worktree.** Reading another worktree's files works, but a write there is refused, and so is
+  pointing git at another checkout with `git -C <path>`.
 
 To run another pull request's code, such as to retake its screenshots, check it out in your own worktree:
 
@@ -79,7 +79,7 @@ To run another pull request's code, such as to retake its screenshots, check it 
 2. `git fetch origin <branch>`, then `git checkout --detach origin/<branch>`. Run `npm ci` again if the branch
    changes `frontend/package-lock.json`.
 3. Do the work, and delete any files it leaves behind.
-4. `git checkout <your branch>` to go back.
+4. `git checkout <your branch>` to go back, and run `npm ci` again if step 2 needed it.
 
 ## Cutting tickets for parallel work
 
