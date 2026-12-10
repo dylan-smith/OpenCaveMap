@@ -1,6 +1,6 @@
 import { configDefaults, defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
-import { exitWithParent } from './exitWithParent'
+import { exitWithParent } from './exitWithParent.ts'
 
 // https://vite.dev/config/
 export default defineConfig({
