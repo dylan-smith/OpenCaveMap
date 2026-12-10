@@ -65,4 +65,36 @@ describe('hover highlighting in map mode', () => {
     expect(highlightedRows()).toEqual([])
     expect(highlighted(3)).toEqual({ stations: [], shots: [], shotEnds: 0 })
   })
+
+  // The switch takes away what the pointer was over before it can report leaving, so the switch itself ends the hover.
+  it('ends the hover on switching to map mode by a click on a station of the small segment map', async () => {
+    const user = userEvent.setup()
+    await openInMapMode()
+    await user.click(screen.getByRole('group', { name: 'Edit readings' }))
+    const drawing = mapDrawing(3)
+
+    await user.pointer({ target: drawing, coords: stationAt(1) })
+    expect(highlightedRows()).toEqual(['Station 3.1'])
+    await user.pointer({
+      keys: '[MouseLeft]',
+      target: drawing,
+      coords: stationAt(1),
+    })
+
+    expect(screen.getByRole('table', { name: 'Readings' })).toBeInTheDocument()
+    expect(highlightedRows()).toEqual([])
+    expect(highlighted(3)).toEqual({ stations: [], shots: [], shotEnds: 0 })
+  })
+
+  it('ends the hover on switching to edit mode by a click on a dense list’s row', async () => {
+    const user = userEvent.setup()
+    await openInMapMode()
+
+    await user.hover(row('Station 3.1'))
+    await user.click(row('Station 3.1'))
+
+    expect(screen.getByLabelText('Name')).toBeInTheDocument()
+    expect(highlightedRows()).toEqual([])
+    expect(highlighted(3)).toEqual({ stations: [], shots: [], shotEnds: 0 })
+  })
 })
