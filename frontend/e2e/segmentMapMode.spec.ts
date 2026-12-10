@@ -19,7 +19,7 @@ test.describe('Map mode', () => {
     await request.delete(`${projectsApiUrl}/${projectId}`)
   })
 
-  test('opens a saved segment in map mode, switches to edit mode and back, and shows edit mode once the window is narrowed', async ({
+  test('opens a saved segment in map mode, switches to edit mode and back, corrects a clicked row, and shows edit mode once the window is narrowed', async ({
     page,
     request,
   }) => {
@@ -30,14 +30,21 @@ test.describe('Map mode', () => {
           surveyDate: '2026-11-21',
           name: 'Main line',
           unitSystem: 'metric',
+          // Long enough that the last station's row in the form is below the fold.
           stations: [
             { depth: 3 },
             { depth: 7, note: 'Jump left' },
             { depth: 9 },
+            { depth: 10 },
+            { depth: 12 },
+            { depth: 14 },
           ],
           shots: [
             { distance: 10, azimuth: 45 },
             { distance: 20, azimuth: 90 },
+            { distance: 15, azimuth: 120 },
+            { distance: 12, azimuth: 135 },
+            { distance: 18, azimuth: 180 },
           ],
         },
       },
@@ -48,8 +55,8 @@ test.describe('Map mode', () => {
     await page.goto(`/projects/${projectId}/segments/${id}`)
     const readings = page.getByRole('table', { name: 'Readings' })
     const map = page.getByRole('img', { name: 'Segment map of segment 1' })
-    await expect(readings.getByRole('row')).toHaveCount(6)
-    await expect(map.getByTestId('segment-map-station')).toHaveCount(3)
+    await expect(readings.getByRole('row')).toHaveCount(12)
+    await expect(map.getByTestId('segment-map-station')).toHaveCount(6)
     await expect(page.getByLabel('Survey date')).toBeHidden()
     // The segment map fills the width beside the dense list.
     const mapBox = await map.boundingBox()
@@ -63,6 +70,19 @@ test.describe('Map mode', () => {
 
     await page.getByRole('button', { name: 'Enlarge segment map' }).click()
     await expect(readings).toBeVisible()
+
+    // A click on a row lands on its first reading, scrolled into view, ready to correct.
+    await readings.getByRole('rowheader', { name: 'Station 1.5' }).click()
+    const depth = page.getByLabel('Station 1.5 depth (m)')
+    await expect(depth).toBeFocused()
+    await expect(depth).toBeInViewport()
+    await depth.fill('15')
+    await page.getByRole('button', { name: 'Save segment' }).click()
+    await expect(page).toHaveURL(`/projects/${projectId}`)
+    await page.goto(`/projects/${projectId}/segments/${id}`)
+    await expect(
+      readings.getByRole('row', { name: /^Station 1\.5/ }),
+    ).toContainText('15 m')
 
     await page.setViewportSize({ width: 1100, height: 800 })
     await expect(page.getByLabel('Station 1.1 note')).toHaveValue('Jump left')

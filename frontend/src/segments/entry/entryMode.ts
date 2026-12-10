@@ -20,8 +20,12 @@ export function shownMode(mode: EntryMode, wide: boolean): EntryMode {
 // which the segment map moves beside the form, so map mode is only on a screen that already has room beside it. A
 // screen narrowed while in map mode drops to edit mode, and one widened again stays in edit mode. Escape in map mode
 // returns to edit mode. The app renders only in the browser, where the width is read on the first render, so the
-// starting mode is right from the start.
-export function useEntryMode(saved: boolean) {
+// starting mode is right from the start. focusOnceShown moves to a form's field once the render that shows it has
+// happened (see useReadingKeys), which is how switching to edit mode lands on a field.
+export function useEntryMode(
+  saved: boolean,
+  focusOnceShown: (field: string) => void,
+) {
   const wide = useMediaQuery(theme.breakpoints.up('lg'))
   const [chosen, setChosen] = useState<EntryMode>(() =>
     startingMode(saved, wide),
@@ -48,6 +52,12 @@ export function useEntryMode(saved: boolean) {
     mode,
     // null on a narrow screen, where the small segment map isn't a control.
     enlarge: wide ? () => setChosen('map') : null,
-    edit: () => setChosen('edit'),
+    // Lands on field, such as a row's first reading, or at the top with nothing focused when it is null.
+    edit: (field: string | null = null) => {
+      if (field !== null) {
+        focusOnceShown(field)
+      }
+      setChosen('edit')
+    },
   }
 }

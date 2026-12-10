@@ -1,5 +1,5 @@
 import { lengthUnit } from '../readings'
-import { shotLabel, stationLabel } from './segmentDraft'
+import { rowField, shotLabel, stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
 // A line of the dense list in map mode: a station with its depth, or a shot with its distance and azimuth. A reading
@@ -11,6 +11,8 @@ export type DenseRow = {
   distance: string | null
   azimuth: string | null
   note: string
+  // The form's field a click on the row lands on (see rowField): a station's depth, or a shot's distance.
+  landsOn: string
 }
 
 const blank = '–'
@@ -32,6 +34,7 @@ export function denseRows(draft: Draft): DenseRow[] {
       distance: null,
       azimuth: null,
       note: station.note,
+      landsOn: rowField(station.key, 'depth'),
     }
     const shot = draft.shots.at(index)
     if (!shot) {
@@ -46,6 +49,7 @@ export function denseRows(draft: Draft): DenseRow[] {
         distance: readingText(shot.distance, length),
         azimuth: readingText(shot.azimuth, '°'),
         note: shot.note,
+        landsOn: rowField(shot.key, 'distance'),
       },
     ]
   })
