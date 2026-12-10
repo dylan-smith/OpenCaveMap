@@ -42,6 +42,10 @@ export const recordings: RecordingSummary[] = [
     maxDepth: 0.02,
     unitSystem: 'metric',
     alreadyImported: false,
+    readings: {
+      depths: [0.02, 0],
+      shots: [{ distance: 2.98, azimuth: 56.55 }],
+    },
   },
   {
     position: 1,
@@ -52,6 +56,13 @@ export const recordings: RecordingSummary[] = [
     maxDepth: 6.99,
     unitSystem: 'metric',
     alreadyImported: false,
+    readings: {
+      depths: [0.49, 5.1, 6.99],
+      shots: [
+        { distance: 9.21, azimuth: 174.8 },
+        { distance: 6.63, azimuth: 82.95 },
+      ],
+    },
   },
   {
     position: 2,
@@ -62,8 +73,27 @@ export const recordings: RecordingSummary[] = [
     maxDepth: 0,
     unitSystem: 'metric',
     alreadyImported: false,
+    readings: {
+      depths: [0, 0],
+      shots: [{ distance: 2.29, azimuth: 329.05 }],
+    },
   },
 ]
+
+// A recording at position, named B0 and its position, dated 2026-03-06 and otherwise B03 in a metric project, with
+// changes made to it.
+export function recording(
+  position: number,
+  changes: Partial<RecordingSummary> = {},
+): RecordingSummary {
+  return {
+    ...recordings[1],
+    position,
+    name: `B0${position}`,
+    date: '2026-03-06',
+    ...changes,
+  }
+}
 
 // A fake API that lists the recordings, listed, and answers an import with onImport, given the form sent.
 export function mockImportApi(

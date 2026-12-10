@@ -1,32 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import type { RecordingSummary } from './api'
+import { recording } from './fixtures'
 import { selectAll, selectionFor, toggleTick } from './recordingSelection'
 import type { Selection } from './recordingSelection'
-
-function recording(
-  position: number,
-  date: string | null = '2026-03-06',
-  alreadyImported = false,
-): RecordingSummary {
-  return {
-    position,
-    name: `B0${position}`,
-    date,
-    shotCount: 2,
-    totalLength: 15.84,
-    maxDepth: 6.99,
-    unitSystem: 'metric',
-    alreadyImported,
-  }
-}
 
 describe('selectAll', () => {
   it.each([
     ['every recording', [recording(0), recording(1)], [0, 1]],
-    ['those with no date too', [recording(0, null), recording(1)], [0, 1]],
+    [
+      'those with no date too',
+      [recording(0, { date: null }), recording(1)],
+      [0, 1],
+    ],
     [
       'those not already imported',
-      [recording(0), recording(1, '2026-03-06', true), recording(2)],
+      [recording(0), recording(1, { alreadyImported: true }), recording(2)],
       [0, 2],
     ],
     ['nothing from an empty list', [], []],

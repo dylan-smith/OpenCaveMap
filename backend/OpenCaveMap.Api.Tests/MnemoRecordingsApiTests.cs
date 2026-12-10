@@ -15,9 +15,10 @@ public class MnemoRecordingsApiTests(WebApplicationFactory<Program> factory)
 {
     private readonly WebApplicationFactory<Program> webFactory = TestApi.Configure(factory);
 
-    // B01's clock was unset, and B52's depths are all just above the surface.
+    // B01's clock was unset, and B52's depths are all just above the surface. How the readings are converted is in
+    // RecordingConversionTests.
     [Fact]
-    public async Task List_ReturnsEachRecordingInFileOrder_WithItsShotCountTotalLengthAndMaximumDepth()
+    public async Task List_ReturnsEachRecordingInFileOrder_WithItsShotCountTotalLengthMaximumDepthAndReadings()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
@@ -28,12 +29,39 @@ public class MnemoRecordingsApiTests(WebApplicationFactory<Program> factory)
         AssertJson(
             """
             [
-              { "position": 0, "name": "B01", "date": null, "shotCount": 1, "totalLength": 2.98, "maxDepth": 0.02, "unitSystem": "metric", "alreadyImported": false },
-              { "position": 1, "name": "B03", "date": "2026-03-06", "shotCount": 2, "totalLength": 15.84, "maxDepth": 6.99, "unitSystem": "metric", "alreadyImported": false },
-              { "position": 2, "name": "B52", "date": "2026-11-09", "shotCount": 1, "totalLength": 2.29, "maxDepth": 0, "unitSystem": "metric", "alreadyImported": false }
+              {
+                "position": 0, "name": "B01", "date": null, "shotCount": 1, "totalLength": 2.98, "maxDepth": 0.02, "unitSystem": "metric", "alreadyImported": false,
+                "readings": { "depths": [0.02, 0], "shots": [{ "distance": 2.98, "azimuth": 56.55 }] }
+              },
+              {
+                "position": 1, "name": "B03", "date": "2026-03-06", "shotCount": 2, "totalLength": 15.84, "maxDepth": 6.99, "unitSystem": "metric", "alreadyImported": false,
+                "readings": { "depths": [0.49, 5.1, 6.99], "shots": [{ "distance": 9.21, "azimuth": 174.8 }, { "distance": 6.63, "azimuth": 82.95 }] }
+              },
+              {
+                "position": 2, "name": "B52", "date": "2026-11-09", "shotCount": 1, "totalLength": 2.29, "maxDepth": 0, "unitSystem": "metric", "alreadyImported": false,
+                "readings": { "depths": [0, 0], "shots": [{ "distance": 2.29, "azimuth": 329.05 }] }
+              }
             ]
             """,
             await response.Content.ReadFromJsonAsync<JsonNode>());
+    }
+
+    // B03 is listed and then imported, in a project in feet: the readings listed are those its segment is stored with.
+    [Fact]
+    public async Task List_GivesEachRecordingTheReadingsImportingItWouldStore_InTheProjectsUnitSystem()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        await SetUnitSystemAsync(client, projectId, "imperial");
+
+        var response = await ListAsync(client, projectId, Excerpt);
+        var listed = (await response.Content.ReadFromJsonAsync<JsonNode>())![1]!["readings"];
+        await ImportAsync(client, projectId, Excerpt, (1, "2026-03-06"));
+
+        var segments = await GetJsonAsync(client, $"/api/projects/{projectId}/segments");
+        var stored = Assert.Single(segments.AsArray())!["readings"]!;
+        Assert.Equal(3, stored["depths"]!.AsArray().Count);
+        AssertJson(stored.ToJsonString(), listed);
     }
 
     [Fact]

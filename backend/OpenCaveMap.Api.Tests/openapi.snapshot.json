@@ -114,6 +114,9 @@
             "format": "int32",
             "type": "integer"
           },
+          "readings": {
+            "$ref": "#/components/schemas/SegmentReadings"
+          },
           "shotCount": {
             "format": "int32",
             "type": "integer"
@@ -134,7 +137,8 @@
           "totalLength",
           "maxDepth",
           "unitSystem",
-          "alreadyImported"
+          "alreadyImported",
+          "readings"
         ],
         "type": "object"
       },

@@ -1,12 +1,15 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
+using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Mnemo;
+using OpenCaveMap.Api.Models;
 using OpenCaveMap.Api.Segments;
 using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 
 namespace OpenCaveMap.Api.Tests;
 
-// Turning a recording into a segment's readings, by calling the conversion with recordings built here. The segment
-// validator's own limits are covered by SegmentValidatorTests; one row here shows they apply.
+// Turning a recording into a segment's readings, by calling the conversion with recordings built here: as a segment to
+// store, and as the readings its thumbnail is drawn from. The segment validator's own limits are covered by
+// SegmentValidatorTests; one row here shows they apply.
 public class RecordingConversionTests
 {
     private static readonly DateOnly SurveyDate = new(2026, 11, 9);
@@ -106,6 +109,31 @@ public class RecordingConversionTests
         Assert.Null(segment);
         Assert.Equal(["shots[1].distance"], errors.Keys);
         Assert.Equal("Distance must be more than zero.", errors["shots[1].distance"]!.Errors.Single().ErrorMessage);
+    }
+
+    // In feet, where 3.048 m is 10 ft. The first station reads above the surface, the middle one reads 3 and 3.096,
+    // and the second shot's headings are either side of north.
+    [Fact]
+    public void Readings_GiveTheConvertedDepthsDistancesAndAzimuths_InTheUnitSystem()
+    {
+        var readings = RecordingConversion.Readings(
+            Recording(
+                Shot(length: 3.048m, depthIn: -0.1m, depthOut: 3m, headingIn: 80m, headingOut: 100m),
+                Shot(length: 1.524m, depthIn: 3.096m, depthOut: 6.096m, headingIn: 359m, headingOut: 1m)),
+            UnitSystem.Imperial);
+
+        Assert.Equal([0m, 10m, 20m], readings.Depths);
+        Assert.Equal([new ShotReadings(10m, 90m), new ShotReadings(5m, 0m)], readings.Shots);
+    }
+
+    // The readings are drawn as a thumbnail before the recording is imported, so the validator doesn't decide them.
+    [Fact]
+    public void Readings_AreGiven_ForARecordingThatBreaksASegmentsLimits()
+    {
+        var readings = RecordingConversion.Readings(Recording(Shot(), Shot(length: 0m)), UnitSystem.Metric);
+
+        Assert.Equal([1m, 1m, 1m], readings.Depths);
+        Assert.Equal([new ShotReadings(10m, 90m), new ShotReadings(0m, 90m)], readings.Shots);
     }
 
     private static Recording Recording(params RecordingShot[] shots)

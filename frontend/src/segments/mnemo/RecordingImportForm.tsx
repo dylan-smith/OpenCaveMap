@@ -13,6 +13,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useId, useRef } from 'react'
 import { projectNotFoundMessage } from '../../projects/projectNotFound'
+import SegmentThumbnail from '../map/SegmentThumbnail'
 import type { RecordingSummary } from './api'
 import { recordingCells, recordingRowIds } from './recordingRow'
 import {
@@ -62,6 +63,7 @@ function RecordingImportForm({
           <TableHead>
             <TableRow>
               <TableCell padding="checkbox">Import</TableCell>
+              <TableCell>Map</TableCell>
               <TableCell>Name</TableCell>
               <TableCell>Date</TableCell>
               <TableCell align="right">Shots</TableCell>
@@ -91,6 +93,9 @@ function RecordingImportForm({
                         },
                       }}
                     />
+                  </TableCell>
+                  <TableCell>
+                    <SegmentThumbnail readings={recording.readings} />
                   </TableCell>
                   <TableCell>
                     {recording.name}

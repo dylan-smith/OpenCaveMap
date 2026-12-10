@@ -1,17 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import type { RecordingSummary } from './api'
+import { recording as recordingAt } from './fixtures'
 import { recordingCells, recordingRowIds } from './recordingRow'
 
-const recording: RecordingSummary = {
-  position: 1,
-  name: 'B03',
-  date: '2026-03-06',
+const recording = recordingAt(1, {
   shotCount: 2,
   totalLength: 15.84,
   maxDepth: 6.99,
   unitSystem: 'metric',
   alreadyImported: false,
-}
+})
 
 describe('recordingCells', () => {
   it.each([

@@ -45,7 +45,7 @@ describe('importing from Mnemo', () => {
       within(table)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual(['Import', 'Name', 'Date', 'Shots', 'Length', 'Max depth'])
+    ).toEqual(['Import', 'Map', 'Name', 'Date', 'Shots', 'Length', 'Max depth'])
     const rows = within(table).getAllByRole('row').slice(1)
     expect(
       rows.map((row) =>
@@ -54,11 +54,22 @@ describe('importing from Mnemo', () => {
           .map((cell) => cell.textContent),
       ),
     ).toEqual([
-      ['', 'B01', '', '1', '2.98 m', '0.02 m'],
-      ['', 'B03', '', '2', '15.84 m', '6.99 m'],
-      ['', 'B52', '', '1', '2.29 m', '0 m'],
+      ['', '', 'B01', '', '1', '2.98 m', '0.02 m'],
+      ['', '', 'B03', '', '2', '15.84 m', '6.99 m'],
+      ['', '', 'B52', '', '1', '2.29 m', '0 m'],
     ])
     expect(sent).toBe(file)
+  })
+
+  // How the stations are placed is in stationPositions.test.ts.
+  it('draws the segment each recording would make in its row', async () => {
+    mockMnemoApi(() => Promise.resolve(jsonResponse(recordings)))
+
+    await pickFile()
+
+    const table = await screen.findByRole('table', { name: 'Recordings' })
+    const b03 = within(table).getAllByRole('row')[2]
+    expect(within(b03).getAllByTestId('segment-map-station')).toHaveLength(3)
   })
 
   it('says when the file holds no recordings', async () => {

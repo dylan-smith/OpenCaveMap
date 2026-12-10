@@ -1,28 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import type { RecordingSummary } from './api'
+import { recording } from './fixtures'
 import {
   importChoices,
   importMessages,
   incompleteDateMessages,
 } from './importRequest'
 
-function recording(
-  position: number,
-  date: string | null = `2026-03-0${position + 1}`,
-): RecordingSummary {
-  return {
-    position,
-    name: `B0${position}`,
-    date,
-    shotCount: 2,
-    totalLength: 15.84,
-    maxDepth: 6.99,
-    unitSystem: 'metric',
-    alreadyImported: false,
-  }
-}
-
-const recordings = [recording(0), recording(1), recording(2, null)]
+const recordings = [
+  recording(0, { date: '2026-03-01' }),
+  recording(1, { date: '2026-03-02' }),
+  recording(2, { date: null }),
+]
 
 describe('importChoices', () => {
   it.each([

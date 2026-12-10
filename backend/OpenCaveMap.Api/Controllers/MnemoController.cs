@@ -50,15 +50,21 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
 
         logger.LogInformation("Read {Count} recordings from a Mnemo file for project {ProjectId}", recordings.Count, projectId);
 
-        return Ok(recordings.Select((recording, position) => new RecordingSummary(
-            position,
-            recording.Name,
-            recording.Date,
-            recording.Shots.Count,
-            LengthUnits.FromMetres(recording.Shots.Sum(shot => shot.Length), projectUnitSystem),
-            LengthUnits.FromMetres(RecordingConversion.StationDepths(recording).Max(), projectUnitSystem),
-            projectUnitSystem,
-            imported.Contains(RecordingFingerprints.Of(recording)))));
+        return Ok(recordings.Select((recording, position) =>
+        {
+            var readings = RecordingConversion.Readings(recording, projectUnitSystem);
+
+            return new RecordingSummary(
+                position,
+                recording.Name,
+                recording.Date,
+                recording.Shots.Count,
+                LengthUnits.FromMetres(recording.Shots.Sum(shot => shot.Length), projectUnitSystem),
+                readings.Depths.Max(),
+                projectUnitSystem,
+                imported.Contains(RecordingFingerprints.Of(recording)),
+                readings);
+        }));
     }
 
     /// <summary>
