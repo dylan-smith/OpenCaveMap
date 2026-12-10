@@ -15,6 +15,9 @@ import RowMarker from './RowMarker'
 import RowNote from './RowNote'
 import { visuallyHidden } from './visuallyHidden'
 
+// Each reading column gives a third of the first column's room for a highlighted row's bar.
+const readingWidth = 78 - tableRowBarSpace / 3
+
 // Text that is cut to fit its line shows in full under the pointer.
 const cutToFit = {
   overflow: 'hidden',
@@ -89,11 +92,11 @@ function DenseReadings({
               </Box>
             </TableCell>
             {/* Wider than "123.45 m" (wider than "405.02 ft") and the heading Azimuth (wider than "359.99°") need
-                with the cells' padding, sharing what the Note column's icon leaves. A longer reading is cut to fit,
-                and shows in full under the pointer. */}
-            <TableCell sx={{ width: 78 }}>Depth</TableCell>
-            <TableCell sx={{ width: 78 }}>Distance</TableCell>
-            <TableCell sx={{ width: 78 }}>Azimuth</TableCell>
+                with the cells' padding, sharing what the Note column's icon and heading and the room for a
+                highlighted row's bar leave. A longer reading is cut to fit, and shows in full under the pointer. */}
+            <TableCell sx={{ width: readingWidth }}>Depth</TableCell>
+            <TableCell sx={{ width: readingWidth }}>Distance</TableCell>
+            <TableCell sx={{ width: readingWidth }}>Azimuth</TableCell>
             <TableCell>Note</TableCell>
           </TableRow>
         </TableHead>
