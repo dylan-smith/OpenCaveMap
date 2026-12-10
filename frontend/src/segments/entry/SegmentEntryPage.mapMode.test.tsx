@@ -111,7 +111,7 @@ describe('map mode on the segment entry screen', () => {
     expect(screen.queryByText('Click to enlarge')).not.toBeInTheDocument()
   })
 
-  it('switches to map mode on a click on the small segment map, and back to edit mode with nothing focused on a click on the dense list', async () => {
+  it('switches to map mode on a click on the small segment map, and back to edit mode with nothing focused on a click on the dense list outside its rows', async () => {
     const user = userEvent.setup()
     wideScreen()
     mockApi()
@@ -123,6 +123,45 @@ describe('map mode on the segment entry screen', () => {
     await user.click(screen.getByText('Click to edit'))
     expect(inEditMode()).toBe(true)
     expect(document.body).toHaveFocus()
+  })
+
+  it("lands on a station's depth when its row in the dense list is clicked", async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+
+    await user.click(screen.getByRole('rowheader', { name: 'Station 3.1' }))
+
+    expect(screen.getByLabelText('Station 3.1 depth (m)')).toHaveFocus()
+  })
+
+  it("lands on a shot's distance when a reading on its row in the dense list is clicked", async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+
+    await user.click(screen.getByText('8.13 m'))
+
+    expect(screen.getByLabelText('Shot 3.2 distance (m)')).toHaveFocus()
+  })
+
+  it('stays in map mode, with the text selected, when a click on the dense list ends a drag that selects text', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+    const note = screen.getByText('Restriction')
+
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: note, offset: 0 },
+      { target: note, offset: 5 },
+      { keys: '[/MouseLeft]', target: note },
+    ])
+
+    expect(inMapMode()).toBe(true)
+    expect(document.getSelection()?.toString()).toBe('Restr')
   })
 
   it('does nothing on a click on the large segment map', async () => {

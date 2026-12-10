@@ -53,7 +53,7 @@ export function useEntryMode(
     // null on a narrow screen, where the small segment map isn't a control.
     enlarge: wide ? () => setChosen('map') : null,
     // Lands on field, such as a row's first reading, or at the top with nothing focused when it is null.
-    edit: (field: string | null = null) => {
+    edit: (field: string | null) => {
       if (field !== null) {
         focusOnceShown(field)
       }
