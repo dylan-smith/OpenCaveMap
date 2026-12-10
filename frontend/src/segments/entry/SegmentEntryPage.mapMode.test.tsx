@@ -194,6 +194,7 @@ describe('map mode on the segment entry screen', () => {
       'title',
       'Restriction',
     )
+    expect(screen.getByText('8.13 m')).toHaveAttribute('title', '8.13 m')
     expect(
       screen.getByText('2026-11-21 · Side passage · Silty'),
     ).toHaveAttribute('title', '2026-11-21 · Side passage · Silty')

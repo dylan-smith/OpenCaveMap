@@ -86,8 +86,11 @@ function DenseReadings({
                 Station or shot
               </Box>
             </TableCell>
-            <TableCell sx={{ width: 56 }}>Depth</TableCell>
-            <TableCell sx={{ width: 64 }}>Distance</TableCell>
+            {/* Wide enough for "123.45 m" (wider than "405.02 ft") with the cells' padding, and for the heading
+                Azimuth, which is wider than "359.99°". A longer reading is cut to fit, and shows in full under the
+                pointer. */}
+            <TableCell sx={{ width: 66 }}>Depth</TableCell>
+            <TableCell sx={{ width: 66 }}>Distance</TableCell>
             <TableCell sx={{ width: 64 }}>Azimuth</TableCell>
             <TableCell>Note</TableCell>
           </TableRow>
@@ -102,9 +105,13 @@ function DenseReadings({
                 </Box>
                 <RowMarker kind={row.kind} number={row.number} />
               </TableCell>
-              <TableCell>{row.depth}</TableCell>
-              <TableCell>{row.distance}</TableCell>
-              <TableCell>{row.azimuth}</TableCell>
+              <TableCell title={row.depth ?? undefined}>{row.depth}</TableCell>
+              <TableCell title={row.distance ?? undefined}>
+                {row.distance}
+              </TableCell>
+              <TableCell title={row.azimuth ?? undefined}>
+                {row.azimuth}
+              </TableCell>
               <TableCell title={row.note || undefined}>{row.note}</TableCell>
             </TableRow>
           ))}
