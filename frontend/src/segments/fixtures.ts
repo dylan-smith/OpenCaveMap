@@ -206,6 +206,34 @@ export async function openNewSegment() {
   return screen.findByRole('heading', { name: 'Segment 4' })
 }
 
+// Saved segment 3 has stations 3.0 to 3.2, joined by shots 3.1 and 3.2.
+export async function openSavedSegment() {
+  renderAt('/projects/7/segments/12')
+  return screen.findByRole('heading', { name: 'Segment 3' })
+}
+
+// Map mode is told apart by what it shows: the dense list of readings, and no form.
+export function inMapMode() {
+  return (
+    screen.queryByRole('table', { name: 'Readings' }) !== null &&
+    screen.queryByLabelText('Name') === null
+  )
+}
+
+export function inEditMode() {
+  return (
+    screen.queryByRole('table', { name: 'Readings' }) === null &&
+    screen.queryByLabelText('Name') !== null
+  )
+}
+
+// The small segment map in edit mode, which switches to map mode, and the dense list in map mode, which switches back.
+export const smallMap = () =>
+  screen.getByRole('button', { name: 'Enlarge segment map' })
+
+export const denseList = () =>
+  screen.getByRole('group', { name: 'Edit readings' })
+
 // Inserting or removing a station asks first. Each of these presses the row's button and confirms in the dialog,
 // then waits for the dialog to go, since the screen behind it is hidden from the queries until it has.
 export async function insertStationAfter(station: string) {

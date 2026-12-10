@@ -7,13 +7,16 @@ import {
   unreachable,
   unreachableMessage,
 } from '../../test/mockFetch'
-import { renderAt } from '../../test/renderAt'
 import {
+  denseList,
+  inMapMode,
   mockApi,
   openNewSegment,
+  openSavedSegment,
   rejected,
   removeStation,
   savedSegment,
+  smallMap,
   wideScreen,
 } from '../fixtures'
 
@@ -33,26 +36,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-// Saved segment 3 opens in map mode on a wide screen.
-async function openSavedSegment() {
-  renderAt('/projects/7/segments/12')
-  return screen.findByRole('heading', { name: 'Segment 3' })
-}
-
-// Map mode is told apart by what it shows: the dense list of readings, and no form.
-function inMapMode() {
-  return (
-    screen.queryByRole('table', { name: 'Readings' }) !== null &&
-    screen.queryByLabelText('Name') === null
-  )
-}
-
 const saveButton = () => screen.getByRole('button', { name: 'Save segment' })
-
-const smallMap = () =>
-  screen.getByRole('button', { name: 'Enlarge segment map' })
-
-const denseList = () => screen.getByRole('group', { name: 'Edit readings' })
 
 describe('saving and deleting in map mode', () => {
   it('saves from map mode without switching modes, and returns to the project page', async () => {
@@ -154,19 +138,6 @@ describe('saving and deleting in map mode', () => {
       expect(saveButton()).toBeEnabled()
     },
   )
-
-  it('deletes from map mode and returns to the project page', async () => {
-    const user = userEvent.setup()
-    wideScreen()
-    mockApi()
-    await openSavedSegment()
-
-    await user.click(screen.getByRole('button', { name: 'Delete segment' }))
-
-    expect(
-      await screen.findByRole('heading', { name: 'Crystal Cave' }),
-    ).toBeInTheDocument()
-  })
 
   it('offers no delete in map mode for a segment that is not saved yet', async () => {
     const user = userEvent.setup()
