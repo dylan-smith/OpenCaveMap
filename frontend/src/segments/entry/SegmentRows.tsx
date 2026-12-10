@@ -28,6 +28,8 @@ export function StationRow({
   inputRef,
   onReadingKeyDown,
   onNoteKeyDown,
+  onFocus,
+  onBlur,
 }: {
   label: string
   unit: string
@@ -40,6 +42,9 @@ export function StationRow({
   inputRef: (field: 'depth' | 'note') => RefCallback<HTMLInputElement>
   onReadingKeyDown: (field: 'depth', event: KeyboardEvent) => void
   onNoteKeyDown: (event: KeyboardEvent) => void
+  // Focus entering and leaving anything in the row.
+  onFocus: () => void
+  onBlur: () => void
 }) {
   // Alt+I and Alt+R in the depth press the row's buttons (see stationKeyAction).
   function handleDepthKeyDown(event: KeyboardEvent) {
@@ -57,6 +62,8 @@ export function StationRow({
 
   return (
     <Box
+      onFocus={onFocus}
+      onBlur={onBlur}
       sx={{
         display: 'flex',
         flexWrap: 'wrap',
@@ -157,6 +164,8 @@ export function ShotRow({
   inputRef,
   onReadingKeyDown,
   onNoteKeyDown,
+  onFocus,
+  onBlur,
 }: {
   label: string
   unit: string
@@ -172,6 +181,9 @@ export function ShotRow({
     event: KeyboardEvent,
   ) => void
   onNoteKeyDown: (event: KeyboardEvent) => void
+  // Focus entering and leaving anything in the row.
+  onFocus: () => void
+  onBlur: () => void
 }) {
   const id = useId()
   const reviewId = `${id}-review`
@@ -189,6 +201,8 @@ export function ShotRow({
 
   return (
     <Box
+      onFocus={onFocus}
+      onBlur={onBlur}
       sx={{
         ml: `${dotSize / 2 - lineWidth / 2}px`,
         pl: `${shotIndent - dotSize / 2 - lineWidth / 2}px`,
