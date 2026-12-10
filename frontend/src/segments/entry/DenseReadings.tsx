@@ -9,21 +9,13 @@ import { denseRows, segmentLine } from './denseRows'
 import type { Draft } from './segmentDraft'
 import { activateOnKey } from './activateOnKey'
 import RowMarker from './RowMarker'
+import RowNote from './RowNote'
+import { visuallyHidden } from './visuallyHidden'
 
 // Text that is cut to fit its line shows in full under the pointer.
 const cutToFit = {
   overflow: 'hidden',
   textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
-} as const
-
-// Hidden from sight, and still read by a screen reader.
-const visuallyHidden = {
-  position: 'absolute',
-  width: 1,
-  height: 1,
-  overflow: 'hidden',
-  clip: 'rect(0 0 0 0)',
   whiteSpace: 'nowrap',
 } as const
 
@@ -86,9 +78,12 @@ function DenseReadings({
                 Station or shot
               </Box>
             </TableCell>
-            <TableCell sx={{ width: 56 }}>Depth</TableCell>
-            <TableCell sx={{ width: 64 }}>Distance</TableCell>
-            <TableCell sx={{ width: 64 }}>Azimuth</TableCell>
+            {/* Wider than "123.45 m" (wider than "405.02 ft") and the heading Azimuth (wider than "359.99°") need
+                with the cells' padding, sharing what the Note column's icon leaves. A longer reading is cut to fit,
+                and shows in full under the pointer. */}
+            <TableCell sx={{ width: 78 }}>Depth</TableCell>
+            <TableCell sx={{ width: 78 }}>Distance</TableCell>
+            <TableCell sx={{ width: 78 }}>Azimuth</TableCell>
             <TableCell>Note</TableCell>
           </TableRow>
         </TableHead>
@@ -102,10 +97,14 @@ function DenseReadings({
                 </Box>
                 <RowMarker kind={row.kind} number={row.number} />
               </TableCell>
-              <TableCell>{row.depth}</TableCell>
-              <TableCell>{row.distance}</TableCell>
-              <TableCell>{row.azimuth}</TableCell>
-              <TableCell title={row.note || undefined}>{row.note}</TableCell>
+              <TableCell title={row.depth ?? undefined}>{row.depth}</TableCell>
+              <TableCell title={row.distance ?? undefined}>
+                {row.distance}
+              </TableCell>
+              <TableCell title={row.azimuth ?? undefined}>
+                {row.azimuth}
+              </TableCell>
+              <TableCell>{row.note && <RowNote note={row.note} />}</TableCell>
             </TableRow>
           ))}
         </TableBody>
