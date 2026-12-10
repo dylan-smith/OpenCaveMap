@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mapHighlight } from './rowFocus'
+import { highlightedRow, mapHighlight, mapTargetRow } from './rowFocus'
 import { toDraft } from './segmentDraft'
 
 // Three stations and the two shots between them. Row keys come from a counter, so the table names rows by position.
@@ -31,5 +31,33 @@ describe('mapHighlight', () => {
     ['a row no longer in the draft', 'row-removed', undefined],
   ])('highlights %s', (_, rowKey, expected) => {
     expect(mapHighlight(draft, rowKey)).toEqual(expected)
+  })
+})
+
+describe('mapTargetRow', () => {
+  it.each([
+    ['the first station', { station: 0 }, draft.stations[0].key],
+    ['the last station', { station: 2 }, draft.stations[2].key],
+    ['the second shot', { shot: 1 }, draft.shots[1].key],
+    ['a station the draft hasn’t got', { station: 3 }, null],
+    ['a shot the draft hasn’t got', { shot: 2 }, null],
+  ])('finds the row of %s', (_, target, expected) => {
+    expect(mapTargetRow(draft, target)).toBe(expected)
+  })
+})
+
+describe('highlightedRow', () => {
+  it.each([
+    ['nothing focused or pointed at', null, null, null],
+    ['the focused row alone', 'row-focused', null, 'row-focused'],
+    ['the row pointed at alone', null, 'row-pointed', 'row-pointed'],
+    [
+      'the row pointed at over the focused one',
+      'row-focused',
+      'row-pointed',
+      'row-pointed',
+    ],
+  ])('highlights %s', (_, focused, pointed, expected) => {
+    expect(highlightedRow(focused, pointed)).toBe(expected)
   })
 })

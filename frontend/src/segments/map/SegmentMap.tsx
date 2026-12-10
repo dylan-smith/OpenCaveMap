@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box'
 import { fitToBox } from './fitToBox'
+import { useSegmentMapPointer } from './segmentMapPointer'
 import { stationPositions } from './stationPositions'
 import type { SegmentReadings } from './stationPositions'
 
@@ -17,19 +18,24 @@ const highlightedShotWidth = 5
 // each shot between them, fitted to the box. With a label it is an image of that name. Without one it is hidden from
 // assistive technology, as a thumbnail beside text that already names the segment would be. width and height are the
 // drawing's own units, which set its shape: it fills the width it is given. highlight is a station or shot to pick out,
-// and one that isn't drawn picks out nothing.
+// and one that isn't drawn picks out nothing. onHover and onHoverEnd report the station or shot the pointer comes over
+// and leaves, each with a hover area wider than what is drawn (see useSegmentMapPointer).
 function SegmentMap({
   readings,
   label,
   width = 400,
   height = 300,
   highlight,
+  onHover,
+  onHoverEnd,
 }: {
   readings: SegmentReadings
   label?: string
   width?: number
   height?: number
   highlight?: SegmentMapHighlight
+  onHover?: (target: SegmentMapHighlight) => void
+  onHoverEnd?: () => void
 }) {
   const highlightedStation =
     highlight && 'station' in highlight ? highlight.station : null
@@ -44,6 +50,12 @@ function SegmentMap({
     highlightedShot !== null && highlightedShot + 1 < points.length
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
+  const pointer = useSegmentMapPointer(
+    points,
+    { width, height },
+    onHover,
+    onHoverEnd,
+  )
 
   return (
     <Box
@@ -62,6 +74,7 @@ function SegmentMap({
         {...(label === undefined
           ? { 'aria-hidden': true }
           : { role: 'img', 'aria-label': label })}
+        {...pointer}
       >
         {points.slice(1).map((to, index) => (
           <line

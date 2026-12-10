@@ -97,6 +97,8 @@ function SegmentEntry({
                   readings={draftReadings(draft)}
                   label={`Segment map of segment ${draft.number}`}
                   highlight={rowFocus.highlight}
+                  onHover={rowFocus.mapPointed}
+                  onHoverEnd={rowFocus.pointerLeft}
                 />
               </Box>
               <SegmentForm
