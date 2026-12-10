@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   clearMessages,
+  fieldsChangedAtStation,
   fieldsRemovedWith,
   placeMessages,
   rejectionSummary,
@@ -99,6 +100,34 @@ describe('clearMessages', () => {
 
   it('returns the same messages when none of the fields had one', () => {
     expect(clearMessages(both, ['surveyDate'])).toBe(both)
+  })
+})
+
+describe('fieldsChangedAtStation', () => {
+  it.each([
+    ['the first station', 0, [0]],
+    ['a middle station', 1, [0, 1]],
+    ['the last station', 2, [1]],
+  ])(
+    "names a depth's field and the distances of %s's shots",
+    (_case, index, shots) => {
+      const draft = savedDraft()
+      const stationKey = draft.stations[index].key
+
+      expect(fieldsChangedAtStation(draft, stationKey, ['depth'])).toEqual([
+        rowField(stationKey, 'depth'),
+        ...shots.map((shot) => rowField(draft.shots[shot].key, 'distance')),
+      ])
+    },
+  )
+
+  it("names only a note's field", () => {
+    const draft = savedDraft()
+    const stationKey = draft.stations[1].key
+
+    expect(fieldsChangedAtStation(draft, stationKey, ['note'])).toEqual([
+      rowField(stationKey, 'note'),
+    ])
   })
 })
 
