@@ -20,6 +20,21 @@ test runs in it don't touch another ticket's.
 2. **Install its dependencies.** A new worktree has no `node_modules` and no build output, since neither is in git.
    Run `npm ci` in `frontend/` and `dotnet build` at the root, which restores first. Playwright's browsers are
    installed once for the machine, not for each worktree.
+
+   On Windows, `npm ci` fails with `EPERM` when a process still holds a file in `node_modules`, usually a server
+   started in this worktree and not stopped. `frontend/exitWithParent.ts` stops Vite when what started it goes, so a
+   leftover is rarer, but not ruled out. Stop the worktree's own processes, in PowerShell from its root, then run
+   `npm ci` again, since the failed one removed part of `node_modules`:
+
+   ```powershell
+   $root = (git rev-parse --show-toplevel) -replace '/', '\'
+   Get-CimInstance Win32_Process |
+     Where-Object { $_.CommandLine -like "*$root\frontend\*" -or $_.CommandLine -like "*$root\backend\*" } |
+     ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+   ```
+
+   It matches only command lines under this checkout's `frontend\` or `backend\`, so it never stops another
+   worktree's servers or the main checkout's. Never stop `node` or `dotnet` by name.
 3. **Give it its own E2E ports.** Set both variables on every E2E run in a worktree, from the ticket's number:
 
    | Variable       | Value                 | Default |
