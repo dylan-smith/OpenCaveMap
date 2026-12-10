@@ -71,6 +71,8 @@ public static class SegmentValidator
                 ValidateShot(shot, FieldRules.ItemKey("shots", index), unitSystem, errors))
             .ToList();
 
+        CheckShotsReachTheirStations(stations, shots, errors);
+
         if (replacing is not null)
         {
             CheckIdentities(
@@ -103,6 +105,25 @@ public static class SegmentValidator
         return distance is decimal value
             ? new ValidShot(shot.Id, value, StoredAzimuth(shot.Azimuth!.Value), note)
             : null;
+    }
+
+    // A shot can't be shorter than the depth change between its stations, compared as stored. A shot is checked only
+    // when its distance and both its stations' depths passed their own rules.
+    private static void CheckShotsReachTheirStations(
+        List<ValidStation?> stations, List<ValidShot?> shots, ModelStateDictionary errors)
+    {
+        for (var index = 0; index < shots.Count && index + 1 < stations.Count; index++)
+        {
+            if (shots[index] is { } shot
+                && stations[index] is { } from
+                && stations[index + 1] is { } to
+                && Math.Abs(from.Depth - to.Depth) > shot.Distance)
+            {
+                errors.AddModelError(
+                    $"{FieldRules.ItemKey("shots", index)}.distance",
+                    "Distance must be at least the depth change between this shot's stations.");
+            }
+        }
     }
 
     // Each identity must be one of the segment's own rows, and appear only once. Rows without one are new.

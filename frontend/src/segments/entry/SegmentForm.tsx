@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography'
 import { useRef } from 'react'
 import { lengthUnit } from '../readings'
 import { rejectionSummary, shotsToCheck } from './messages'
+import type { RowFocus } from './rowFocus'
 import { rowField, shotLabel, stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 import type { SegmentEditing } from './segmentEditing'
@@ -18,6 +19,7 @@ import StationChangeDialog from './StationChangeDialog'
 function SegmentForm({
   draft,
   editing,
+  rowFocus,
   saving,
   deleting,
   saveError,
@@ -27,6 +29,7 @@ function SegmentForm({
 }: {
   draft: Draft
   editing: SegmentEditing
+  rowFocus: RowFocus
   saving: boolean
   deleting: boolean
   saveError: string
@@ -136,6 +139,8 @@ function SegmentForm({
                 onNoteKeyDown={(event) =>
                   handleNoteKeyDown(rowField(station.key, 'depth'), event)
                 }
+                onFocus={() => rowFocus.rowFocused(station.key)}
+                onBlur={rowFocus.rowBlurred}
               />
               {shot && (
                 <ShotRow
@@ -152,6 +157,8 @@ function SegmentForm({
                   onNoteKeyDown={(event) =>
                     handleNoteKeyDown(rowField(shot.key, 'azimuth'), event)
                   }
+                  onFocus={() => rowFocus.rowFocused(shot.key)}
+                  onBlur={rowFocus.rowBlurred}
                 />
               )}
             </Box>

@@ -81,6 +81,24 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
+    // The stations are 9.5 m apart in depth. The rule's cases are in SegmentValidatorTests.
+    [Fact]
+    public async Task Create_RejectsAShotShorterThanItsDepthChange_AndSavesNothing()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var body = ValidSegmentBody();
+        SetField(body, "shots[0].distance", 9);
+
+        var response = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", body);
+
+        await AssertValidationErrorsAsync(response, new()
+        {
+            ["shots[0].distance"] = ["Distance must be at least the depth change between this shot's stations."],
+        });
+        AssertJson("[]", await GetJsonAsync(client, $"/api/projects/{projectId}/segments"));
+    }
+
     // The contract's rules are checked first, and the validator's once they pass.
     [Fact]
     public async Task Create_ReportsTheContractsProblemsTogether_ThenTheValidators_AndSavesNothing()

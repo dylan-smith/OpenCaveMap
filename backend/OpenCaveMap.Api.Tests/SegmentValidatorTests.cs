@@ -171,6 +171,54 @@ public class SegmentValidatorTests
         Assert.Equal(stored, StoredReading(Azimuth, sent, unitSystem));
     }
 
+    // A shot is impossible when its stations differ in depth by more than its distance, compared as stored: in metres,
+    // rounded. Each row is the first station's depth, the second's, and the shot's distance.
+    public static TheoryData<UnitSystem, decimal, decimal, decimal> PossibleShots => new()
+    {
+        // Straight down, and straight up.
+        { UnitSystem.Metric, 3m, 12.5m, 9.5m },
+        { UnitSystem.Metric, 12.5m, 3m, 9.5m },
+        { UnitSystem.Metric, 3m, 12.5m, 10m },
+        { UnitSystem.Metric, 12.5m, 3m, 10m },
+        // 1 m and 1 m once rounded.
+        { UnitSystem.Metric, 0m, 1.0000004m, 1m },
+        { UnitSystem.Imperial, 0m, 10m, 10m },
+        { UnitSystem.Imperial, 10m, 0m, 10m },
+        // 0.376296 m and 0.376296 m once rounded, though less than the depth change as sent.
+        { UnitSystem.Imperial, 0m, 1.234567m, 1.2345669m },
+    };
+
+    [Theory]
+    [MemberData(nameof(PossibleShots))]
+    public void Validate_AcceptsAShot_AtLeastAsLongAsItsDepthChange(
+        UnitSystem unitSystem, decimal fromDepth, decimal toDepth, decimal distance)
+    {
+        var (segment, errors) = Validate(WithShot(fromDepth, toDepth, distance, unitSystem));
+
+        Assert.Empty(errors);
+        Assert.NotNull(segment);
+    }
+
+    public static TheoryData<UnitSystem, decimal, decimal, decimal> ImpossibleShots => new()
+    {
+        { UnitSystem.Metric, 3m, 12.5m, 9.499999m },
+        { UnitSystem.Metric, 12.5m, 3m, 9.499999m },
+        // 1.000001 m once rounded, from 1 m.
+        { UnitSystem.Metric, 0m, 1.0000005m, 1m },
+        { UnitSystem.Imperial, 0m, 10m, 9.99m },
+        { UnitSystem.Imperial, 10m, 0m, 9.99m },
+    };
+
+    [Theory]
+    [MemberData(nameof(ImpossibleShots))]
+    public void Validate_RejectsAShot_ShorterThanItsDepthChange(
+        UnitSystem unitSystem, decimal fromDepth, decimal toDepth, decimal distance)
+    {
+        AssertRejected(
+            WithShot(fromDepth, toDepth, distance, unitSystem),
+            new() { [Distance] = ["Distance must be at least the depth change between this shot's stations."] });
+    }
+
     [Theory]
     [InlineData("name", 200)]
     [InlineData("note", 2000)]
@@ -293,10 +341,13 @@ public class SegmentValidatorTests
         var request = ValidRequest(unitSystem);
         switch (key)
         {
+            // The shot is made as long as a shot can be, and the stations level, so it's never impossible.
             case Depth:
                 request.Stations![1].Depth = value;
+                request.Shots![0].Distance = unitSystem == UnitSystem.Metric ? 99999.999999m : 328083m;
                 break;
             case Distance:
+                request.Stations![1].Depth = request.Stations[0].Depth;
                 request.Shots![0].Distance = value;
                 break;
             default:
@@ -304,6 +355,15 @@ public class SegmentValidatorTests
                 break;
         }
 
+        return request;
+    }
+
+    private static SegmentRequest WithShot(decimal fromDepth, decimal toDepth, decimal distance, UnitSystem unitSystem)
+    {
+        var request = ValidRequest(unitSystem);
+        request.Stations![0].Depth = fromDepth;
+        request.Stations[1].Depth = toDepth;
+        request.Shots![0].Distance = distance;
         return request;
     }
 
