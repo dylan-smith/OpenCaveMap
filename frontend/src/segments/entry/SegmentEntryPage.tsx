@@ -10,6 +10,8 @@ import LeaveDialog from '../unsaved/LeaveDialog'
 import NotFoundPage from '../../NotFoundPage'
 import { parseId } from '../../parseId'
 import { projectNotFoundMessage } from '../../projects/projectNotFound'
+import SegmentMap from '../map/SegmentMap'
+import { draftReadings } from './segmentDraft'
 import { useSegmentEntry } from './segmentEntry'
 import SegmentForm from './SegmentForm'
 
@@ -68,16 +70,46 @@ function SegmentEntry({
             <Typography variant="h5" component="h2" sx={{ mb: 2 }}>
               Segment {draft.number}
             </Typography>
-            <SegmentForm
-              draft={draft}
-              editing={editing}
-              saving={saving}
-              deleting={deleting}
-              saveError={saveError}
-              deleteError={deleteError}
-              onSave={(surveyDateIncomplete) => void save(surveyDateIncomplete)}
-              onDelete={remove && (() => void remove())}
-            />
+            {/* The segment map is above the readings on a narrow screen, no wider than it is beside them, and
+                beside them on a wide one, where it stays in view as they scroll. */}
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: {
+                  xs: 'minmax(0, 1fr)',
+                  lg: 'minmax(0, 1fr) 320px',
+                },
+                alignItems: 'start',
+                gap: 3,
+              }}
+            >
+              <Box
+                sx={{
+                  gridColumn: { lg: 2 },
+                  gridRow: { lg: 1 },
+                  maxWidth: { xs: 320, lg: 'none' },
+                  position: { lg: 'sticky' },
+                  top: { lg: 16 },
+                }}
+              >
+                <SegmentMap
+                  readings={draftReadings(draft)}
+                  label={`Segment map of segment ${draft.number}`}
+                />
+              </Box>
+              <SegmentForm
+                draft={draft}
+                editing={editing}
+                saving={saving}
+                deleting={deleting}
+                saveError={saveError}
+                deleteError={deleteError}
+                onSave={(surveyDateIncomplete) =>
+                  void save(surveyDateIncomplete)
+                }
+                onDelete={remove && (() => void remove())}
+              />
+            </Box>
           </Paper>
         )
       )}

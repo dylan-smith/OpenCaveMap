@@ -15,15 +15,17 @@ const background = '#010812'
 type AppHeaderProps = {
   session: Session | null
   onSignOut: () => void
+  // The page's width, which the band lines up with (see usePageWidth).
+  pageWidth: 'md' | 'lg'
 }
 
 // Signed in, a band across the top of the page with the logo and the user. Signed out, the logo large.
-function AppHeader({ session, onSignOut }: AppHeaderProps) {
+function AppHeader({ session, onSignOut, pageWidth }: AppHeaderProps) {
   return (
     <Box component="header" sx={{ bgcolor: background, color: '#fff' }}>
       {session ? (
         <Container
-          maxWidth="md"
+          maxWidth={pageWidth}
           sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1 }}
         >
           <Typography component="h1" sx={{ minWidth: 0, mr: 'auto' }}>

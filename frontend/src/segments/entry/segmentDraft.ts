@@ -1,5 +1,6 @@
 import type { UnitSystem } from '../../projects/api'
 import type { Segment, SegmentRequest } from '../api'
+import type { SegmentReadings } from '../map/stationPositions'
 import { roundLength } from '../readings'
 import { localDate } from './localDate'
 
@@ -243,6 +244,15 @@ export function toRequest(draft: Draft): SegmentRequest {
         note,
       }),
     ),
+  }
+}
+
+// The readings the segment map is drawn from: those a save would send, with NaN for one that isn't a number.
+export function draftReadings(draft: Draft): SegmentReadings {
+  const { stations, shots } = toRequest(draft)
+  return {
+    depths: stations.map((station) => station.depth),
+    shots: shots.map(({ distance, azimuth }) => ({ distance, azimuth })),
   }
 }
 

@@ -1,0 +1,246 @@
+import { describe, expect, it } from 'vitest'
+import { stationPositions } from './stationPositions'
+import type { Point, SegmentReadings } from './stationPositions'
+
+// A segment of two stations at depths 0 and depthChange, joined by one shot.
+function oneShot(
+  distance: number | null,
+  azimuth: number | null,
+  depthChange: number | null = 0,
+): SegmentReadings {
+  return { depths: [0, depthChange], shots: [{ distance, azimuth }] }
+}
+
+// Positions to 9 decimals, so a sine that is nearly zero compares as zero.
+function rounded(points: Point[]) {
+  return points.map(({ x, y }) => ({
+    x: Number(x.toFixed(9)) + 0,
+    y: Number(y.toFixed(9)) + 0,
+  }))
+}
+
+describe('stationPositions', () => {
+  it.each<[string, SegmentReadings, Point[]]>([
+    [
+      'north',
+      oneShot(10, 0),
+      [
+        { x: 0, y: 0 },
+        { x: 0, y: 10 },
+      ],
+    ],
+    [
+      'east',
+      oneShot(10, 90),
+      [
+        { x: 0, y: 0 },
+        { x: 10, y: 0 },
+      ],
+    ],
+    [
+      'south',
+      oneShot(10, 180),
+      [
+        { x: 0, y: 0 },
+        { x: 0, y: -10 },
+      ],
+    ],
+    [
+      'west',
+      oneShot(10, 270),
+      [
+        { x: 0, y: 0 },
+        { x: -10, y: 0 },
+      ],
+    ],
+    [
+      'north, as 360',
+      oneShot(10, 360),
+      [
+        { x: 0, y: 0 },
+        { x: 0, y: 10 },
+      ],
+    ],
+    [
+      'north-east, level',
+      oneShot(Math.SQRT2, 45),
+      [
+        { x: 0, y: 0 },
+        { x: 1, y: 1 },
+      ],
+    ],
+    // A 3-4-5 triangle: 5 along the shot and 3 down leaves 4 across.
+    [
+      'east, descending',
+      oneShot(5, 90, 3),
+      [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+      ],
+    ],
+    [
+      'east, ascending',
+      oneShot(5, 90, -3),
+      [
+        { x: 0, y: 0 },
+        { x: 4, y: 0 },
+      ],
+    ],
+    [
+      'straight down',
+      oneShot(5, 90, 5),
+      [
+        { x: 0, y: 0 },
+        { x: 0, y: 0 },
+      ],
+    ],
+    // The stations differ in depth by more than the shot's distance, which can't be, so it has no length.
+    [
+      'impossible',
+      oneShot(5, 90, 8),
+      [
+        { x: 0, y: 0 },
+        { x: 0, y: 0 },
+      ],
+    ],
+  ])('places a shot %s', (_, readings, positions) => {
+    expect(rounded(stationPositions(readings))).toEqual(positions)
+  })
+
+  it('places each shot from the end of the one before', () => {
+    const readings = {
+      depths: [0, 0, 0, 0],
+      shots: [
+        { distance: 10, azimuth: 90 },
+        { distance: 5, azimuth: 0 },
+        { distance: 2, azimuth: 270 },
+      ],
+    }
+
+    expect(rounded(stationPositions(readings))).toEqual([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 5 },
+      { x: 8, y: 5 },
+    ])
+  })
+
+  it('carries on past an impossible shot', () => {
+    const readings = {
+      depths: [0, 20, 20],
+      shots: [
+        { distance: 5, azimuth: 90 },
+        { distance: 3, azimuth: 0 },
+      ],
+    }
+
+    expect(rounded(stationPositions(readings))).toEqual([
+      { x: 0, y: 0 },
+      { x: 0, y: 0 },
+      { x: 0, y: 3 },
+    ])
+  })
+
+  // The first shot is fine, and the second has the reading the row names missing or unreadable.
+  it.each<[string, SegmentReadings]>([
+    [
+      'a blank distance',
+      {
+        depths: [0, 0, 0],
+        shots: [
+          { distance: 10, azimuth: 90 },
+          { distance: null, azimuth: 0 },
+        ],
+      },
+    ],
+    [
+      'an unreadable distance',
+      {
+        depths: [0, 0, 0],
+        shots: [
+          { distance: 10, azimuth: 90 },
+          { distance: Number.NaN, azimuth: 0 },
+        ],
+      },
+    ],
+    [
+      'a blank azimuth',
+      {
+        depths: [0, 0, 0],
+        shots: [
+          { distance: 10, azimuth: 90 },
+          { distance: 5, azimuth: null },
+        ],
+      },
+    ],
+    [
+      'an unreadable azimuth',
+      {
+        depths: [0, 0, 0],
+        shots: [
+          { distance: 10, azimuth: 90 },
+          { distance: 5, azimuth: Number.NaN },
+        ],
+      },
+    ],
+    [
+      'a blank depth at its far end',
+      {
+        depths: [0, 0, null],
+        shots: [
+          { distance: 10, azimuth: 90 },
+          { distance: 5, azimuth: 0 },
+        ],
+      },
+    ],
+    [
+      'an unreadable depth at its far end',
+      {
+        depths: [0, 0, Number.NaN],
+        shots: [
+          { distance: 10, azimuth: 90 },
+          { distance: 5, azimuth: 0 },
+        ],
+      },
+    ],
+  ])('stops at a shot with %s', (_, readings) => {
+    expect(rounded(stationPositions(readings))).toEqual([
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+    ])
+  })
+
+  it('places nothing past the first shot that can’t be placed, even where later shots could be', () => {
+    const readings = {
+      depths: [0, null, 0, 0],
+      shots: [
+        { distance: 10, azimuth: 90 },
+        { distance: 5, azimuth: 0 },
+        { distance: 5, azimuth: 0 },
+      ],
+    }
+
+    expect(stationPositions(readings)).toEqual([{ x: 0, y: 0 }])
+  })
+
+  it.each<[string, SegmentReadings]>([
+    [
+      'nothing is typed',
+      { depths: [null, null], shots: [{ distance: null, azimuth: null }] },
+    ],
+    [
+      'only the first depth is typed',
+      { depths: [3, null], shots: [{ distance: 10, azimuth: 90 }] },
+    ],
+    [
+      'only the first depth is missing',
+      { depths: [null, 3], shots: [{ distance: 10, azimuth: 90 }] },
+    ],
+  ])('places the first station alone when %s', (_, readings) => {
+    expect(stationPositions(readings)).toEqual([{ x: 0, y: 0 }])
+  })
+
+  it('places nothing for a segment with no stations', () => {
+    expect(stationPositions({ depths: [], shots: [] })).toEqual([])
+  })
+})
