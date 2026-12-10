@@ -48,16 +48,16 @@ describe('mapTargetRow', () => {
 
 describe('highlightedRow', () => {
   it.each([
-    ['nothing focused or pointed at', null, null, null],
+    ['nothing focused or hovered', null, null, null],
     ['the focused row alone', 'row-focused', null, 'row-focused'],
-    ['the row pointed at alone', null, 'row-pointed', 'row-pointed'],
+    ['the row hovered alone', null, 'row-hovered', 'row-hovered'],
     [
-      'the row pointed at over the focused one',
+      'the row hovered over the focused one',
       'row-focused',
-      'row-pointed',
-      'row-pointed',
+      'row-hovered',
+      'row-hovered',
     ],
-  ])('highlights %s', (_, focused, pointed, expected) => {
-    expect(highlightedRow(focused, pointed)).toBe(expected)
+  ])('highlights %s', (_, focused, hovered, expected) => {
+    expect(highlightedRow(focused, hovered)).toBe(expected)
   })
 })

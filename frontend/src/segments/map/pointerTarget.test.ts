@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   drawingPoint,
+  hovers,
   pointerTarget,
+  sameTarget,
   shotReach,
   stationReach,
 } from './pointerTarget'
@@ -77,6 +79,34 @@ describe('pointerTarget', () => {
 
   it('finds nothing on a segment map with nothing drawn', () => {
     expect(pointerTarget({ x: 100, y: 100 }, [])).toBeUndefined()
+  })
+})
+
+describe('sameTarget', () => {
+  it.each([
+    ['the same station', { station: 1 }, { station: 1 }, true],
+    ['two stations', { station: 1 }, { station: 2 }, false],
+    ['the same shot', { shot: 0 }, { shot: 0 }, true],
+    [
+      'a station and a shot of the same index',
+      { station: 0 },
+      { shot: 0 },
+      false,
+    ],
+    ['nothing and nothing', undefined, undefined, true],
+    ['a station and nothing', { station: 0 }, undefined, false],
+  ])('finds %s', (_, a, b, expected) => {
+    expect(sameTarget(a, b)).toBe(expected)
+  })
+})
+
+describe('hovers', () => {
+  it.each([
+    ['mouse', true],
+    ['pen', true],
+    ['touch', false],
+  ])('finds whether a %s hovers', (pointerType, expected) => {
+    expect(hovers(pointerType)).toBe(expected)
   })
 })
 

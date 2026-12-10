@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { hovers } from '../map/pointerTarget'
 import type { SegmentMapHighlight } from '../map/SegmentMap'
 import type { Draft } from './segmentDraft'
 
@@ -28,38 +29,38 @@ export function mapTargetRow(
   return row?.key ?? null
 }
 
-// The row to highlight, on the form and on the segment map: the one the pointer is over, on either, wins over the one
-// with focus, so pointing doesn't lose the focused row's place, which returns when the pointer leaves.
+// The row to highlight, on the form and on the segment map: the one hovered, on either, wins over the one with focus,
+// so pointing doesn't lose the focused row's place, which returns when the pointer leaves.
 export function highlightedRow(
   focusedRow: string | null,
-  pointedRow: string | null,
+  hoveredRow: string | null,
 ): string | null {
-  return pointedRow ?? focusedRow
+  return hoveredRow ?? focusedRow
 }
 
 // Which station or shot row is highlighted, on the form and on the segment map. It has two sources: the row with
-// focus, and the row the pointer is over or whose station or shot it is over on the map. It records focus, and never
-// moves it: a row reports focus coming into it and leaving it, and moving between rows leaves one before coming into
-// the next. The pointer is reported the same way, by the rows and by the segment map.
+// focus, and the row hovered, itself or by its station or shot on the map. It records focus, and never moves it: a
+// row reports focus coming into it and leaving it, and moving between rows leaves one before coming into the next.
+// Hover is reported the same way, by the rows and by the segment map.
 export function useRowFocus(draft: Draft | null) {
   const [focusedRow, setFocusedRow] = useState<string | null>(null)
-  const [pointedRow, setPointedRow] = useState<string | null>(null)
-  const row = highlightedRow(focusedRow, pointedRow)
+  const [hoveredRow, setHoveredRow] = useState<string | null>(null)
+  const row = highlightedRow(focusedRow, hoveredRow)
 
   return {
     highlight: draft === null ? undefined : mapHighlight(draft, row),
     highlightedRow: row,
     rowFocused: setFocusedRow,
     rowBlurred: () => setFocusedRow(null),
-    // A touch has no pointer that rests over a row, so it leaves the focused row's highlight as it is.
-    rowPointed: (rowKey: string, pointerType: string) => {
-      if (pointerType !== 'touch') {
-        setPointedRow(rowKey)
+    // A touch leaves the focused row's highlight as it is (see hovers).
+    rowHovered: (rowKey: string, pointerType: string) => {
+      if (hovers(pointerType)) {
+        setHoveredRow(rowKey)
       }
     },
-    mapPointed: (target: SegmentMapHighlight) =>
-      setPointedRow(draft === null ? null : mapTargetRow(draft, target)),
-    pointerLeft: () => setPointedRow(null),
+    mapHovered: (target: SegmentMapHighlight) =>
+      setHoveredRow(draft === null ? null : mapTargetRow(draft, target)),
+    hoverEnded: () => setHoveredRow(null),
   }
 }
 

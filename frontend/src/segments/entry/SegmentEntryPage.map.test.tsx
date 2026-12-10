@@ -208,6 +208,7 @@ describe('segment map on the segment entry screen', () => {
 
     await user.unhover(drawing)
     expect(highlightedRows()).toEqual([])
+    expect(highlighted(3)).toEqual({ stations: [], shots: [], shotEnds: 0 })
   })
 
   it('highlights the row the pointer is over, and its station or shot, in place of the focused row', async () => {

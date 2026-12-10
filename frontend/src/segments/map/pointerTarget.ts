@@ -57,6 +57,25 @@ export function pointerTarget(
   return shot === null ? undefined : { shot }
 }
 
+// Whether a pointer of this type hovers. A mouse or pen rests over what it points at, but a touch has nothing resting
+// on the screen between taps, so it hovers over nothing.
+export function hovers(pointerType: string) {
+  return pointerType !== 'touch'
+}
+
+// Whether two targets are the same station or shot, or both nothing.
+export function sameTarget(
+  a: SegmentMapHighlight | undefined,
+  b: SegmentMapHighlight | undefined,
+) {
+  if (a === undefined || b === undefined) {
+    return a === b
+  }
+  return 'station' in a
+    ? 'station' in b && a.station === b.station
+    : 'shot' in b && a.shot === b.shot
+}
+
 // Where on the page a drawing is shown, as an element's bounding rectangle gives it.
 export type ShownBox = {
   left: number

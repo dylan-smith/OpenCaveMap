@@ -1,19 +1,17 @@
 import { useRef } from 'react'
 import type { PointerEvent } from 'react'
-import { drawingPoint, pointerTarget } from './pointerTarget'
+import {
+  drawingPoint,
+  hovers,
+  pointerTarget,
+  sameTarget,
+} from './pointerTarget'
 import type { SegmentMapHighlight } from './SegmentMap'
 import type { Point } from './stationPositions'
 
-function sameTarget(
-  a: SegmentMapHighlight | undefined,
-  b: SegmentMapHighlight | undefined,
-) {
-  return JSON.stringify(a) === JSON.stringify(b)
-}
-
 // Reports the station or shot the pointer is over on a segment map (see pointerTarget), from one handler on the whole
 // drawing: onHover as the pointer comes over one, and onHoverEnd as it leaves it for nothing or leaves the drawing. A
-// touch has no pointer that rests over anything, so it reports nothing. With no callbacks the drawing gets no handlers.
+// touch reports nothing (see hovers). With no callbacks the drawing gets no handlers.
 export function useSegmentMapPointer(
   points: Point[],
   drawing: { width: number; height: number },
@@ -39,7 +37,7 @@ export function useSegmentMapPointer(
   }
   return {
     onPointerMove: (event: PointerEvent<SVGSVGElement>) => {
-      if (event.pointerType === 'touch') {
+      if (!hovers(event.pointerType)) {
         return
       }
       const pointer = drawingPoint(
