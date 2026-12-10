@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography'
 import { denseRows, segmentLine } from './denseRows'
 import type { Draft } from './segmentDraft'
 import { activateOnKey } from './activateOnKey'
+import RowMarker from './RowMarker'
 
 // Text that is cut to fit its line shows in full under the pointer.
 const cutToFit = {
@@ -68,12 +69,19 @@ function DenseReadings({
         aria-label="Readings"
         sx={{
           tableLayout: 'fixed',
-          '& th, & td': { px: 0.5, py: 0.25, ...cutToFit },
+          // Each cell holds its own hidden text, which would otherwise be placed well below its row and lengthen
+          // the list's scrolling.
+          '& th, & td': {
+            px: 0.5,
+            py: 0.25,
+            position: 'relative',
+            ...cutToFit,
+          },
         }}
       >
         <TableHead>
           <TableRow>
-            <TableCell sx={{ width: 80 }}>
+            <TableCell sx={{ width: 64 }}>
               <Box component="span" sx={visuallyHidden}>
                 Station or shot
               </Box>
@@ -87,8 +95,12 @@ function DenseReadings({
         <TableBody>
           {denseRows(draft).map((row) => (
             <TableRow key={row.key}>
+              {/* Named by the full label, and showing a mark for its kind with the bare number. */}
               <TableCell component="th" scope="row">
-                {row.label}
+                <Box component="span" sx={visuallyHidden}>
+                  {row.label}
+                </Box>
+                <RowMarker kind={row.kind} number={row.number} />
               </TableCell>
               <TableCell>{row.depth}</TableCell>
               <TableCell>{row.distance}</TableCell>
