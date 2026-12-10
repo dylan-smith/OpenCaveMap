@@ -1,12 +1,20 @@
 import { lengthUnit } from '../readings'
-import { shotLabel, stationLabel } from './segmentDraft'
+import {
+  shotLabel,
+  shotNumber,
+  stationLabel,
+  stationNumber,
+} from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
 // A line of the dense list in map mode: a station with its depth, or a shot with its distance and azimuth. A reading
-// the row doesn't have is null, and a blank one a dash.
+// the row doesn't have is null, and a blank one a dash. label is the row's full label ("Station 3.2"), and number the
+// label without its word ("3.2"), which the list shows beside a mark for its kind.
 export type DenseRow = {
   key: string
+  kind: 'station' | 'shot'
   label: string
+  number: string
   depth: string | null
   distance: string | null
   azimuth: string | null
@@ -27,7 +35,9 @@ export function denseRows(draft: Draft): DenseRow[] {
   return draft.stations.flatMap((station, index) => {
     const stationRow: DenseRow = {
       key: station.key,
+      kind: 'station',
       label: stationLabel(draft, index),
+      number: stationNumber(draft, index),
       depth: readingText(station.depth, length),
       distance: null,
       azimuth: null,
@@ -41,7 +51,9 @@ export function denseRows(draft: Draft): DenseRow[] {
       stationRow,
       {
         key: shot.key,
+        kind: 'shot',
         label: shotLabel(draft, index),
+        number: shotNumber(draft, index),
         depth: null,
         distance: readingText(shot.distance, length),
         azimuth: readingText(shot.azimuth, '°'),

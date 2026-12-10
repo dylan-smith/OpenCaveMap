@@ -91,14 +91,14 @@ describe('denseRows', () => {
     },
   )
 
-  it('gives each row its note', () => {
+  it('gives each row its kind, its number without the word, and its note', () => {
     const rows = denseRows(
       draft({ depths: ['', ''], distance: '', azimuth: '' }),
     )
-    expect(rows.map((row) => row.note)).toEqual([
-      'Line arrow',
-      'Restriction',
-      '',
+    expect(rows.map(({ kind, number, note }) => [kind, number, note])).toEqual([
+      ['station', '3.0', 'Line arrow'],
+      ['shot', '3.1', 'Restriction'],
+      ['station', '3.1', ''],
     ])
   })
 })
