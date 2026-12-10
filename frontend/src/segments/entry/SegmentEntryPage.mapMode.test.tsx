@@ -58,17 +58,26 @@ const smallMap = () =>
 
 const denseList = () => screen.getByRole('group', { name: 'Edit readings' })
 
-// What each line of the dense list says: its label, then its depth, distance, azimuth and note.
-function denseLines() {
-  return within(screen.getByRole('table', { name: 'Readings' }))
+// Checks what each line of the dense list says: the label a screen reader hears for it, then its depth, distance,
+// azimuth and note. On the screen, the label is a mark for its kind and the number alone.
+function expectDenseLines(expected: string[][]) {
+  const rows = within(screen.getByRole('table', { name: 'Readings' }))
     .getAllByRole('row')
     .slice(1)
-    .map((row) => [
-      within(row).getByRole('rowheader').textContent,
-      ...within(row)
+  expect(rows).toHaveLength(expected.length)
+  rows.forEach((row, index) => {
+    const [label, ...cells] = expected[index]
+    const header = within(row).getByRole('rowheader')
+    expect(header).toHaveAccessibleName(label)
+    expect(
+      within(header).getByText(label.replace(/^(Station|Shot) /, '')),
+    ).toBeInTheDocument()
+    expect(
+      within(row)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ])
+    ).toEqual(cells)
+  })
 }
 
 describe('map mode on the segment entry screen', () => {
@@ -125,13 +134,17 @@ describe('map mode on the segment entry screen', () => {
     expect(document.body).toHaveFocus()
   })
 
-  it("lands on a station's depth when its row in the dense list is clicked", async () => {
+  it("lands on a station's depth when its row's mark and number in the dense list are clicked", async () => {
     const user = userEvent.setup()
     wideScreen()
     mockApi()
     await openSavedSegment()
 
-    await user.click(screen.getByRole('rowheader', { name: 'Station 3.1' }))
+    await user.click(
+      within(screen.getByRole('rowheader', { name: 'Station 3.1' })).getByText(
+        '3.1',
+      ),
+    )
 
     expect(screen.getByLabelText('Station 3.1 depth (m)')).toHaveFocus()
   })
@@ -212,7 +225,7 @@ describe('map mode on the segment entry screen', () => {
 
     await openSavedSegment()
 
-    expect(denseLines()).toEqual([
+    expectDenseLines([
       ['Station 3.0', '3 m', '', '', 'Line arrow'],
       ['Shot 3.1', '', '30 m', '45°', ''],
       ['Station 3.1', '12.35 m', '', '', ''],
@@ -273,7 +286,7 @@ describe('map mode on the segment entry screen', () => {
     await user.type(screen.getByLabelText('Station 4.1 depth (m)'), '5')
 
     await user.click(smallMap())
-    expect(denseLines()).toEqual([
+    expectDenseLines([
       ['Station 4.0', '3 m', '', '', ''],
       ['Shot 4.1', '', '10 m', '090°', ''],
       ['Station 4.1', '5 m', '', '', ''],
