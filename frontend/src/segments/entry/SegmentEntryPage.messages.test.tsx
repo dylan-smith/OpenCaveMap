@@ -163,6 +163,7 @@ describe('messages on the segment entry screen', () => {
     expect(screen.getByLabelText('Station 4.3 depth (m)')).toBeValid()
   })
 
+  // A depth also clears the distance of each shot to or from its station (see fieldsChangedAtStation).
   it("clears a field's message when that field is changed", async () => {
     const user = userEvent.setup()
     mockApi({ onCreate: () => rejected(rejectedSegment) })
@@ -176,14 +177,17 @@ describe('messages on the segment entry screen', () => {
     await user.type(screen.getByLabelText('Station 4.1 depth (m)'), '7')
     await user.type(screen.getByLabelText('Shot 4.2 azimuth (°)'), '90')
 
-    for (const name of ['Station 4.1 depth (m)', 'Shot 4.2 azimuth (°)']) {
+    for (const name of [
+      'Station 4.1 depth (m)',
+      'Shot 4.2 distance (m)',
+      'Shot 4.2 azimuth (°)',
+    ]) {
       const field = screen.getByLabelText(name)
       expect(field).toBeValid()
       expect(field).not.toHaveAccessibleDescription()
     }
-    expect(screen.getByLabelText('Shot 4.2 distance (m)')).toBeInvalid()
     expect(screen.getByLabelText('Segment note')).toBeInvalid()
-    expect(summary).toHaveTextContent('2 fields need fixing.')
+    expect(summary).toHaveTextContent('1 field needs fixing.')
   })
 
   it('shows a message the screen has no field for in the summary', async () => {
