@@ -26,6 +26,7 @@ function SegmentEntry({
   const {
     draft,
     editing,
+    rowFocus,
     notFound,
     loading,
     saving,
@@ -95,11 +96,13 @@ function SegmentEntry({
                 <SegmentMap
                   readings={draftReadings(draft)}
                   label={`Segment map of segment ${draft.number}`}
+                  highlight={rowFocus.highlight}
                 />
               </Box>
               <SegmentForm
                 draft={draft}
                 editing={editing}
+                rowFocus={rowFocus}
                 saving={saving}
                 deleting={deleting}
                 saveError={saveError}

@@ -39,6 +39,25 @@ function drawn(segmentNumber: number) {
   }
 }
 
+// Which stations and shots the segment map highlights, by their position along the segment, and how many stations it
+// rings as the ends of a highlighted shot.
+function highlighted(segmentNumber: number) {
+  const map = within(
+    screen.getByRole('img', {
+      name: `Segment map of segment ${segmentNumber}`,
+    }),
+  )
+  const indexes = (elements: HTMLElement[]) =>
+    elements.flatMap((element, index) =>
+      element.hasAttribute('data-highlighted') ? [index] : [],
+    )
+  return {
+    stations: indexes(map.queryAllByTestId('segment-map-station')),
+    shots: indexes(map.queryAllByTestId('segment-map-shot')),
+    shotEnds: map.queryAllByTestId('segment-map-shot-end').length,
+  }
+}
+
 describe('segment map on the segment entry screen', () => {
   it('draws every station and shot of a saved segment', async () => {
     mockApi()
@@ -92,5 +111,35 @@ describe('segment map on the segment entry screen', () => {
     // The new station has no depth yet, so the shot to it can't be placed.
     await insertStationAfter('Station 3.0')
     expect(drawn(3)).toEqual({ stations: 1, shots: 0 })
+  })
+
+  // A shot's ends are ringed too, so a shot of no length, hidden under its stations' dots, still shows.
+  it('highlights the station or shot whose row has focus, and nothing when no row has', async () => {
+    const user = userEvent.setup()
+    mockApi()
+    renderAt('/projects/7/segments/12')
+    await screen.findByRole('heading', { name: 'Segment 3' })
+    const none = { stations: [], shots: [], shotEnds: 0 }
+    expect(highlighted(3)).toEqual(none)
+
+    await user.click(screen.getByLabelText('Station 3.1 depth (m)'))
+    expect(highlighted(3)).toEqual({ stations: [1], shots: [], shotEnds: 0 })
+
+    await user.click(screen.getByLabelText('Shot 3.2 note'))
+    expect(highlighted(3)).toEqual({ stations: [], shots: [1], shotEnds: 2 })
+
+    await user.click(screen.getByLabelText('Name'))
+    expect(highlighted(3)).toEqual(none)
+  })
+
+  it('highlights nothing for a row past the first shot that can’t be placed', async () => {
+    const user = userEvent.setup()
+    mockApi()
+    renderAt('/projects/7/segments/12')
+    await screen.findByRole('heading', { name: 'Segment 3' })
+
+    await user.clear(screen.getByLabelText('Shot 3.1 azimuth (°)'))
+    await user.click(screen.getByLabelText('Station 3.2 depth (m)'))
+    expect(highlighted(3)).toEqual({ stations: [], shots: [], shotEnds: 0 })
   })
 })

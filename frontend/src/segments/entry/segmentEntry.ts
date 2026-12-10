@@ -12,16 +12,19 @@ import {
 import { trackEvent, trackException } from '../../telemetry'
 import { useLeaveWarning } from '../unsaved/leaveWarning'
 import { placeMessages, unreadableEntries } from './messages'
+import { useRowFocus } from './rowFocus'
 import { comparisonText, toDraft, toRequest } from './segmentDraft'
 import { useSegmentEditing } from './segmentEditing'
 
 // Enters a new segment when segmentId is null, and otherwise corrects that saved segment. This loads, saves and
-// deletes the segment. The changes made in between are useSegmentEditing's, and the fields are SegmentForm's.
-// remove is null for a segment that isn't saved yet, which has nothing to delete.
+// deletes the segment, and gives the screen the row with focus (see useRowFocus) for the segment map to highlight.
+// The changes made in between are useSegmentEditing's, and the fields are SegmentForm's. remove is null for a segment
+// that isn't saved yet, which has nothing to delete.
 export function useSegmentEntry(projectId: number, segmentId: number | null) {
   const navigate = useNavigate()
   const editing = useSegmentEditing()
   const { draft, open, showMessages, refuseUntilReviewed } = editing
+  const rowFocus = useRowFocus(draft)
   // The entries as the screen opened with them, to tell whether there are unsaved changes.
   const [openedEntries, setOpenedEntries] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
@@ -146,6 +149,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
   return {
     draft,
     editing,
+    rowFocus,
     notFound,
     loading,
     saving,
