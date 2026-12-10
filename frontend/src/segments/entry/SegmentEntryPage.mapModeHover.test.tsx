@@ -91,6 +91,7 @@ describe('hover highlighting in map mode', () => {
 
     await user.pointer({ target: drawing, coords: stationAt(1) })
     expect(highlightedRows()).toEqual(['Station 3.1'])
+    expect(screen.getByText('Station 3.1 · 12.35 m')).toBeVisible()
     await user.pointer({
       keys: '[MouseLeft]',
       target: drawing,
@@ -98,6 +99,7 @@ describe('hover highlighting in map mode', () => {
     })
 
     expect(screen.getByRole('table', { name: 'Readings' })).toBeInTheDocument()
+    expect(screen.queryByText('Station 3.1 · 12.35 m')).toBeNull()
     expect(highlightedRows()).toEqual([])
     expect(highlighted(3)).toEqual({ stations: [], shots: [], shotEnds: 0 })
   })
