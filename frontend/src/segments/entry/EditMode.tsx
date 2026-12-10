@@ -9,15 +9,20 @@ import type { Draft } from './segmentDraft'
 
 // Edit mode: the form, given as children, with the small segment map. The segment map is above the readings on a
 // narrow screen, no wider than it is beside them, and beside them on a wide one, where it stays in view as they scroll.
-// onEnlarge, null on a narrow screen, makes the small segment map a control that switches to map mode.
+// onHover and onHoverEnd are the segment map's. onEnlarge, null on a narrow screen, makes the small segment map a control
+// that switches to map mode.
 function EditMode({
   draft,
   highlight,
+  onHover,
+  onHoverEnd,
   onEnlarge,
   children,
 }: {
   draft: Draft
   highlight: SegmentMapHighlight | undefined
+  onHover: (target: SegmentMapHighlight) => void
+  onHoverEnd: () => void
   onEnlarge: (() => void) | null
   children: ReactNode
 }) {
@@ -26,6 +31,8 @@ function EditMode({
       readings={draftReadings(draft)}
       label={`Segment map of segment ${draft.number}`}
       highlight={highlight}
+      onHover={onHover}
+      onHoverEnd={onHoverEnd}
     />
   )
   return (
