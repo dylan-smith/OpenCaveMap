@@ -267,13 +267,22 @@ export function rowField(rowKey: string, field: string) {
   return `${rowKey}.${field}`
 }
 
-// A label is the segment's number and the row's position, joined by a dot. Stations count from 0 and shots from 1.
+// A label is the word Station or Shot and the row's number: the segment's number and the row's position, joined by a
+// dot. Stations count from 0 and shots from 1.
+export function stationNumber(draft: Draft, index: number) {
+  return `${draft.number}.${index}`
+}
+
+export function shotNumber(draft: Draft, index: number) {
+  return `${draft.number}.${index + 1}`
+}
+
 export function stationLabel(draft: Draft, index: number) {
-  return `Station ${draft.number}.${index}`
+  return `Station ${stationNumber(draft, index)}`
 }
 
 export function shotLabel(draft: Draft, index: number) {
-  return `Shot ${draft.number}.${index + 1}`
+  return `Shot ${shotNumber(draft, index)}`
 }
 
 // The readings in the order they're written on a slate: each station's depth, then the distance and azimuth of the
