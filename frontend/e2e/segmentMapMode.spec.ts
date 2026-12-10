@@ -54,6 +54,15 @@ test.describe('Map mode', () => {
     // The segment map fills the width beside the dense list.
     const mapBox = await map.boundingBox()
     expect(mapBox?.width).toBeGreaterThan(600)
+    // Map mode fits the window: the dense list ends inside it, and the page doesn't scroll.
+    const listBox = await page
+      .getByRole('group', { name: 'Edit readings' })
+      .boundingBox()
+    const windowHeight = await page.evaluate(() => window.innerHeight)
+    expect(listBox!.y + listBox!.height).toBeLessThanOrEqual(windowHeight)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight),
+    ).toBeLessThanOrEqual(windowHeight)
     const results = await new AxeBuilder({ page }).analyze()
     expect(results.violations).toEqual([])
 

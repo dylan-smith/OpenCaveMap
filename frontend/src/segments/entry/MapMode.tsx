@@ -33,9 +33,12 @@ function MapMode({
       sx={{
         display: 'grid',
         gridTemplateColumns: '360px minmax(0, 1fr)',
+        gridTemplateRows: 'minmax(0, 1fr)',
         gap: 3,
-        // The window less the header, the link back and the heading above.
-        height: 'calc(100vh - 264px)',
+        // The window less what is above and below: the header (68px), the page's top padding (32px), the link back
+        // (37px) and the gap under it (16px), the section's padding (24px) and the heading with its margin (48px), then
+        // the section's padding (24px) and the page's bottom padding (32px).
+        height: 'calc(100vh - 281px)',
         minHeight: 400,
       }}
     >
