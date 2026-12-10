@@ -33,7 +33,8 @@ done
 
 # Commit them on top of the branch, and move the branch only if no one else moved it meanwhile; else try again.
 for attempt in 1 2 3; do
-  head=$(gh api "repos/$repo/git/ref/heads/$branch" --jq .object.sha 2>/dev/null || true)
+  # On a 404, gh api prints the error's JSON to stdout, so only its exit status says whether the branch exists.
+  head=$(gh api "repos/$repo/git/ref/heads/$branch" --jq .object.sha 2>/dev/null) || head=""
   if [ -n "$head" ]; then
     base_tree=$(gh api "repos/$repo/git/commits/$head" --jq .tree.sha)
     tree=$(gh api "repos/$repo/git/trees" -f "base_tree=$base_tree" "${tree_args[@]}" --jq .sha)
