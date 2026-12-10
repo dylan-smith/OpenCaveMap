@@ -45,10 +45,9 @@ export function highlightedRow(
 // shot on the map, which a list of rows can scroll to: one hovered itself is under the pointer already.
 export function useRowFocus(draft: Draft | null) {
   const [focusedRow, setFocusedRow] = useState<string | null>(null)
-  const [hover, setHover] = useState<{
-    row: string | null
-    onMap: boolean
-  } | null>(null)
+  const [hover, setHover] = useState<{ row: string; onMap: boolean } | null>(
+    null,
+  )
   const row = highlightedRow(focusedRow, hover?.row ?? null)
 
   return {
@@ -63,11 +62,10 @@ export function useRowFocus(draft: Draft | null) {
         setHover({ row: rowKey, onMap: false })
       }
     },
-    mapHovered: (target: SegmentMapHighlight) =>
-      setHover({
-        row: draft === null ? null : mapTargetRow(draft, target),
-        onMap: true,
-      }),
+    mapHovered: (target: SegmentMapHighlight) => {
+      const mapRow = draft === null ? null : mapTargetRow(draft, target)
+      setHover(mapRow === null ? null : { row: mapRow, onMap: true })
+    },
     hoverEnded: () => setHover(null),
   }
 }

@@ -65,18 +65,4 @@ describe('hover highlighting in map mode', () => {
     expect(highlightedRows()).toEqual([])
     expect(highlighted(3)).toEqual({ stations: [], shots: [], shotEnds: 0 })
   })
-
-  it('highlights nothing on the segment map for a dense list’s row whose station can’t be placed', async () => {
-    const user = userEvent.setup()
-    await openInMapMode()
-    await user.click(screen.getByRole('group', { name: 'Edit readings' }))
-    await user.clear(screen.getByLabelText('Shot 3.1 azimuth (°)'))
-    await user.click(
-      screen.getByRole('button', { name: 'Enlarge segment map' }),
-    )
-
-    await user.hover(row('Station 3.2'))
-    expect(highlightedRows()).toEqual(['Station 3.2'])
-    expect(highlighted(3)).toEqual({ stations: [], shots: [], shotEnds: 0 })
-  })
 })

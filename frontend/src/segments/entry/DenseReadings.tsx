@@ -10,7 +10,7 @@ import type { Draft } from './segmentDraft'
 import { activateOnKey } from './activateOnKey'
 import { useScrollToRow } from './denseScroll'
 import type { RowFocus } from './rowFocus'
-import { tableRowBarSpace, tableRowHighlightSx } from './rowHighlight'
+import { tableRowBarSpace, tableRowHighlight } from './rowHighlight'
 
 // Text that is cut to fit its line shows in full under the pointer.
 const cutToFit = {
@@ -97,14 +97,11 @@ function DenseReadings({
               key={row.key}
               data-testid="segment-row"
               data-row-key={row.key}
-              data-highlighted={
-                rowFocus.highlightedRow === row.key || undefined
-              }
+              {...tableRowHighlight(rowFocus.highlightedRow === row.key)}
               onPointerEnter={(event) =>
                 rowFocus.rowHovered(row.key, event.pointerType)
               }
               onPointerLeave={rowFocus.hoverEnded}
-              sx={tableRowHighlightSx(rowFocus.highlightedRow === row.key)}
             >
               <TableCell component="th" scope="row">
                 {row.label}

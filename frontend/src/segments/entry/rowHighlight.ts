@@ -34,17 +34,22 @@ export function rowHighlightSx(highlighted: boolean, inset = 0) {
 
 // The same highlight on a table's row, where a box drawn behind the row would be laid out as one of its cells: the row
 // is tinted, and the bar is drawn over the left edge of its header cell, which comes first, so the cells stay where
-// they are. That cell needs at least tableRowBarSpace of padding on its left, for the bar to clear its text.
-export const tableRowBarSpace = 12
+// they are. That cell needs tableRowBarSpace of padding on its left, the bar and a gap to clear its text. These are
+// the row's props, marking it data-highlighted as the form's rows are.
+export const tableRowBarSpace = barWidth + 8
 
-export function tableRowHighlightSx(highlighted: boolean) {
-  return highlighted
-    ? ({
-        bgcolor: tint,
-        '& > th:first-of-type': {
-          boxShadow: (theme: Theme) =>
-            `inset ${barWidth}px 0 0 0 ${theme.palette.secondary.main}`,
-        },
-      } as const)
-    : {}
+export function tableRowHighlight(highlighted: boolean) {
+  if (!highlighted) {
+    return {}
+  }
+  return {
+    'data-highlighted': true,
+    sx: {
+      bgcolor: tint,
+      '& > th:first-of-type': {
+        boxShadow: (theme: Theme) =>
+          `inset ${barWidth}px 0 0 0 ${theme.palette.secondary.main}`,
+      },
+    },
+  } as const
 }
