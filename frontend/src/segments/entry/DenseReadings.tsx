@@ -54,6 +54,9 @@ function DenseReadings({
       sx={{
         height: '100%',
         overflowY: 'auto',
+        // Holds the hidden header text, which is positioned, so it scrolls and is clipped with the list rather than
+        // stretching the page.
+        position: 'relative',
         cursor: 'pointer',
         border: 1,
         borderColor: 'divider',
