@@ -62,20 +62,27 @@ repo, with the same storage state, rather than a spec in `frontend/e2e/`.
 
 ## Putting it in the description
 
-GitHub's own attachment upload has no API, so the images go on the repository's `screenshots` branch instead, one
-folder for each pull request. `main` never has them, and no workflow runs for that branch. The repo is public, so
-anyone who can read the pull request sees the images.
+`gh pr create` and `gh pr edit` take `--attach`, which uploads an image as GitHub's comment box does and writes its
+URL into the body. It needs push access to the repo and a `gh` new enough to have the flag (`gh pr edit --help`
+lists it). See GitHub's
+[Attaching files with GitHub CLI](https://docs.github.com/en/github-cli/github-cli/attaching-files-with-github-cli).
 
-1. **Upload**, from the repo root, after the pull request is open:
+1. **Reference the image** in the body file by the path you will attach, where it should appear:
 
-   ```bash
-   bash .github/scripts/upload-screenshot.sh <pr-number> project-page.png [more.png...]
+   ```markdown
+   ![The project page](PATH/TO/IMAGE)
    ```
 
-   It commits the images through `gh api` and prints a Markdown image line for each, linked to that commit. A file
-   name may hold only letters, digits, `.`, `_` and `-`, and no two images may share one.
-2. **Add the lines** to the description's screenshots section. Edit the body in a file, then
-   `gh pr edit <pr-number> --body-file <file>`.
-3. **Check** that the body has them: `gh pr view <pr-number> --json body`.
+2. **Create or edit the pull request** with the body file and the image. Repeat `--attach` for each image:
 
-To replace an image, upload it again under the same name and use the new line: each line names its own commit.
+   ```bash
+   gh pr create \
+     --title "PULL-REQUEST-TITLE" \
+     --body-file PATH/TO/BODY-FILE \
+     --attach PATH/TO/IMAGE
+   ```
+
+   For a pull request that is already open, `gh pr edit <pr-number> --body-file PATH/TO/BODY-FILE --attach
+   PATH/TO/IMAGE`. The reference is rewritten to the uploaded URL. An attached image the body doesn't reference is
+   added at the end of the body.
+3. **Check** that the body has the URL: `gh pr view <pr-number> --json body`.
