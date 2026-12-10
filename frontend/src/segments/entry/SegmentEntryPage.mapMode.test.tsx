@@ -165,16 +165,26 @@ describe('map mode on the segment entry screen', () => {
     wideScreen()
     mockApi()
     await openSavedSegment()
-    const note = screen.getByText('Restriction')
+    const reading = screen.getByText('8.13 m')
+    const noteIcon = within(
+      screen.getByRole('row', { name: /^Shot 3\.2/ }),
+    ).getByTestId('row-note-icon')
 
-    await user.pointer([
-      { keys: '[MouseLeft>]', target: note, offset: 0 },
-      { target: note, offset: 5 },
-      { keys: '[/MouseLeft]', target: note },
-    ])
+    // Once ending on the reading itself, and once on the note icon beside it, which pins no note.
+    for (const end of [reading, noteIcon]) {
+      await user.pointer([
+        { keys: '[MouseLeft>]', target: reading, offset: 0 },
+        { target: reading, offset: 4 },
+        { keys: '[/MouseLeft]', target: end },
+      ])
 
-    expect(inMapMode()).toBe(true)
-    expect(document.getSelection()?.toString()).toBe('Restr')
+      expect(inMapMode()).toBe(true)
+      expect(document.getSelection()?.toString()).toBe('8.13')
+    }
+    await user.unhover(noteIcon)
+    expect(
+      screen.queryByRole('tooltip', { hidden: true }),
+    ).not.toBeInTheDocument()
   })
 
   it('does nothing on a click on the large segment map', async () => {
@@ -268,6 +278,11 @@ describe('map mode on the segment entry screen', () => {
     expect(tooltip()).toHaveTextContent('Restriction')
     await user.click(icon)
     await waitForElementToBeRemoved(tooltip)
+
+    // With the note shown, a click on a reading on the same row still lands on the row's field.
+    await user.click(icon)
+    await user.click(within(rows[3]).getByText('8.13 m'))
+    expect(screen.getByLabelText('Shot 3.2 distance (m)')).toHaveFocus()
   })
 
   it('leaves out the marks on flagged shots and the messages from a refused save', async () => {
