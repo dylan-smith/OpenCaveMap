@@ -1,5 +1,9 @@
 import { useState } from 'react'
-import { clearMessages, fieldsRemovedWith } from './messages'
+import {
+  clearMessages,
+  fieldsChangedAtStation,
+  fieldsRemovedWith,
+} from './messages'
 import type { Messages } from './messages'
 import { useReadingKeys } from './readingKeys'
 import {
@@ -42,9 +46,11 @@ export function useSegmentEditing() {
 
   function updateStation(key: string, changes: Partial<DraftStation>) {
     setDraft((previous) => previous && changeStation(previous, key, changes))
-    clearFieldMessages(
-      Object.keys(changes).map((field) => rowField(key, field)),
-    )
+    if (draft !== null) {
+      clearFieldMessages(
+        fieldsChangedAtStation(draft, key, Object.keys(changes)),
+      )
+    }
   }
 
   function updateShot(key: string, changes: Partial<DraftShot>) {

@@ -69,6 +69,24 @@ export function clearMessages(
     : { ...messages, fields: remaining }
 }
 
+// The fields whose messages go when fields of the station with stationKey change. A depth also takes the distances of
+// the shots on either side, whose message may be that the shot is shorter than the depth change between its stations.
+export function fieldsChangedAtStation(
+  draft: Draft,
+  stationKey: string,
+  fields: string[],
+) {
+  const index = draft.stations.findIndex((row) => row.key === stationKey)
+  // shots[i] runs from stations[i] to stations[i + 1].
+  const shots = fields.includes('depth')
+    ? draft.shots.slice(Math.max(index - 1, 0), index + 1)
+    : []
+  return [
+    ...fields.map((field) => rowField(stationKey, field)),
+    ...shots.map((shot) => rowField(shot.key, 'distance')),
+  ]
+}
+
 // The fields of the station at index and of the shot removed with it (see removeStationAt), whose messages go with
 // them.
 export function fieldsRemovedWith(draft: Draft, index: number) {
