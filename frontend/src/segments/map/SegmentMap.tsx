@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box'
+import Tooltip from '@mui/material/Tooltip'
 import { useBoxSize } from './boxSize'
 import { fitToBox } from './fitToBox'
 import { useSegmentMapPointer } from './segmentMapPointer'
@@ -21,7 +22,9 @@ const highlightedShotWidth = 5
 // drawing's own units, which set its shape: it fills the width it is given. With fill it fills its container's width
 // and height instead, and takes its shape from them. highlight is a station or shot to pick out, and one that isn't
 // drawn picks out nothing. onHover and onHoverEnd report the station or shot the pointer comes over and leaves, each
-// with a hover area wider than what is drawn (see useSegmentMapPointer).
+// with a hover area wider than what is drawn (see useSegmentMapPointer). A segment map that reports hover shows
+// tooltip, while there is one, beside the pointer, which it follows. The tooltip is hidden from assistive technology:
+// it repeats what the screen around the segment map says in full.
 function SegmentMap({
   readings,
   label,
@@ -31,6 +34,7 @@ function SegmentMap({
   highlight,
   onHover,
   onHoverEnd,
+  tooltip,
 }: {
   readings: SegmentReadings
   label?: string
@@ -40,6 +44,7 @@ function SegmentMap({
   highlight?: SegmentMapHighlight
   onHover?: (target: SegmentMapHighlight) => void
   onHoverEnd?: () => void
+  tooltip?: string
 }) {
   const { ref: boxRef, size: boxSize } = useBoxSize<HTMLDivElement>(fill)
   const { width, height } = boxSize ?? {
@@ -66,6 +71,61 @@ function SegmentMap({
     onHoverEnd,
   )
 
+  const drawing = (
+    <svg
+      viewBox={`0 0 ${width} ${height}`}
+      width="100%"
+      height={fill ? '100%' : undefined}
+      {...(label === undefined
+        ? { 'aria-hidden': true }
+        : { role: 'img', 'aria-label': label })}
+      {...pointer}
+    >
+      {points.slice(1).map((to, index) => (
+        <line
+          key={index}
+          data-testid="segment-map-shot"
+          x1={points[index].x}
+          y1={points[index].y}
+          x2={to.x}
+          y2={to.y}
+          stroke="currentColor"
+          strokeWidth={index === highlightedShot ? highlightedShotWidth : 2}
+          strokeLinecap="round"
+          data-highlighted={index === highlightedShot || undefined}
+        />
+      ))}
+      {points.map((point, index) => (
+        <circle
+          key={index}
+          data-testid="segment-map-station"
+          cx={point.x}
+          cy={point.y}
+          r={
+            index === highlightedStation
+              ? highlightedStationRadius
+              : stationRadius
+          }
+          fill="currentColor"
+          data-highlighted={index === highlightedStation || undefined}
+        />
+      ))}
+      {shotEnds.map((point, index) => (
+        <circle
+          key={index}
+          data-testid="segment-map-shot-end"
+          data-highlighted
+          cx={point.x}
+          cy={point.y}
+          r={highlightedStationRadius}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2}
+        />
+      ))}
+    </svg>
+  )
+
   return (
     <Box
       ref={boxRef}
@@ -79,58 +139,25 @@ function SegmentMap({
         '& [data-highlighted]': { color: 'secondary.main' },
       }}
     >
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        width="100%"
-        height={fill ? '100%' : undefined}
-        {...(label === undefined
-          ? { 'aria-hidden': true }
-          : { role: 'img', 'aria-label': label })}
-        {...pointer}
-      >
-        {points.slice(1).map((to, index) => (
-          <line
-            key={index}
-            data-testid="segment-map-shot"
-            x1={points[index].x}
-            y1={points[index].y}
-            x2={to.x}
-            y2={to.y}
-            stroke="currentColor"
-            strokeWidth={index === highlightedShot ? highlightedShotWidth : 2}
-            strokeLinecap="round"
-            data-highlighted={index === highlightedShot || undefined}
-          />
-        ))}
-        {points.map((point, index) => (
-          <circle
-            key={index}
-            data-testid="segment-map-station"
-            cx={point.x}
-            cy={point.y}
-            r={
-              index === highlightedStation
-                ? highlightedStationRadius
-                : stationRadius
-            }
-            fill="currentColor"
-            data-highlighted={index === highlightedStation || undefined}
-          />
-        ))}
-        {shotEnds.map((point, index) => (
-          <circle
-            key={index}
-            data-testid="segment-map-shot-end"
-            data-highlighted
-            cx={point.x}
-            cy={point.y}
-            r={highlightedStationRadius}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={2}
-          />
-        ))}
-      </svg>
+      {onHover === undefined ? (
+        drawing
+      ) : (
+        // Shown and hidden by the hover the segment map reports, not by the tooltip's own listeners.
+        <Tooltip
+          title={tooltip ?? ''}
+          open={tooltip !== undefined}
+          followCursor
+          disableHoverListener
+          disableFocusListener
+          disableTouchListener
+          slotProps={{
+            popper: { 'aria-hidden': true },
+            transition: { timeout: 0 },
+          }}
+        >
+          {drawing}
+        </Tooltip>
+      )}
     </Box>
   )
 }

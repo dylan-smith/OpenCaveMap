@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
@@ -49,6 +49,20 @@ describe('hover highlighting in map mode', () => {
     expect(highlighted(3)).toEqual({ stations: [], shots: [], shotEnds: 0 })
   })
 
+  it('shows the label and readings of the station the pointer is over on the segment map, until it leaves', async () => {
+    const user = userEvent.setup()
+    await openInMapMode()
+    const drawing = mapDrawing(3)
+
+    await user.pointer({ target: drawing, coords: stationAt(1) })
+    expect(screen.getByText('Station 3.1 · 12.35 m')).toBeVisible()
+
+    await user.unhover(drawing)
+    await waitFor(() =>
+      expect(screen.queryByText('Station 3.1 · 12.35 m')).toBeNull(),
+    )
+  })
+
   it('highlights on the segment map the station or shot of the dense list’s row the pointer is over', async () => {
     const user = userEvent.setup()
     await openInMapMode()
@@ -56,6 +70,8 @@ describe('hover highlighting in map mode', () => {
     await user.hover(row('Shot 3.2'))
     expect(highlightedRows()).toEqual(['Shot 3.2'])
     expect(highlighted(3)).toEqual({ stations: [], shots: [1], shotEnds: 2 })
+    // The tooltip is the segment map's alone: the row is under the pointer already.
+    expect(screen.queryByText('Shot 3.2 · 8.13 m · 359.5°')).toBeNull()
 
     await user.hover(row('Station 3.1'))
     expect(highlightedRows()).toEqual(['Station 3.1'])

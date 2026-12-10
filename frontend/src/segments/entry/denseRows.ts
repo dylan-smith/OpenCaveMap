@@ -51,6 +51,18 @@ export function denseRows(draft: Draft): DenseRow[] {
   })
 }
 
+// What the row with this key says on one line, as the segment map's tooltip shows it: its label and its readings, as
+// the dense list words them, such as "Shot 3.2 · 12.4 m · 087°". No row, or a row that has gone, says nothing.
+export function rowText(draft: Draft, rowKey: string | null) {
+  const row = denseRows(draft).find((dense) => dense.key === rowKey)
+  return (
+    row &&
+    [row.label, row.depth, row.distance, row.azimuth]
+      .filter((part) => part !== null)
+      .join(' · ')
+  )
+}
+
 // The read-only line above the dense list: the survey date, or that there is none, the name and the segment note.
 export function segmentLine(draft: Draft) {
   return [draft.surveyDate || 'No survey date', draft.name, draft.note]

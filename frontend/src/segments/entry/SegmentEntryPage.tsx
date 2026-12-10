@@ -10,6 +10,7 @@ import LeaveDialog from '../unsaved/LeaveDialog'
 import NotFoundPage from '../../NotFoundPage'
 import { parseId } from '../../parseId'
 import { projectNotFoundMessage } from '../../projects/projectNotFound'
+import { rowText } from './denseRows'
 import EditMode from './EditMode'
 import MapMode from './MapMode'
 import { useSegmentEntry } from './segmentEntry'
@@ -81,6 +82,7 @@ function SegmentEntry({
                 highlight={rowFocus.highlight}
                 onHover={rowFocus.mapHovered}
                 onHoverEnd={rowFocus.hoverEnded}
+                tooltip={rowText(draft, rowFocus.mapHoveredRow)}
                 onEnlarge={mode.enlarge}
               >
                 <SegmentForm

@@ -1,13 +1,14 @@
 import Box from '@mui/material/Box'
 import SegmentMap from '../map/SegmentMap'
 import DenseReadings from './DenseReadings'
+import { rowText } from './denseRows'
 import type { RowFocus } from './rowFocus'
 import { draftReadings } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
 // Map mode: the dense list in a column on the left, which scrolls on its own, and the segment map filling the rest of
 // the width and about the height of the window. A click on the segment map does nothing. Pointing at a station or shot
-// on either highlights it on both (see useRowFocus).
+// on either highlights it on both (see useRowFocus), and one pointed at on the segment map is worded beside the pointer.
 function MapMode({
   draft,
   rowFocus,
@@ -40,6 +41,7 @@ function MapMode({
         highlight={rowFocus.highlight}
         onHover={rowFocus.mapHovered}
         onHoverEnd={rowFocus.hoverEnded}
+        tooltip={rowText(draft, rowFocus.mapHoveredRow)}
       />
     </Box>
   )
