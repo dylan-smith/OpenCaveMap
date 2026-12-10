@@ -19,7 +19,7 @@ namespace OpenCaveMap.Api.Controllers;
 public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<SegmentsController> logger) : ControllerBase
 {
     /// <summary>
-    /// The project's segments, highest number first, with total lengths in the project's unit system.
+    /// The project's segments, highest number first, with total lengths and readings in the project's unit system.
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<SegmentSummary>>> GetAll(int projectId)
@@ -30,32 +30,28 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             return NotFound();
         }
 
+        // Only the readings, not the notes, and split, so the stations and shots of every segment come in one query
+        // each, not one per segment.
         var segments = await dbContext.Segments
             .AsNoTracking()
             .Where(segment => segment.ProjectId == projectId)
             .OrderByDescending(segment => segment.Number)
-            .Select(segment => new
-            {
+            .Select(segment => new SegmentInMetres(
                 segment.Id,
                 segment.Number,
                 segment.Name,
                 segment.SurveyDate,
-                StationCount = segment.Stations.Count,
-                // SQL sums no rows to null.
-                TotalLength = segment.Shots.Sum(shot => (decimal?)shot.Distance) ?? 0,
-            })
+                segment.Stations.OrderBy(station => station.Position).Select(station => station.Depth).ToList(),
+                segment.Shots
+                    .OrderBy(shot => shot.Position)
+                    .Select(shot => new ShotInMetres(shot.Distance, shot.Azimuth))
+                    .ToList()))
+            .AsSplitQuery()
             .ToListAsync();
 
         logger.LogInformation("Retrieved {Count} segments in project {ProjectId}", segments.Count, projectId);
 
-        return Ok(segments.Select(segment => new SegmentSummary(
-            segment.Id,
-            segment.Number,
-            segment.Name,
-            segment.SurveyDate,
-            segment.StationCount,
-            LengthUnits.FromMetres(segment.TotalLength, unitSystem),
-            unitSystem)));
+        return Ok(segments.Select(segment => SegmentSummaryMapping.Of(segment, unitSystem)));
     }
 
     /// <summary>

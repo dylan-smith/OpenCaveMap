@@ -24,6 +24,12 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         var projectId = (int)project["id"]!;
         AssertJson($$"""{ "id": {{projectId}}, "name": "Sample: Crystal Cave", "unitSystem": "metric" }""", project);
         var segments = await GetJsonAsync(client, $"/api/projects/{projectId}/segments");
+        // The sample's readings are checked below as each segment returns them, and the list's in SegmentsApiTests.
+        foreach (var segment in segments.AsArray())
+        {
+            segment!.AsObject().Remove("readings");
+        }
+
         AssertJson(
             $$"""
             [

@@ -114,7 +114,7 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
-    public async Task List_IsHighestNumberFirst_WhateverTheSurveyDatesOrNone_WithStationCountAndTotalLength()
+    public async Task List_IsHighestNumberFirst_WhateverTheSurveyDatesOrNone_WithStationCountTotalLengthAndReadings()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
@@ -127,12 +127,55 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
         AssertJson(
             $$"""
             [
-              { "id": {{addedLateSurveyedEarly["id"]}}, "number": 3, "name": "Side passage", "surveyDate": "2026-02-14", "stationCount": 4, "totalLength": 15, "unitSystem": "metric" },
-              { "id": {{second["id"]}}, "number": 2, "name": null, "surveyDate": null, "stationCount": 2, "totalLength": 30, "unitSystem": "metric" },
-              { "id": {{first["id"]}}, "number": 1, "name": "Downstream", "surveyDate": "2026-03-02", "stationCount": 3, "totalLength": 12.504, "unitSystem": "metric" }
+              { "id": {{addedLateSurveyedEarly["id"]}}, "number": 3, "name": "Side passage", "surveyDate": "2026-02-14", "stationCount": 4, "totalLength": 15, "unitSystem": "metric",
+                "readings": { "depths": [10, 10, 10, 10], "shots": [{ "distance": 4, "azimuth": 90 }, { "distance": 5, "azimuth": 90 }, { "distance": 6, "azimuth": 90 }] } },
+              { "id": {{second["id"]}}, "number": 2, "name": null, "surveyDate": null, "stationCount": 2, "totalLength": 30, "unitSystem": "metric",
+                "readings": { "depths": [10, 10], "shots": [{ "distance": 30, "azimuth": 90 }] } },
+              { "id": {{first["id"]}}, "number": 1, "name": "Downstream", "surveyDate": "2026-03-02", "stationCount": 3, "totalLength": 12.504, "unitSystem": "metric",
+                "readings": { "depths": [10, 10, 10], "shots": [{ "distance": 10.004, "azimuth": 90 }, { "distance": 2.5, "azimuth": 90 }] } }
             ]
             """,
             segments);
+    }
+
+    // Saved in metres, and listed after the project has switched to feet: 3.048 metres is 10 feet. The station
+    // inserted in the middle is stored after the others, so the list must order the readings along the line.
+    [Fact]
+    public async Task List_GivesEachSegmentsReadings_InOrderAlongTheLineAndInTheProjectsUnitSystem()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var response = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", new JsonObject
+        {
+            ["surveyDate"] = "2026-11-21",
+            ["unitSystem"] = "metric",
+            ["stations"] = new JsonArray(
+                new JsonObject { ["depth"] = 3.048m, ["note"] = "Line arrow" },
+                new JsonObject { ["depth"] = 6.096m }),
+            ["shots"] = new JsonArray(
+                new JsonObject { ["distance"] = 9.144m, ["azimuth"] = 359.5m, ["note"] = "Restriction" }),
+        });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = (await response.Content.ReadFromJsonAsync<JsonNode>())!;
+        var inserted = created.DeepClone();
+        inserted["stations"]!.AsArray().Insert(1, new JsonObject { ["depth"] = 7.62m });
+        inserted["shots"]!.AsArray().Add(new JsonObject { ["distance"] = 1.524m, ["azimuth"] = 45 });
+        await PutJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}", inserted);
+        await SetUnitSystemAsync(client, projectId, "imperial");
+
+        var segments = await GetJsonAsync(client, $"/api/projects/{projectId}/segments");
+
+        AssertJson(
+            """
+            {
+              "depths": [10, 25, 20],
+              "shots": [
+                { "distance": 30, "azimuth": 359.5 },
+                { "distance": 5, "azimuth": 45 }
+              ]
+            }
+            """,
+            Assert.Single(segments.AsArray())!["readings"]);
     }
 
     [Fact]

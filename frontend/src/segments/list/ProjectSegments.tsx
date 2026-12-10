@@ -13,6 +13,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
 import { Link } from 'react-router'
 import type { Project, UnitSystem } from '../../projects/api'
+import SegmentMap from '../map/SegmentMap'
 import MnemoFileButton from '../mnemo/MnemoFileButton'
 import { segmentDetails, segmentTitle, useSegmentList } from './segmentList'
 
@@ -98,6 +99,14 @@ function ProjectSegments({
                   component={Link}
                   to={`/projects/${projectId}/segments/${segment.id}`}
                 >
+                  {/* A thumbnail: drawn large and shown small, so its dots and lines are fine. */}
+                  <Box sx={{ width: 96, flexShrink: 0, mr: 2 }}>
+                    <SegmentMap
+                      readings={segment.readings}
+                      width={240}
+                      height={160}
+                    />
+                  </Box>
                   <ListItemText
                     primary={segmentTitle(segment)}
                     secondary={segmentDetails(segment)}

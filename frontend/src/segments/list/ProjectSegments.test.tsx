@@ -42,6 +42,17 @@ describe('project page segments', () => {
     expect(items[0]).toHaveTextContent('2026-11-21 · 4 stations · 15.5 m')
   })
 
+  it('draws each segment’s map in its row’s link, hidden from assistive technology', async () => {
+    mockApi()
+
+    renderAt('/projects/7')
+
+    const list = await screen.findByRole('list', { name: 'Segments' })
+    const row = within(list).getByRole('link', { name: /Segment 3/ })
+    expect(within(row).getAllByTestId('segment-map-station')).toHaveLength(4)
+    expect(within(row).queryByRole('img')).not.toBeInTheDocument()
+  })
+
   it('says when the project has no segments yet', async () => {
     mockApi({ segments: [] })
 
@@ -93,7 +104,8 @@ describe('project page segments', () => {
 })
 
 describe('unit system toggle', () => {
-  // savedSegments as the API lists them once the project is imperial, with their lengths in feet, unrounded.
+  // savedSegments' total lengths and unit system as the API lists them once the project is imperial, in feet,
+  // unrounded. Their readings are left in metres, as no test here looks at the thumbnails.
   const segmentsInFeet = [
     {
       ...savedSegments[0],

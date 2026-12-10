@@ -138,6 +138,28 @@
         ],
         "type": "object"
       },
+      "SegmentReadings": {
+        "properties": {
+          "depths": {
+            "items": {
+              "format": "double",
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "shots": {
+            "items": {
+              "$ref": "#/components/schemas/ShotReadings"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "depths",
+          "shots"
+        ],
+        "type": "object"
+      },
       "SegmentRequest": {
         "properties": {
           "name": {
@@ -271,6 +293,9 @@
             "format": "int32",
             "type": "integer"
           },
+          "readings": {
+            "$ref": "#/components/schemas/SegmentReadings"
+          },
           "stationCount": {
             "format": "int32",
             "type": "integer"
@@ -297,7 +322,25 @@
           "surveyDate",
           "stationCount",
           "totalLength",
-          "unitSystem"
+          "unitSystem",
+          "readings"
+        ],
+        "type": "object"
+      },
+      "ShotReadings": {
+        "properties": {
+          "azimuth": {
+            "format": "double",
+            "type": "number"
+          },
+          "distance": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "distance",
+          "azimuth"
         ],
         "type": "object"
       },

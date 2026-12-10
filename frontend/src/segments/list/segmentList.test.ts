@@ -10,6 +10,7 @@ const summary: SegmentSummary = {
   stationCount: 4,
   totalLength: 15.504,
   unitSystem: 'metric',
+  readings: { depths: [0, 5], shots: [{ distance: 15.504, azimuth: 90 }] },
 }
 
 describe('segmentTitle', () => {
