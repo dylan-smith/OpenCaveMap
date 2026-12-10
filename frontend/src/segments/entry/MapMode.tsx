@@ -1,12 +1,33 @@
 import Box from '@mui/material/Box'
 import SegmentMap from '../map/SegmentMap'
 import DenseReadings from './DenseReadings'
+import SegmentButtons from './SegmentButtons'
 import { draftReadings } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
-// Map mode: the dense list in a column on the left, which scrolls on its own, and the segment map filling the rest of
-// the width and about the height of the window. A click on the segment map does nothing.
-function MapMode({ draft, onEdit }: { draft: Draft; onEdit: () => void }) {
+// Map mode: the dense list in a column on the left, which scrolls on its own with the buttons under it, and the
+// segment map filling the rest of the width and about the height of the window. A click on the segment map does
+// nothing, and the buttons are outside the dense list, so a click on them doesn't switch to edit mode either. onDelete
+// is null for a segment that isn't saved yet.
+function MapMode({
+  draft,
+  saving,
+  deleting,
+  saveError,
+  deleteError,
+  onEdit,
+  onSave,
+  onDelete,
+}: {
+  draft: Draft
+  saving: boolean
+  deleting: boolean
+  saveError: string
+  deleteError: string
+  onEdit: () => void
+  onSave: () => void
+  onDelete: (() => void) | null
+}) {
   return (
     <Box
       sx={{
@@ -18,8 +39,25 @@ function MapMode({ draft, onEdit }: { draft: Draft; onEdit: () => void }) {
         minHeight: 400,
       }}
     >
-      <Box sx={{ minHeight: 0 }}>
-        <DenseReadings draft={draft} onEdit={onEdit} />
+      <Box
+        component="form"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSave()
+        }}
+        sx={{ minHeight: 0, display: 'flex', flexDirection: 'column', gap: 2 }}
+      >
+        <Box sx={{ flex: 1, minHeight: 0 }}>
+          <DenseReadings draft={draft} onEdit={onEdit} />
+        </Box>
+        <SegmentButtons
+          saving={saving}
+          deleting={deleting}
+          saveError={saveError}
+          deleteError={deleteError}
+          onDelete={onDelete}
+        />
       </Box>
       <SegmentMap
         readings={draftReadings(draft)}
