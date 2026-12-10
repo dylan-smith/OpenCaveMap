@@ -122,7 +122,7 @@ jobs:
 
           ## App template
 
-          Not needed: the template's own check removes its pin
+          Not needed: each repo's own check removes its pin
 
           ## Type of change
 
