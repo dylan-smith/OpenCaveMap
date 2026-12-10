@@ -5,6 +5,8 @@
 # image it was made for. See docs/agents/screenshots.md.
 #
 # Usage: upload-screenshot.sh <pr-number> <image>...
+# Each image's file name may hold only letters, digits, '.', '_' and '-', so that it goes in a URL as it is, and no two
+# images may share a file name. The script refuses anything else before it uploads.
 set -euo pipefail
 
 if [ "$#" -lt 2 ]; then
@@ -13,6 +15,22 @@ if [ "$#" -lt 2 ]; then
 fi
 pr="$1"
 shift
+
+names=()
+for image in "$@"; do
+  name=$(basename "$image")
+  if ! [[ "$name" =~ ^[A-Za-z0-9._-]+$ ]]; then
+    echo "Rename $image: a file name may hold only letters, digits, '.', '_' and '-'." >&2
+    exit 2
+  fi
+  for seen in "${names[@]}"; do
+    if [ "$seen" = "$name" ]; then
+      echo "Two images are named $name; give each its own file name." >&2
+      exit 2
+    fi
+  done
+  names+=("$name")
+done
 
 repo=$(gh repo view --json nameWithOwner --jq .nameWithOwner)
 branch=screenshots
@@ -33,8 +51,15 @@ done
 
 # Commit them on top of the branch, and move the branch only if no one else moved it meanwhile; else try again.
 for attempt in 1 2 3; do
-  # On a 404, gh api prints the error's JSON to stdout, so only its exit status says whether the branch exists.
-  head=$(gh api "repos/$repo/git/ref/heads/$branch" --jq .object.sha 2>/dev/null) || head=""
+  # A 404 means the branch doesn't exist yet. Any other failure stops the script with gh's own message.
+  if head=$(gh api "repos/$repo/git/ref/heads/$branch" --jq .object.sha 2> "$scratch/ref-error"); then
+    :
+  elif grep -q "HTTP 404" "$scratch/ref-error"; then
+    head=""
+  else
+    cat "$scratch/ref-error" >&2
+    exit 1
+  fi
   if [ -n "$head" ]; then
     base_tree=$(gh api "repos/$repo/git/commits/$head" --jq .tree.sha)
     tree=$(gh api "repos/$repo/git/trees" -f "base_tree=$base_tree" "${tree_args[@]}" --jq .sha)
