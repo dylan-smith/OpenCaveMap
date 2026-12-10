@@ -3,7 +3,7 @@ import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
 import SegmentMap from '../map/SegmentMap'
 import type { SegmentMapHighlight } from '../map/SegmentMap'
-import { activateOnKey } from './entryMode'
+import { activateOnKey } from './activateOnKey'
 import { draftReadings } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 

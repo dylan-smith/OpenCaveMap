@@ -7,7 +7,7 @@ import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { denseRows, segmentLine } from './denseRows'
 import type { Draft } from './segmentDraft'
-import { activateOnKey } from './entryMode'
+import { activateOnKey } from './activateOnKey'
 
 // Text that is cut to fit its line shows in full under the pointer.
 const cutToFit = {
