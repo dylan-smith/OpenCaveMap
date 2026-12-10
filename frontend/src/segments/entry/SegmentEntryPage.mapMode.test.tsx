@@ -59,7 +59,7 @@ const smallMap = () =>
 const denseList = () => screen.getByRole('group', { name: 'Edit readings' })
 
 // Checks what each line of the dense list says: the label a screen reader hears for it, then its depth, distance,
-// azimuth and note. On the screen, the label is a mark for its kind and the number alone.
+// azimuth and note. On the screen, the label is a mark for its kind and the number alone, and a note is an icon.
 function expectDenseLines(expected: string[][]) {
   const rows = within(screen.getByRole('table', { name: 'Readings' }))
     .getAllByRole('row')
@@ -190,14 +190,41 @@ describe('map mode on the segment entry screen', () => {
       ['Station 3.2', '7 m', '', '', ''],
     ])
     // Cut to fit their lines, with the full text shown under the pointer.
-    expect(screen.getByText('Restriction')).toHaveAttribute(
-      'title',
-      'Restriction',
-    )
     expect(screen.getByText('8.13 m')).toHaveAttribute('title', '8.13 m')
     expect(
       screen.getByText('2026-11-21 · Side passage · Silty'),
     ).toHaveAttribute('title', '2026-11-21 · Side passage · Silty')
+  })
+
+  it('marks a row with a note by an icon that shows the note on hover, and on a click that stays in map mode', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+    const rows = within(screen.getByRole('table', { name: 'Readings' }))
+      .getAllByRole('row')
+      .slice(1)
+    // Only Station 3.0 and Shot 3.2 have notes.
+    expect(
+      rows.map((row) => within(row).queryAllByTestId('row-note-icon').length),
+    ).toEqual([1, 0, 0, 1, 0])
+    const icon = within(rows[3]).getByTestId('row-note-icon')
+    // The tooltip is hidden from screen readers, which read the note in its cell.
+    const tooltip = () => screen.queryByRole('tooltip', { hidden: true })
+
+    await user.hover(icon)
+    expect(
+      await screen.findByRole('tooltip', { hidden: true }),
+    ).toHaveTextContent('Restriction')
+    await user.unhover(icon)
+    await waitForElementToBeRemoved(tooltip)
+
+    await user.click(icon)
+    expect(inMapMode()).toBe(true)
+    await user.unhover(icon)
+    expect(tooltip()).toHaveTextContent('Restriction')
+    await user.click(icon)
+    await waitForElementToBeRemoved(tooltip)
   })
 
   it('leaves out the marks on flagged shots and the messages from a refused save', async () => {
