@@ -11,6 +11,7 @@ import { activateOnKey } from './activateOnKey'
 import { useScrollToRow } from './denseScroll'
 import type { RowFocus } from './rowFocus'
 import { tableRowBarSpace, tableRowHighlight } from './rowHighlight'
+import RowMarker from './RowMarker'
 
 // Text that is cut to fit its line shows in full under the pointer.
 const cutToFit = {
@@ -76,14 +77,21 @@ function DenseReadings({
         aria-label="Readings"
         sx={{
           tableLayout: 'fixed',
-          '& th, & td': { px: 0.5, py: 0.25, ...cutToFit },
+          // Each cell holds its own hidden text, which would otherwise be placed well below its row and lengthen
+          // the list's scrolling.
+          '& th, & td': {
+            px: 0.5,
+            py: 0.25,
+            position: 'relative',
+            ...cutToFit,
+          },
           // Room for a highlighted row's bar.
           '& tr > th:first-of-type': { pl: `${tableRowBarSpace}px` },
         }}
       >
         <TableHead>
           <TableRow>
-            <TableCell sx={{ width: 80 + tableRowBarSpace }}>
+            <TableCell sx={{ width: 64 + tableRowBarSpace }}>
               <Box component="span" sx={visuallyHidden}>
                 Station or shot
               </Box>
@@ -106,8 +114,12 @@ function DenseReadings({
               }
               onPointerLeave={rowFocus.hoverEnded}
             >
+              {/* Named by the full label, and showing a mark for its kind with the bare number. */}
               <TableCell component="th" scope="row">
-                {row.label}
+                <Box component="span" sx={visuallyHidden}>
+                  {row.label}
+                </Box>
+                <RowMarker kind={row.kind} number={row.number} />
               </TableCell>
               <TableCell>{row.depth}</TableCell>
               <TableCell>{row.distance}</TableCell>
