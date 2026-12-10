@@ -1,4 +1,4 @@
-import { test, expect, sessionStorageEntry } from './fixtures'
+import { test, editReadings, expect, sessionStorageEntry } from './fixtures'
 import { webUrl } from './urls'
 
 // A user of their own, who has done nothing yet, so the sample project is their only one.
@@ -37,6 +37,7 @@ test('a new user finds the sample project and opens one of its segments', async 
   await expect(
     page.getByRole('heading', { name: 'Segment 1', exact: true }),
   ).toBeVisible()
+  await editReadings(page)
   await expect(page.getByLabel('Station 1.0 depth (m)')).toHaveValue('16')
   await expect(page.getByLabel('Station 1.0 note')).toHaveValue(
     'Tie-off at the T',

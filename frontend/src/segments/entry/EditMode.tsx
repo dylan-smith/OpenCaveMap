@@ -1,0 +1,83 @@
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
+import type { ReactNode } from 'react'
+import SegmentMap from '../map/SegmentMap'
+import type { SegmentMapHighlight } from '../map/SegmentMap'
+import { activateOnKey } from './entryMode'
+import { draftReadings } from './segmentDraft'
+import type { Draft } from './segmentDraft'
+
+// Edit mode: the form, given as children, with the small segment map. The segment map is above the readings on a
+// narrow screen, no wider than it is beside them, and beside them on a wide one, where it stays in view as they scroll.
+// onEnlarge, null on a narrow screen, makes the small segment map a control that switches to map mode.
+function EditMode({
+  draft,
+  highlight,
+  onEnlarge,
+  children,
+}: {
+  draft: Draft
+  highlight: SegmentMapHighlight | undefined
+  onEnlarge: (() => void) | null
+  children: ReactNode
+}) {
+  const map = (
+    <SegmentMap
+      readings={draftReadings(draft)}
+      label={`Segment map of segment ${draft.number}`}
+      highlight={highlight}
+    />
+  )
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: {
+          xs: 'minmax(0, 1fr)',
+          lg: 'minmax(0, 1fr) 320px',
+        },
+        alignItems: 'start',
+        gap: 3,
+      }}
+    >
+      <Box
+        sx={{
+          gridColumn: { lg: 2 },
+          gridRow: { lg: 1 },
+          maxWidth: { xs: 320, lg: 'none' },
+          position: { lg: 'sticky' },
+          top: { lg: 16 },
+        }}
+      >
+        {onEnlarge === null ? (
+          map
+        ) : (
+          <>
+            <Box
+              role="button"
+              aria-label="Enlarge segment map"
+              tabIndex={0}
+              onClick={onEnlarge}
+              onKeyDown={activateOnKey(onEnlarge)}
+              sx={{ cursor: 'pointer' }}
+            >
+              {map}
+            </Box>
+            {/* Outside the control, whose name is the one its text must be part of. */}
+            <Typography
+              variant="caption"
+              color="text.secondary"
+              component="p"
+              sx={{ mt: 0.5 }}
+            >
+              Click to enlarge
+            </Typography>
+          </>
+        )}
+      </Box>
+      {children}
+    </Box>
+  )
+}
+
+export default EditMode

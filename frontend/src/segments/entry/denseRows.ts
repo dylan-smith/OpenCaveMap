@@ -1,0 +1,60 @@
+import { lengthUnit } from '../readings'
+import { shotLabel, stationLabel } from './segmentDraft'
+import type { Draft } from './segmentDraft'
+
+// A line of the dense list in map mode: a station with its depth, or a shot with its distance and azimuth. A reading
+// the row doesn't have is null, and a blank one a dash.
+export type DenseRow = {
+  key: string
+  label: string
+  depth: string | null
+  distance: string | null
+  azimuth: string | null
+  note: string
+}
+
+const blank = '–'
+
+// A reading as typed, with its unit, judging nothing: what isn't a number yet is shown as it is.
+function readingText(typed: string, unit: string) {
+  const trimmed = typed.trim()
+  return trimmed === '' ? blank : `${trimmed}${unit}`
+}
+
+// One line for each station and shot, in order along the segment: each station, then the shot leaving it.
+export function denseRows(draft: Draft): DenseRow[] {
+  const length = ` ${lengthUnit(draft.unitSystem)}`
+  return draft.stations.flatMap((station, index) => {
+    const stationRow: DenseRow = {
+      key: station.key,
+      label: stationLabel(draft, index),
+      depth: readingText(station.depth, length),
+      distance: null,
+      azimuth: null,
+      note: station.note,
+    }
+    const shot = draft.shots.at(index)
+    if (!shot) {
+      return [stationRow]
+    }
+    return [
+      stationRow,
+      {
+        key: shot.key,
+        label: shotLabel(draft, index),
+        depth: null,
+        distance: readingText(shot.distance, length),
+        azimuth: readingText(shot.azimuth, '°'),
+        note: shot.note,
+      },
+    ]
+  })
+}
+
+// The read-only line above the dense list: the survey date, or that there is none, the name and the segment note.
+export function segmentLine(draft: Draft) {
+  return [draft.surveyDate || 'No survey date', draft.name, draft.note]
+    .map((part) => part.trim())
+    .filter((part) => part !== '')
+    .join(' · ')
+}

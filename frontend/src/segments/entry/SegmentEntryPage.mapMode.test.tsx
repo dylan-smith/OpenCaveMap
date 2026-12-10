@@ -1,0 +1,258 @@
+import {
+  act,
+  screen,
+  waitForElementToBeRemoved,
+  within,
+} from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { setSession } from '../../auth/session'
+import { renderAt } from '../../test/renderAt'
+import {
+  mockApi,
+  openNewSegment,
+  removeStation,
+  wideScreen,
+  wouldPrompt,
+} from '../fixtures'
+
+vi.mock('../../telemetry', () => ({
+  trackEvent: vi.fn(),
+  trackException: vi.fn(),
+  trackPageView: vi.fn(),
+}))
+
+beforeEach(() => {
+  setSession({ token: 'test:Tester', name: 'Tester', provider: 'test' })
+})
+
+afterEach(() => {
+  act(() => setSession(null))
+  vi.restoreAllMocks()
+  vi.clearAllMocks()
+})
+
+// Saved segment 3 has stations 3.0 to 3.2, joined by shots 3.1 and 3.2.
+async function openSavedSegment() {
+  renderAt('/projects/7/segments/12')
+  return screen.findByRole('heading', { name: 'Segment 3' })
+}
+
+// Map mode is told apart by what it shows: the dense list of readings, and no form.
+function inMapMode() {
+  return (
+    screen.queryByRole('table', { name: 'Readings' }) !== null &&
+    screen.queryByLabelText('Name') === null
+  )
+}
+
+function inEditMode() {
+  return (
+    screen.queryByRole('table', { name: 'Readings' }) === null &&
+    screen.queryByLabelText('Name') !== null
+  )
+}
+
+const smallMap = () =>
+  screen.getByRole('button', { name: 'Enlarge segment map' })
+
+const denseList = () => screen.getByRole('group', { name: 'Edit readings' })
+
+// What each line of the dense list says: its label, then its depth, distance, azimuth and note.
+function denseLines() {
+  return within(screen.getByRole('table', { name: 'Readings' }))
+    .getAllByRole('row')
+    .slice(1)
+    .map((row) => [
+      within(row).getByRole('rowheader').textContent,
+      ...within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ])
+}
+
+describe('map mode on the segment entry screen', () => {
+  it('opens a saved segment in map mode on a wide screen, with the large segment map and the dense list', async () => {
+    wideScreen()
+    mockApi()
+
+    await openSavedSegment()
+
+    expect(inMapMode()).toBe(true)
+    expect(
+      screen.getByRole('img', { name: 'Segment map of segment 3' }),
+    ).toBeInTheDocument()
+    expect(denseList()).toHaveTextContent('Click to edit')
+    expect(
+      screen.getByRole('link', { name: '← Back to project' }),
+    ).toBeInTheDocument()
+  })
+
+  it('opens a new segment in edit mode on a wide screen, where the small segment map enlarges', async () => {
+    wideScreen()
+    mockApi()
+
+    await openNewSegment()
+
+    expect(inEditMode()).toBe(true)
+    expect(smallMap()).toBeInTheDocument()
+    expect(screen.getByText('Click to enlarge')).toBeInTheDocument()
+  })
+
+  it('opens a saved segment in edit mode on a narrow screen, where the small segment map is no control', async () => {
+    mockApi()
+
+    await openSavedSegment()
+
+    expect(inEditMode()).toBe(true)
+    expect(
+      screen.queryByRole('button', { name: 'Enlarge segment map' }),
+    ).not.toBeInTheDocument()
+    expect(screen.queryByText('Click to enlarge')).not.toBeInTheDocument()
+  })
+
+  it('switches to map mode on a click on the small segment map, and back to edit mode with nothing focused on a click on the dense list', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openNewSegment()
+
+    await user.click(smallMap())
+    expect(inMapMode()).toBe(true)
+
+    await user.click(screen.getByText('Click to edit'))
+    expect(inEditMode()).toBe(true)
+    expect(document.body).toHaveFocus()
+  })
+
+  it('does nothing on a click on the large segment map', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+
+    await user.click(
+      screen.getByRole('img', { name: 'Segment map of segment 3' }),
+    )
+
+    expect(inMapMode()).toBe(true)
+  })
+
+  it('switches with Enter or Space on the small segment map and the dense list, and with Escape in map mode', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openNewSegment()
+
+    // Each is the Tab stop after the link back, and before the form.
+    screen.getByRole('link', { name: '← Back to project' }).focus()
+    await user.tab()
+    expect(smallMap()).toHaveFocus()
+    await user.tab()
+    expect(screen.getByLabelText('Survey date')).toHaveFocus()
+    smallMap().focus()
+    await user.keyboard('{Enter}')
+    expect(inMapMode()).toBe(true)
+
+    screen.getByRole('link', { name: '← Back to project' }).focus()
+    await user.tab()
+    expect(denseList()).toHaveFocus()
+    await user.keyboard(' ')
+    expect(inEditMode()).toBe(true)
+
+    smallMap().focus()
+    await user.keyboard(' ')
+    expect(inMapMode()).toBe(true)
+    await user.keyboard('{Escape}')
+    expect(inEditMode()).toBe(true)
+  })
+
+  it('lists each station and shot as typed, and the survey date, name and segment note on a line above', async () => {
+    wideScreen()
+    mockApi()
+
+    await openSavedSegment()
+
+    expect(denseLines()).toEqual([
+      ['Station 3.0', '3 m', '', '', 'Line arrow'],
+      ['Shot 3.1', '', '30 m', '45°', ''],
+      ['Station 3.1', '12.35 m', '', '', ''],
+      ['Shot 3.2', '', '8.13 m', '359.5°', 'Restriction'],
+      ['Station 3.2', '7 m', '', '', ''],
+    ])
+    // Cut to fit their lines, with the full text shown under the pointer.
+    expect(screen.getByText('Restriction')).toHaveAttribute(
+      'title',
+      'Restriction',
+    )
+    expect(
+      screen.getByText('2026-11-21 · Side passage · Silty'),
+    ).toHaveAttribute('title', '2026-11-21 · Side passage · Silty')
+  })
+
+  it('leaves out the marks on flagged shots and the messages from a refused save', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+    await user.click(denseList())
+    await removeStation('Station 3.1')
+    await user.click(screen.getByRole('button', { name: 'Save segment' }))
+    expect(screen.getByText(/can't be saved/)).toBeInTheDocument()
+
+    await user.click(smallMap())
+
+    expect(inMapMode()).toBe(true)
+    expect(screen.queryByText(/can't be saved/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Check this shot/)).not.toBeInTheDocument()
+  })
+
+  it('shows edit mode once the screen is narrowed, and stays in it when the screen is widened again', async () => {
+    const width = wideScreen()
+    mockApi()
+    await openSavedSegment()
+
+    width.resize(1000)
+    expect(inEditMode()).toBe(true)
+    expect(
+      screen.queryByRole('button', { name: 'Enlarge segment map' }),
+    ).not.toBeInTheDocument()
+
+    width.resize(1280)
+    expect(inEditMode()).toBe(true)
+    expect(smallMap()).toBeInTheDocument()
+  })
+
+  it('draws and lists unsaved changes, keeps them in the form after switching back, and warns before leaving', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openNewSegment()
+    await user.type(screen.getByLabelText('Station 4.0 depth (m)'), '3')
+    await user.type(screen.getByLabelText('Shot 4.1 distance (m)'), '10')
+    await user.type(screen.getByLabelText('Shot 4.1 azimuth (°)'), '090')
+    await user.type(screen.getByLabelText('Station 4.1 depth (m)'), '5')
+
+    await user.click(smallMap())
+    expect(denseLines()).toEqual([
+      ['Station 4.0', '3 m', '', '', ''],
+      ['Shot 4.1', '', '10 m', '090°', ''],
+      ['Station 4.1', '5 m', '', '', ''],
+    ])
+    expect(
+      within(
+        screen.getByRole('img', { name: 'Segment map of segment 4' }),
+      ).getAllByTestId('segment-map-shot'),
+    ).toHaveLength(1)
+    expect(wouldPrompt()).toBe(true)
+    await user.click(screen.getByRole('link', { name: '← Back to project' }))
+    expect(
+      screen.getByRole('dialog', { name: 'Leave without saving?' }),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Stay' }))
+    await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
+
+    await user.click(denseList())
+    expect(screen.getByLabelText('Shot 4.1 azimuth (°)')).toHaveValue('090')
+  })
+})

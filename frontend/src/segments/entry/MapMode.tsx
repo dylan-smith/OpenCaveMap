@@ -1,0 +1,33 @@
+import Box from '@mui/material/Box'
+import SegmentMap from '../map/SegmentMap'
+import DenseReadings from './DenseReadings'
+import { draftReadings } from './segmentDraft'
+import type { Draft } from './segmentDraft'
+
+// Map mode: the dense list in a column on the left, which scrolls on its own, and the segment map filling the rest of
+// the width and about the height of the window. A click on the segment map does nothing.
+function MapMode({ draft, onEdit }: { draft: Draft; onEdit: () => void }) {
+  return (
+    <Box
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: '360px minmax(0, 1fr)',
+        gap: 3,
+        // The window less the header, the link back and the heading above.
+        height: 'calc(100vh - 264px)',
+        minHeight: 400,
+      }}
+    >
+      <Box sx={{ minHeight: 0 }}>
+        <DenseReadings draft={draft} onEdit={onEdit} />
+      </Box>
+      <SegmentMap
+        readings={draftReadings(draft)}
+        label={`Segment map of segment ${draft.number}`}
+        fill
+      />
+    </Box>
+  )
+}
+
+export default MapMode

@@ -1,0 +1,102 @@
+import Box from '@mui/material/Box'
+import Table from '@mui/material/Table'
+import TableBody from '@mui/material/TableBody'
+import TableCell from '@mui/material/TableCell'
+import TableHead from '@mui/material/TableHead'
+import TableRow from '@mui/material/TableRow'
+import Typography from '@mui/material/Typography'
+import { denseRows, segmentLine } from './denseRows'
+import type { Draft } from './segmentDraft'
+import { activateOnKey } from './entryMode'
+
+// Text that is cut to fit its line shows in full under the pointer.
+const cutToFit = {
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
+} as const
+
+// Hidden from sight, and still read by a screen reader.
+const visuallyHidden = {
+  position: 'absolute',
+  width: 1,
+  height: 1,
+  overflow: 'hidden',
+  clip: 'rect(0 0 0 0)',
+  whiteSpace: 'nowrap',
+} as const
+
+// Map mode's readings: a read-only line with the survey date, name and segment note, then a table with a line for each
+// station and shot. The whole list is one control that switches to edit mode, and scrolls on its own.
+function DenseReadings({
+  draft,
+  onEdit,
+}: {
+  draft: Draft
+  onEdit: () => void
+}) {
+  const line = segmentLine(draft)
+  return (
+    <Box
+      role="group"
+      aria-label="Edit readings"
+      tabIndex={0}
+      onClick={onEdit}
+      onKeyDown={activateOnKey(onEdit)}
+      sx={{
+        height: '100%',
+        overflowY: 'auto',
+        cursor: 'pointer',
+        border: 1,
+        borderColor: 'divider',
+        borderRadius: 1,
+        p: 1,
+        '&:hover': { borderColor: 'text.primary' },
+      }}
+    >
+      <Typography variant="caption" color="text.secondary" component="p">
+        Click to edit
+      </Typography>
+      <Typography variant="body2" title={line} sx={{ ...cutToFit, mb: 1 }}>
+        {line}
+      </Typography>
+      <Table
+        size="small"
+        aria-label="Readings"
+        sx={{
+          tableLayout: 'fixed',
+          '& th, & td': { px: 0.5, py: 0.25, ...cutToFit },
+        }}
+      >
+        <TableHead>
+          <TableRow>
+            <TableCell sx={{ width: 80 }}>
+              <Box component="span" sx={visuallyHidden}>
+                Station or shot
+              </Box>
+            </TableCell>
+            <TableCell sx={{ width: 56 }}>Depth</TableCell>
+            <TableCell sx={{ width: 64 }}>Distance</TableCell>
+            <TableCell sx={{ width: 64 }}>Azimuth</TableCell>
+            <TableCell>Note</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {denseRows(draft).map((row) => (
+            <TableRow key={row.key}>
+              <TableCell component="th" scope="row">
+                {row.label}
+              </TableCell>
+              <TableCell>{row.depth}</TableCell>
+              <TableCell>{row.distance}</TableCell>
+              <TableCell>{row.azimuth}</TableCell>
+              <TableCell title={row.note || undefined}>{row.note}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </Box>
+  )
+}
+
+export default DenseReadings

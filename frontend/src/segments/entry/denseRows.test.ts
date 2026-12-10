@@ -1,0 +1,107 @@
+import { describe, expect, it } from 'vitest'
+import { denseRows, segmentLine } from './denseRows'
+import { toDraft } from './segmentDraft'
+import type { Draft } from './segmentDraft'
+
+// Two stations and the shot between them, with the readings typed as text.
+function draft(
+  typed: { depths: string[]; distance: string; azimuth: string },
+  unitSystem: Draft['unitSystem'] = 'metric',
+): Draft {
+  const opened = toDraft({
+    id: 12,
+    number: 3,
+    surveyDate: '2026-11-21',
+    name: 'Side passage',
+    note: null,
+    unitSystem,
+    stations: [
+      { id: 101, depth: null, note: 'Line arrow' },
+      { id: 102, depth: null, note: null },
+    ],
+    shots: [{ id: 201, distance: null, azimuth: null, note: 'Restriction' }],
+  })
+  return {
+    ...opened,
+    stations: opened.stations.map((station, index) => ({
+      ...station,
+      depth: typed.depths[index],
+    })),
+    shots: [
+      { ...opened.shots[0], distance: typed.distance, azimuth: typed.azimuth },
+    ],
+  }
+}
+
+// What each row says, without the row keys, which come from a counter.
+function said(rows: ReturnType<typeof denseRows>) {
+  return rows.map(({ label, depth, distance, azimuth }) =>
+    [label, depth, distance, azimuth].join(' | '),
+  )
+}
+
+describe('denseRows', () => {
+  it.each([
+    [
+      'readings in metres',
+      draft({ depths: ['3', '12.4'], distance: '30', azimuth: '087' }),
+      [
+        'Station 3.0 | 3 m |  | ',
+        'Shot 3.1 |  | 30 m | 087°',
+        'Station 3.1 | 12.4 m |  | ',
+      ],
+    ],
+    [
+      'readings in feet',
+      draft(
+        { depths: ['10', '40.5'], distance: '98', azimuth: '45' },
+        'imperial',
+      ),
+      [
+        'Station 3.0 | 10 ft |  | ',
+        'Shot 3.1 |  | 98 ft | 45°',
+        'Station 3.1 | 40.5 ft |  | ',
+      ],
+    ],
+    [
+      'blank readings as a dash',
+      draft({ depths: ['', '  '], distance: '', azimuth: '' }),
+      ['Station 3.0 | – |  | ', 'Shot 3.1 |  | – | –', 'Station 3.1 | – |  | '],
+    ],
+    [
+      'half-typed readings as typed',
+      draft({ depths: ['3.', ' 12 '], distance: '1O', azimuth: '-' }),
+      [
+        'Station 3.0 | 3. m |  | ',
+        'Shot 3.1 |  | 1O m | -°',
+        'Station 3.1 | 12 m |  | ',
+      ],
+    ],
+  ])('lists %s, in order along the segment', (_, typed, expected) => {
+    expect(said(denseRows(typed))).toEqual(expected)
+  })
+
+  it('gives each row its note', () => {
+    const rows = denseRows(
+      draft({ depths: ['', ''], distance: '', azimuth: '' }),
+    )
+    expect(rows.map((row) => row.note)).toEqual([
+      'Line arrow',
+      'Restriction',
+      '',
+    ])
+  })
+})
+
+describe('segmentLine', () => {
+  const opened = draft({ depths: ['', ''], distance: '', azimuth: '' })
+
+  it.each([
+    ['every part', { note: 'Silty' }, '2026-11-21 · Side passage · Silty'],
+    ['no note', {}, '2026-11-21 · Side passage'],
+    ['no name', { name: ' ', note: 'Silty' }, '2026-11-21 · Silty'],
+    ['no survey date', { surveyDate: '' }, 'No survey date · Side passage'],
+  ])('says %s', (_, changes, expected) => {
+    expect(segmentLine({ ...opened, ...changes })).toBe(expected)
+  })
+})

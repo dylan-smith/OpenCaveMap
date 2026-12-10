@@ -1,4 +1,9 @@
-import { test as base, expect, type APIRequestContext } from '@playwright/test'
+import {
+  test as base,
+  expect,
+  type APIRequestContext,
+  type Page,
+} from '@playwright/test'
 import { projectsApiUrl, webUrl } from './urls'
 
 // The E2E backend has test sign-in turned on (see playwright.config.ts), so the tests sign in as a test user: pages
@@ -43,6 +48,13 @@ export async function deleteAllProjects(request: APIRequestContext) {
   for (const { id } of (await response.json()) as { id: number }[]) {
     expect((await request.delete(`${projectsApiUrl}/${id}`)).ok()).toBe(true)
   }
+}
+
+// A saved segment opens in map mode in a window as wide as the tests' 1280px one. This clicks its dense list, which
+// switches the entry screen to edit mode, where the form is.
+export async function editReadings(page: Page) {
+  await page.getByRole('group', { name: 'Edit readings' }).click()
+  await expect(page.getByLabel('Survey date')).toBeVisible()
 }
 
 export { expect }

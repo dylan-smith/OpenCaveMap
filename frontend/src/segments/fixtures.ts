@@ -1,9 +1,11 @@
 import {
+  act,
   screen,
   waitForElementToBeRemoved,
   within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { onTestFinished, vi } from 'vitest'
 import { jsonResponse, mockFetch } from '../test/mockFetch'
 import { renderAt } from '../test/renderAt'
 
@@ -169,6 +171,34 @@ export function wouldPrompt() {
   const event = new Event('beforeunload', { cancelable: true })
   window.dispatchEvent(event)
   return event.defaultPrevented
+}
+
+// jsdom reports no screen width, so every screen reads as narrow and the entry screen stays in edit mode. This turns on
+// a screen 1280px wide, as Playwright's window is, for the rest of the test: wide enough for map mode. resize changes
+// the width, as narrowing or widening the window would.
+export function wideScreen() {
+  let width = 1280
+  const listeners = new Set<() => void>()
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    media: query,
+    get matches() {
+      const minWidth = /min-width:\s*([\d.]+)px/.exec(query)
+      return minWidth !== null && width >= Number(minWidth[1])
+    },
+    addEventListener: (_: string, listener: () => void) =>
+      listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) =>
+      listeners.delete(listener),
+  }))
+  onTestFinished(() => {
+    vi.unstubAllGlobals()
+  })
+  return {
+    resize(to: number) {
+      width = to
+      act(() => listeners.forEach((listener) => listener()))
+    },
+  }
 }
 
 export async function openNewSegment() {

@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { editReadings, expect, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
 // Inserting and removing stations on the entry screen. The rest of the screen is in segments.spec.ts.
@@ -71,6 +71,7 @@ test.describe('Segment stations', () => {
     const before = (await created.json()) as SavedSegment
 
     await page.goto(`/projects/${projectId}/segments/${before.id}`)
+    await editReadings(page)
     await page
       .getByRole('button', { name: 'Insert station after Station 1.1' })
       .click()
@@ -109,6 +110,7 @@ test.describe('Segment stations', () => {
     ).toContainText('2026-11-21 · 4 stations · 30 m')
 
     await page.getByRole('link', { name: /Segment 1/ }).click()
+    await editReadings(page)
     const values = [
       ['Station 1.0 depth (m)', '3'],
       ['Station 1.0 note', 'Line arrow'],
