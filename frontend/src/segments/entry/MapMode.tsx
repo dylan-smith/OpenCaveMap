@@ -10,7 +10,9 @@ import type { Draft } from './segmentDraft'
 // segment map filling the rest of the width and about the height of the window. A click on the segment map does
 // nothing, and the buttons are outside the dense list, so a click on them doesn't switch to edit mode either. onDelete
 // is null for a segment that isn't saved yet. Pointing at a station or shot on the dense list or the segment map
-// highlights it on both (see useRowFocus), and one pointed at on the segment map is worded beside the pointer.
+// highlights it on both (see useRowFocus), and one pointed at on the segment map is worded beside the pointer. The
+// dense list and the segment map are named for the switch from edit mode, which moves each from its place there (see
+// switchWithTransition).
 function MapMode({
   draft,
   rowFocus,
@@ -55,7 +57,13 @@ function MapMode({
           event.preventDefault()
           onSave()
         }}
-        sx={{ minHeight: 0, display: 'flex', flexDirection: 'column', gap: 2 }}
+        sx={{
+          minHeight: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 2,
+          viewTransitionName: 'segment-readings',
+        }}
       >
         <Box sx={{ flex: 1, minHeight: 0 }}>
           <DenseReadings draft={draft} rowFocus={rowFocus} onEdit={onEdit} />
@@ -68,15 +76,19 @@ function MapMode({
           onDelete={onDelete}
         />
       </Box>
-      <SegmentMap
-        readings={draftReadings(draft)}
-        label={`Segment map of segment ${draft.number}`}
-        fill
-        highlight={rowFocus.highlight}
-        onHover={rowFocus.mapHovered}
-        onHoverEnd={rowFocus.hoverEnded}
-        tooltip={rowFocus.mapTooltip}
-      />
+      <Box
+        sx={{ minWidth: 0, minHeight: 0, viewTransitionName: 'segment-map' }}
+      >
+        <SegmentMap
+          readings={draftReadings(draft)}
+          label={`Segment map of segment ${draft.number}`}
+          fill
+          highlight={rowFocus.highlight}
+          onHover={rowFocus.mapHovered}
+          onHoverEnd={rowFocus.hoverEnded}
+          tooltip={rowFocus.mapTooltip}
+        />
+      </Box>
     </Box>
   )
 }
