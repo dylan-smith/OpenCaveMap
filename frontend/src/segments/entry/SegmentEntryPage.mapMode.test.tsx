@@ -7,11 +7,15 @@ import {
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
-import { renderAt } from '../../test/renderAt'
 import {
+  denseList,
+  inEditMode,
+  inMapMode,
   mockApi,
   openNewSegment,
+  openSavedSegment,
   removeStation,
+  smallMap,
   wideScreen,
   wouldPrompt,
 } from '../fixtures'
@@ -31,32 +35,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.clearAllMocks()
 })
-
-// Saved segment 3 has stations 3.0 to 3.2, joined by shots 3.1 and 3.2.
-async function openSavedSegment() {
-  renderAt('/projects/7/segments/12')
-  return screen.findByRole('heading', { name: 'Segment 3' })
-}
-
-// Map mode is told apart by what it shows: the dense list of readings, and no form.
-function inMapMode() {
-  return (
-    screen.queryByRole('table', { name: 'Readings' }) !== null &&
-    screen.queryByLabelText('Name') === null
-  )
-}
-
-function inEditMode() {
-  return (
-    screen.queryByRole('table', { name: 'Readings' }) === null &&
-    screen.queryByLabelText('Name') !== null
-  )
-}
-
-const smallMap = () =>
-  screen.getByRole('button', { name: 'Enlarge segment map' })
-
-const denseList = () => screen.getByRole('group', { name: 'Edit readings' })
 
 // Checks what each line of the dense list says: the label a screen reader hears for it, then its depth or distance,
 // azimuth and note, under the columns' headings, which only a screen reader reads. On the screen, the label is a mark
