@@ -56,7 +56,7 @@ test.describe('Segment map', () => {
   })
 
   // Only a browser lays the rows out. A field's floating label sits on its top edge, above the row's fields.
-  test('highlights a row the pointer is over with a band over its own labels and fields, clear of its neighbours', async ({
+  test('highlights a row the pointer is over with a band over its own labels and fields, dividing from its neighbours midway', async ({
     page,
     request,
   }) => {
@@ -105,10 +105,14 @@ test.describe('Segment map', () => {
           }),
         index,
       )
-      expect(own.bandTop).toBeLessThanOrEqual(own.top)
-      expect(own.bandBottom).toBeGreaterThanOrEqual(own.bottom)
-      expect(own.bandTop).toBeGreaterThanOrEqual(previous.bottom)
-      expect(own.bandBottom).toBeLessThanOrEqual(next.top)
+      // Each edge is where two rows divide: the middle of the space between the upper row's fields and the lower row's
+      // labels, so the band holds its own labels and fields and none of its neighbours'.
+      expect(
+        Math.abs(own.bandTop - (previous.bottom + own.top) / 2),
+      ).toBeLessThanOrEqual(1)
+      expect(
+        Math.abs(own.bandBottom - (own.bottom + next.top) / 2),
+      ).toBeLessThanOrEqual(1)
     }
   })
 })
