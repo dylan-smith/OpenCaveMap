@@ -201,7 +201,8 @@ describe('losing the sign-in with unsaved entries', () => {
     const leaveDialog = { name: 'Leave without saving?' }
 
     async function answer(button: 'Stay' | 'Leave') {
-      await userEvent.setup().click(
+      const user = userEvent.setup()
+      await user.click(
         within(screen.getByRole('dialog', leaveDialog)).getByRole('button', {
           name: button,
         }),
