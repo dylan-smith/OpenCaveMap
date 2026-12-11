@@ -29,6 +29,7 @@ test.describe('Map mode', () => {
         data: {
           surveyDate: '2026-11-21',
           name: 'Main line',
+          note: 'Second dive, past the restriction',
           unitSystem: 'metric',
           stations: [
             { depth: 3 },
@@ -54,10 +55,15 @@ test.describe('Map mode', () => {
     // The segment map fills the width beside the dense list.
     const mapBox = await map.boundingBox()
     expect(mapBox?.width).toBeGreaterThan(600)
-    // Map mode fits the window: the dense list ends inside it, and the page doesn't scroll.
-    const listBox = await page
-      .getByRole('group', { name: 'Edit readings' })
-      .boundingBox()
+    // Map mode fits the window: the dense list ends inside it, and the page doesn't scroll. Nothing in the list,
+    // its hidden text included, is wider than it.
+    const list = page.getByRole('group', { name: 'Edit readings' })
+    const listBox = await list.boundingBox()
+    expect(
+      await list.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0)
     const windowHeight = await page.evaluate(() => window.innerHeight)
     expect(listBox!.y + listBox!.height).toBeLessThanOrEqual(windowHeight)
     expect(

@@ -22,7 +22,7 @@ function MapMode({
       sx={{
         display: 'grid',
         // As wide as the dense list's columns, its padding and border need (see DenseReadings).
-        gridTemplateColumns: '290px minmax(0, 1fr)',
+        gridTemplateColumns: '300px minmax(0, 1fr)',
         // One row of the grid's height, which the segment map's shape can't stretch.
         gridTemplateRows: 'minmax(0, 1fr)',
         gap: 3,
