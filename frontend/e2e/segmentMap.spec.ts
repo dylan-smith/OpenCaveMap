@@ -105,14 +105,17 @@ test.describe('Segment map', () => {
           }),
         index,
       )
-      // Each edge is where two rows divide: the middle of the space between the upper row's fields and the lower row's
-      // labels, so the band holds its own labels and fields and none of its neighbours'.
-      expect(
-        Math.abs(own.bandTop - (previous.bottom + own.top) / 2),
-      ).toBeLessThanOrEqual(1)
-      expect(
-        Math.abs(own.bandBottom - (own.bottom + next.top) / 2),
-      ).toBeLessThanOrEqual(1)
+      // Each edge is where two rows divide: the middle of the blank space the eye sees between the upper row's fields
+      // and the letters of the lower row's floating labels, which start below the top of the label's box.
+      const labelInk = 5
+      const divide = (upper: { bottom: number }, lower: { top: number }) =>
+        (upper.bottom + lower.top + labelInk) / 2
+      expect(Math.abs(own.bandTop - divide(previous, own))).toBeLessThanOrEqual(
+        1,
+      )
+      expect(Math.abs(own.bandBottom - divide(own, next))).toBeLessThanOrEqual(
+        1,
+      )
     }
   })
 })
