@@ -5,6 +5,8 @@ import type { Theme } from '@mui/material/styles'
 const gutter = 12
 const barWidth = 4
 
+const tint = (theme: Theme) => alpha(theme.palette.secondary.main, 0.1)
+
 // The space between one row's fields and the next's, in px. A row's fields' floating labels sit on their top edges, so
 // they reach up into the gap above the row.
 export const rowGap = 12
@@ -47,9 +49,31 @@ export function rowHighlightSx(
         left: -(gutter + inset),
         borderLeft: `${barWidth}px solid`,
         borderColor: 'secondary.main',
-        bgcolor: (theme: Theme) => alpha(theme.palette.secondary.main, 0.1),
+        bgcolor: tint,
         pointerEvents: 'none',
       },
     }),
+  } as const
+}
+
+// The same highlight on a table's row, where a box drawn behind the row would be laid out as one of its cells: the row
+// is tinted, and the bar is drawn over the left edge of its header cell, which comes first, so the cells stay where
+// they are. That cell needs tableRowBarSpace of padding on its left, the bar and a gap to clear its text. These are
+// the row's props, marking it data-highlighted as the form's rows are.
+export const tableRowBarSpace = barWidth + 8
+
+export function tableRowHighlight(highlighted: boolean) {
+  if (!highlighted) {
+    return {}
+  }
+  return {
+    'data-highlighted': true,
+    sx: {
+      bgcolor: tint,
+      '& > th:first-of-type': {
+        boxShadow: (theme: Theme) =>
+          `inset ${barWidth}px 0 0 0 ${theme.palette.secondary.main}`,
+      },
+    },
   } as const
 }
