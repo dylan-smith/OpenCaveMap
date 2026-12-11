@@ -5,7 +5,7 @@ import TableCell from '@mui/material/TableCell'
 import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
-import { denseRows, segmentLine } from './denseRows'
+import { denseRows, readingTitle, segmentLine } from './denseRows'
 import type { Draft } from './segmentDraft'
 import { activateOnKey } from './activateOnKey'
 import RowMarker from './RowMarker'
@@ -18,6 +18,14 @@ const cutToFit = {
   textOverflow: 'ellipsis',
   whiteSpace: 'nowrap',
 } as const
+
+const headings = ['Station or shot', 'Depth', 'Distance', 'Azimuth', 'Note']
+// Each column is sized to its content, with the cells' padding, as no heading is shown. The first holds a shot's
+// mark, its indent and "12.345". Each reading's holds "123.45 m", wider than "405.02 ft" and "359.99°", with room to
+// spare between the columns. The note's icon has what is left, even beside a scroll bar. A longer reading is cut to
+// fit, and shows in full under the pointer.
+const markWidth = 78
+const readingWidth = 74
 
 // Map mode's readings: a read-only line with the survey date, name and segment note, then a table with a line for each
 // station and shot. The whole list is one control that switches to edit mode, and scrolls on its own.
@@ -69,22 +77,27 @@ function DenseReadings({
             position: 'relative',
             ...cutToFit,
           },
+          '& thead th': { height: 0, p: 0, border: 0 },
         }}
       >
+        <colgroup>
+          <col style={{ width: markWidth }} />
+          <col style={{ width: readingWidth }} />
+          <col style={{ width: readingWidth }} />
+          <col style={{ width: readingWidth }} />
+          <col />
+        </colgroup>
         <TableHead>
+          {/* Hidden from sight, since each line's mark and where its readings sit say what they are, and kept for
+              screen readers, which read each cell with its column's heading. */}
           <TableRow>
-            <TableCell sx={{ width: 64 }}>
-              <Box component="span" sx={visuallyHidden}>
-                Station or shot
-              </Box>
-            </TableCell>
-            {/* Wider than "123.45 m" (wider than "405.02 ft") and the heading Azimuth (wider than "359.99°") need
-                with the cells' padding, sharing what the Note column's icon leaves. A longer reading is cut to fit,
-                and shows in full under the pointer. */}
-            <TableCell sx={{ width: 78 }}>Depth</TableCell>
-            <TableCell sx={{ width: 78 }}>Distance</TableCell>
-            <TableCell sx={{ width: 78 }}>Azimuth</TableCell>
-            <TableCell>Note</TableCell>
+            {headings.map((heading) => (
+              <TableCell key={heading}>
+                <Box component="span" sx={visuallyHidden}>
+                  {heading}
+                </Box>
+              </TableCell>
+            ))}
           </TableRow>
         </TableHead>
         <TableBody>
@@ -97,11 +110,13 @@ function DenseReadings({
                 </Box>
                 <RowMarker kind={row.kind} number={row.number} />
               </TableCell>
-              <TableCell title={row.depth ?? undefined}>{row.depth}</TableCell>
-              <TableCell title={row.distance ?? undefined}>
+              <TableCell title={readingTitle('Depth', row.depth)}>
+                {row.depth}
+              </TableCell>
+              <TableCell title={readingTitle('Distance', row.distance)}>
                 {row.distance}
               </TableCell>
-              <TableCell title={row.azimuth ?? undefined}>
+              <TableCell title={readingTitle('Azimuth', row.azimuth)}>
                 {row.azimuth}
               </TableCell>
               <TableCell>{row.note && <RowNote note={row.note} />}</TableCell>
