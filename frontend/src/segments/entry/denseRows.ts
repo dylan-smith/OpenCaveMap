@@ -24,7 +24,8 @@ export type DenseRow = {
   number: string
   readings: DenseReading[]
   note: string
-  // The form's field a click on the row lands on (see rowField): a station's depth, or a shot's distance.
+  // The form's field a click anywhere on the row lands on (see rowField): its first reading's, which is a station's
+  // depth or a shot's distance.
   landsOn: string
 }
 
@@ -46,22 +47,21 @@ function readingText(typed: string, unit: string) {
 export function denseRows(draft: Draft): DenseRow[] {
   const length = ` ${lengthUnit(draft.unitSystem)}`
   return draft.stations.flatMap((station, index) => {
-    const stationRow: DenseRow = {
+    const stationRow = row({
       key: station.key,
       kind: 'station',
       label: stationLabel(draft, index),
       number: stationNumber(draft, index),
       readings: [{ field: 'depth', text: readingText(station.depth, length) }],
       note: station.note,
-      landsOn: rowField(station.key, 'depth'),
-    }
+    })
     const shot = draft.shots.at(index)
     if (!shot) {
       return [stationRow]
     }
     return [
       stationRow,
-      {
+      row({
         key: shot.key,
         kind: 'shot',
         label: shotLabel(draft, index),
@@ -71,10 +71,14 @@ export function denseRows(draft: Draft): DenseRow[] {
           { field: 'azimuth', text: readingText(shot.azimuth, '°') },
         ],
         note: shot.note,
-        landsOn: rowField(shot.key, 'distance'),
-      },
+      }),
     ]
   })
+}
+
+// A line, which a click lands on at its first reading.
+function row(line: Omit<DenseRow, 'landsOn'>): DenseRow {
+  return { ...line, landsOn: rowField(line.key, line.readings[0].field) }
 }
 
 // What a reading's cell shows under the pointer: which reading it is, since the list's headings are hidden and a
