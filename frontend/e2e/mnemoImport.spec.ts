@@ -38,7 +38,7 @@ test.describe('Importing from Mnemo', () => {
     const results = await new AxeBuilder({ page }).include('table').analyze()
     expect(results.violations).toEqual([])
 
-    await page.getByRole('button', { name: 'Import' }).click()
+    await page.getByRole('button', { name: 'Import' }).last().click()
 
     await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`))
     await page.reload()
@@ -65,7 +65,7 @@ test.describe('Importing from Mnemo', () => {
     await page.getByLabel('Survey date of B01').click()
     await page.keyboard.type('11')
     await page.getByRole('checkbox', { name: 'Import B01' }).check()
-    await page.getByRole('button', { name: 'Import' }).click()
+    await page.getByRole('button', { name: 'Import' }).last().click()
 
     await expect(page.getByRole('row', { name: /B01/ })).toContainText(
       'Survey date must have a day, month and year, or be left blank.',

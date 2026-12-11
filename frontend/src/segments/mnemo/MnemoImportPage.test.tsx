@@ -28,7 +28,7 @@ afterEach(() => {
 
 describe('importing from Mnemo', () => {
   // What each cell says is in recordingList.test.ts.
-  it('lists the recordings in the picked file, in order, each with a checkbox', async () => {
+  it('lists the recordings in the picked file, the newest first, each with a checkbox', async () => {
     let sent: FormDataEntryValue | null = null
     mockMnemoApi((url, init) => {
       sent = (init?.body as FormData).get('file')
@@ -54,9 +54,9 @@ describe('importing from Mnemo', () => {
           .map((cell) => cell.textContent),
       ),
     ).toEqual([
-      ['', '', 'B01', '', '1', '2.98 m', '0.02 m'],
-      ['', '', 'B03', '', '2', '15.84 m', '6.99 m'],
       ['', '', 'B52', '', '1', '2.29 m', '0 m'],
+      ['', '', 'B03', '', '2', '15.84 m', '6.99 m'],
+      ['', '', 'B01', '', '1', '2.98 m', '0.02 m'],
     ])
     expect(sent).toBe(file)
   })
