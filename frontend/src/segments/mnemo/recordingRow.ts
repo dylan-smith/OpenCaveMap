@@ -32,3 +32,8 @@ export function recordingRowIds(
     .join(' ')
   return { dateId, errorsId, markId, describedBy: describedBy || undefined }
 }
+
+// The recordings in the order the list shows them: the newest first, which is the last recorded in the file.
+export function newestFirst(recordings: RecordingSummary[]) {
+  return recordings.toSorted((a, b) => b.position - a.position)
+}

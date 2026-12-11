@@ -22,8 +22,8 @@ import {
 } from './recordingDates'
 import { useRecordingImport } from './recordingImport'
 
-// The list of a file's recordings, one row each with a checkbox and an editable date, and the Import button that makes
-// each ticked one a segment.
+// The list of a file's recordings, one row each with a checkbox and an editable date, and the Import buttons above and
+// below it that make each ticked one a segment.
 function RecordingImportForm({
   projectId,
   file,
@@ -50,12 +50,26 @@ function RecordingImportForm({
   const id = useId()
   // The list, whose date fields are asked whether they hold a partly typed date.
   const list = useRef<HTMLDivElement>(null)
+  // Shown above the list and below it, so a long list needn't be scrolled to its end.
+  const importButton = (
+    <Button
+      variant="contained"
+      disabled={!canImport}
+      loading={importing}
+      onClick={() => void importTicked(incompleteDatePositions(list.current))}
+    >
+      Import
+    </Button>
+  )
 
   return (
     <Stack spacing={2}>
       <Stack direction="row" spacing={1}>
         <Button onClick={selectAll}>Select all</Button>
         <Button onClick={selectNone}>Select none</Button>
+        <Stack direction="row" sx={{ flexGrow: 1, justifyContent: 'flex-end' }}>
+          {importButton}
+        </Stack>
       </Stack>
 
       <TableContainer ref={list}>
@@ -160,18 +174,7 @@ function RecordingImportForm({
         </Alert>
       )}
 
-      <Stack direction="row">
-        <Button
-          variant="contained"
-          disabled={!canImport}
-          loading={importing}
-          onClick={() =>
-            void importTicked(incompleteDatePositions(list.current))
-          }
-        >
-          Import
-        </Button>
-      </Stack>
+      <Stack direction="row">{importButton}</Stack>
     </Stack>
   )
 }
