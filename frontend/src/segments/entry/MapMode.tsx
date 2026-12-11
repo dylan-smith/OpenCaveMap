@@ -6,7 +6,13 @@ import type { Draft } from './segmentDraft'
 
 // Map mode: the dense list in a column on the left, which scrolls on its own, and the segment map filling the rest of
 // the width and about the height of the window. A click on the segment map does nothing.
-function MapMode({ draft, onEdit }: { draft: Draft; onEdit: () => void }) {
+function MapMode({
+  draft,
+  onEdit,
+}: {
+  draft: Draft
+  onEdit: (field: string | null) => void
+}) {
   return (
     <Box
       sx={{
