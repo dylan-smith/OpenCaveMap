@@ -41,14 +41,23 @@ export function useReadingKeys(
     pendingFocus.current = field
   }
 
+  // Each field's ref callback is kept, so it is the same on every render and React doesn't detach and attach every
+  // input on each key.
+  const refCallbacks = useRef(new Map<string, RefCallback<HTMLInputElement>>())
+
   function inputRef(field: string): RefCallback<HTMLInputElement> {
-    return (input) => {
-      if (input === null) {
-        inputs.current.delete(field)
-      } else {
-        inputs.current.set(field, input)
+    let callback = refCallbacks.current.get(field)
+    if (callback === undefined) {
+      callback = (input) => {
+        if (input === null) {
+          inputs.current.delete(field)
+        } else {
+          inputs.current.set(field, input)
+        }
       }
+      refCallbacks.current.set(field, callback)
     }
+    return callback
   }
 
   // Moves to the reading after field and selects it, so typing replaces what's there. After the last station's
