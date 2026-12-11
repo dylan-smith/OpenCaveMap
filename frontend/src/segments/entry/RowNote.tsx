@@ -1,7 +1,7 @@
+import InfoOutlined from '@mui/icons-material/InfoOutlined'
 import Box from '@mui/material/Box'
 import ClickAwayListener from '@mui/material/ClickAwayListener'
 import Tooltip from '@mui/material/Tooltip'
-import NoteIcon from './NoteIcon'
 import { useNoteTooltip } from './noteTooltip'
 import { visuallyHidden } from './visuallyHidden'
 
@@ -46,7 +46,7 @@ function RowNote({ note }: { note: string }) {
               '&:hover': { color: 'primary.main' },
             }}
           >
-            <NoteIcon />
+            <InfoOutlined sx={{ fontSize: 16 }} />
           </Box>
         </Tooltip>
       </ClickAwayListener>
