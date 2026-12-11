@@ -53,13 +53,13 @@ describe('leaving with unsaved entries', () => {
   }
 
   async function backToProject() {
-    await userEvent.click(
-      screen.getByRole('link', { name: '← Back to project' }),
-    )
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('link', { name: '← Back to project' }))
   }
 
   async function answer(button: 'Stay' | 'Leave') {
-    await userEvent.click(
+    const user = userEvent.setup()
+    await user.click(
       within(screen.getByRole('dialog', leaveDialog)).getByRole('button', {
         name: button,
       }),
@@ -118,10 +118,12 @@ describe('leaving with unsaved entries', () => {
   it.each([
     [
       'adding a shot and station',
-      () =>
-        userEvent.click(
+      () => {
+        const user = userEvent.setup()
+        return user.click(
           screen.getByRole('button', { name: 'Add shot and station' }),
-        ),
+        )
+      },
     ],
     ['inserting a station', () => insertStationAfter('Station 3.0')],
     ['removing a station', () => removeStation('Station 3.2')],
