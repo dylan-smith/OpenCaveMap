@@ -11,6 +11,7 @@ import {
 } from '../../test/mockFetch'
 import { renderAt } from '../../test/renderAt'
 import { mockApi, rejected, savedSegment, savedSegments } from '../fixtures'
+import { fill } from '../../test/fill'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -92,14 +93,11 @@ describe('reopening a saved segment', () => {
     })
     await openSavedSegment()
 
-    await user.clear(screen.getByLabelText(/Survey date/))
-    await user.type(screen.getByLabelText(/Survey date/), '2026-01-05')
-    await user.clear(screen.getByLabelText('Name'))
-    await user.type(screen.getByLabelText('Name'), 'Upstream')
-    await user.clear(screen.getByLabelText('Shot 3.1 distance (m)'))
-    await user.type(screen.getByLabelText('Shot 3.1 distance (m)'), '31')
+    await fill(user, screen.getByLabelText(/Survey date/), '2026-01-05')
+    await fill(user, screen.getByLabelText('Name'), 'Upstream')
+    await fill(user, screen.getByLabelText('Shot 3.1 distance (m)'), '31')
     await user.clear(screen.getByLabelText('Station 3.0 note'))
-    await user.type(screen.getByLabelText('Shot 3.1 note'), 'Low')
+    await fill(user, screen.getByLabelText('Shot 3.1 note'), 'Low')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     expect(
@@ -145,9 +143,9 @@ describe('reopening a saved segment', () => {
     await user.click(
       screen.getByRole('button', { name: 'Add shot and station' }),
     )
-    await user.type(screen.getByLabelText('Shot 3.3 distance (m)'), '4')
-    await user.type(screen.getByLabelText('Shot 3.3 azimuth (°)'), '180')
-    await user.type(screen.getByLabelText('Station 3.3 depth (m)'), '9')
+    await fill(user, screen.getByLabelText('Shot 3.3 distance (m)'), '4')
+    await fill(user, screen.getByLabelText('Shot 3.3 azimuth (°)'), '180')
+    await fill(user, screen.getByLabelText('Station 3.3 depth (m)'), '9')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     await screen.findByRole('heading', { name: 'Crystal Cave' })
@@ -172,8 +170,7 @@ describe('reopening a saved segment', () => {
     })
     await openSavedSegment()
 
-    await user.clear(screen.getByLabelText('Shot 3.2 azimuth (°)'))
-    await user.type(screen.getByLabelText('Shot 3.2 azimuth (°)'), '400')
+    await fill(user, screen.getByLabelText('Shot 3.2 azimuth (°)'), '400')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -195,7 +192,7 @@ describe('reopening a saved segment', () => {
     mockApi({ onReplace: unreachable })
     await openSavedSegment()
 
-    await user.type(screen.getByLabelText('Station 3.2 note'), 'Sump')
+    await fill(user, screen.getByLabelText('Station 3.2 note'), 'Sump')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     expect(await screen.findByText(unreachableMessage)).toBeInTheDocument()
@@ -262,7 +259,7 @@ describe('reopening a saved segment', () => {
       mockApi({ onDelete })
       await openSavedSegment()
 
-      await user.type(screen.getByLabelText('Station 3.2 note'), 'Sump')
+      await fill(user, screen.getByLabelText('Station 3.2 note'), 'Sump')
       await user.click(screen.getByRole('button', { name: 'Delete segment' }))
 
       expect(await screen.findByRole('alert')).toHaveTextContent(message)

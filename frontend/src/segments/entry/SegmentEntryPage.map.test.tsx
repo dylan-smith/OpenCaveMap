@@ -9,6 +9,7 @@ import {
   openNewSegment,
   removeStation,
 } from '../fixtures'
+import { fill } from '../../test/fill'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -123,12 +124,12 @@ describe('segment map on the segment entry screen', () => {
 
     expect(drawn(4)).toEqual({ stations: 1, shots: 0 })
 
-    await user.type(screen.getByLabelText('Station 4.0 depth (m)'), '3')
-    await user.type(screen.getByLabelText('Shot 4.1 distance (m)'), '10')
-    await user.type(screen.getByLabelText('Shot 4.1 azimuth (°)'), '90')
+    await fill(user, screen.getByLabelText('Station 4.0 depth (m)'), '3')
+    await fill(user, screen.getByLabelText('Shot 4.1 distance (m)'), '10')
+    await fill(user, screen.getByLabelText('Shot 4.1 azimuth (°)'), '90')
     expect(drawn(4)).toEqual({ stations: 1, shots: 0 })
 
-    await user.type(screen.getByLabelText('Station 4.1 depth (m)'), '5')
+    await fill(user, screen.getByLabelText('Station 4.1 depth (m)'), '5')
     expect(drawn(4)).toEqual({ stations: 2, shots: 1 })
   })
 
@@ -139,12 +140,10 @@ describe('segment map on the segment entry screen', () => {
     await screen.findByRole('heading', { name: 'Segment 3' })
     const azimuth = screen.getByLabelText('Shot 3.2 azimuth (°)')
 
-    await user.clear(azimuth)
-    await user.type(azimuth, '35O')
+    await fill(user, azimuth, '35O')
     expect(drawn(3)).toEqual({ stations: 2, shots: 1 })
 
-    await user.clear(azimuth)
-    await user.type(azimuth, '350')
+    await fill(user, azimuth, '350')
     expect(drawn(3)).toEqual({ stations: 3, shots: 2 })
   })
 
