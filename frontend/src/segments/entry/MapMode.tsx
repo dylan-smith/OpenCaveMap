@@ -2,20 +2,35 @@ import Box from '@mui/material/Box'
 import SegmentMap from '../map/SegmentMap'
 import DenseReadings from './DenseReadings'
 import type { RowFocus } from './rowFocus'
+import SegmentButtons from './SegmentButtons'
 import { draftReadings } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
-// Map mode: the dense list in a column on the left, which scrolls on its own, and the segment map filling the rest of
-// the width and about the height of the window. A click on the segment map does nothing. Pointing at a station or shot
-// on either highlights it on both (see useRowFocus).
+// Map mode: the dense list in a column on the left, which scrolls on its own with the buttons under it, and the
+// segment map filling the rest of the width and about the height of the window. A click on the segment map does
+// nothing, and the buttons are outside the dense list, so a click on them doesn't switch to edit mode either. onDelete
+// is null for a segment that isn't saved yet. Pointing at a station or shot on the dense list or the segment map
+// highlights it on both (see useRowFocus).
 function MapMode({
   draft,
   rowFocus,
+  saving,
+  deleting,
+  saveError,
+  deleteError,
   onEdit,
+  onSave,
+  onDelete,
 }: {
   draft: Draft
   rowFocus: RowFocus
+  saving: boolean
+  deleting: boolean
+  saveError: string
+  deleteError: string
   onEdit: (field: string | null) => void
+  onSave: () => void
+  onDelete: (() => void) | null
 }) {
   return (
     <Box
@@ -33,8 +48,25 @@ function MapMode({
         minHeight: 400,
       }}
     >
-      <Box sx={{ minHeight: 0 }}>
-        <DenseReadings draft={draft} rowFocus={rowFocus} onEdit={onEdit} />
+      <Box
+        component="form"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault()
+          onSave()
+        }}
+        sx={{ minHeight: 0, display: 'flex', flexDirection: 'column', gap: 2 }}
+      >
+        <Box sx={{ flex: 1, minHeight: 0 }}>
+          <DenseReadings draft={draft} rowFocus={rowFocus} onEdit={onEdit} />
+        </Box>
+        <SegmentButtons
+          saving={saving}
+          deleting={deleting}
+          saveError={saveError}
+          deleteError={deleteError}
+          onDelete={onDelete}
+        />
       </Box>
       <SegmentMap
         readings={draftReadings(draft)}

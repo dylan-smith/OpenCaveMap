@@ -74,7 +74,18 @@ function SegmentEntry({
             </Typography>
             {/* Both modes show the same draft, so switching never saves or discards. */}
             {mode.mode === 'map' ? (
-              <MapMode draft={draft} rowFocus={rowFocus} onEdit={mode.edit} />
+              <MapMode
+                draft={draft}
+                rowFocus={rowFocus}
+                saving={saving}
+                deleting={deleting}
+                saveError={saveError}
+                deleteError={deleteError}
+                onEdit={mode.edit}
+                // Map mode has no survey date field to hold a partly typed date.
+                onSave={() => void save(false)}
+                onDelete={remove && (() => void remove())}
+              />
             ) : (
               <EditMode
                 draft={draft}

@@ -86,7 +86,8 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
   const changed = draft !== null && comparisonText(draft) !== openedEntries
   const leaveWarning = useLeaveWarning(changed)
 
-  // surveyDateIncomplete is whether the survey date field holds a partly typed date, which only the field can tell.
+  // surveyDateIncomplete is whether the survey date field holds a partly typed date, which only the field can tell. A
+  // refused save switches to edit mode, since only edit mode shows the messages that say why.
   async function save(surveyDateIncomplete: boolean) {
     if (draft === null) {
       return
@@ -95,6 +96,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
     // Whether a flagged shot is right is known only to this editing session, so the screen checks this, not the API.
     if (draft.shots.some((shot) => shot.review)) {
       refuseUntilReviewed()
+      mode.edit(null)
       return
     }
 
@@ -104,6 +106,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
     if (unreadable !== null) {
       setSaveError('')
       showMessages(unreadable)
+      mode.edit(null)
       return
     }
 
@@ -126,6 +129,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
       // A rejected segment is the user's to fix, not a failure to report.
       if (error instanceof SegmentRejectedError) {
         showMessages(placeMessages(sent, error.errors))
+        mode.edit(null)
       } else {
         trackException(error, { operation: 'saveSegment' })
         setSaveError(describeFetchError(error, 'Unable to save segment.'))
