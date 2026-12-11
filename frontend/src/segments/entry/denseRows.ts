@@ -68,6 +68,15 @@ export function denseRows(draft: Draft): DenseRow[] {
   })
 }
 
+// What a reading's cell shows under the pointer: which reading it is, since the list's headings are hidden, and the
+// reading in full, in case it was cut to fit. A row without the reading has no title.
+export function readingTitle(
+  reading: 'Depth' | 'Distance' | 'Azimuth',
+  text: string | null,
+) {
+  return text === null ? undefined : `${reading}: ${text}`
+}
+
 // The read-only line above the dense list: the survey date, or that there is none, the name and the segment note.
 export function segmentLine(draft: Draft) {
   return [draft.surveyDate || 'No survey date', draft.name, draft.note]

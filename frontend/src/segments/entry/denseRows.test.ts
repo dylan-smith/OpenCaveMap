@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { denseRows, segmentLine } from './denseRows'
+import { denseRows, readingTitle, segmentLine } from './denseRows'
 import { toDraft } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
@@ -90,6 +90,18 @@ describe('denseRows', () => {
       ['shot', '3.1', 'Restriction'],
       ['station', '3.1', ''],
     ])
+  })
+})
+
+describe('readingTitle', () => {
+  it.each([
+    ['a depth', 'Depth', '12.4 m', 'Depth: 12.4 m'],
+    ['a distance in feet', 'Distance', '405.02 ft', 'Distance: 405.02 ft'],
+    ['an azimuth', 'Azimuth', '190°', 'Azimuth: 190°'],
+    ['a blank reading by its dash', 'Depth', '–', 'Depth: –'],
+    ['nothing for a reading the row has none of', 'Distance', null, undefined],
+  ] as const)('names %s', (_, reading, text, expected) => {
+    expect(readingTitle(reading, text)).toBe(expected)
   })
 })
 
