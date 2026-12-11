@@ -33,10 +33,12 @@ function draft(
   }
 }
 
-// What each row says, without the row keys, which come from a counter.
+// What each row says, each reading in order with its field, without the row keys, which come from a counter.
 function said(rows: ReturnType<typeof denseRows>) {
-  return rows.map(({ label, depth, distance, azimuth }) =>
-    [label, depth, distance, azimuth].join(' | '),
+  return rows.map(({ label, readings }) =>
+    [label, ...readings.map(({ field, text }) => `${field} ${text}`)].join(
+      ' | ',
+    ),
   )
 }
 
@@ -46,9 +48,9 @@ describe('denseRows', () => {
       'readings in metres',
       draft({ depths: ['3', '12.4'], distance: '30', azimuth: '087' }),
       [
-        'Station 3.0 | 3 m |  | ',
-        'Shot 3.1 |  | 30 m | 087°',
-        'Station 3.1 | 12.4 m |  | ',
+        'Station 3.0 | depth 3 m',
+        'Shot 3.1 | distance 30 m | azimuth 087°',
+        'Station 3.1 | depth 12.4 m',
       ],
     ],
     [
@@ -58,23 +60,27 @@ describe('denseRows', () => {
         'imperial',
       ),
       [
-        'Station 3.0 | 10 ft |  | ',
-        'Shot 3.1 |  | 98 ft | 45°',
-        'Station 3.1 | 40.5 ft |  | ',
+        'Station 3.0 | depth 10 ft',
+        'Shot 3.1 | distance 98 ft | azimuth 45°',
+        'Station 3.1 | depth 40.5 ft',
       ],
     ],
     [
       'blank readings as a dash',
       draft({ depths: ['', '  '], distance: '', azimuth: '' }),
-      ['Station 3.0 | – |  | ', 'Shot 3.1 |  | – | –', 'Station 3.1 | – |  | '],
+      [
+        'Station 3.0 | depth –',
+        'Shot 3.1 | distance – | azimuth –',
+        'Station 3.1 | depth –',
+      ],
     ],
     [
       'half-typed readings as typed',
       draft({ depths: ['3.', ' 12 '], distance: '1O', azimuth: '-' }),
       [
-        'Station 3.0 | 3. m |  | ',
-        'Shot 3.1 |  | 1O m | -°',
-        'Station 3.1 | 12 m |  | ',
+        'Station 3.0 | depth 3. m',
+        'Shot 3.1 | distance 1O m | azimuth -°',
+        'Station 3.1 | depth 12 m',
       ],
     ],
   ])('lists %s, in order along the segment', (_, typed, expected) => {
@@ -95,13 +101,17 @@ describe('denseRows', () => {
 
 describe('readingTitle', () => {
   it.each([
-    ['a depth', 'Depth', '12.4 m', 'Depth: 12.4 m'],
-    ['a distance in feet', 'Distance', '405.02 ft', 'Distance: 405.02 ft'],
-    ['an azimuth', 'Azimuth', '190°', 'Azimuth: 190°'],
-    ['a blank reading by its dash', 'Depth', '–', 'Depth: –'],
-    ['nothing for a reading the row has none of', 'Distance', null, undefined],
-  ] as const)('names %s', (_, reading, text, expected) => {
-    expect(readingTitle(reading, text)).toBe(expected)
+    ['a depth', { field: 'depth', text: '12.4 m' }, 'Depth: 12.4 m'],
+    [
+      'a distance in feet',
+      { field: 'distance', text: '405.02 ft' },
+      'Distance: 405.02 ft',
+    ],
+    ['an azimuth', { field: 'azimuth', text: '190°' }, 'Azimuth: 190°'],
+    ['a blank reading by its dash', { field: 'depth', text: '–' }, 'Depth: –'],
+    ['nothing for an empty cell', undefined, undefined],
+  ] as const)('names %s', (_, reading, expected) => {
+    expect(readingTitle(reading)).toBe(expected)
   })
 })
 

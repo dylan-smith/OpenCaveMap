@@ -11,7 +11,8 @@ function MapMode({ draft, onEdit }: { draft: Draft; onEdit: () => void }) {
     <Box
       sx={{
         display: 'grid',
-        gridTemplateColumns: '360px minmax(0, 1fr)',
+        // As wide as the dense list's columns, its padding and border need (see DenseReadings).
+        gridTemplateColumns: '290px minmax(0, 1fr)',
         gridTemplateRows: 'minmax(0, 1fr)',
         gap: 3,
         // The window less what is above and below: the header (68px), the page's top padding (32px), the link back

@@ -7,19 +7,29 @@ import {
 } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
-// A line of the dense list in map mode: a station with its depth, or a shot with its distance and azimuth. A reading
-// the row doesn't have is null, and a blank one a dash. label is the row's full label ("Station 3.2"), and number the
-// label without its word ("3.2"), which the list shows beside a mark for its kind.
+// A reading on a line of the dense list, as shown, and the field it was typed in. A blank one is a dash.
+export type DenseReading = {
+  field: 'depth' | 'distance' | 'azimuth'
+  text: string
+}
+
+// A line of the dense list in map mode: a station with its depth, or a shot with its distance and azimuth, in the
+// order the list shows them from its first reading column. label is the row's full label ("Station 3.2"), and number
+// the label without its word ("3.2"), which the list shows beside a mark for its kind.
 export type DenseRow = {
   key: string
   kind: 'station' | 'shot'
   label: string
   number: string
-  depth: string | null
-  distance: string | null
-  azimuth: string | null
+  readings: DenseReading[]
   note: string
 }
+
+const readingNames = {
+  depth: 'Depth',
+  distance: 'Distance',
+  azimuth: 'Azimuth',
+} as const
 
 const blank = '–'
 
@@ -38,9 +48,7 @@ export function denseRows(draft: Draft): DenseRow[] {
       kind: 'station',
       label: stationLabel(draft, index),
       number: stationNumber(draft, index),
-      depth: readingText(station.depth, length),
-      distance: null,
-      azimuth: null,
+      readings: [{ field: 'depth', text: readingText(station.depth, length) }],
       note: station.note,
     }
     const shot = draft.shots.at(index)
@@ -54,22 +62,20 @@ export function denseRows(draft: Draft): DenseRow[] {
         kind: 'shot',
         label: shotLabel(draft, index),
         number: shotNumber(draft, index),
-        depth: null,
-        distance: readingText(shot.distance, length),
-        azimuth: readingText(shot.azimuth, '°'),
+        readings: [
+          { field: 'distance', text: readingText(shot.distance, length) },
+          { field: 'azimuth', text: readingText(shot.azimuth, '°') },
+        ],
         note: shot.note,
       },
     ]
   })
 }
 
-// What a reading's cell shows under the pointer: which reading it is, since the list's headings are hidden, and the
-// reading in full, in case it was cut to fit. A row without the reading has no title.
-export function readingTitle(
-  reading: 'Depth' | 'Distance' | 'Azimuth',
-  text: string | null,
-) {
-  return text === null ? undefined : `${reading}: ${text}`
+// What a reading's cell shows under the pointer: which reading it is, since the list's headings are hidden and a
+// column holds depths and distances both, and the reading in full, in case it was cut to fit. An empty cell has none.
+export function readingTitle(reading: DenseReading | undefined) {
+  return reading && `${readingNames[reading.field]}: ${reading.text}`
 }
 
 // The read-only line above the dense list: the survey date, or that there is none, the name and the segment note.
