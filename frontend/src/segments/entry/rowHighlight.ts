@@ -11,12 +11,16 @@ const tint = (theme: Theme) => alpha(theme.palette.secondary.main, 0.1)
 // they reach up into the gap above the row.
 export const rowGap = 12
 
-// How far a floating label rises above its field's top edge: MUI's outlined label is moved up 9px when it floats.
+// How far a floating label's box rises above its field's top edge: MUI's outlined label is moved up 9px when it floats.
 const labelRise = 9
 
-// Where two rows divide, below the upper row's fields: the middle of the space left between them and the lower row's
-// floating labels.
-const divide = (rowGap - labelRise) / 2
+// How far below the top of a floating label's box its letters start, as measured on screen: the box is a line of text,
+// taller than the letters in it.
+const labelInk = 5
+
+// Where two rows divide, below the upper row's fields: the middle of the blank space the eye sees between their
+// outlines and the letters of the lower row's floating labels.
+const divide = (rowGap - labelRise + labelInk) / 2
 
 // Where a row is, for its highlight: how far right of the form's edge it starts (inset), whether the gap above it lies
 // outside its box (gapAbove, as a station's does, in the shot row's padding before it), and whether the next row's gap
