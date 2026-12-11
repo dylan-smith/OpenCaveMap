@@ -22,14 +22,15 @@ const cutToFit = {
   whiteSpace: 'nowrap',
 } as const
 
-const headings = ['Station or shot', 'Depth', 'Distance', 'Azimuth', 'Note']
+const headings = ['Station or shot', 'Depth or distance', 'Azimuth', 'Note']
+const readingColumns = [0, 1]
 // Each column is sized to its content, with the cells' padding, as no heading is shown. The first holds a shot's
 // mark, its indent and "12.345". Each reading's holds "123.45 m", wider than "405.02 ft" and "359.99°", with room to
-// spare between the columns. The note's icon has what is left, even beside a scroll bar. A longer reading is cut to
-// fit, and shows in full under the pointer. The first also has room for a highlighted row's bar, which each reading's
-// gives a third of.
+// spare between the columns. The note's icon has what is left, even beside a scroll bar, and map mode's column for
+// the list is as wide as these need (see MapMode). A longer reading is cut to fit, and shows in full under the
+// pointer. The first also has room for a highlighted row's bar, which each reading's gives half of.
 const markWidth = 78 + tableRowBarSpace
-const readingWidth = 74 - tableRowBarSpace / 3
+const readingWidth = 74 - tableRowBarSpace / readingColumns.length
 
 // Map mode's readings: a read-only line with the survey date, name and segment note, then a table with a line for each
 // station and shot. The whole list is one control that switches to edit mode, and scrolls on its own. Its rows are
@@ -95,7 +96,6 @@ function DenseReadings({
           <col style={{ width: markWidth }} />
           <col style={{ width: readingWidth }} />
           <col style={{ width: readingWidth }} />
-          <col style={{ width: readingWidth }} />
           <col />
         </colgroup>
         <TableHead>
@@ -130,15 +130,20 @@ function DenseReadings({
                 </Box>
                 <RowMarker kind={row.kind} number={row.number} />
               </TableCell>
-              <TableCell title={readingTitle('Depth', row.depth)}>
-                {row.depth}
-              </TableCell>
-              <TableCell title={readingTitle('Distance', row.distance)}>
-                {row.distance}
-              </TableCell>
-              <TableCell title={readingTitle('Azimuth', row.azimuth)}>
-                {row.azimuth}
-              </TableCell>
+              {/* A station's depth, or a shot's distance and azimuth, under each other. A station's second cell is
+                  empty. */}
+              {readingColumns.map((column) => {
+                const reading = row.readings.at(column)
+                return (
+                  <TableCell
+                    key={column}
+                    align="right"
+                    title={readingTitle(reading)}
+                  >
+                    {reading?.text}
+                  </TableCell>
+                )
+              })}
               <TableCell>{row.note && <RowNote note={row.note} />}</TableCell>
             </TableRow>
           ))}
