@@ -11,6 +11,7 @@ import {
 } from '../../test/mockFetch'
 import { renderAt } from '../../test/renderAt'
 import { mockApi, project, savedSegments } from '../fixtures'
+import { fill } from '../../test/fill'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -174,8 +175,7 @@ describe('unit system toggle', () => {
     mockApi()
     renderAt('/projects/7')
     const toggle = await screen.findByRole('group', { name: 'Unit system' })
-    await user.clear(screen.getByLabelText(/Project name/))
-    await user.type(screen.getByLabelText(/Project name/), 'Not saved yet')
+    await fill(user, screen.getByLabelText(/Project name/), 'Not saved yet')
 
     await user.click(within(toggle).getByRole('button', { name: 'Imperial' }))
 
