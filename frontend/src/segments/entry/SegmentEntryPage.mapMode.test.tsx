@@ -171,7 +171,7 @@ describe('map mode on the segment entry screen', () => {
     const reading = screen.getByText('8.13 m')
     const noteIcon = within(
       screen.getByRole('row', { name: /^Shot 3\.2/ }),
-    ).getByTestId('row-note-icon')
+    ).getByTestId('note-icon')
 
     // Once ending on the reading itself, and once on the note icon beside it, which pins no note.
     for (const end of [reading, noteIcon]) {
@@ -293,6 +293,28 @@ describe('map mode on the segment entry screen', () => {
     await user.click(icon)
     await user.click(within(rows[3]).getByText('8.13 m'))
     expect(screen.getByLabelText('Shot 3.2 distance (m)')).toHaveFocus()
+  })
+
+  it('stays in map mode on a click on the segment note icon, and opens edit mode at the top on a click on the date and name beside it', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+    const icon = within(
+      within(denseList()).getAllByRole('paragraph')[1],
+    ).getByTestId('note-icon')
+
+    // The click pins the note, so it stays once the pointer leaves.
+    await user.click(icon)
+    await user.unhover(icon)
+    expect(inMapMode()).toBe(true)
+    expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(
+      'Silty',
+    )
+
+    await user.click(screen.getByText('2026-11-21 · Side passage'))
+    expect(inEditMode()).toBe(true)
+    expect(document.body).toHaveFocus()
   })
 
   it('leaves out the marks on flagged shots and the messages from a refused save', async () => {
