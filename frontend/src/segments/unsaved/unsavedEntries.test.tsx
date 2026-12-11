@@ -10,6 +10,7 @@ import { getSession, sessionStorageKey, setSession } from '../../auth/session'
 import { jsonResponse, mockFetch } from '../../test/mockFetch'
 import { renderAt } from '../../test/renderAt'
 import { mockApi, savedSegment, wouldPrompt } from '../fixtures'
+import { fill } from '../../test/fill'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -46,8 +47,7 @@ describe('losing the sign-in with unsaved entries', () => {
   async function signInAs(name: string) {
     const user = userEvent.setup()
     const field = await screen.findByRole('textbox', { name: 'Name' })
-    await user.clear(field)
-    await user.type(field, name)
+    await fill(user, field, name)
     await user.click(
       screen.getByRole('button', { name: 'Sign in as test user' }),
     )
@@ -64,11 +64,11 @@ describe('losing the sign-in with unsaved entries', () => {
     mockApi({ onReplace: replace })
     await openSavedSegment()
 
-    await user.type(screen.getByLabelText('Station 3.1 depth (m)'), '5')
+    await fill(user, screen.getByLabelText('Station 3.1 depth (m)'), '5')
     await user.click(
       screen.getByRole('button', { name: 'Add shot and station' }),
     )
-    await user.type(screen.getByLabelText('Shot 3.3 note'), 'Sump')
+    await fill(user, screen.getByLabelText('Shot 3.3 note'), 'Sump')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
     await screen.findByRole('heading', { level: 2, name: 'Sign in' })
     await signInAs('Tester')
@@ -77,7 +77,7 @@ describe('losing the sign-in with unsaved entries', () => {
       await screen.findByRole('heading', { name: 'Segment 3' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent(signedOutMessage)
-    expect(screen.getByLabelText('Station 3.1 depth (m)')).toHaveValue('12.355')
+    expect(screen.getByLabelText('Station 3.1 depth (m)')).toHaveValue('5')
     expect(screen.getByLabelText('Shot 3.3 note')).toHaveValue('Sump')
     expect(screen.getByLabelText('Station 3.0 note')).toHaveValue('Line arrow')
 
@@ -89,7 +89,7 @@ describe('losing the sign-in with unsaved entries', () => {
     expect(replace).toHaveBeenCalledTimes(2)
     expect(replace.mock.lastCall?.[0]).toMatchObject({
       stations: expect.arrayContaining([
-        expect.objectContaining({ depth: 12.355 }),
+        expect.objectContaining({ depth: 5 }),
       ]) as unknown,
     })
   })
@@ -99,7 +99,7 @@ describe('losing the sign-in with unsaved entries', () => {
     mockApi({ onReplace: expired })
     await openSavedSegment()
 
-    await user.type(screen.getByLabelText('Station 3.1 depth (m)'), '5')
+    await fill(user, screen.getByLabelText('Station 3.1 depth (m)'), '5')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
     await screen.findByRole('heading', { level: 2, name: 'Sign in' })
 
@@ -118,8 +118,8 @@ describe('losing the sign-in with unsaved entries', () => {
     mockApi({ onReplace: expired })
     await openSavedSegment()
 
-    await user.type(screen.getByLabelText('Station 3.1 depth (m)'), '5')
-    await user.type(screen.getByLabelText('Shot 3.1 note'), 'Silt')
+    await fill(user, screen.getByLabelText('Station 3.1 depth (m)'), '5')
+    await fill(user, screen.getByLabelText('Shot 3.1 note'), 'Silt')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
     await signInAs('Someone else')
 
@@ -141,7 +141,7 @@ describe('losing the sign-in with unsaved entries', () => {
     mockApi()
     await openSavedSegment()
 
-    await user.type(screen.getByLabelText('Station 3.1 depth (m)'), '5')
+    await fill(user, screen.getByLabelText('Station 3.1 depth (m)'), '5')
     act(() => {
       localStorage.removeItem(sessionStorageKey)
       window.dispatchEvent(
@@ -153,7 +153,7 @@ describe('losing the sign-in with unsaved entries', () => {
     expect(
       await screen.findByRole('heading', { name: 'Segment 3' }),
     ).toBeInTheDocument()
-    expect(screen.getByLabelText('Station 3.1 depth (m)')).toHaveValue('12.355')
+    expect(screen.getByLabelText('Station 3.1 depth (m)')).toHaveValue('5')
   })
 
   it('drops a page without unsaved entries when the sign-in is lost, and loads it again after signing in', async () => {
@@ -214,15 +214,13 @@ describe('losing the sign-in with unsaved entries', () => {
       mockApi()
       await openSavedSegment()
 
-      await user.type(screen.getByLabelText('Station 3.1 depth (m)'), '5')
+      await fill(user, screen.getByLabelText('Station 3.1 depth (m)'), '5')
       await user.click(screen.getByRole('button', { name: 'Sign out' }))
       await answer('Stay')
 
       await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
       expect(getSession()).not.toBeNull()
-      expect(screen.getByLabelText('Station 3.1 depth (m)')).toHaveValue(
-        '12.355',
-      )
+      expect(screen.getByLabelText('Station 3.1 depth (m)')).toHaveValue('5')
     })
 
     it('signs out and discards the entries on Leave', async () => {
@@ -230,7 +228,7 @@ describe('losing the sign-in with unsaved entries', () => {
       mockApi()
       await openSavedSegment()
 
-      await user.type(screen.getByLabelText('Station 3.1 depth (m)'), '5')
+      await fill(user, screen.getByLabelText('Station 3.1 depth (m)'), '5')
       await user.click(screen.getByRole('button', { name: 'Sign out' }))
       await answer('Leave')
 
