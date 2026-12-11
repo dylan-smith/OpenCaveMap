@@ -15,7 +15,7 @@ function MapMode({
 }: {
   draft: Draft
   rowFocus: RowFocus
-  onEdit: () => void
+  onEdit: (field: string | null) => void
 }) {
   return (
     <Box

@@ -9,6 +9,7 @@ import { denseRows, readingTitle, segmentLine } from './denseRows'
 import type { Draft } from './segmentDraft'
 import { activateOnKey } from './activateOnKey'
 import { controlBox } from './controlBox'
+import { editOnClick } from './denseClick'
 import { useScrollToRow } from './denseScroll'
 import type { RowFocus } from './rowFocus'
 import { tableRowBarSpace, tableRowHighlight } from './rowHighlight'
@@ -34,8 +35,9 @@ const markWidth = 78 + tableRowBarSpace
 const readingWidth = 78 - tableRowBarSpace / readingColumns.length
 
 // Map mode's readings: a read-only line with the survey date, name and segment note, then a table with a line for each
-// station and shot. The whole list is one control that switches to edit mode, and scrolls on its own. Its rows are
-// highlighted, and report hover, as the form's are (see useRowFocus).
+// station and shot. The whole list is one control that switches to edit mode, and scrolls on its own. A click on a
+// station's or shot's line lands on its field in the form, and anything else on the list at the top (see editOnClick).
+// Its rows are highlighted, and report hover, as the form's are (see useRowFocus).
 function DenseReadings({
   draft,
   rowFocus,
@@ -43,7 +45,8 @@ function DenseReadings({
 }: {
   draft: Draft
   rowFocus: RowFocus
-  onEdit: () => void
+  // Given the field to land on, or null for the top.
+  onEdit: (field: string | null) => void
 }) {
   const line = segmentLine(draft)
   const listRef = useScrollToRow<HTMLDivElement>(rowFocus.mapHoveredRow)
@@ -53,8 +56,8 @@ function DenseReadings({
       role="group"
       aria-label="Edit readings"
       tabIndex={0}
-      onClick={onEdit}
-      onKeyDown={activateOnKey(onEdit)}
+      onClick={editOnClick(onEdit)}
+      onKeyDown={activateOnKey(() => onEdit(null))}
       sx={{
         height: '100%',
         overflowY: 'auto',
@@ -135,6 +138,7 @@ function DenseReadings({
               key={row.key}
               data-testid="segment-row"
               data-row-key={row.key}
+              data-lands-on={row.landsOn}
               {...tableRowHighlight(rowFocus.highlightedRow === row.key)}
               onPointerEnter={(event) =>
                 rowFocus.rowHovered(row.key, event.pointerType)

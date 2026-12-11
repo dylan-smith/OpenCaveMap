@@ -28,7 +28,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
   const editing = useSegmentEditing()
   const { draft, open, showMessages, refuseUntilReviewed } = editing
   const rowFocus = useRowFocus(draft)
-  const mode = useEntryMode(segmentId !== null)
+  const mode = useEntryMode(segmentId !== null, editing.focusOnceShown)
   useHoverEndsWithMode(mode.mode, rowFocus.hoverEnded)
   // The entries as the screen opened with them, to tell whether there are unsaved changes.
   const [openedEntries, setOpenedEntries] = useState<string | null>(null)
