@@ -24,7 +24,8 @@ const highlightedShotWidth = 5
 // drawn picks out nothing. onHover and onHoverEnd report the station or shot the pointer comes over and leaves, each
 // with a hover area wider than what is drawn (see useSegmentMapPointer). A segment map that reports hover shows
 // tooltip, while there is one, beside the pointer, which it follows. The tooltip is hidden from assistive technology:
-// it repeats what the screen around the segment map says in full.
+// it repeats what the screen around the segment map says in full. Without bordered it leaves its border to the box it
+// is in, the same width as its own.
 function SegmentMap({
   readings,
   label,
@@ -35,6 +36,7 @@ function SegmentMap({
   onHover,
   onHoverEnd,
   tooltip,
+  bordered = true,
 }: {
   readings: SegmentReadings
   label?: string
@@ -45,6 +47,7 @@ function SegmentMap({
   onHover?: (target: SegmentMapHighlight) => void
   onHoverEnd?: () => void
   tooltip?: string
+  bordered?: boolean
 }) {
   const { ref: boxRef, size: boxSize } = useBoxSize<HTMLDivElement>(fill)
   const { width, height } = boxSize ?? {
@@ -130,9 +133,7 @@ function SegmentMap({
     <Box
       ref={boxRef}
       sx={{
-        border: 1,
-        borderColor: 'divider',
-        borderRadius: 1,
+        ...(bordered && { border: 1, borderColor: 'divider', borderRadius: 1 }),
         color: 'primary.main',
         lineHeight: 0,
         height: fill ? '100%' : undefined,

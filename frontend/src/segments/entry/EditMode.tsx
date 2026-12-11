@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import SegmentMap from '../map/SegmentMap'
 import type { SegmentMapHighlight } from '../map/SegmentMap'
 import { activateOnKey } from './activateOnKey'
+import { controlBox } from './controlBox'
 import { draftReadings } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
@@ -28,6 +29,7 @@ function EditMode({
   onEnlarge: (() => void) | null
   children: ReactNode
 }) {
+  // As a control, the segment map's border is the control's, which changes under the pointer and with focus.
   const map = (
     <SegmentMap
       readings={draftReadings(draft)}
@@ -36,6 +38,7 @@ function EditMode({
       onHover={onHover}
       onHoverEnd={onHoverEnd}
       tooltip={tooltip}
+      bordered={onEnlarge === null}
     />
   )
   return (
@@ -69,7 +72,7 @@ function EditMode({
               tabIndex={0}
               onClick={onEnlarge}
               onKeyDown={activateOnKey(onEnlarge)}
-              sx={{ cursor: 'pointer' }}
+              sx={controlBox}
             >
               {map}
             </Box>
