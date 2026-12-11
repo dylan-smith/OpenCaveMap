@@ -13,7 +13,8 @@ import SegmentButtons from './SegmentButtons'
 import { rowField, shotLabel, stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 import type { SegmentEditing } from './segmentEditing'
-import { ShotRow, StationRow } from './SegmentRows'
+import { ShotRow } from './ShotRow'
+import { StationRow } from './StationRow'
 import StationChangeDialog from './StationChangeDialog'
 
 // The entry screen's form: the segment's own fields, a row for each station and shot, the messages from a refused
