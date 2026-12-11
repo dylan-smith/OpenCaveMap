@@ -5,6 +5,7 @@ import { setSession } from '../../auth/session'
 import { trackEvent, trackException } from '../../telemetry'
 import { jsonResponse } from '../../test/mockFetch'
 import { mockApi, openNewSegment, rejected, rejectedSegment } from '../fixtures'
+import { fill } from '../../test/fill'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -28,12 +29,12 @@ describe('messages on the segment entry screen', () => {
     mockApi({ onCreate: () => rejected() })
     await openNewSegment()
 
-    await user.type(screen.getByLabelText('Name'), 'Main line')
-    await user.type(screen.getByLabelText('Station 4.0 depth (m)'), '3')
+    await fill(user, screen.getByLabelText('Name'), 'Main line')
+    await fill(user, screen.getByLabelText('Station 4.0 depth (m)'), '3')
     await user.click(
       screen.getByRole('button', { name: 'Add shot and station' }),
     )
-    await user.type(screen.getByLabelText('Shot 4.2 azimuth (°)'), '90')
+    await fill(user, screen.getByLabelText('Shot 4.2 azimuth (°)'), '90')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -57,12 +58,12 @@ describe('messages on the segment entry screen', () => {
     await user.click(
       screen.getByRole('button', { name: 'Add shot and station' }),
     )
-    await user.type(screen.getByLabelText('Name'), 'Main line')
-    await user.type(screen.getByLabelText('Station 4.0 depth (m)'), '3')
-    await user.type(screen.getByLabelText('Station 4.0 note'), 'Line arrow')
-    await user.type(screen.getByLabelText('Shot 4.1 distance (m)'), '12.5')
-    await user.type(screen.getByLabelText('Shot 4.2 distance (m)'), '0')
-    await user.type(screen.getByLabelText('Shot 4.2 azimuth (°)'), '400')
+    await fill(user, screen.getByLabelText('Name'), 'Main line')
+    await fill(user, screen.getByLabelText('Station 4.0 depth (m)'), '3')
+    await fill(user, screen.getByLabelText('Station 4.0 note'), 'Line arrow')
+    await fill(user, screen.getByLabelText('Shot 4.1 distance (m)'), '12.5')
+    await fill(user, screen.getByLabelText('Shot 4.2 distance (m)'), '0')
+    await fill(user, screen.getByLabelText('Shot 4.2 azimuth (°)'), '400')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     const summary = await screen.findByRole('alert')
@@ -110,7 +111,7 @@ describe('messages on the segment entry screen', () => {
     mockApi({ onCreate })
     await openNewSegment()
 
-    await user.type(screen.getByLabelText('Station 4.0 depth (m)'), 'deep')
+    await fill(user, screen.getByLabelText('Station 4.0 depth (m)'), 'deep')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
@@ -125,8 +126,7 @@ describe('messages on the segment entry screen', () => {
     expect(onCreate).not.toHaveBeenCalled()
     expect(trackException).not.toHaveBeenCalled()
 
-    await user.clear(depth)
-    await user.type(depth, '3')
+    await fill(user, depth, '3')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
@@ -174,8 +174,8 @@ describe('messages on the segment entry screen', () => {
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
     const summary = await screen.findByRole('alert')
 
-    await user.type(screen.getByLabelText('Station 4.1 depth (m)'), '7')
-    await user.type(screen.getByLabelText('Shot 4.2 azimuth (°)'), '90')
+    await fill(user, screen.getByLabelText('Station 4.1 depth (m)'), '7')
+    await fill(user, screen.getByLabelText('Shot 4.2 azimuth (°)'), '90')
 
     for (const name of [
       'Station 4.1 depth (m)',

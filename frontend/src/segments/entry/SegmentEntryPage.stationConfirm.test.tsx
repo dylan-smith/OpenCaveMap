@@ -27,6 +27,11 @@ afterEach(() => {
 })
 
 describe('asking before inserting or removing a station', () => {
+  let user: ReturnType<typeof userEvent.setup>
+  beforeEach(() => {
+    user = userEvent.setup()
+  })
+
   // Saved segment 3 has stations 3.0 to 3.2, joined by shots 3.1 and 3.2.
   async function openSavedSegment() {
     renderAt('/projects/7/segments/12')
@@ -34,7 +39,7 @@ describe('asking before inserting or removing a station', () => {
   }
 
   async function press(button: string) {
-    await userEvent.click(screen.getByRole('button', { name: button }))
+    await user.click(screen.getByRole('button', { name: button }))
   }
 
   function stationCount() {
@@ -133,7 +138,7 @@ describe('asking before inserting or removing a station', () => {
       await openSavedSegment()
 
       await press(button)
-      await userEvent.click(
+      await user.click(
         within(screen.getByRole('dialog')).getByRole('button', {
           name: 'Cancel',
         }),
@@ -154,7 +159,7 @@ describe('asking before inserting or removing a station', () => {
     await openSavedSegment()
 
     await press('Remove Station 3.1')
-    await userEvent.keyboard('{Escape}')
+    await user.keyboard('{Escape}')
     await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
 
     expect(stationCount()).toBe(3)
@@ -165,7 +170,7 @@ describe('asking before inserting or removing a station', () => {
     await openSavedSegment()
 
     await press('Insert station after Station 3.0')
-    await userEvent.click(
+    await user.click(
       within(screen.getByRole('dialog')).getByRole('button', {
         name: 'Insert station',
       }),
@@ -190,11 +195,11 @@ describe('asking before inserting or removing a station', () => {
   }
 
   async function confirmFromKeyboard(button: string) {
-    await userEvent.tab()
+    await user.tab()
     expect(
       within(screen.getByRole('dialog')).getByRole('button', { name: button }),
     ).toHaveFocus()
-    await userEvent.keyboard('{Enter}')
+    await user.keyboard('{Enter}')
     await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
   }
 
@@ -219,7 +224,7 @@ describe('asking before inserting or removing a station', () => {
       await openSavedSegment()
       focus('Station 3.1 depth (m)')
 
-      await userEvent.keyboard(`{Alt>}${key}{/Alt}`)
+      await user.keyboard(`{Alt>}${key}{/Alt}`)
 
       const dialog = screen.getByRole('dialog', { name: title })
       expect(
@@ -237,7 +242,7 @@ describe('asking before inserting or removing a station', () => {
     await openSavedSegment()
     focus('Station 3.0 depth (m)')
 
-    await userEvent.keyboard('{Alt>}i{/Alt}')
+    await user.keyboard('{Alt>}i{/Alt}')
     await confirmFromKeyboard('Insert station')
 
     expect(stationCount()).toBe(4)
@@ -251,7 +256,7 @@ describe('asking before inserting or removing a station', () => {
     await openSavedSegment()
     focus('Station 3.1 depth (m)')
 
-    await userEvent.keyboard('{Alt>}r{/Alt}')
+    await user.keyboard('{Alt>}r{/Alt}')
     await confirmFromKeyboard('Remove station')
 
     expect(stationCount()).toBe(2)
@@ -263,7 +268,7 @@ describe('asking before inserting or removing a station', () => {
     await openSavedSegment()
     focus('Station 3.1 depth (m)')
 
-    await userEvent.keyboard('{Alt>}r{/Alt}{Escape}')
+    await user.keyboard('{Alt>}r{/Alt}{Escape}')
     await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
 
     expect(stationCount()).toBe(3)
@@ -275,7 +280,7 @@ describe('asking before inserting or removing a station', () => {
     await openSavedSegment()
     focus('Station 3.1 depth (m)')
 
-    await userEvent.keyboard('{Alt>}r{/Alt}{Escape}{Alt>}r{/Alt}')
+    await user.keyboard('{Alt>}r{/Alt}{Escape}{Alt>}r{/Alt}')
 
     expect(
       within(screen.getByRole('dialog')).getByRole('button', {
@@ -289,7 +294,7 @@ describe('asking before inserting or removing a station', () => {
     await openNewSegment()
     focus('Station 4.0 depth (m)')
 
-    await userEvent.keyboard('{Alt>}r{/Alt}')
+    await user.keyboard('{Alt>}r{/Alt}')
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(stationCount()).toBe(2)
@@ -305,7 +310,7 @@ describe('asking before inserting or removing a station', () => {
     await openSavedSegment()
     focus(name)
 
-    await userEvent.keyboard('{Alt>}i{/Alt}{Alt>}r{/Alt}')
+    await user.keyboard('{Alt>}i{/Alt}{Alt>}r{/Alt}')
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByLabelText(name)).toHaveFocus()
