@@ -5,15 +5,15 @@ import Tooltip from '@mui/material/Tooltip'
 import { useNoteTooltip } from './noteTooltip'
 import { visuallyHidden } from './visuallyHidden'
 
-// A row's note in the dense list: an icon that shows the full note in a tooltip (see useNoteTooltip). A screen reader
-// reads the note from hidden text in the cell instead, so the icon and the tooltip are hidden from it, and the icon is
-// out of the Tab order, which keeps the list one Tab stop.
-function RowNote({ note }: { note: string }) {
+// A note in the dense list, a row's or the segment's: an icon that shows the full note in a tooltip (see
+// useNoteTooltip). A screen reader reads the note from hidden text beside it instead, after the name given, if any, so
+// the icon and the tooltip are hidden from it, and the icon is out of the Tab order, which keeps the list one Tab stop.
+function NoteIcon({ note, name }: { note: string; name?: string }) {
   const tooltip = useNoteTooltip()
   return (
     <>
       <Box component="span" sx={visuallyHidden}>
-        {note}
+        {name ? `${name}: ${note}` : note}
       </Box>
       <ClickAwayListener
         onClickAway={tooltip.clickedElsewhere}
@@ -37,7 +37,7 @@ function RowNote({ note }: { note: string }) {
           <Box
             component="span"
             aria-hidden
-            data-testid="row-note-icon"
+            data-testid="note-icon"
             onClick={tooltip.clicked}
             sx={{
               display: 'inline-flex',
@@ -54,4 +54,4 @@ function RowNote({ note }: { note: string }) {
   )
 }
 
-export default RowNote
+export default NoteIcon
