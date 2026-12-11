@@ -83,7 +83,12 @@ test.describe('Map mode', () => {
     await expect(page.getByLabel('Station 1.1 note')).toHaveValue('Jump left')
     await expect(readings).toBeHidden()
 
-    await page.getByRole('button', { name: 'Enlarge segment map' }).click()
+    // The small segment map's border darkens under the pointer, as the dense list's does, to show it is a control.
+    const enlarge = page.getByRole('button', { name: 'Enlarge segment map' })
+    await expect(enlarge).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0.12)')
+    await enlarge.hover()
+    await expect(enlarge).toHaveCSS('border-top-color', 'rgb(17, 24, 39)')
+    await enlarge.click()
     await expect(readings).toBeVisible()
 
     // A click on a row lands on its first reading, scrolled into view, ready to correct.

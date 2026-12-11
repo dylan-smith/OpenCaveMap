@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography'
 import { denseRows, readingTitle, segmentLine } from './denseRows'
 import type { Draft } from './segmentDraft'
 import { activateOnKey } from './activateOnKey'
+import { controlBox } from './controlBox'
 import { editOnClick } from './denseClick'
 import RowMarker from './RowMarker'
 import NoteIcon from './NoteIcon'
@@ -57,12 +58,8 @@ function DenseReadings({
         // Holds the hidden header text, which is positioned, so it scrolls and is clipped with the list rather than
         // stretching the page.
         position: 'relative',
-        cursor: 'pointer',
-        border: 1,
-        borderColor: 'divider',
-        borderRadius: 1,
+        ...controlBox,
         p: 1,
-        '&:hover': { borderColor: 'text.primary' },
       }}
     >
       <Typography
