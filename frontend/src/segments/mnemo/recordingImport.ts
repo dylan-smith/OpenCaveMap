@@ -14,6 +14,7 @@ import {
   incompleteDateMessages,
 } from './importRequest'
 import { datedRecordings, editDate } from './recordingDates'
+import { newestFirst } from './recordingRow'
 import {
   blankSelection,
   selectAll,
@@ -85,8 +86,8 @@ export function useRecordingImport(
   }
 
   return {
-    // The recordings with their dates as edited, which the rows show.
-    rows: dated,
+    // The recordings with their dates as edited, which the rows show, newest first. They're imported in file order.
+    rows: newestFirst(dated),
     ticked: selection.ticked,
     rowMessages: selection.rowMessages,
     messages: selection.messages,

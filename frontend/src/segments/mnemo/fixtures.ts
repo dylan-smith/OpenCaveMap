@@ -130,3 +130,9 @@ export function ticked() {
     .filter((box) => (box as HTMLInputElement).checked)
     .map((box) => box.getAttribute('aria-label'))
 }
+
+// The Import button above the list, or the one below it.
+export function importButton(where: 'above' | 'below' = 'below') {
+  const [above, below] = screen.getAllByRole('button', { name: 'Import' })
+  return where === 'above' ? above : below
+}

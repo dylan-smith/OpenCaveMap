@@ -14,7 +14,7 @@ import { pickedFile } from './mnemoFile'
 import RecordingImportForm from './RecordingImportForm'
 import { useRecordingList } from './recordingList'
 
-// Lists the recordings in the Mnemo file the user picked, one row each, in the order they were recorded, and imports
+// Lists the recordings in the Mnemo file the user picked, one row each, the newest first, and imports
 // the ones ticked.
 function MnemoImport({ projectId, file }: { projectId: number; file: File }) {
   const { recordings, notFound, reading, errorMessage } = useRecordingList(

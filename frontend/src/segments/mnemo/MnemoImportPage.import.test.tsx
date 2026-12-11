@@ -10,6 +10,7 @@ import { rejected } from '../fixtures'
 import {
   checkbox,
   file,
+  importButton,
   mockImportApi,
   openList,
   recordings,
@@ -33,16 +34,18 @@ afterEach(() => {
 })
 
 describe('choosing recordings to import', () => {
-  it('starts with nothing ticked, and Import disabled until a row is', async () => {
+  it('starts with nothing ticked, and both Import buttons disabled until a row is', async () => {
     mockImportApi()
 
     const { user } = await openList()
 
     expect(ticked()).toEqual([])
-    expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled()
+    expect(importButton('above')).toBeDisabled()
+    expect(importButton('below')).toBeDisabled()
     await user.click(checkbox('B03'))
     expect(ticked()).toEqual(['Import B03'])
-    expect(screen.getByRole('button', { name: 'Import' })).toBeEnabled()
+    expect(importButton('above')).toBeEnabled()
+    expect(importButton('below')).toBeEnabled()
     await user.click(checkbox('B03'))
     expect(ticked()).toEqual([])
   })
@@ -53,7 +56,7 @@ describe('choosing recordings to import', () => {
     const { user } = await openList()
 
     await user.click(screen.getByRole('button', { name: 'Select all' }))
-    expect(ticked()).toEqual(['Import B01', 'Import B03', 'Import B52'])
+    expect(ticked()).toEqual(['Import B52', 'Import B03', 'Import B01'])
     await user.click(screen.getByRole('button', { name: 'Select none' }))
     expect(ticked()).toEqual([])
   })
@@ -72,14 +75,14 @@ describe('a recording already imported', () => {
     expect(checkbox('B03')).toHaveAccessibleDescription('Already imported')
     expect(checkbox('B52')).not.toHaveAccessibleDescription()
     await user.click(screen.getByRole('button', { name: 'Select all' }))
-    expect(ticked()).toEqual(['Import B01', 'Import B52'])
+    expect(ticked()).toEqual(['Import B52', 'Import B01'])
     await user.click(checkbox('B03'))
-    expect(ticked()).toEqual(['Import B01', 'Import B03', 'Import B52'])
+    expect(ticked()).toEqual(['Import B52', 'Import B03', 'Import B01'])
   })
 })
 
 describe('importing the chosen recordings', () => {
-  it('sends the file and each ticked row’s position and date, if it has one, then returns to the project', async () => {
+  it('sends the file and each ticked row’s position and date, if it has one, in file order, then returns to the project', async () => {
     let sent: [string, FormDataEntryValue][] = []
     mockImportApi((form) => {
       sent = [...form.entries()]
@@ -90,7 +93,7 @@ describe('importing the chosen recordings', () => {
     await user.click(checkbox('B52'))
     await user.click(checkbox('B01'))
     await user.click(checkbox('B03'))
-    await user.click(screen.getByRole('button', { name: 'Import' }))
+    await user.click(importButton('above'))
 
     await vi.waitFor(() => {
       expect(router.state.location.pathname).toBe('/projects/7')
@@ -114,7 +117,7 @@ describe('importing the chosen recordings', () => {
 
     const { user } = await openList()
     await user.click(screen.getByRole('button', { name: 'Select all' }))
-    await user.click(screen.getByRole('button', { name: 'Import' }))
+    await user.click(importButton())
 
     expect(
       await screen.findByText("These recordings couldn't be imported."),
@@ -126,7 +129,7 @@ describe('importing the chosen recordings', () => {
     expect(checkbox('B52')).toHaveAccessibleDescription(
       'Distance must be more than zero.',
     )
-    expect(ticked()).toEqual(['Import B01', 'Import B03', 'Import B52'])
+    expect(ticked()).toEqual(['Import B52', 'Import B03', 'Import B01'])
   })
 
   it('shows why the file was refused', async () => {
@@ -134,7 +137,7 @@ describe('importing the chosen recordings', () => {
 
     const { user } = await openList()
     await user.click(checkbox('B03'))
-    await user.click(screen.getByRole('button', { name: 'Import' }))
+    await user.click(importButton())
 
     expect(
       await screen.findByText("This file can't be read."),
@@ -146,7 +149,7 @@ describe('importing the chosen recordings', () => {
 
     const { user } = await openList()
     await user.click(checkbox('B03'))
-    await user.click(screen.getByRole('button', { name: 'Import' }))
+    await user.click(importButton())
 
     expect(await screen.findByText(unreachableMessage)).toBeInTheDocument()
     expect(ticked()).toEqual(['Import B03'])
@@ -157,7 +160,7 @@ describe('importing the chosen recordings', () => {
 
     const { user } = await openList()
     await user.click(checkbox('B03'))
-    await user.click(screen.getByRole('button', { name: 'Import' }))
+    await user.click(importButton())
 
     expect(
       await screen.findByText(

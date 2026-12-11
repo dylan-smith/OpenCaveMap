@@ -3,7 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
 import { jsonResponse } from '../../test/mockFetch'
 import { rejected } from '../fixtures'
-import { checkbox, mockImportApi, openList, ticked } from './fixtures'
+import {
+  checkbox,
+  importButton,
+  mockImportApi,
+  openList,
+  ticked,
+} from './fixtures'
 import { fill } from '../../test/fill'
 
 vi.mock('../../telemetry', () => ({
@@ -47,7 +53,7 @@ describe('correcting a recording’s date', () => {
     const { user, router } = await openList()
     await fill(user, dateField('B01'), '2026-02-14')
     await user.click(checkbox('B01'))
-    await user.click(screen.getByRole('button', { name: 'Import' }))
+    await user.click(importButton())
 
     await vi.waitFor(() => {
       expect(router.state.location.pathname).toBe('/projects/7')
@@ -65,7 +71,7 @@ describe('correcting a recording’s date', () => {
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     await user.clear(dateField('B03'))
 
-    expect(ticked()).toEqual(['Import B01', 'Import B03', 'Import B52'])
+    expect(ticked()).toEqual(['Import B52', 'Import B03', 'Import B01'])
     expect(dateField('B03')).toHaveValue('')
   })
 
@@ -79,13 +85,13 @@ describe('correcting a recording’s date', () => {
     const { user } = await openList()
     await fill(user, dateField('B52'), '2099-01-01')
     await user.click(screen.getByRole('button', { name: 'Select all' }))
-    await user.click(screen.getByRole('button', { name: 'Import' }))
+    await user.click(importButton())
 
     const b52 = screen.getByRole('row', { name: /B52/ })
     expect(
       await within(b52).findByText('Survey date must be in the past.'),
     ).toBeInTheDocument()
-    expect(ticked()).toEqual(['Import B01', 'Import B03', 'Import B52'])
+    expect(ticked()).toEqual(['Import B52', 'Import B03', 'Import B01'])
     expect(dateField('B52')).toHaveValue('2099-01-01')
   })
 })
