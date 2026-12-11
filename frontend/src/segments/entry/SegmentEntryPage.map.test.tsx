@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
@@ -144,6 +144,30 @@ describe('segment map on the segment entry screen', () => {
     await user.unhover(drawing)
     expect(highlightedRows()).toEqual([])
     expect(highlighted(3)).toEqual({ stations: [], shots: [], shotEnds: 0 })
+  })
+
+  it('shows the label and readings of the station or shot the pointer is over on the segment map, until it leaves', async () => {
+    const user = userEvent.setup()
+    mockApi()
+    renderAt('/projects/7/segments/12')
+    await screen.findByRole('heading', { name: 'Segment 3' })
+    const drawing = mapDrawing(3)
+
+    await user.pointer({ target: drawing, coords: stationAt(2) })
+    expect(screen.getByText('Station 3.2 · 7 m')).toBeVisible()
+
+    await user.pointer({ target: drawing, coords: shotMiddle(0) })
+    expect(screen.getByText('Shot 3.1 · 30 m · 45°')).toBeVisible()
+    await waitFor(() =>
+      expect(screen.queryByText('Station 3.2 · 7 m')).not.toBeInTheDocument(),
+    )
+
+    await user.unhover(drawing)
+    await waitFor(() =>
+      expect(
+        screen.queryByText('Shot 3.1 · 30 m · 45°'),
+      ).not.toBeInTheDocument(),
+    )
   })
 
   it('highlights the row the pointer is over, and its station or shot, in place of the focused row', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { denseRows, readingTitle, segmentLine } from './denseRows'
+import { denseRows, readingTitle, rowText, segmentLine } from './denseRows'
 import { toDraft } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
@@ -42,50 +42,60 @@ function said(rows: ReturnType<typeof denseRows>) {
   )
 }
 
+// Each case: what the dense list's rows say, and what the segment map's tooltip says for each of them.
+const cases: [string, Draft, string[], string[]][] = [
+  [
+    'readings in metres',
+    draft({ depths: ['3', '12.4'], distance: '30', azimuth: '087' }),
+    [
+      'Station 3.0 | depth 3 m',
+      'Shot 3.1 | distance 30 m | azimuth 087°',
+      'Station 3.1 | depth 12.4 m',
+    ],
+    ['Station 3.0 · 3 m', 'Shot 3.1 · 30 m · 087°', 'Station 3.1 · 12.4 m'],
+  ],
+  [
+    'readings in feet',
+    draft(
+      { depths: ['10', '40.5'], distance: '98', azimuth: '45' },
+      'imperial',
+    ),
+    [
+      'Station 3.0 | depth 10 ft',
+      'Shot 3.1 | distance 98 ft | azimuth 45°',
+      'Station 3.1 | depth 40.5 ft',
+    ],
+    ['Station 3.0 · 10 ft', 'Shot 3.1 · 98 ft · 45°', 'Station 3.1 · 40.5 ft'],
+  ],
+  [
+    'blank readings as a dash',
+    draft({ depths: ['', '  '], distance: '', azimuth: '' }),
+    [
+      'Station 3.0 | depth –',
+      'Shot 3.1 | distance – | azimuth –',
+      'Station 3.1 | depth –',
+    ],
+    ['Station 3.0 · –', 'Shot 3.1 · – · –', 'Station 3.1 · –'],
+  ],
+  [
+    'half-typed readings as typed',
+    draft({ depths: ['3.', ' 12 '], distance: '1O', azimuth: '-' }),
+    [
+      'Station 3.0 | depth 3. m',
+      'Shot 3.1 | distance 1O m | azimuth -°',
+      'Station 3.1 | depth 12 m',
+    ],
+    ['Station 3.0 · 3. m', 'Shot 3.1 · 1O m · -°', 'Station 3.1 · 12 m'],
+  ],
+]
+
 describe('denseRows', () => {
-  it.each([
-    [
-      'readings in metres',
-      draft({ depths: ['3', '12.4'], distance: '30', azimuth: '087' }),
-      [
-        'Station 3.0 | depth 3 m',
-        'Shot 3.1 | distance 30 m | azimuth 087°',
-        'Station 3.1 | depth 12.4 m',
-      ],
-    ],
-    [
-      'readings in feet',
-      draft(
-        { depths: ['10', '40.5'], distance: '98', azimuth: '45' },
-        'imperial',
-      ),
-      [
-        'Station 3.0 | depth 10 ft',
-        'Shot 3.1 | distance 98 ft | azimuth 45°',
-        'Station 3.1 | depth 40.5 ft',
-      ],
-    ],
-    [
-      'blank readings as a dash',
-      draft({ depths: ['', '  '], distance: '', azimuth: '' }),
-      [
-        'Station 3.0 | depth –',
-        'Shot 3.1 | distance – | azimuth –',
-        'Station 3.1 | depth –',
-      ],
-    ],
-    [
-      'half-typed readings as typed',
-      draft({ depths: ['3.', ' 12 '], distance: '1O', azimuth: '-' }),
-      [
-        'Station 3.0 | depth 3. m',
-        'Shot 3.1 | distance 1O m | azimuth -°',
-        'Station 3.1 | depth 12 m',
-      ],
-    ],
-  ])('lists %s, in order along the segment', (_, typed, expected) => {
-    expect(said(denseRows(typed))).toEqual(expected)
-  })
+  it.each(cases)(
+    'lists %s, in order along the segment',
+    (_, typed, expected) => {
+      expect(said(denseRows(typed))).toEqual(expected)
+    },
+  )
 
   it('gives each row its kind, its number without the word, and its note', () => {
     const rows = denseRows(
@@ -107,6 +117,22 @@ describe('denseRows', () => {
       `${shot.key}.distance`,
       `${second.key}.depth`,
     ])
+  })
+})
+
+describe('rowText', () => {
+  it.each(cases)(
+    'words %s as the dense list does',
+    (_, typed, _rows, expected) => {
+      const keys = denseRows(typed).map((row) => row.key)
+      expect(keys.map((key) => rowText(typed, key))).toEqual(expected)
+    },
+  )
+
+  it('words nothing for no row, or one that has gone', () => {
+    const typed = draft({ depths: ['', ''], distance: '', azimuth: '' })
+    expect(rowText(typed, null)).toBeUndefined()
+    expect(rowText(typed, 'gone')).toBeUndefined()
   })
 })
 

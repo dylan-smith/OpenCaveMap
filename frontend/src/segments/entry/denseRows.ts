@@ -81,6 +81,16 @@ function row(line: Omit<DenseRow, 'landsOn'>): DenseRow {
   return { ...line, landsOn: rowField(line.key, line.readings[0].field) }
 }
 
+// What the row with this key says on one line, as the segment map's tooltip shows it: its label and its readings, as
+// the dense list words them, such as "Shot 3.2 · 12.4 m · 087°". No row, or a row that has gone, says nothing.
+export function rowText(draft: Draft, rowKey: string | null) {
+  const found = denseRows(draft).find((dense) => dense.key === rowKey)
+  return (
+    found &&
+    [found.label, ...found.readings.map((reading) => reading.text)].join(' · ')
+  )
+}
+
 // What a reading's cell shows under the pointer: which reading it is, since the list's headings are hidden and a
 // column holds depths and distances both, and the reading in full, in case it was cut to fit. An empty cell has none.
 export function readingTitle(reading: DenseReading | undefined) {
