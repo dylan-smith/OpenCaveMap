@@ -92,6 +92,7 @@ function SegmentEntry({
                 highlight={rowFocus.highlight}
                 onHover={rowFocus.mapHovered}
                 onHoverEnd={rowFocus.hoverEnded}
+                tooltip={rowFocus.mapTooltip}
                 onEnlarge={mode.enlarge}
               >
                 <SegmentForm

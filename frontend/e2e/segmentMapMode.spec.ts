@@ -152,5 +152,6 @@ test.describe('Map mode', () => {
       'data-highlighted',
     )
     expect(await page.evaluate(() => window.scrollY)).toBe(0)
+    await expect(page.getByText('Station 1.39 · 5 m')).toBeVisible()
   })
 })
