@@ -2,16 +2,17 @@ import { useEffect, useRef } from 'react'
 
 // Where a scrolling list's content must be scrolled to, its new scrollTop, to bring a row into view by the shortest
 // scroll, or null where the row is in view already. The row's top and bottom are in the content's own coordinates, and
-// the view is the part of the content shown. A row taller than the view is brought to its top.
+// the view is the part of the content shown. A row taller than the view is brought to its top. A list scrolls in whole
+// pixels, and a row can start at a part of one, so the scroll goes just past the row rather than stop short of it.
 export function scrollToShow(
   row: { top: number; bottom: number },
   view: { scrollTop: number; height: number },
 ): number | null {
   if (row.top < view.scrollTop) {
-    return row.top
+    return Math.floor(row.top)
   }
   if (row.bottom > view.scrollTop + view.height) {
-    return Math.min(row.top, row.bottom - view.height)
+    return Math.min(Math.floor(row.top), Math.ceil(row.bottom - view.height))
   }
   return null
 }

@@ -114,7 +114,8 @@ test.describe('Map mode', () => {
 
     await map.getByTestId('segment-map-station').last().hover()
 
-    await expect(lastRow).toBeInViewport()
+    // All of it, not cut by a part of a pixel at the list's edge.
+    await expect(lastRow).toBeInViewport({ ratio: 1 })
     await expect(lastRow).toHaveAttribute('data-highlighted')
     await expect(map.getByTestId('segment-map-station').last()).toHaveAttribute(
       'data-highlighted',
