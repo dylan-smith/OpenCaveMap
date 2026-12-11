@@ -12,7 +12,7 @@ import { useScrollToRow } from './denseScroll'
 import type { RowFocus } from './rowFocus'
 import { tableRowBarSpace, tableRowHighlight } from './rowHighlight'
 import RowMarker from './RowMarker'
-import RowNote from './RowNote'
+import NoteIcon from './NoteIcon'
 import { visuallyHidden } from './visuallyHidden'
 
 // Text that is cut to fit its line shows in full under the pointer.
@@ -68,11 +68,23 @@ function DenseReadings({
         '&:hover': { borderColor: 'text.primary' },
       }}
     >
-      <Typography variant="caption" color="text.secondary" component="p">
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        component="p"
+        sx={{ mb: 0.5 }}
+      >
         Click to edit
       </Typography>
-      <Typography variant="body2" title={line} sx={{ ...cutToFit, mb: 1 }}>
-        {line}
+      {/* The date and name are cut to fit, so the segment note's icon after them always shows. */}
+      <Typography
+        variant="body2"
+        sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}
+      >
+        <Box component="span" title={line.text} sx={cutToFit}>
+          {line.text}
+        </Box>
+        {line.note && <NoteIcon note={line.note} name="Segment note" />}
       </Typography>
       <Table
         size="small"
@@ -144,7 +156,7 @@ function DenseReadings({
                   </TableCell>
                 )
               })}
-              <TableCell>{row.note && <RowNote note={row.note} />}</TableCell>
+              <TableCell>{row.note && <NoteIcon note={row.note} />}</TableCell>
             </TableRow>
           ))}
         </TableBody>

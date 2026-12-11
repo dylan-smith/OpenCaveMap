@@ -145,11 +145,27 @@ describe('segmentLine', () => {
   const opened = draft({ depths: ['', ''], distance: '', azimuth: '' })
 
   it.each([
-    ['every part', { note: 'Silty' }, '2026-11-21 · Side passage · Silty'],
-    ['no note', {}, '2026-11-21 · Side passage'],
-    ['no name', { name: ' ', note: 'Silty' }, '2026-11-21 · Silty'],
-    ['no survey date', { surveyDate: '' }, 'No survey date · Side passage'],
+    [
+      'every part',
+      { note: ' Silty ' },
+      { text: '2026-11-21 · Side passage', note: 'Silty' },
+    ],
+    [
+      'no note',
+      { note: '  ' },
+      { text: '2026-11-21 · Side passage', note: '' },
+    ],
+    [
+      'no name',
+      { name: ' ', note: 'Silty' },
+      { text: '2026-11-21', note: 'Silty' },
+    ],
+    [
+      'no survey date',
+      { surveyDate: '' },
+      { text: 'No survey date · Side passage', note: '' },
+    ],
   ])('says %s', (_, changes, expected) => {
-    expect(segmentLine({ ...opened, ...changes })).toBe(expected)
+    expect(segmentLine({ ...opened, ...changes })).toEqual(expected)
   })
 })
