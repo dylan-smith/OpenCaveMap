@@ -237,21 +237,22 @@ export const denseList = () =>
 // Inserting or removing a station asks first. Each of these presses the row's button and confirms in the dialog,
 // then waits for the dialog to go, since the screen behind it is hidden from the queries until it has.
 export async function insertStationAfter(station: string) {
-  await userEvent.click(
+  const user = userEvent.setup()
+  await user.click(
     screen.getByRole('button', { name: `Insert station after ${station}` }),
   )
   await confirmStationChange('Insert station')
 }
 
 export async function removeStation(station: string) {
-  await userEvent.click(
-    screen.getByRole('button', { name: `Remove ${station}` }),
-  )
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: `Remove ${station}` }))
   await confirmStationChange('Remove station')
 }
 
 async function confirmStationChange(button: string) {
-  await userEvent.click(
+  const user = userEvent.setup()
+  await user.click(
     within(screen.getByRole('dialog')).getByRole('button', { name: button }),
   )
   await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))

@@ -11,6 +11,7 @@ import {
 } from '../../test/mockFetch'
 import { renderAt } from '../../test/renderAt'
 import { mockApi, openNewSegment, savedSegments } from '../fixtures'
+import { fill } from '../../test/fill'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -128,20 +129,20 @@ describe('segment entry screen', () => {
     })
     await openNewSegment()
 
-    await user.type(screen.getByLabelText('Name'), ' Main line ')
-    await user.type(screen.getByLabelText('Segment note'), 'Clear water')
-    await user.type(screen.getByLabelText('Station 4.0 depth (m)'), '3')
-    await user.type(screen.getByLabelText('Station 4.0 note'), 'Line arrow')
-    await user.type(screen.getByLabelText('Shot 4.1 distance (m)'), '12.5')
-    await user.type(screen.getByLabelText('Shot 4.1 azimuth (°)'), '45')
-    await user.type(screen.getByLabelText('Shot 4.1 note'), 'Restriction')
-    await user.type(screen.getByLabelText('Station 4.1 depth (m)'), '7')
+    await fill(user, screen.getByLabelText('Name'), ' Main line ')
+    await fill(user, screen.getByLabelText('Segment note'), 'Clear water')
+    await fill(user, screen.getByLabelText('Station 4.0 depth (m)'), '3')
+    await fill(user, screen.getByLabelText('Station 4.0 note'), 'Line arrow')
+    await fill(user, screen.getByLabelText('Shot 4.1 distance (m)'), '12.5')
+    await fill(user, screen.getByLabelText('Shot 4.1 azimuth (°)'), '45')
+    await fill(user, screen.getByLabelText('Shot 4.1 note'), 'Restriction')
+    await fill(user, screen.getByLabelText('Station 4.1 depth (m)'), '7')
     await user.click(
       screen.getByRole('button', { name: 'Add shot and station' }),
     )
-    await user.type(screen.getByLabelText('Shot 4.2 distance (m)'), '4')
-    await user.type(screen.getByLabelText('Shot 4.2 azimuth (°)'), '360')
-    await user.type(screen.getByLabelText('Station 4.2 depth (m)'), '0')
+    await fill(user, screen.getByLabelText('Shot 4.2 distance (m)'), '4')
+    await fill(user, screen.getByLabelText('Shot 4.2 azimuth (°)'), '360')
+    await fill(user, screen.getByLabelText('Station 4.2 depth (m)'), '0')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     expect(
@@ -171,7 +172,7 @@ describe('segment entry screen', () => {
     await openNewSegment()
     const depth = screen.getByLabelText('Station 4.0 depth (m)')
 
-    await user.type(depth, '1234567890123456789012345')
+    await fill(user, depth, '1234567890123456789012345')
 
     expect(depth).toHaveValue('12345678901234567890')
     expect(screen.getByLabelText('Shot 4.1 distance (m)')).toHaveAttribute(
@@ -213,7 +214,7 @@ describe('segment entry screen', () => {
     mockApi({ onCreate: unreachable })
     await openNewSegment()
 
-    await user.type(screen.getByLabelText('Station 4.0 depth (m)'), '3')
+    await fill(user, screen.getByLabelText('Station 4.0 depth (m)'), '3')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     expect(await screen.findByText(unreachableMessage)).toBeInTheDocument()
