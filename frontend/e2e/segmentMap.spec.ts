@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { editReadings, expect, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
 // The segment map on the entry screen. The rest of the screen is in segments.spec.ts.
@@ -77,6 +77,7 @@ test.describe('Segment map', () => {
     expect(created.ok()).toBe(true)
     const { id } = (await created.json()) as { id: number }
     await page.goto(`/projects/${projectId}/segments/${id}`)
+    await editReadings(page)
     const rows = page.getByTestId('segment-row')
 
     for (const [index, label] of [
