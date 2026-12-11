@@ -8,6 +8,7 @@ import {
   mockApi,
   openNewSegment,
   removeStation,
+  wideScreen,
 } from '../fixtures'
 import { fill } from '../../test/fill'
 import { highlighted, mapDrawing, shotMiddle, stationAt } from '../map/fixtures'
@@ -185,5 +186,23 @@ describe('segment map on the segment entry screen', () => {
     await user.unhover(row('Shot 3.2'))
     expect(highlightedRows()).toEqual(['Station 3.1'])
     expect(highlighted(3)).toEqual({ stations: [1], shots: [], shotEnds: 0 })
+  })
+
+  // The small segment map is gone from under the pointer in map mode, so it never reports the pointer leaving.
+  it('highlights nothing on returning to edit mode after enlarging the segment map with the pointer over a station', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openNewSegment()
+    await fill(user, screen.getByLabelText('Station 4.0 depth (m)'), '3')
+    const enlarge = screen.getByRole('button', { name: 'Enlarge segment map' })
+
+    act(() => enlarge.focus())
+    await user.pointer({ target: mapDrawing(4), coords: stationAt(0) })
+    expect(highlightedRows()).toEqual(['Station 4.0'])
+
+    await user.keyboard('{Enter}')
+    await user.keyboard('{Escape}')
+    expect(highlightedRows()).toEqual([])
   })
 })

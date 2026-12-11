@@ -107,6 +107,17 @@ describe('denseRows', () => {
       ['station', '3.1', ''],
     ])
   })
+
+  it("lands a click on a station's depth and on a shot's distance", () => {
+    const typed = draft({ depths: ['', ''], distance: '', azimuth: '' })
+    const [first, second] = typed.stations
+    const [shot] = typed.shots
+    expect(denseRows(typed).map((row) => row.landsOn)).toEqual([
+      `${first.key}.depth`,
+      `${shot.key}.distance`,
+      `${second.key}.depth`,
+    ])
+  })
 })
 
 describe('rowText', () => {

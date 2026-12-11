@@ -8,6 +8,7 @@ import { useRef } from 'react'
 import { lengthUnit } from '../readings'
 import { rejectionSummary, shotsToCheck } from './messages'
 import type { RowFocus } from './rowFocus'
+import SegmentButtons from './SegmentButtons'
 import { rowField, shotLabel, stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 import type { SegmentEditing } from './segmentEditing'
@@ -52,7 +53,6 @@ function SegmentForm({
     handleNoteKeyDown,
   } = editing
   const surveyDateRef = useRef<HTMLInputElement>(null)
-  const busy = saving || deleting
   const flagged = draft.shots.filter((shot) => shot.review).length
 
   return (
@@ -198,25 +198,13 @@ function SegmentForm({
           {shotsToCheck(flagged)}
         </Alert>
       )}
-      {saveError && <Alert severity="error">{saveError}</Alert>}
-      {deleteError && <Alert severity="error">{deleteError}</Alert>}
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-        <Button type="submit" variant="contained" disabled={busy}>
-          {saving ? 'Saving…' : 'Save segment'}
-        </Button>
-        {/* type="button", so Enter in a field never deletes. */}
-        {onDelete && (
-          <Button
-            type="button"
-            color="error"
-            variant="outlined"
-            disabled={busy}
-            onClick={onDelete}
-          >
-            {deleting ? 'Deleting…' : 'Delete segment'}
-          </Button>
-        )}
-      </Stack>
+      <SegmentButtons
+        saving={saving}
+        deleting={deleting}
+        saveError={saveError}
+        deleteError={deleteError}
+        onDelete={onDelete}
+      />
     </Box>
   )
 }

@@ -7,11 +7,15 @@ import {
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
-import { renderAt } from '../../test/renderAt'
 import {
+  denseList,
+  inEditMode,
+  inMapMode,
   mockApi,
   openNewSegment,
+  openSavedSegment,
   removeStation,
+  smallMap,
   wideScreen,
   wouldPrompt,
 } from '../fixtures'
@@ -31,32 +35,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.clearAllMocks()
 })
-
-// Saved segment 3 has stations 3.0 to 3.2, joined by shots 3.1 and 3.2.
-async function openSavedSegment() {
-  renderAt('/projects/7/segments/12')
-  return screen.findByRole('heading', { name: 'Segment 3' })
-}
-
-// Map mode is told apart by what it shows: the dense list of readings, and no form.
-function inMapMode() {
-  return (
-    screen.queryByRole('table', { name: 'Readings' }) !== null &&
-    screen.queryByLabelText('Name') === null
-  )
-}
-
-function inEditMode() {
-  return (
-    screen.queryByRole('table', { name: 'Readings' }) === null &&
-    screen.queryByLabelText('Name') !== null
-  )
-}
-
-const smallMap = () =>
-  screen.getByRole('button', { name: 'Enlarge segment map' })
-
-const denseList = () => screen.getByRole('group', { name: 'Edit readings' })
 
 // Checks what each line of the dense list says: the label a screen reader hears for it, then its depth or distance,
 // azimuth and note, under the columns' headings, which only a screen reader reads. On the screen, the label is a mark
@@ -123,7 +101,7 @@ describe('map mode on the segment entry screen', () => {
     expect(screen.queryByText('Click to enlarge')).not.toBeInTheDocument()
   })
 
-  it('switches to map mode on a click on the small segment map, and back to edit mode with nothing focused on a click on the dense list', async () => {
+  it('switches to map mode on a click on the small segment map, and back to edit mode with nothing focused on a click on the dense list outside its rows', async () => {
     const user = userEvent.setup()
     wideScreen()
     mockApi()
@@ -135,6 +113,59 @@ describe('map mode on the segment entry screen', () => {
     await user.click(screen.getByText('Click to edit'))
     expect(inEditMode()).toBe(true)
     expect(document.body).toHaveFocus()
+  })
+
+  it("lands on a station's depth when its row's mark and number in the dense list are clicked", async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+
+    await user.click(
+      within(screen.getByRole('rowheader', { name: 'Station 3.1' })).getByText(
+        '3.1',
+      ),
+    )
+
+    expect(screen.getByLabelText('Station 3.1 depth (m)')).toHaveFocus()
+  })
+
+  it("lands on a shot's distance when a reading on its row in the dense list is clicked", async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+
+    await user.click(screen.getByText('8.13 m'))
+
+    expect(screen.getByLabelText('Shot 3.2 distance (m)')).toHaveFocus()
+  })
+
+  it('stays in map mode, with the text selected, when a click on the dense list ends a drag that selects text', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+    const reading = screen.getByText('8.13 m')
+    const noteIcon = within(
+      screen.getByRole('row', { name: /^Shot 3\.2/ }),
+    ).getByTestId('note-icon')
+
+    // Once ending on the reading itself, and once on the note icon beside it, which pins no note.
+    for (const end of [reading, noteIcon]) {
+      await user.pointer([
+        { keys: '[MouseLeft>]', target: reading, offset: 0 },
+        { target: reading, offset: 4 },
+        { keys: '[/MouseLeft]', target: end },
+      ])
+
+      expect(inMapMode()).toBe(true)
+      expect(document.getSelection()?.toString()).toBe('8.13')
+    }
+    await user.unhover(noteIcon)
+    expect(
+      screen.queryByRole('tooltip', { hidden: true }),
+    ).not.toBeInTheDocument()
   })
 
   it('does nothing on a click on the large segment map', async () => {
@@ -235,6 +266,33 @@ describe('map mode on the segment entry screen', () => {
     expect(tooltip()).toHaveTextContent('Restriction')
     await user.click(icon)
     await waitForElementToBeRemoved(tooltip)
+
+    // With the note shown, a click on a reading on the same row still lands on the row's field.
+    await user.click(icon)
+    await user.click(within(rows[3]).getByText('8.13 m'))
+    expect(screen.getByLabelText('Shot 3.2 distance (m)')).toHaveFocus()
+  })
+
+  it('stays in map mode on a click on the segment note icon, and opens edit mode at the top on a click on the date and name beside it', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+    const icon = within(
+      within(denseList()).getAllByRole('paragraph')[1],
+    ).getByTestId('note-icon')
+
+    // The click pins the note, so it stays once the pointer leaves.
+    await user.click(icon)
+    await user.unhover(icon)
+    expect(inMapMode()).toBe(true)
+    expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(
+      'Silty',
+    )
+
+    await user.click(screen.getByText('2026-11-21 · Side passage'))
+    expect(inEditMode()).toBe(true)
+    expect(document.body).toHaveFocus()
   })
 
   it('leaves out the marks on flagged shots and the messages from a refused save', async () => {

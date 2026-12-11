@@ -111,7 +111,9 @@ describe('hover highlighting in map mode', () => {
     await user.hover(row('Station 3.1'))
     await user.click(row('Station 3.1'))
 
-    expect(screen.getByLabelText('Name')).toBeInTheDocument()
+    // The click lands on the row's reading, so the row is highlighted as the focused one until focus leaves it.
+    expect(highlightedRows()).toEqual(['Station 3.1'])
+    await user.click(screen.getByLabelText('Name'))
     expect(highlightedRows()).toEqual([])
     expect(highlighted(3)).toEqual({ stations: [], shots: [], shotEnds: 0 })
   })
