@@ -6,8 +6,15 @@ const gutter = 12
 const barWidth = 4
 
 // The space between one row's fields and the next's, in px. A row's fields' floating labels sit on their top edges, so
-// they reach up into the gap above the row, which therefore belongs to that row.
+// they reach up into the gap above the row.
 export const rowGap = 12
+
+// How far a floating label rises above its field's top edge: MUI's outlined label is moved up 9px when it floats.
+const labelRise = 9
+
+// Where two rows divide, below the upper row's fields: the middle of the space left between them and the lower row's
+// floating labels.
+const divide = (rowGap - labelRise) / 2
 
 // Where a row is, for its highlight: how far right of the form's edge it starts (inset), whether the gap above it lies
 // outside its box (gapAbove, as a station's does, in the shot row's padding before it), and whether the next row's gap
@@ -15,9 +22,9 @@ export const rowGap = 12
 export type RowArea = { inset?: number; gapAbove?: boolean; gapBelow?: boolean }
 
 // A station or shot row's highlight: a tinted background and a bar on its left edge, in the colour the segment map
-// highlights in, so it doesn't rely on the tint alone. It covers the row's fields and the gap above them, with their
-// floating labels, and none of the next row's gap. It is drawn behind the row and takes no space, so the row's fields
-// stay where they are.
+// highlights in, so it doesn't rely on the tint alone. It covers the row from where it divides from the row above,
+// with its floating labels, to where it divides from the row below, so neighbouring rows' highlights meet without
+// overlapping. It is drawn behind the row and takes no space, so the row's fields stay where they are.
 export function rowHighlightSx(
   highlighted: boolean,
   { inset = 0, gapAbove = false, gapBelow = false }: RowArea = {},
@@ -30,8 +37,8 @@ export function rowHighlightSx(
         content: '""',
         position: 'absolute',
         zIndex: -1,
-        top: gapAbove ? -rowGap : 0,
-        bottom: gapBelow ? rowGap : 0,
+        top: gapAbove ? divide - rowGap : divide,
+        bottom: gapBelow ? rowGap - divide : -divide,
         right: 0,
         left: -(gutter + inset),
         borderLeft: `${barWidth}px solid`,
