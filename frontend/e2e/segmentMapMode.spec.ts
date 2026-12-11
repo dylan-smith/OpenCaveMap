@@ -1,0 +1,94 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test } from './fixtures'
+import { projectsApiUrl } from './urls'
+
+// Map mode on the entry screen, which a saved segment opens in on a wide screen. The rest of the screen is in
+// segments.spec.ts.
+test.describe('Map mode', () => {
+  let projectId: number
+
+  test.beforeEach(async ({ request }) => {
+    const response = await request.post(projectsApiUrl, {
+      data: { name: `Map mode test project ${Date.now()}` },
+    })
+    expect(response.ok()).toBe(true)
+    projectId = ((await response.json()) as { id: number }).id
+  })
+
+  test.afterEach(async ({ request }) => {
+    await request.delete(`${projectsApiUrl}/${projectId}`)
+  })
+
+  test('opens a saved segment in map mode, switches to edit mode and back, and shows edit mode once the window is narrowed', async ({
+    page,
+    request,
+  }) => {
+    const created = await request.post(
+      `${projectsApiUrl}/${projectId}/segments`,
+      {
+        data: {
+          surveyDate: '2026-11-21',
+          name: 'Main line',
+          note: 'Second dive, past the restriction',
+          unitSystem: 'metric',
+          stations: [
+            { depth: 3 },
+            { depth: 7, note: 'Jump left' },
+            { depth: 9 },
+          ],
+          shots: [
+            { distance: 10, azimuth: 45 },
+            { distance: 20, azimuth: 90 },
+          ],
+        },
+      },
+    )
+    expect(created.ok()).toBe(true)
+    const { id } = (await created.json()) as { id: number }
+
+    await page.goto(`/projects/${projectId}/segments/${id}`)
+    const readings = page.getByRole('table', { name: 'Readings' })
+    const map = page.getByRole('img', { name: 'Segment map of segment 1' })
+    await expect(readings.getByRole('row')).toHaveCount(6)
+    await expect(map.getByTestId('segment-map-station')).toHaveCount(3)
+    await expect(page.getByLabel('Survey date')).toBeHidden()
+    // The segment map fills the width beside the dense list.
+    const mapBox = await map.boundingBox()
+    expect(mapBox?.width).toBeGreaterThan(600)
+    // Map mode fits the window: the dense list ends inside it, and the page doesn't scroll. Nothing in the list,
+    // its hidden text included, is wider than it.
+    const list = page.getByRole('group', { name: 'Edit readings' })
+    const listBox = await list.boundingBox()
+    expect(
+      await list.evaluate(
+        (element) => element.scrollWidth - element.clientWidth,
+      ),
+    ).toBeLessThanOrEqual(0)
+    const windowHeight = await page.evaluate(() => window.innerHeight)
+    expect(listBox!.y + listBox!.height).toBeLessThanOrEqual(windowHeight)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight),
+    ).toBeLessThanOrEqual(windowHeight)
+    const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations).toEqual([])
+
+    await page.getByRole('group', { name: 'Edit readings' }).click()
+    await expect(page.getByLabel('Station 1.1 note')).toHaveValue('Jump left')
+    await expect(readings).toBeHidden()
+
+    // The small segment map's border darkens under the pointer, as the dense list's does, to show it is a control.
+    const enlarge = page.getByRole('button', { name: 'Enlarge segment map' })
+    await expect(enlarge).toHaveCSS('border-top-color', 'rgba(0, 0, 0, 0.12)')
+    await enlarge.hover()
+    await expect(enlarge).toHaveCSS('border-top-color', 'rgb(17, 24, 39)')
+    await enlarge.click()
+    await expect(readings).toBeVisible()
+
+    await page.setViewportSize({ width: 1100, height: 800 })
+    await expect(page.getByLabel('Station 1.1 note')).toHaveValue('Jump left')
+    await expect(readings).toBeHidden()
+    await expect(
+      page.getByRole('button', { name: 'Enlarge segment map' }),
+    ).toBeHidden()
+  })
+})

@@ -10,8 +10,8 @@ import LeaveDialog from '../unsaved/LeaveDialog'
 import NotFoundPage from '../../NotFoundPage'
 import { parseId } from '../../parseId'
 import { projectNotFoundMessage } from '../../projects/projectNotFound'
-import SegmentMap from '../map/SegmentMap'
-import { draftReadings } from './segmentDraft'
+import EditMode from './EditMode'
+import MapMode from './MapMode'
 import { useSegmentEntry } from './segmentEntry'
 import SegmentForm from './SegmentForm'
 
@@ -27,6 +27,7 @@ function SegmentEntry({
     draft,
     editing,
     rowFocus,
+    mode,
     notFound,
     loading,
     saving,
@@ -71,50 +72,32 @@ function SegmentEntry({
             <Typography variant="h5" component="h2" sx={{ mb: 2 }}>
               Segment {draft.number}
             </Typography>
-            {/* The segment map is above the readings on a narrow screen, no wider than it is beside them, and
-                beside them on a wide one, where it stays in view as they scroll. */}
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: {
-                  xs: 'minmax(0, 1fr)',
-                  lg: 'minmax(0, 1fr) 320px',
-                },
-                alignItems: 'start',
-                gap: 3,
-              }}
-            >
-              <Box
-                sx={{
-                  gridColumn: { lg: 2 },
-                  gridRow: { lg: 1 },
-                  maxWidth: { xs: 320, lg: 'none' },
-                  position: { lg: 'sticky' },
-                  top: { lg: 16 },
-                }}
-              >
-                <SegmentMap
-                  readings={draftReadings(draft)}
-                  label={`Segment map of segment ${draft.number}`}
-                  highlight={rowFocus.highlight}
-                  onHover={rowFocus.mapHovered}
-                  onHoverEnd={rowFocus.hoverEnded}
-                />
-              </Box>
-              <SegmentForm
+            {/* Both modes show the same draft, so switching never saves or discards. */}
+            {mode.mode === 'map' ? (
+              <MapMode draft={draft} onEdit={mode.edit} />
+            ) : (
+              <EditMode
                 draft={draft}
-                editing={editing}
-                rowFocus={rowFocus}
-                saving={saving}
-                deleting={deleting}
-                saveError={saveError}
-                deleteError={deleteError}
-                onSave={(surveyDateIncomplete) =>
-                  void save(surveyDateIncomplete)
-                }
-                onDelete={remove && (() => void remove())}
-              />
-            </Box>
+                highlight={rowFocus.highlight}
+                onHover={rowFocus.mapHovered}
+                onHoverEnd={rowFocus.hoverEnded}
+                onEnlarge={mode.enlarge}
+              >
+                <SegmentForm
+                  draft={draft}
+                  editing={editing}
+                  rowFocus={rowFocus}
+                  saving={saving}
+                  deleting={deleting}
+                  saveError={saveError}
+                  deleteError={deleteError}
+                  onSave={(surveyDateIncomplete) =>
+                    void save(surveyDateIncomplete)
+                  }
+                  onDelete={remove && (() => void remove())}
+                />
+              </EditMode>
+            )}
           </Paper>
         )
       )}

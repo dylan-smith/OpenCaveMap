@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box'
+import { useBoxSize } from './boxSize'
 import { fitToBox } from './fitToBox'
 import { useSegmentMapPointer } from './segmentMapPointer'
 import { stationPositions } from './stationPositions'
@@ -17,15 +18,19 @@ const highlightedShotWidth = 5
 // A segment map: the segment seen from above with north up, a dot for each station that can be placed and a line for
 // each shot between them, fitted to the box. With a label it is an image of that name. Without one it is hidden from
 // assistive technology, as a thumbnail beside text that already names the segment would be. width and height are the
-// drawing's own units, which set its shape: it fills the width it is given. highlight is a station or shot to pick out,
-// and one that isn't drawn picks out nothing. onHover and onHoverEnd report the station or shot the pointer comes over
-// and leaves, each with a hover area wider than what is drawn (see useSegmentMapPointer).
+// drawing's own units, which set its shape: it fills the width it is given. With fill it fills its container's width
+// and height instead, and takes its shape from them. highlight is a station or shot to pick out, and one that isn't
+// drawn picks out nothing. Without bordered it leaves its border to the box it is in, the same width as its own.
+// onHover and onHoverEnd report the station or shot the pointer comes over and leaves, each with a hover area wider
+// than what is drawn (see useSegmentMapPointer).
 function SegmentMap({
   readings,
   label,
-  width = 400,
-  height = 300,
+  width: givenWidth = 400,
+  height: givenHeight = 300,
+  fill = false,
   highlight,
+  bordered = true,
   onHover,
   onHoverEnd,
 }: {
@@ -33,10 +38,17 @@ function SegmentMap({
   label?: string
   width?: number
   height?: number
+  fill?: boolean
   highlight?: SegmentMapHighlight
+  bordered?: boolean
   onHover?: (target: SegmentMapHighlight) => void
   onHoverEnd?: () => void
 }) {
+  const { ref: boxRef, size: boxSize } = useBoxSize<HTMLDivElement>(fill)
+  const { width, height } = boxSize ?? {
+    width: givenWidth,
+    height: givenHeight,
+  }
   const highlightedStation =
     highlight && 'station' in highlight ? highlight.station : null
   const highlightedShot =
@@ -59,18 +71,19 @@ function SegmentMap({
 
   return (
     <Box
+      ref={boxRef}
       sx={{
-        border: 1,
-        borderColor: 'divider',
-        borderRadius: 1,
+        ...(bordered && { border: 1, borderColor: 'divider', borderRadius: 1 }),
         color: 'primary.main',
         lineHeight: 0,
+        height: fill ? '100%' : undefined,
         '& [data-highlighted]': { color: 'secondary.main' },
       }}
     >
       <svg
         viewBox={`0 0 ${width} ${height}`}
         width="100%"
+        height={fill ? '100%' : undefined}
         {...(label === undefined
           ? { 'aria-hidden': true }
           : { role: 'img', 'aria-label': label })}
