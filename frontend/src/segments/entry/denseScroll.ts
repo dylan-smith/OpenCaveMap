@@ -35,11 +35,19 @@ export function useScrollToRow<T extends HTMLElement>(rowKey: string | null) {
       return
     }
     const rowBox = row.getBoundingClientRect()
-    const contentTop =
-      list.getBoundingClientRect().top + list.clientTop - list.scrollTop
+    const listBox = list.getBoundingClientRect()
+    const contentTop = listBox.top + list.clientTop - list.scrollTop
+    // The view's height is measured from the list's box, less its borders, as clientHeight is rounded to a whole pixel
+    // and can be up to half of one taller than what is shown. The list never scrolls sideways, so has no scroll bar
+    // along its bottom.
+    const style = getComputedStyle(list)
+    const height =
+      listBox.height -
+      parseFloat(style.borderTopWidth) -
+      parseFloat(style.borderBottomWidth)
     const scrollTop = scrollToShow(
       { top: rowBox.top - contentTop, bottom: rowBox.bottom - contentTop },
-      { scrollTop: list.scrollTop, height: list.clientHeight },
+      { scrollTop: list.scrollTop, height },
     )
     if (scrollTop !== null) {
       list.scrollTop = scrollTop
