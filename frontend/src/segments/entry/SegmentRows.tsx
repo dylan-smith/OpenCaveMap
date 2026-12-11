@@ -1,10 +1,11 @@
 import { useId } from 'react'
-import type { KeyboardEvent, RefCallback } from 'react'
+import type { KeyboardEvent, PointerEvent, RefCallback } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { stationKeyAction } from './readingKeys'
+import { rowGap, rowHighlightSx } from './rowHighlight'
 import { readingMaxLength } from './segmentDraft'
 import type { DraftShot, DraftStation } from './segmentDraft'
 
@@ -30,6 +31,9 @@ export function StationRow({
   onNoteKeyDown,
   onFocus,
   onBlur,
+  highlighted,
+  onPointerEnter,
+  onPointerLeave,
 }: {
   label: string
   unit: string
@@ -45,6 +49,10 @@ export function StationRow({
   // Focus entering and leaving anything in the row.
   onFocus: () => void
   onBlur: () => void
+  // Whether the row is highlighted, and the pointer coming over it and leaving it.
+  highlighted: boolean
+  onPointerEnter: (event: PointerEvent) => void
+  onPointerLeave: () => void
 }) {
   // Alt+I and Alt+R in the depth press the row's buttons (see stationKeyAction).
   function handleDepthKeyDown(event: KeyboardEvent) {
@@ -62,9 +70,15 @@ export function StationRow({
 
   return (
     <Box
+      data-testid="segment-row"
+      data-highlighted={highlighted || undefined}
       onFocus={onFocus}
       onBlur={onBlur}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
       sx={{
+        // A station's gap above is the shot row's padding before it, or the form's gap before the first.
+        ...rowHighlightSx(highlighted, { gapAbove: true }),
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'flex-start',
@@ -166,6 +180,9 @@ export function ShotRow({
   onNoteKeyDown,
   onFocus,
   onBlur,
+  highlighted,
+  onPointerEnter,
+  onPointerLeave,
 }: {
   label: string
   unit: string
@@ -184,6 +201,10 @@ export function ShotRow({
   // Focus entering and leaving anything in the row.
   onFocus: () => void
   onBlur: () => void
+  // Whether the row is highlighted, and the pointer coming over it and leaving it.
+  highlighted: boolean
+  onPointerEnter: (event: PointerEvent) => void
+  onPointerLeave: () => void
 }) {
   const id = useId()
   const reviewId = `${id}-review`
@@ -201,12 +222,22 @@ export function ShotRow({
 
   return (
     <Box
+      data-testid="segment-row"
+      data-highlighted={highlighted || undefined}
       onFocus={onFocus}
       onBlur={onBlur}
+      onPointerEnter={onPointerEnter}
+      onPointerLeave={onPointerLeave}
       sx={{
+        // The highlight is placed from inside the line, which is the row's left border. The padding is the gap above the
+        // shot's fields and the gap above the next station's.
+        ...rowHighlightSx(highlighted, {
+          inset: dotSize / 2 + lineWidth / 2,
+          gapBelow: true,
+        }),
         ml: `${dotSize / 2 - lineWidth / 2}px`,
         pl: `${shotIndent - dotSize / 2 - lineWidth / 2}px`,
-        py: 1.5,
+        py: `${rowGap}px`,
         borderLeft: `${lineWidth}px solid`,
         borderColor: shot.review ? 'warning.main' : 'divider',
         display: 'flex',
