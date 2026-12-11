@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
-import { expect, test } from './fixtures'
+import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
 // Map mode on the entry screen, which a saved segment opens in on a wide screen. The rest of the screen is in
@@ -53,6 +53,8 @@ test.describe('Map mode', () => {
     expect(created.ok()).toBe(true)
     const { id } = (await created.json()) as { id: number }
 
+    // The mode a saved segment opens in is what this test checks, so it goes to the page itself, and not through
+    // openSegmentEntry, which would switch to the mode it is given.
     await page.goto(`/projects/${projectId}/segments/${id}`)
     const readings = page.getByRole('table', { name: 'Readings' })
     const map = page.getByRole('img', { name: 'Segment map of segment 1' })
@@ -99,7 +101,7 @@ test.describe('Map mode', () => {
     await depth.fill('15')
     await page.getByRole('button', { name: 'Save segment' }).click()
     await expect(page).toHaveURL(`/projects/${projectId}`)
-    await page.goto(`/projects/${projectId}/segments/${id}`)
+    await openSegmentEntry(page, `/projects/${projectId}/segments/${id}`, 'map')
     await expect(
       readings.getByRole('row', { name: /^Station 1\.5/ }),
     ).toContainText('15 m')
@@ -135,7 +137,7 @@ test.describe('Map mode', () => {
     expect(created.ok()).toBe(true)
     const { id } = (await created.json()) as { id: number }
 
-    await page.goto(`/projects/${projectId}/segments/${id}`)
+    await openSegmentEntry(page, `/projects/${projectId}/segments/${id}`, 'map')
     const map = page.getByRole('img', { name: 'Segment map of segment 1' })
     const lastRow = page
       .getByRole('table', { name: 'Readings' })
