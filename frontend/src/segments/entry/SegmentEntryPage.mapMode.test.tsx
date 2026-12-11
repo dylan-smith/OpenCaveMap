@@ -59,11 +59,14 @@ const smallMap = () =>
 const denseList = () => screen.getByRole('group', { name: 'Edit readings' })
 
 // Checks what each line of the dense list says: the label a screen reader hears for it, then its depth, distance,
-// azimuth and note. On the screen, the label is a mark for its kind and the number alone, and a note is an icon.
+// azimuth and note, under the columns' headings, which only a screen reader reads. On the screen, the label is a mark
+// for its kind and the number alone, and a note is an icon.
 function expectDenseLines(expected: string[][]) {
-  const rows = within(screen.getByRole('table', { name: 'Readings' }))
-    .getAllByRole('row')
-    .slice(1)
+  const table = within(screen.getByRole('table', { name: 'Readings' }))
+  expect(
+    table.getAllByRole('columnheader').map((heading) => heading.textContent),
+  ).toEqual(['Station or shot', 'Depth', 'Distance', 'Azimuth', 'Note'])
+  const rows = table.getAllByRole('row').slice(1)
   expect(rows).toHaveLength(expected.length)
   rows.forEach((row, index) => {
     const [label, ...cells] = expected[index]
@@ -189,8 +192,11 @@ describe('map mode on the segment entry screen', () => {
       ['Shot 3.2', '', '8.13 m', '359.5°', 'Restriction'],
       ['Station 3.2', '7 m', '', '', ''],
     ])
-    // Cut to fit their lines, with the full text shown under the pointer.
-    expect(screen.getByText('8.13 m')).toHaveAttribute('title', '8.13 m')
+    // Cut to fit their lines, with the full text shown under the pointer, which names a reading.
+    expect(screen.getByText('8.13 m')).toHaveAttribute(
+      'title',
+      'Distance: 8.13 m',
+    )
     expect(
       screen.getByText('2026-11-21 · Side passage · Silty'),
     ).toHaveAttribute('title', '2026-11-21 · Side passage · Silty')
