@@ -27,7 +27,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
   const editing = useSegmentEditing()
   const { draft, open, showMessages, refuseUntilReviewed } = editing
   const rowFocus = useRowFocus(draft)
-  const mode = useEntryMode(segmentId !== null)
+  const mode = useEntryMode(segmentId !== null, editing.focusOnceShown)
   // The entries as the screen opened with them, to tell whether there are unsaved changes.
   const [openedEntries, setOpenedEntries] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
@@ -94,7 +94,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
     // Whether a flagged shot is right is known only to this editing session, so the screen checks this, not the API.
     if (draft.shots.some((shot) => shot.review)) {
       refuseUntilReviewed()
-      mode.edit()
+      mode.edit(null)
       return
     }
 
@@ -104,7 +104,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
     if (unreadable !== null) {
       setSaveError('')
       showMessages(unreadable)
-      mode.edit()
+      mode.edit(null)
       return
     }
 
@@ -127,7 +127,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
       // A rejected segment is the user's to fix, not a failure to report.
       if (error instanceof SegmentRejectedError) {
         showMessages(placeMessages(sent, error.errors))
-        mode.edit()
+        mode.edit(null)
       } else {
         trackException(error, { operation: 'saveSegment' })
         setSaveError(describeFetchError(error, 'Unable to save segment.'))

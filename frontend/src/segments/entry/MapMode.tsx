@@ -24,7 +24,7 @@ function MapMode({
   deleting: boolean
   saveError: string
   deleteError: string
-  onEdit: () => void
+  onEdit: (field: string | null) => void
   onSave: () => void
   onDelete: (() => void) | null
 }) {
