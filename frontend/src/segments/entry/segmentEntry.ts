@@ -13,6 +13,7 @@ import { trackEvent, trackException } from '../../telemetry'
 import { useLeaveWarning } from '../unsaved/leaveWarning'
 import { useEntryMode } from './entryMode'
 import { placeMessages, unreadableEntries } from './messages'
+import { useHoverEndsWithMode } from './modeHover'
 import { useRowFocus } from './rowFocus'
 import { comparisonText, toDraft, toRequest } from './segmentDraft'
 import { useSegmentEditing } from './segmentEditing'
@@ -28,6 +29,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
   const { draft, open, showMessages, refuseUntilReviewed } = editing
   const rowFocus = useRowFocus(draft)
   const mode = useEntryMode(segmentId !== null, editing.focusOnceShown)
+  useHoverEndsWithMode(mode.mode, rowFocus.hoverEnded)
   // The entries as the screen opened with them, to tell whether there are unsaved changes.
   const [openedEntries, setOpenedEntries] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)
