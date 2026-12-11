@@ -1,4 +1,4 @@
-import { editReadings, expect, test } from './fixtures'
+import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
 test.describe('Segments', () => {
@@ -119,11 +119,14 @@ test.describe('Segments', () => {
     await page.getByRole('button', { name: 'Save segment' }).click()
     await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`))
 
-    await page.getByRole('link', { name: /Segment 1/ }).click()
+    await openSegmentEntry(
+      page,
+      page.getByRole('link', { name: /Segment 1/ }),
+      'edit',
+    )
     await expect(
       page.getByRole('heading', { name: 'Segment 1', exact: true }),
     ).toBeVisible()
-    await editReadings(page)
     await expect(page.getByLabel('Station 1.1 depth (m)')).toHaveValue('7.25')
     await expect(page.getByLabel('Station 1.0 note')).toHaveValue('Line arrow')
     await page.getByLabel('Station 1.1 depth (m)').fill('8.5')
@@ -140,8 +143,7 @@ test.describe('Segments', () => {
     await expect(segment).toHaveCount(1)
     await expect(segment).toContainText('2026-11-21 · 3 stations · 16.5 m')
 
-    await segment.getByRole('link').click()
-    await editReadings(page)
+    await openSegmentEntry(page, segment.getByRole('link'), 'edit')
     await expect(page.getByLabel('Station 1.1 depth (m)')).toHaveValue('8.5')
     await expect(page.getByLabel('Station 1.2 depth (m)')).toHaveValue('10')
     await expect(page.getByLabel('Station 1.0 note')).toHaveValue('Line arrow')
@@ -207,12 +209,15 @@ test.describe('Segments', () => {
     await page.getByRole('button', { name: 'Save segment' }).click()
     await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`))
 
-    await page.getByRole('link', { name: /Segment 1/ }).click()
+    await openSegmentEntry(
+      page,
+      page.getByRole('link', { name: /Segment 1/ }),
+      'edit',
+    )
     await expect(
       page.getByRole('heading', { name: 'Segment 1', exact: true }),
     ).toBeVisible()
     const segmentUrl = page.url()
-    await editReadings(page)
     await page.getByRole('button', { name: 'Delete segment' }).click()
 
     await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`))
@@ -292,16 +297,14 @@ test.describe('Segments', () => {
       .getByRole('list', { name: 'Segments' })
       .getByRole('listitem')
     await expect(segment).toContainText('2026-11-21 · 2 stations · 30 ft')
-    await segment.getByRole('link').click()
-    await editReadings(page)
+    await openSegmentEntry(page, segment.getByRole('link'), 'edit')
     await expect(page.getByLabel('Shot 1.1 distance (ft)')).toHaveValue('30')
     await page.getByRole('link', { name: '← Back to project' }).click()
 
     // 30 feet is 9.144 metres, and depths of 10 and 20 feet are 3.048 and 6.096.
     await unitSystem.getByRole('button', { name: 'Metric' }).click()
     await expect(segment).toContainText('2026-11-21 · 2 stations · 9.14 m')
-    await segment.getByRole('link').click()
-    await editReadings(page)
+    await openSegmentEntry(page, segment.getByRole('link'), 'edit')
     await expect(page.getByLabel('Station 1.0 depth (m)')).toHaveValue('3.05')
     await expect(page.getByLabel('Shot 1.1 distance (m)')).toHaveValue('9.14')
     await expect(page.getByLabel('Shot 1.1 azimuth (°)')).toHaveValue('90')
@@ -311,8 +314,7 @@ test.describe('Segments', () => {
 
     await unitSystem.getByRole('button', { name: 'Imperial' }).click()
     await expect(segment).toContainText('2026-11-21 · 2 stations · 30 ft')
-    await segment.getByRole('link').click()
-    await editReadings(page)
+    await openSegmentEntry(page, segment.getByRole('link'), 'edit')
     await expect(page.getByLabel('Station 1.0 depth (ft)')).toHaveValue('10')
     await expect(page.getByLabel('Shot 1.1 distance (ft)')).toHaveValue('30')
     await expect(page.getByLabel('Station 1.1 depth (ft)')).toHaveValue('20')

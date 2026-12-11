@@ -2,6 +2,7 @@ import {
   test as base,
   expect,
   type APIRequestContext,
+  type Locator,
   type Page,
 } from '@playwright/test'
 import { projectsApiUrl, webUrl } from './urls'
@@ -50,11 +51,32 @@ export async function deleteAllProjects(request: APIRequestContext) {
   }
 }
 
-// A saved segment opens in map mode in a window as wide as the tests' 1280px one. This clicks its dense list, which
-// switches the entry screen to edit mode, where the form is.
-export async function editReadings(page: Page) {
-  await page.getByRole('group', { name: 'Edit readings' }).click()
-  await expect(page.getByLabel('Survey date')).toBeVisible()
+export type EntryMode = 'edit' | 'map'
+
+// Opens a segment's entry screen in the given mode, and returns once it is in it. open is the address to go to, or a
+// link to click. Which mode the screen opens in depends on the segment and the window (a saved segment opens in map
+// mode in a window as wide as the tests' 1280px one, and a new one in edit mode), so a test names the mode it needs
+// here, and this switches to it when the screen opened in the other, with a click on map mode's dense list or edit
+// mode's small segment map. Map mode needs a wide window.
+export async function openSegmentEntry(
+  page: Page,
+  open: string | Locator,
+  mode: EntryMode,
+) {
+  if (typeof open === 'string') {
+    await page.goto(open)
+  } else {
+    await open.click()
+  }
+  const editMode = page.getByLabel('Survey date')
+  const mapMode = page.getByRole('group', { name: 'Edit readings' })
+  await expect(editMode.or(mapMode)).toBeVisible()
+  if (mode === 'edit' && (await mapMode.isVisible())) {
+    await mapMode.click()
+  } else if (mode === 'map' && (await editMode.isVisible())) {
+    await page.getByRole('button', { name: 'Enlarge segment map' }).click()
+  }
+  await expect(mode === 'edit' ? editMode : mapMode).toBeVisible()
 }
 
 export { expect }
