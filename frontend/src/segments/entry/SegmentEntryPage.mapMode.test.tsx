@@ -179,7 +179,7 @@ describe('map mode on the segment entry screen', () => {
     expect(inEditMode()).toBe(true)
   })
 
-  it('lists each station and shot as typed, and the survey date, name and segment note on a line above', async () => {
+  it('lists each station and shot as typed, and the survey date and name on a line above, with the segment note as an icon', async () => {
     wideScreen()
     mockApi()
 
@@ -197,9 +197,13 @@ describe('map mode on the segment entry screen', () => {
       'title',
       'Distance: 8.13 m',
     )
-    expect(
-      screen.getByText('2026-11-21 · Side passage · Silty'),
-    ).toHaveAttribute('title', '2026-11-21 · Side passage · Silty')
+    const dateAndName = screen.getByText('2026-11-21 · Side passage')
+    expect(dateAndName).toHaveAttribute('title', '2026-11-21 · Side passage')
+    // A screen reader reads the segment note after them, and the screen shows the same icon as a row's note.
+    const line = within(denseList()).getAllByRole('paragraph')[1]
+    expect(line).toContainElement(dateAndName)
+    expect(line).toContainElement(screen.getByText('Segment note: Silty'))
+    expect(within(line).getByTestId('note-icon')).toBeInTheDocument()
   })
 
   it('marks a row with a note by an icon that shows the note on hover, and on a click that stays in map mode', async () => {
@@ -212,9 +216,9 @@ describe('map mode on the segment entry screen', () => {
       .slice(1)
     // Only Station 3.0 and Shot 3.2 have notes.
     expect(
-      rows.map((row) => within(row).queryAllByTestId('row-note-icon').length),
+      rows.map((row) => within(row).queryAllByTestId('note-icon').length),
     ).toEqual([1, 0, 0, 1, 0])
-    const icon = within(rows[3]).getByTestId('row-note-icon')
+    const icon = within(rows[3]).getByTestId('note-icon')
     // The tooltip is hidden from screen readers, which read the note in its cell.
     const tooltip = () => screen.queryByRole('tooltip', { hidden: true })
 
@@ -282,6 +286,8 @@ describe('map mode on the segment entry screen', () => {
       ['Shot 4.1', '10 m', '090°', ''],
       ['Station 4.1', '5 m', '', ''],
     ])
+    // No note on the segment or its rows, so no icon.
+    expect(screen.queryAllByTestId('note-icon')).toHaveLength(0)
     expect(
       within(
         screen.getByRole('img', { name: 'Segment map of segment 4' }),

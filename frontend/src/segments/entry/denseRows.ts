@@ -78,10 +78,12 @@ export function readingTitle(reading: DenseReading | undefined) {
   return reading && `${readingNames[reading.field]}: ${reading.text}`
 }
 
-// The read-only line above the dense list: the survey date, or that there is none, the name and the segment note.
+// The read-only line above the dense list: its text, the survey date, or that there is none, and the name, then the
+// segment note, which the list shows as an icon, or '' when there is none.
 export function segmentLine(draft: Draft) {
-  return [draft.surveyDate || 'No survey date', draft.name, draft.note]
+  const text = [draft.surveyDate || 'No survey date', draft.name]
     .map((part) => part.trim())
     .filter((part) => part !== '')
     .join(' · ')
+  return { text, note: draft.note.trim() }
 }
