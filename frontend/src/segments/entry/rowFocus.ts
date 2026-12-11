@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { hovers } from '../map/pointerTarget'
 import type { SegmentMapHighlight } from '../map/SegmentMap'
+import { rowText } from './denseRows'
 import type { Draft } from './segmentDraft'
 
 // The station or shot the segment map highlights for the row with this key. No row, or a row that has gone,
@@ -49,11 +50,14 @@ export function useRowFocus(draft: Draft | null) {
     null,
   )
   const row = highlightedRow(focusedRow, hover?.row ?? null)
+  const mapHoveredRow = hover?.onMap ? hover.row : null
 
   return {
     highlight: draft === null ? undefined : mapHighlight(draft, row),
     highlightedRow: row,
-    mapHoveredRow: hover?.onMap ? hover.row : null,
+    mapHoveredRow,
+    // The segment map's tooltip, for a station or shot hovered on it.
+    mapTooltip: draft === null ? undefined : rowText(draft, mapHoveredRow),
     rowFocused: setFocusedRow,
     rowBlurred: () => setFocusedRow(null),
     // A touch leaves the focused row's highlight as it is (see hovers).
