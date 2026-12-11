@@ -1,0 +1,155 @@
+import { describe, expect, it } from 'vitest'
+import {
+  drawingPoint,
+  hovers,
+  pointerTarget,
+  sameTarget,
+  shotReach,
+  stationReach,
+} from './pointerTarget'
+
+// Three stations, in the drawing's units, joined by a shot east 100 and a shot south 100.
+const points = [
+  { x: 100, y: 100 },
+  { x: 200, y: 100 },
+  { x: 200, y: 200 },
+]
+
+describe('pointerTarget', () => {
+  it.each([
+    ['on a station', { x: 200, y: 100 }, { station: 1 }],
+    [
+      'just within reach of a station',
+      { x: 100 + stationReach, y: 100 },
+      { station: 0 },
+    ],
+    ['on a shot, between its stations', { x: 150, y: 100 }, { shot: 0 }],
+    [
+      'just within reach of a shot',
+      { x: 200 + shotReach, y: 150 },
+      { shot: 1 },
+    ],
+    [
+      'just out of reach of a shot',
+      { x: 150, y: 100 + shotReach + 1 },
+      undefined,
+    ],
+    ['out of reach of everything', { x: 300, y: 300 }, undefined],
+    // The station at the end of both shots is within reach, and so are both shots.
+    ['at a station on the end of a shot', { x: 195, y: 105 }, { station: 1 }],
+  ])('finds what is %s', (_, pointer, expected) => {
+    expect(pointerTarget(pointer, points)).toEqual(expected)
+  })
+
+  it.each([
+    ['nearer the first', { x: 101, y: 100 }, { station: 0 }],
+    ['nearer the second', { x: 104, y: 100 }, { station: 1 }],
+    ['nearer the third', { x: 106, y: 100 }, { station: 2 }],
+  ])(
+    'finds the nearest of stacked stations when %s',
+    (_, pointer, expected) => {
+      const stacked = [
+        { x: 100, y: 100 },
+        { x: 103, y: 100 },
+        { x: 106, y: 100 },
+      ]
+      expect(pointerTarget(pointer, stacked)).toEqual(expected)
+    },
+  )
+
+  it('finds the nearest shot where two are within reach', () => {
+    // Two shots side by side, 6 apart, from a station far to the west.
+    const parallel = [
+      { x: 0, y: 100 },
+      { x: 200, y: 100 },
+      { x: 200, y: 106 },
+      { x: 0, y: 106 },
+    ]
+    expect(pointerTarget({ x: 100, y: 101 }, parallel)).toEqual({ shot: 0 })
+    expect(pointerTarget({ x: 100, y: 105 }, parallel)).toEqual({ shot: 2 })
+  })
+
+  it('finds a shot of no length as a station', () => {
+    const stacked = [
+      { x: 100, y: 100 },
+      { x: 100, y: 100 },
+    ]
+    expect(pointerTarget({ x: 100, y: 100 }, stacked)).toEqual({ station: 0 })
+  })
+
+  it('finds nothing on a segment map with nothing drawn', () => {
+    expect(pointerTarget({ x: 100, y: 100 }, [])).toBeUndefined()
+  })
+})
+
+describe('sameTarget', () => {
+  it.each([
+    ['the same station', { station: 1 }, { station: 1 }, true],
+    ['two stations', { station: 1 }, { station: 2 }, false],
+    ['the same shot', { shot: 0 }, { shot: 0 }, true],
+    [
+      'a station and a shot of the same index',
+      { station: 0 },
+      { shot: 0 },
+      false,
+    ],
+    ['nothing and nothing', undefined, undefined, true],
+    ['a station and nothing', { station: 0 }, undefined, false],
+  ])('finds %s', (_, a, b, expected) => {
+    expect(sameTarget(a, b)).toBe(expected)
+  })
+})
+
+describe('hovers', () => {
+  it.each([
+    ['mouse', true],
+    ['pen', true],
+    ['touch', false],
+  ])('finds whether a %s hovers', (pointerType, expected) => {
+    expect(hovers(pointerType)).toBe(expected)
+  })
+})
+
+describe('drawingPoint', () => {
+  const box = { width: 400, height: 300 }
+
+  it.each([
+    [
+      'shown at its own size',
+      { left: 0, top: 0, width: 400, height: 300 },
+      { x: 120, y: 80 },
+      { x: 120, y: 80 },
+    ],
+    [
+      'shown at half its size, away from the corner of the page',
+      { left: 50, top: 20, width: 200, height: 150 },
+      { x: 110, y: 60 },
+      { x: 120, y: 80 },
+    ],
+    // A box taller than the drawing's shape centres the drawing in it.
+    [
+      'centred in a taller box',
+      { left: 0, top: 0, width: 400, height: 500 },
+      { x: 120, y: 180 },
+      { x: 120, y: 80 },
+    ],
+    [
+      'centred in a wider box',
+      { left: 0, top: 0, width: 600, height: 300 },
+      { x: 220, y: 80 },
+      { x: 120, y: 80 },
+    ],
+  ])('converts the pointer on a drawing %s', (_, shown, pointer, expected) => {
+    expect(drawingPoint(pointer, shown, box)).toEqual(expected)
+  })
+
+  it('converts nothing on a drawing that isn’t shown', () => {
+    expect(
+      drawingPoint(
+        { x: 0, y: 0 },
+        { left: 0, top: 0, width: 0, height: 0 },
+        box,
+      ),
+    ).toBeNull()
+  })
+})

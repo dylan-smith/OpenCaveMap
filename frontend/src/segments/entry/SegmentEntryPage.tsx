@@ -79,6 +79,8 @@ function SegmentEntry({
               <EditMode
                 draft={draft}
                 highlight={rowFocus.highlight}
+                onHover={rowFocus.mapHovered}
+                onHoverEnd={rowFocus.hoverEnded}
                 onEnlarge={mode.enlarge}
               >
                 <SegmentForm

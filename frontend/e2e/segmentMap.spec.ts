@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { editReadings, expect, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
 // The segment map on the entry screen. The rest of the screen is in segments.spec.ts.
@@ -53,5 +53,70 @@ test.describe('Segment map', () => {
 
     await expect(stations).toHaveCount(3)
     await expect(shots).toHaveCount(2)
+  })
+
+  // Only a browser lays the rows out. A field's floating label sits on its top edge, above the row's fields.
+  test('highlights a row the pointer is over with a band over its own labels and fields, dividing from its neighbours midway', async ({
+    page,
+    request,
+  }) => {
+    const created = await request.post(
+      `${projectsApiUrl}/${projectId}/segments`,
+      {
+        data: {
+          surveyDate: '2026-11-21',
+          unitSystem: 'imperial',
+          stations: [{ depth: 10 }, { depth: 14.7 }, { depth: 12 }],
+          shots: [
+            { distance: 19, azimuth: 213 },
+            { distance: 8, azimuth: 300 },
+          ],
+        },
+      },
+    )
+    expect(created.ok()).toBe(true)
+    const { id } = (await created.json()) as { id: number }
+    // A saved segment opens in map mode on a wide screen, and the form's rows are in edit mode.
+    await page.goto(`/projects/${projectId}/segments/${id}`)
+    await editReadings(page)
+    const rows = page.getByTestId('segment-row')
+
+    for (const [index, label] of [
+      [1, 'Shot 1.1'],
+      [2, 'Station 1.1'],
+    ] as const) {
+      await rows.filter({ hasText: label }).hover()
+      await expect(rows.nth(index)).toHaveAttribute('data-highlighted')
+
+      // Each row's highlight band, if it has one, and the top and bottom of its labels and fields.
+      const [previous, own, next] = await rows.evaluateAll(
+        (elements, at) =>
+          elements.slice(at - 1, at + 2).map((row) => {
+            const box = row.getBoundingClientRect()
+            const band = getComputedStyle(row, '::before')
+            const parts = [
+              ...row.querySelectorAll('label, .MuiFormControl-root'),
+            ].map((part) => part.getBoundingClientRect())
+            return {
+              bandTop: box.top + parseFloat(band.top),
+              bandBottom: box.bottom - parseFloat(band.bottom),
+              top: Math.min(...parts.map((part) => part.top)),
+              bottom: Math.max(...parts.map((part) => part.bottom)),
+            }
+          }),
+        index,
+      )
+      // Each edge is where two rows divide: the middle of the blank space the eye sees between the upper row's fields
+      // and the letters of the lower row's floating labels, which start below the top of the label's box.
+      const labelInk = 5
+      const divide = (upper: { bottom: number }, lower: { top: number }) =>
+        (upper.bottom + lower.top + labelInk) / 2
+      expect(Math.abs(own.bandTop - divide(previous, own))).toBeLessThanOrEqual(
+        1,
+      )
+      expect(Math.abs(own.bandBottom - divide(own, next))).toBeLessThanOrEqual(
+        1,
+      )
+    }
   })
 })

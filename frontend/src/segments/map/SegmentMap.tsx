@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box'
 import { useBoxSize } from './boxSize'
 import { fitToBox } from './fitToBox'
+import { useSegmentMapPointer } from './segmentMapPointer'
 import { stationPositions } from './stationPositions'
 import type { SegmentReadings } from './stationPositions'
 
@@ -20,6 +21,8 @@ const highlightedShotWidth = 5
 // drawing's own units, which set its shape: it fills the width it is given. With fill it fills its container's width
 // and height instead, and takes its shape from them. highlight is a station or shot to pick out, and one that isn't
 // drawn picks out nothing. Without bordered it leaves its border to the box it is in, the same width as its own.
+// onHover and onHoverEnd report the station or shot the pointer comes over and leaves, each with a hover area wider
+// than what is drawn (see useSegmentMapPointer).
 function SegmentMap({
   readings,
   label,
@@ -28,6 +31,8 @@ function SegmentMap({
   fill = false,
   highlight,
   bordered = true,
+  onHover,
+  onHoverEnd,
 }: {
   readings: SegmentReadings
   label?: string
@@ -36,6 +41,8 @@ function SegmentMap({
   fill?: boolean
   highlight?: SegmentMapHighlight
   bordered?: boolean
+  onHover?: (target: SegmentMapHighlight) => void
+  onHoverEnd?: () => void
 }) {
   const { ref: boxRef, size: boxSize } = useBoxSize<HTMLDivElement>(fill)
   const { width, height } = boxSize ?? {
@@ -55,6 +62,12 @@ function SegmentMap({
     highlightedShot !== null && highlightedShot + 1 < points.length
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
+  const pointer = useSegmentMapPointer(
+    points,
+    { width, height },
+    onHover,
+    onHoverEnd,
+  )
 
   return (
     <Box
@@ -74,6 +87,7 @@ function SegmentMap({
         {...(label === undefined
           ? { 'aria-hidden': true }
           : { role: 'img', 'aria-label': label })}
+        {...pointer}
       >
         {points.slice(1).map((to, index) => (
           <line
