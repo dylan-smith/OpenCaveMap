@@ -58,14 +58,14 @@ const smallMap = () =>
 
 const denseList = () => screen.getByRole('group', { name: 'Edit readings' })
 
-// Checks what each line of the dense list says: the label a screen reader hears for it, then its depth, distance,
+// Checks what each line of the dense list says: the label a screen reader hears for it, then its depth or distance,
 // azimuth and note, under the columns' headings, which only a screen reader reads. On the screen, the label is a mark
 // for its kind and the number alone, and a note is an icon.
 function expectDenseLines(expected: string[][]) {
   const table = within(screen.getByRole('table', { name: 'Readings' }))
   expect(
     table.getAllByRole('columnheader').map((heading) => heading.textContent),
-  ).toEqual(['Station or shot', 'Depth', 'Distance', 'Azimuth', 'Note'])
+  ).toEqual(['Station or shot', 'Depth or distance', 'Azimuth', 'Note'])
   const rows = table.getAllByRole('row').slice(1)
   expect(rows).toHaveLength(expected.length)
   rows.forEach((row, index) => {
@@ -239,11 +239,11 @@ describe('map mode on the segment entry screen', () => {
     await openSavedSegment()
 
     expectDenseLines([
-      ['Station 3.0', '3 m', '', '', 'Line arrow'],
-      ['Shot 3.1', '', '30 m', '45°', ''],
-      ['Station 3.1', '12.35 m', '', '', ''],
-      ['Shot 3.2', '', '8.13 m', '359.5°', 'Restriction'],
-      ['Station 3.2', '7 m', '', '', ''],
+      ['Station 3.0', '3 m', '', 'Line arrow'],
+      ['Shot 3.1', '30 m', '45°', ''],
+      ['Station 3.1', '12.35 m', '', ''],
+      ['Shot 3.2', '8.13 m', '359.5°', 'Restriction'],
+      ['Station 3.2', '7 m', '', ''],
     ])
     // Cut to fit their lines, with the full text shown under the pointer, which names a reading.
     expect(screen.getByText('8.13 m')).toHaveAttribute(
@@ -336,9 +336,9 @@ describe('map mode on the segment entry screen', () => {
 
     await user.click(smallMap())
     expectDenseLines([
-      ['Station 4.0', '3 m', '', '', ''],
-      ['Shot 4.1', '', '10 m', '090°', ''],
-      ['Station 4.1', '5 m', '', '', ''],
+      ['Station 4.0', '3 m', '', ''],
+      ['Shot 4.1', '10 m', '090°', ''],
+      ['Station 4.1', '5 m', '', ''],
     ])
     expect(
       within(
