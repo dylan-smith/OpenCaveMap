@@ -76,6 +76,7 @@ function SegmentEntry({
             {mode.mode === 'map' ? (
               <MapMode
                 draft={draft}
+                rowFocus={rowFocus}
                 saving={saving}
                 deleting={deleting}
                 saveError={saveError}

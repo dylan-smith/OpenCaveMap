@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box'
 import SegmentMap from '../map/SegmentMap'
 import DenseReadings from './DenseReadings'
+import type { RowFocus } from './rowFocus'
 import SegmentButtons from './SegmentButtons'
 import { draftReadings } from './segmentDraft'
 import type { Draft } from './segmentDraft'
@@ -8,9 +9,11 @@ import type { Draft } from './segmentDraft'
 // Map mode: the dense list in a column on the left, which scrolls on its own with the buttons under it, and the
 // segment map filling the rest of the width and about the height of the window. A click on the segment map does
 // nothing, and the buttons are outside the dense list, so a click on them doesn't switch to edit mode either. onDelete
-// is null for a segment that isn't saved yet.
+// is null for a segment that isn't saved yet. Pointing at a station or shot on the dense list or the segment map
+// highlights it on both (see useRowFocus).
 function MapMode({
   draft,
+  rowFocus,
   saving,
   deleting,
   saveError,
@@ -20,6 +23,7 @@ function MapMode({
   onDelete,
 }: {
   draft: Draft
+  rowFocus: RowFocus
   saving: boolean
   deleting: boolean
   saveError: string
@@ -34,6 +38,7 @@ function MapMode({
         display: 'grid',
         // As wide as the dense list's columns, its padding and border need (see DenseReadings).
         gridTemplateColumns: '300px minmax(0, 1fr)',
+        // One row of the grid's height, which the segment map's shape can't stretch.
         gridTemplateRows: 'minmax(0, 1fr)',
         gap: 3,
         // The window less what is above and below: the header (68px), the page's top padding (32px), the link back
@@ -53,7 +58,7 @@ function MapMode({
         sx={{ minHeight: 0, display: 'flex', flexDirection: 'column', gap: 2 }}
       >
         <Box sx={{ flex: 1, minHeight: 0 }}>
-          <DenseReadings draft={draft} onEdit={onEdit} />
+          <DenseReadings draft={draft} rowFocus={rowFocus} onEdit={onEdit} />
         </Box>
         <SegmentButtons
           saving={saving}
@@ -67,6 +72,9 @@ function MapMode({
         readings={draftReadings(draft)}
         label={`Segment map of segment ${draft.number}`}
         fill
+        highlight={rowFocus.highlight}
+        onHover={rowFocus.mapHovered}
+        onHoverEnd={rowFocus.hoverEnded}
       />
     </Box>
   )

@@ -10,6 +10,9 @@ import type { Draft } from './segmentDraft'
 import { activateOnKey } from './activateOnKey'
 import { controlBox } from './controlBox'
 import { editOnClick } from './denseClick'
+import { useScrollToRow } from './denseScroll'
+import type { RowFocus } from './rowFocus'
+import { tableRowBarSpace, tableRowHighlight } from './rowHighlight'
 import RowMarker from './RowMarker'
 import NoteIcon from './NoteIcon'
 import { visuallyHidden } from './visuallyHidden'
@@ -27,24 +30,29 @@ const readingColumns = [0, 1]
 // mark, its indent and "12.345". Each reading's holds "123.45 m", wider than "405.02 ft" and "359.99°", with room to
 // spare between the columns. The note's icon has what is left, even beside a vertical scroll bar, and map mode's
 // column for the list is as wide as these need (see MapMode). A longer reading is cut to fit, and shows in full under
-// the pointer.
-const markWidth = 78
-const readingWidth = 78
+// the pointer. The first also has room for a highlighted row's bar, which each reading's gives half of.
+const markWidth = 78 + tableRowBarSpace
+const readingWidth = 78 - tableRowBarSpace / readingColumns.length
 
 // Map mode's readings: a read-only line with the survey date, name and segment note, then a table with a line for each
 // station and shot. The whole list is one control that switches to edit mode, and scrolls on its own. A click on a
 // station's or shot's line lands on its field in the form, and anything else on the list at the top (see editOnClick).
+// Its rows are highlighted, and report hover, as the form's are (see useRowFocus).
 function DenseReadings({
   draft,
+  rowFocus,
   onEdit,
 }: {
   draft: Draft
+  rowFocus: RowFocus
   // Given the field to land on, or null for the top.
   onEdit: (field: string | null) => void
 }) {
   const line = segmentLine(draft)
+  const listRef = useScrollToRow<HTMLDivElement>(rowFocus.mapHoveredRow)
   return (
     <Box
+      ref={listRef}
       role="group"
       aria-label="Edit readings"
       tabIndex={0}
@@ -101,6 +109,8 @@ function DenseReadings({
             ...cutToFit,
           },
           '& thead th': { height: 0, p: 0, border: 0 },
+          // Room for a highlighted row's bar, on each line's header cell.
+          '& tbody th': { pl: `${tableRowBarSpace}px` },
         }}
       >
         <colgroup>
@@ -124,7 +134,17 @@ function DenseReadings({
         </TableHead>
         <TableBody>
           {denseRows(draft).map((row) => (
-            <TableRow key={row.key} data-lands-on={row.landsOn}>
+            <TableRow
+              key={row.key}
+              data-testid="segment-row"
+              data-row-key={row.key}
+              data-lands-on={row.landsOn}
+              {...tableRowHighlight(rowFocus.highlightedRow === row.key)}
+              onPointerEnter={(event) =>
+                rowFocus.rowHovered(row.key, event.pointerType)
+              }
+              onPointerLeave={rowFocus.hoverEnded}
+            >
               {/* Named by the full label, and showing a mark for its kind with the bare number. */}
               <TableCell component="th" scope="row">
                 <Box component="span" sx={visuallyHidden}>

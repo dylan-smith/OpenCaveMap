@@ -11,6 +11,8 @@ import {
   wideScreen,
 } from '../fixtures'
 import { fill } from '../../test/fill'
+import { highlighted, mapDrawing, shotMiddle, stationAt } from '../map/fixtures'
+import { highlightedRows, row } from './fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -38,73 +40,6 @@ function drawn(segmentNumber: number) {
   return {
     stations: map.queryAllByTestId('segment-map-station').length,
     shots: map.queryAllByTestId('segment-map-shot').length,
-  }
-}
-
-// Which stations and shots the segment map highlights, by their position along the segment, and how many stations it
-// rings as the ends of a highlighted shot.
-function highlighted(segmentNumber: number) {
-  const map = within(
-    screen.getByRole('img', {
-      name: `Segment map of segment ${segmentNumber}`,
-    }),
-  )
-  const indexes = (elements: HTMLElement[]) =>
-    elements.flatMap((element, index) =>
-      element.hasAttribute('data-highlighted') ? [index] : [],
-    )
-  return {
-    stations: indexes(map.queryAllByTestId('segment-map-station')),
-    shots: indexes(map.queryAllByTestId('segment-map-shot')),
-    shotEnds: map.queryAllByTestId('segment-map-shot-end').length,
-  }
-}
-
-// The station and shot rows of the form, and the labels of the ones highlighted.
-function rows() {
-  return screen.getAllByTestId('segment-row')
-}
-
-function row(label: string) {
-  const found = rows().find((element) => within(element).queryByText(label))
-  if (!found) {
-    throw new Error(`No row ${label}`)
-  }
-  return found
-}
-
-function highlightedRows() {
-  return rows()
-    .filter((element) => element.hasAttribute('data-highlighted'))
-    .map((element) => within(element).getByText(/^(Station|Shot) /).textContent)
-}
-
-// The segment map's drawing, shown at its own size at the page's corner, as the test environment lays nothing out.
-function mapDrawing(segmentNumber: number) {
-  const drawing = screen.getByRole('img', {
-    name: `Segment map of segment ${segmentNumber}`,
-  })
-  vi.spyOn(drawing, 'getBoundingClientRect').mockReturnValue(
-    DOMRect.fromRect({ x: 0, y: 0, width: 400, height: 300 }),
-  )
-  return drawing
-}
-
-// Where the segment map draws a station, and the middle of a shot, in the drawing's units.
-function stationAt(index: number) {
-  const station = screen.getAllByTestId('segment-map-station')[index]
-  return {
-    clientX: Number(station.getAttribute('cx')),
-    clientY: Number(station.getAttribute('cy')),
-  }
-}
-
-function shotMiddle(index: number) {
-  const shot = screen.getAllByTestId('segment-map-shot')[index]
-  const at = (name: string) => Number(shot.getAttribute(name))
-  return {
-    clientX: (at('x1') + at('x2')) / 2,
-    clientY: (at('y1') + at('y2')) / 2,
   }
 }
 
