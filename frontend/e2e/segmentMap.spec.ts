@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { editReadings, expect, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
 // The segment map on the entry screen. The rest of the screen is in segments.spec.ts.
@@ -76,7 +76,9 @@ test.describe('Segment map', () => {
     )
     expect(created.ok()).toBe(true)
     const { id } = (await created.json()) as { id: number }
+    // A saved segment opens in map mode on a wide screen, and the form's rows are in edit mode.
     await page.goto(`/projects/${projectId}/segments/${id}`)
+    await editReadings(page)
     const rows = page.getByTestId('segment-row')
 
     for (const [index, label] of [
