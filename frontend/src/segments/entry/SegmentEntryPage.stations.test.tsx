@@ -12,6 +12,7 @@ import {
   removeStation,
   savedSegment,
 } from '../fixtures'
+import { fill } from '../../test/fill'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -159,7 +160,7 @@ describe('inserting and removing stations', () => {
     await openSavedSegment()
     await insertStationAfter('Station 3.0')
 
-    await user.type(screen.getByLabelText('Shot 3.2 distance (m)'), '1')
+    await fill(user, screen.getByLabelText('Shot 3.2 distance (m)'), '1')
 
     expect(flaggedShots()).toEqual([])
     expect(
@@ -208,7 +209,7 @@ describe('inserting and removing stations', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(
       '1 shot needs checking.',
     )
-    await user.type(screen.getByLabelText('Shot 3.4 azimuth (°)'), '0')
+    await fill(user, screen.getByLabelText('Shot 3.4 azimuth (°)'), '0')
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
@@ -229,10 +230,10 @@ describe('inserting and removing stations', () => {
 
     await removeStation('Station 3.0')
     await insertStationAfter('Station 3.0')
-    await user.type(screen.getByLabelText('Shot 3.1 distance (m)'), '2')
-    await user.type(screen.getByLabelText('Shot 3.1 azimuth (°)'), '90')
-    await user.type(screen.getByLabelText('Shot 3.1 note'), 'New')
-    await user.type(screen.getByLabelText('Station 3.1 depth (m)'), '10')
+    await fill(user, screen.getByLabelText('Shot 3.1 distance (m)'), '2')
+    await fill(user, screen.getByLabelText('Shot 3.1 azimuth (°)'), '90')
+    await fill(user, screen.getByLabelText('Shot 3.1 note'), 'New')
+    await fill(user, screen.getByLabelText('Station 3.1 depth (m)'), '10')
     await user.click(
       screen.getByRole('button', {
         name: 'Shot 3.2 distance and azimuth are right',

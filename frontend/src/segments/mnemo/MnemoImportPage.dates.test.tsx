@@ -4,6 +4,7 @@ import { setSession } from '../../auth/session'
 import { jsonResponse } from '../../test/mockFetch'
 import { rejected } from '../fixtures'
 import { checkbox, mockImportApi, openList, ticked } from './fixtures'
+import { fill } from '../../test/fill'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -44,7 +45,7 @@ describe('correcting a recording’s date', () => {
     })
 
     const { user, router } = await openList()
-    await user.type(dateField('B01'), '2026-02-14')
+    await fill(user, dateField('B01'), '2026-02-14')
     await user.click(checkbox('B01'))
     await user.click(screen.getByRole('button', { name: 'Import' }))
 
@@ -76,8 +77,7 @@ describe('correcting a recording’s date', () => {
     )
 
     const { user } = await openList()
-    await user.clear(dateField('B52'))
-    await user.type(dateField('B52'), '2099-01-01')
+    await fill(user, dateField('B52'), '2099-01-01')
     await user.click(screen.getByRole('button', { name: 'Select all' }))
     await user.click(screen.getByRole('button', { name: 'Import' }))
 

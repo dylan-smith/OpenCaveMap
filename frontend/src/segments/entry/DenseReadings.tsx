@@ -24,11 +24,11 @@ const headings = ['Station or shot', 'Depth or distance', 'Azimuth', 'Note']
 const readingColumns = [0, 1]
 // Each column is sized to its content, with the cells' padding, as no heading is shown. The first holds a shot's
 // mark, its indent and "12.345". Each reading's holds "123.45 m", wider than "405.02 ft" and "359.99°", with room to
-// spare between the columns. The note's icon has what is left, even beside a scroll bar, and map mode's column for
-// the list is as wide as these need (see MapMode). A longer reading is cut to fit, and shows in full under the
-// pointer.
+// spare between the columns. The note's icon has what is left, even beside a vertical scroll bar, and map mode's
+// column for the list is as wide as these need (see MapMode). A longer reading is cut to fit, and shows in full under
+// the pointer.
 const markWidth = 78
-const readingWidth = 74
+const readingWidth = 78
 
 // Map mode's readings: a read-only line with the survey date, name and segment note, then a table with a line for each
 // station and shot. The whole list is one control that switches to edit mode, and scrolls on its own. A click on a
@@ -52,6 +52,8 @@ function DenseReadings({
       sx={{
         height: '100%',
         overflowY: 'auto',
+        // Never scrolls sideways, whatever is in it.
+        overflowX: 'hidden',
         // Holds the hidden header text, which is positioned, so it scrolls and is clipped with the list rather than
         // stretching the page.
         position: 'relative',
@@ -71,10 +73,17 @@ function DenseReadings({
       >
         Click to edit
       </Typography>
-      {/* The date and name are cut to fit, so the segment note's icon after them always shows. */}
+      {/* The date and name are cut to fit, so the segment note's icon after them always shows. The line holds the
+          note's hidden text, which is positioned, and would otherwise be placed past the list's right edge. */}
       <Typography
         variant="body2"
-        sx={{ display: 'flex', alignItems: 'center', gap: 0.5, mb: 1 }}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 0.5,
+          mb: 1,
+          position: 'relative',
+        }}
       >
         <Box component="span" title={line.text} sx={cutToFit}>
           {line.text}
