@@ -2,6 +2,7 @@ import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
+import { fill } from '../../test/fill'
 import {
   jsonResponse,
   unreachable,
@@ -105,8 +106,7 @@ describe('saving and deleting in map mode', () => {
     mockApi()
     await openSavedSegment()
     await user.click(denseList())
-    await user.clear(screen.getByLabelText('Station 3.1 depth (m)'))
-    await user.type(screen.getByLabelText('Station 3.1 depth (m)'), 'deep')
+    await fill(user, screen.getByLabelText('Station 3.1 depth (m)'), 'deep')
     await user.click(smallMap())
 
     await user.click(saveButton())
