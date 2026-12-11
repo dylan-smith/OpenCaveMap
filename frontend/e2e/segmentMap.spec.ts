@@ -76,6 +76,7 @@ test.describe('Segment map', () => {
     )
     expect(created.ok()).toBe(true)
     const { id } = (await created.json()) as { id: number }
+    // A saved segment opens in map mode on a wide screen, and the form's rows are in edit mode.
     await page.goto(`/projects/${projectId}/segments/${id}`)
     await editReadings(page)
     const rows = page.getByTestId('segment-row')
