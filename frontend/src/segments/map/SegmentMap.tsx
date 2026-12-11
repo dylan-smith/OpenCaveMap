@@ -21,7 +21,8 @@ const highlightedShotWidth = 5
 // drawing's own units, which set its shape: it fills the width it is given. With fill it fills its container's width
 // and height instead, and takes its shape from them. highlight is a station or shot to pick out, and one that isn't
 // drawn picks out nothing. onHover and onHoverEnd report the station or shot the pointer comes over and leaves, each
-// with a hover area wider than what is drawn (see useSegmentMapPointer).
+// with a hover area wider than what is drawn (see useSegmentMapPointer). Without bordered it leaves its border to the
+// box it is in, the same width as its own.
 function SegmentMap({
   readings,
   label,
@@ -31,6 +32,7 @@ function SegmentMap({
   highlight,
   onHover,
   onHoverEnd,
+  bordered = true,
 }: {
   readings: SegmentReadings
   label?: string
@@ -40,6 +42,7 @@ function SegmentMap({
   highlight?: SegmentMapHighlight
   onHover?: (target: SegmentMapHighlight) => void
   onHoverEnd?: () => void
+  bordered?: boolean
 }) {
   const { ref: boxRef, size: boxSize } = useBoxSize<HTMLDivElement>(fill)
   const { width, height } = boxSize ?? {
@@ -70,9 +73,7 @@ function SegmentMap({
     <Box
       ref={boxRef}
       sx={{
-        border: 1,
-        borderColor: 'divider',
-        borderRadius: 1,
+        ...(bordered && { border: 1, borderColor: 'divider', borderRadius: 1 }),
         color: 'primary.main',
         lineHeight: 0,
         height: fill ? '100%' : undefined,
