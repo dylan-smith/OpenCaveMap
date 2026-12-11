@@ -13,7 +13,7 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
 {
     private readonly WebApplicationFactory<Program> webFactory = TestApi.Configure(factory);
 
-    // A date is sent as YYYY-MM-DD and a reading as a number. Anything else can't be read, so it never reaches the
+    // A date is sent as YYYY-MM-DD, a reading as a number and a shot type by its name. Anything else can't be read, so it never reaches the
     // validator and has no message of its own.
     [Theory]
     [InlineData("surveyDate", "\"2026-02-30\"")]
@@ -26,6 +26,8 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
     [InlineData("stations[1].depth", "1e40")]
     [InlineData("shots[0].distance", "true")]
     [InlineData("shots[0].azimuth", "\"045\"")]
+    [InlineData("shots[0].type", "\"reference\"")]
+    [InlineData("shots[0].type", "1")]
     public async Task Create_RejectsAFieldOfTheWrongType_AndSavesNothing(string path, string json)
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
@@ -51,6 +53,7 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
     [InlineData("stations[1].depth", "null", "stations[1].depth", "Depth is required.")]
     [InlineData("shots[0].distance", "null", "shots[0].distance", "Distance is required.")]
     [InlineData("shots[0].azimuth", "null", "shots[0].azimuth", "Azimuth is required.")]
+    [InlineData("shots[0].type", "null", "shots[0].type", "Shot type is required.")]
     [InlineData("shots[0].azimuth", "-0.0001", "shots[0].azimuth", "Azimuth must be from 0 to 360.")]
     // Would round to 360, but it was sent over it.
     [InlineData("shots[0].azimuth", "360.0001", "shots[0].azimuth", "Azimuth must be from 0 to 360.")]

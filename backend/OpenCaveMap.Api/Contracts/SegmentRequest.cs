@@ -78,5 +78,8 @@ public class ShotRequest
         ErrorMessage = "Azimuth must be from 0 to 360.")]
     public decimal? Azimuth { get; set; }
 
+    [Required(ErrorMessage = "Shot type is required.")]
+    public ShotType? Type { get; set; }
+
     public string? Note { get; set; }
 }

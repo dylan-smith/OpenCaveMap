@@ -81,7 +81,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             Note: null,
             project.UnitSystem,
             [BlankStation(), BlankStation()],
-            [new ShotResponse(Id: null, Distance: null, Azimuth: null, Note: null)]));
+            [new ShotResponse(Id: null, Distance: null, Azimuth: null, ShotType.Permanent, Note: null)]));
 
         static StationResponse BlankStation()
         {
@@ -226,6 +226,6 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             [.. segment.Shots
                 .OrderBy(shot => shot.Position)
                 .Select(shot => new ShotResponse(
-                    shot.Id, LengthUnits.FromMetres(shot.Distance, unitSystem), shot.Azimuth, shot.Note))]);
+                    shot.Id, LengthUnits.FromMetres(shot.Distance, unitSystem), shot.Azimuth, shot.Type, shot.Note))]);
     }
 }

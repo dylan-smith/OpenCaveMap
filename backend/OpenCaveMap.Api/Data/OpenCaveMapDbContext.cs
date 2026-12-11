@@ -173,6 +173,11 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
             shot.Property(item => item.Azimuth)
                 .HasPrecision(6, 3);
 
+            // Stored by name, as a project's unit system is.
+            shot.Property(item => item.Type)
+                .HasConversion<string>()
+                .HasMaxLength(10);
+
             shot.Property(item => item.Note)
                 .HasMaxLength(500);
         });

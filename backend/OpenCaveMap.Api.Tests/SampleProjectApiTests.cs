@@ -55,6 +55,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([12, 9, 15, 11.5m, 12, 6], Distances(main));
         Assert.Equal([45, 62, 78, 110, 95, 70], Azimuths(main));
         Assert.Equal([null, null, null, "restriction", null, null], Notes(main["shots"]));
+        Assert.Equal(["permanent", "permanent", "permanent", "permanent", "permanent", "permanent"], Types(main));
 
         var jump = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segments[1]!["id"]}");
         Assert.Null((string?)jump["note"]);
@@ -64,6 +65,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([6, 9, 7.5m], Distances(jump));
         Assert.Equal([350, 5, 330], Azimuths(jump));
         Assert.Equal([null, "low bedding plane", null], Notes(jump["shots"]));
+        Assert.Equal(["jump", "permanent", "permanent"], Types(jump));
 
         var downstream = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segments[0]!["id"]}");
         Assert.Equal(
@@ -74,6 +76,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([15, 12, 18, 10], Distances(downstream));
         Assert.Equal([225, 210, 238, 190], Azimuths(downstream));
         Assert.Equal([null, null, null, "restriction"], Notes(downstream["shots"]));
+        Assert.Equal(["permanent", "permanent", "permanent", "permanent"], Types(downstream));
     }
 
     [Fact]
@@ -120,6 +123,11 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
     private static IEnumerable<decimal> Azimuths(JsonNode segment)
     {
         return segment["shots"]!.AsArray().Select(row => (decimal)row!["azimuth"]!);
+    }
+
+    private static IEnumerable<string?> Types(JsonNode segment)
+    {
+        return segment["shots"]!.AsArray().Select(row => (string?)row!["type"]);
     }
 
     private static IEnumerable<string?> Notes(JsonNode? rows)

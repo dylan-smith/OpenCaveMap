@@ -22,4 +22,5 @@ public record StationResponse(int? Id, decimal? Depth, string? Note);
 
 /// <param name="Distance">In the segment's unit system, or null when it hasn't been entered.</param>
 /// <param name="Azimuth">In degrees, or null when it hasn't been entered.</param>
-public record ShotResponse(int? Id, decimal? Distance, decimal? Azimuth, string? Note);
+/// <param name="Type">A new shot is a permanent shot until the surveyor marks it as another type.</param>
+public record ShotResponse(int? Id, decimal? Distance, decimal? Azimuth, ShotType Type, string? Note);

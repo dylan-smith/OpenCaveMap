@@ -30,7 +30,7 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
                 { "id": null, "depth": null, "note": null }
               ],
               "shots": [
-                { "id": null, "distance": null, "azimuth": null, "note": null }
+                { "id": null, "distance": null, "azimuth": null, "type": "permanent", "note": null }
               ]
             }
             """,
@@ -54,8 +54,8 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
                 new JsonObject { ["id"] = null, ["depth"] = 12.50m, ["note"] = "   " },
                 new JsonObject { ["id"] = null, ["depth"] = 0, ["note"] = null }),
             ["shots"] = new JsonArray(
-                new JsonObject { ["id"] = null, ["distance"] = 30.00m, ["azimuth"] = 45, ["note"] = "Restriction" },
-                new JsonObject { ["id"] = null, ["distance"] = 18.125, ["azimuth"] = 359.5, ["note"] = null }),
+                new JsonObject { ["id"] = null, ["distance"] = 30.00m, ["azimuth"] = 45, ["type"] = "permanent", ["note"] = "Restriction" },
+                new JsonObject { ["id"] = null, ["distance"] = 18.125, ["azimuth"] = 359.5, ["type"] = "jump", ["note"] = null }),
         });
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
@@ -78,8 +78,8 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
                 { "depth": 0, "note": null }
               ],
               "shots": [
-                { "distance": 30, "azimuth": 45, "note": "Restriction" },
-                { "distance": 18.125, "azimuth": 359.5, "note": null }
+                { "distance": 30, "azimuth": 45, "type": "permanent", "note": "Restriction" },
+                { "distance": 18.125, "azimuth": 359.5, "type": "jump", "note": null }
               ]
             }
             """,
@@ -153,13 +153,13 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
                 new JsonObject { ["depth"] = 3.048m, ["note"] = "Line arrow" },
                 new JsonObject { ["depth"] = 6.096m }),
             ["shots"] = new JsonArray(
-                new JsonObject { ["distance"] = 9.144m, ["azimuth"] = 359.5m, ["note"] = "Restriction" }),
+                new JsonObject { ["distance"] = 9.144m, ["azimuth"] = 359.5m, ["type"] = "permanent", ["note"] = "Restriction" }),
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var created = (await response.Content.ReadFromJsonAsync<JsonNode>())!;
         var inserted = created.DeepClone();
         inserted["stations"]!.AsArray().Insert(1, new JsonObject { ["depth"] = 7.62m });
-        inserted["shots"]!.AsArray().Add(new JsonObject { ["distance"] = 1.524m, ["azimuth"] = 45 });
+        inserted["shots"]!.AsArray().Add(new JsonObject { ["distance"] = 1.524m, ["azimuth"] = 45, ["type"] = "permanent" });
         await PutJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}", inserted);
         await SetUnitSystemAsync(client, projectId, "imperial");
 
@@ -214,8 +214,8 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
                 { "id": {{created["stations"]![2]!["id"]}}, "depth": 10, "note": null }
               ],
               "shots": [
-                { "id": {{created["shots"]![0]!["id"]}}, "distance": 8.125, "azimuth": 90, "note": null },
-                { "id": {{created["shots"]![1]!["id"]}}, "distance": 4, "azimuth": 90, "note": null }
+                { "id": {{created["shots"]![0]!["id"]}}, "distance": 8.125, "azimuth": 90, "type": "permanent", "note": null },
+                { "id": {{created["shots"]![1]!["id"]}}, "distance": 4, "azimuth": 90, "type": "permanent", "note": null }
               ]
             }
             """,

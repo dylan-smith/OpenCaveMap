@@ -19,7 +19,15 @@ function draft(
       { id: 101, depth: null, note: 'Line arrow' },
       { id: 102, depth: null, note: null },
     ],
-    shots: [{ id: 201, distance: null, azimuth: null, note: 'Restriction' }],
+    shots: [
+      {
+        id: 201,
+        distance: null,
+        azimuth: null,
+        type: 'permanent',
+        note: 'Restriction',
+      },
+    ],
   })
   return {
     ...opened,

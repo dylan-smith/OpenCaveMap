@@ -38,6 +38,7 @@ public static class SegmentReplacement
             shot.Position = index + 1;
             shot.Distance = row.Distance;
             shot.Azimuth = row.Azimuth;
+            shot.Type = row.Type;
             shot.Note = row.Note;
         }
     }

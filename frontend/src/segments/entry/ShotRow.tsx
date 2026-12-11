@@ -6,7 +6,8 @@ import Typography from '@mui/material/Typography'
 import type { RowHandlers } from './rowHandlers'
 import { rowGap, rowHighlightSx } from './rowHighlight'
 import { dotSize, labelWidth, shotIndent } from './rowLayout'
-import { readingMaxLength, rowField } from './segmentDraft'
+import type { ShotType } from '../api'
+import { readingMaxLength, rowField, shotTypes } from './segmentDraft'
 import type { DraftShot } from './segmentDraft'
 
 // A flagged shot is marked with a warning border, and also in words, so it doesn't rely on colour. Its distance and
@@ -127,6 +128,29 @@ export const ShotRow = memo(function ShotRow({
           },
         }}
       />
+      {/* Most shots are permanent, so Tab skips the type, as it does the notes. Alt+T in a reading reaches it, and the
+          arrow keys choose one. */}
+      <TextField
+        select
+        size="small"
+        label="Type"
+        value={shot.type}
+        inputRef={handlers.inputRef(rowField(key, 'type'))}
+        onChange={(event) =>
+          handlers.changeShot(key, { type: event.target.value as ShotType })
+        }
+        sx={{ width: 130 }}
+        slotProps={{
+          select: { native: true },
+          htmlInput: { 'aria-label': `${label} type`, tabIndex: -1 },
+        }}
+      >
+        {shotTypes.map(({ value, name }) => (
+          <option key={value} value={value}>
+            {name}
+          </option>
+        ))}
+      </TextField>
       <TextField
         size="small"
         label="Note"

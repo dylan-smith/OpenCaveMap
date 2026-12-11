@@ -25,7 +25,7 @@ public class SegmentValidatorTests
         Assert.Equal("Main line", segment.Name);
         Assert.Equal("Good visibility", segment.Note);
         Assert.Equal([new ValidStation(null, 3m, null), new ValidStation(null, 12.5m, null)], segment.Stations);
-        Assert.Equal([new ValidShot(null, 30m, 45m, null)], segment.Shots);
+        Assert.Equal([new ValidShot(null, 30m, 45m, ShotType.Permanent, null)], segment.Shots);
     }
 
     // The sample project is written as checked segments, without going through the validator. Sent as a user would
@@ -43,7 +43,7 @@ public class SegmentValidatorTests
                 Note = sample.Note,
                 Stations = [.. sample.Stations.Select(row => new StationRequest { Depth = row.Depth, Note = row.Note })],
                 Shots = [.. sample.Shots.Select(row =>
-                    new ShotRequest { Distance = row.Distance, Azimuth = row.Azimuth, Note = row.Note })],
+                    new ShotRequest { Distance = row.Distance, Azimuth = row.Azimuth, Type = row.Type, Note = row.Note })],
             });
 
             Assert.Empty(errors);
@@ -277,7 +277,7 @@ public class SegmentValidatorTests
         var request = ValidRequest();
         request.Stations = [.. Enumerable.Range(0, stationCount).Select(_ => new StationRequest { Depth = 3 })];
         request.Shots = shotCount is int count
-            ? [.. Enumerable.Range(0, count).Select(_ => new ShotRequest { Distance = 5, Azimuth = 90 })]
+            ? [.. Enumerable.Range(0, count).Select(_ => new ShotRequest { Distance = 5, Azimuth = 90, Type = ShotType.Permanent })]
             : null;
 
         AssertRejected(request, new() { ["shots"] = ["A segment needs exactly one fewer shot than it has stations."] });
@@ -332,7 +332,7 @@ public class SegmentValidatorTests
             Name = "Main line",
             Note = "Good visibility",
             Stations = [new StationRequest { Depth = 3 }, new StationRequest { Depth = 12.5m }],
-            Shots = [new ShotRequest { Distance = 30, Azimuth = 45 }],
+            Shots = [new ShotRequest { Distance = 30, Azimuth = 45, Type = ShotType.Permanent }],
         };
     }
 
@@ -414,7 +414,7 @@ public class SegmentValidatorTests
     {
         var request = ValidRequest();
         request.Stations = [.. stationIds.Select(id => new StationRequest { Id = id, Depth = 3 })];
-        request.Shots = [.. shotIds.Select(id => new ShotRequest { Id = id, Distance = 5, Azimuth = 90 })];
+        request.Shots = [.. shotIds.Select(id => new ShotRequest { Id = id, Distance = 5, Azimuth = 90, Type = ShotType.Permanent })];
         return request;
     }
 

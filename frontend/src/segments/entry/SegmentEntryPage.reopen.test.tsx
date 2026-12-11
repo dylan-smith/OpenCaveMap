@@ -58,11 +58,13 @@ describe('reopening a saved segment', () => {
       ['Station 3.0 note', 'Line arrow'],
       ['Shot 3.1 distance (m)', '30'],
       ['Shot 3.1 azimuth (°)', '45'],
+      ['Shot 3.1 type', 'permanent'],
       ['Shot 3.1 note', ''],
       ['Station 3.1 depth (m)', '12.35'],
       ['Station 3.1 note', ''],
       ['Shot 3.2 distance (m)', '8.13'],
       ['Shot 3.2 azimuth (°)', '359.5'],
+      ['Shot 3.2 type', 'jump'],
       ['Shot 3.2 note', 'Restriction'],
       ['Station 3.2 depth (m)', '7'],
       ['Station 3.2 note', ''],
@@ -116,8 +118,14 @@ describe('reopening a saved segment', () => {
         { id: 103, depth: 7, note: '' },
       ],
       shots: [
-        { id: 201, distance: 31, azimuth: 45, note: 'Low' },
-        { id: 202, distance: 8.125, azimuth: 359.5, note: 'Restriction' },
+        { id: 201, distance: 31, azimuth: 45, type: 'permanent', note: 'Low' },
+        {
+          id: 202,
+          distance: 8.125,
+          azimuth: 359.5,
+          type: 'jump',
+          note: 'Restriction',
+        },
       ],
     })
     expect(trackEvent).toHaveBeenCalledWith('SegmentUpdated')
@@ -158,6 +166,7 @@ describe('reopening a saved segment', () => {
       id: null,
       distance: 4,
       azimuth: 180,
+      type: 'permanent',
       note: '',
     })
   })

@@ -35,7 +35,7 @@ public static class SampleProject
             null,
             [Station(18.5m, "Jump from the main line"), Station(19.5m), Station(20),
                 Station(20, "line ends, passage continues")],
-            [Shot(6, 350), Shot(9, 5, "low bedding plane"), Shot(7.5m, 330)]),
+            [JumpShot(6, 350), Shot(9, 5, "low bedding plane"), Shot(7.5m, 330)]),
         new(
             new DateOnly(2026, 4, 2),
             "Downstream to the sump",
@@ -68,6 +68,11 @@ public static class SampleProject
 
     private static ValidShot Shot(decimal distance, decimal azimuth, string? note = null)
     {
-        return new ValidShot(Id: null, distance, azimuth, note);
+        return new ValidShot(Id: null, distance, azimuth, ShotType.Permanent, note);
+    }
+
+    private static ValidShot JumpShot(decimal distance, decimal azimuth)
+    {
+        return new ValidShot(Id: null, distance, azimuth, ShotType.Jump, Note: null);
     }
 }

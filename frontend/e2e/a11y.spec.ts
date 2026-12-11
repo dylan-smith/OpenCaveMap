@@ -58,7 +58,7 @@ test.describe('Accessibility', () => {
           unitSystem: 'metric',
           name: 'Main line',
           stations: [{ depth: 3 }, { depth: 7 }],
-          shots: [{ distance: 12.5, azimuth: 45 }],
+          shots: [{ distance: 12.5, azimuth: 45, type: 'permanent' }],
         },
       })
       expect(segment.ok()).toBe(true)
@@ -74,7 +74,7 @@ test.describe('Accessibility', () => {
     }
   })
 
-  test('segment entry screen with a segment map has no detectable accessibility violations', async ({
+  test('segment entry screen with a segment map and a jump shot has no detectable accessibility violations', async ({
     page,
     request,
   }) => {
@@ -89,6 +89,7 @@ test.describe('Accessibility', () => {
       await page.getByLabel('Station 1.0 depth (m)').fill('3')
       await page.getByLabel('Shot 1.1 distance (m)').fill('12.5')
       await page.getByLabel('Shot 1.1 azimuth (°)').fill('45')
+      await page.getByLabel('Shot 1.1 type').selectOption('Jump')
       await page.getByLabel('Station 1.1 depth (m)').fill('7')
       await expect(
         page

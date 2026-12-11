@@ -62,6 +62,27 @@ public class SqlServerTests(SqlServerFixture sql)
             await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}"));
     }
 
+    // The script that added shot types gave every shot already saved the column's default, which must be a permanent
+    // shot. A jump shot set back to that default shows it.
+    [Fact]
+    public async Task AShotGivenTheColumnsDefaultType_IsAPermanentShot()
+    {
+        using var client = TestApi.SignInAsNewUser(sql.Api);
+        var projectId = await CreateProjectAsync(client);
+        var segment = await PostCreatedAsync(
+            client,
+            $"/api/projects/{projectId}/segments",
+            SegmentBody("metric", "2026-11-21", ["3", "12.5"], ["30"], "45", "Main line", "Good visibility", "Line arrow"));
+        Assert.Equal("jump", (string?)segment["shots"]![0]!["type"]);
+        Assert.Equal(1, await sql.QueryScalarAsync<int>(
+            "UPDATE Shots SET Type = DEFAULT WHERE Id = @id; SELECT @@ROWCOUNT;",
+            new SqlParameter("id", (int)segment["shots"]![0]!["id"]!)));
+
+        var saved = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}");
+
+        Assert.Equal("permanent", (string?)saved["shots"]![0]!["type"]);
+    }
+
     // The fingerprint an import stores is read back whole, so the recording is listed as already imported. The
     // excerpt's B03 is at position 1.
     [Fact]
@@ -161,7 +182,7 @@ public class SqlServerTests(SqlServerFixture sql)
             ["stations"] = new JsonArray([.. depths.Select(depth =>
                 new JsonObject { ["id"] = null, ["depth"] = Number(depth), ["note"] = rowNote })]),
             ["shots"] = new JsonArray([.. distances.Select(distance =>
-                new JsonObject { ["id"] = null, ["distance"] = Number(distance), ["azimuth"] = Number(azimuth), ["note"] = rowNote })]),
+                new JsonObject { ["id"] = null, ["distance"] = Number(distance), ["azimuth"] = Number(azimuth), ["type"] = "jump", ["note"] = rowNote })]),
         };
     }
 

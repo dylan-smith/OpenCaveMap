@@ -29,6 +29,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         body["shots"]![0]!["distance"] = 7;
         body["shots"]![0]!["azimuth"] = 270;
         body["shots"]![0]!["note"] = "Restriction";
+        body["shots"]![0]!["type"] = "jump";
 
         var response = await client.PutAsJsonAsync(url, body);
 
@@ -42,7 +43,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
                 { "id": {{segment["stations"]![1]!["id"]}}, "depth": 15.5, "note": "Jump left" }
               ],
               "shots": [
-                { "id": {{segment["shots"]![0]!["id"]}}, "distance": 7, "azimuth": 270, "note": "Restriction" }
+                { "id": {{segment["shots"]![0]!["id"]}}, "distance": 7, "azimuth": 270, "type": "jump", "note": "Restriction" }
               ]
             }
             """;
@@ -82,7 +83,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         var segment = await CreateSegmentAsync(client, projectId, "2026-11-21");
         var body = segment.DeepClone();
         body["stations"]!.AsArray().Add(new JsonObject { ["id"] = null, ["depth"] = 4, ["note"] = "Sump" });
-        body["shots"]!.AsArray().Add(new JsonObject { ["id"] = null, ["distance"] = 6, ["azimuth"] = 180, ["note"] = null });
+        body["shots"]!.AsArray().Add(new JsonObject { ["id"] = null, ["distance"] = 6, ["azimuth"] = 180, ["type"] = "permanent", ["note"] = null });
 
         var saved = await PutJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}", body);
 
@@ -129,7 +130,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         body["shots"]![1]!["note"] = "Restriction";
         // Inserts a station after 1.0, with the shot arriving at it.
         body["stations"]!.AsArray().Insert(1, new JsonObject { ["id"] = null, ["depth"] = 10.5, ["note"] = "Missed" });
-        body["shots"]!.AsArray().Insert(0, new JsonObject { ["id"] = null, ["distance"] = 0.5, ["azimuth"] = 10, ["note"] = null });
+        body["shots"]!.AsArray().Insert(0, new JsonObject { ["id"] = null, ["distance"] = 0.5, ["azimuth"] = 10, ["type"] = "permanent", ["note"] = null });
 
         var saved = await PutJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}", body);
 

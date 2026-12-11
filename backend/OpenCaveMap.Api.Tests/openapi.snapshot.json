@@ -378,11 +378,22 @@
               "null",
               "string"
             ]
+          },
+          "type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ShotType"
+              }
+            ]
           }
         },
         "required": [
           "distance",
-          "azimuth"
+          "azimuth",
+          "type"
         ],
         "type": "object"
       },
@@ -414,15 +425,25 @@
               "null",
               "string"
             ]
+          },
+          "type": {
+            "$ref": "#/components/schemas/ShotType"
           }
         },
         "required": [
           "id",
           "distance",
           "azimuth",
+          "type",
           "note"
         ],
         "type": "object"
+      },
+      "ShotType": {
+        "enum": [
+          "permanent",
+          "jump"
+        ]
       },
       "StationRequest": {
         "properties": {

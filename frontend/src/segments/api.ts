@@ -44,10 +44,14 @@ export type Station = {
   note: string | null
 }
 
+// A permanent shot was surveyed along line left in the cave, and a jump shot along a temporary line.
+export type ShotType = 'permanent' | 'jump'
+
 export type Shot = {
   id: number | null
   distance: number | null
   azimuth: number | null
+  type: ShotType
   note: string | null
 }
 
@@ -64,6 +68,7 @@ export type SegmentRequest = {
     id: number | null
     distance: number | null
     azimuth: number | null
+    type: ShotType
     note: string
   }[]
 }

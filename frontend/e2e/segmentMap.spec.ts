@@ -68,8 +68,8 @@ test.describe('Segment map', () => {
           unitSystem: 'imperial',
           stations: [{ depth: 10 }, { depth: 14.7 }, { depth: 12 }],
           shots: [
-            { distance: 19, azimuth: 213 },
-            { distance: 8, azimuth: 300 },
+            { distance: 19, azimuth: 213, type: 'permanent' },
+            { distance: 8, azimuth: 300, type: 'permanent' },
           ],
         },
       },

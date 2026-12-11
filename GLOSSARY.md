@@ -37,6 +37,18 @@ _Avoid_: Point, node, waypoint
 The measurement between two consecutive stations: a distance and an azimuth.
 _Avoid_: Leg, vector
 
+**Shot type**:
+Whether a shot is a permanent shot or a jump shot. Every shot has exactly one.
+_Avoid_: Line type, shot kind
+
+**Permanent shot**:
+A shot surveyed along line that is left in the cave. A shot is a permanent shot unless the surveyor marks it as another type.
+_Avoid_: Normal shot, ordinary shot, main shot
+
+**Jump shot**:
+A shot surveyed along a temporary line, one a diver lays from a jump or gap spool to bridge from one permanent line to another, or across a gap in one, and reels in again afterwards. A shot is not a jump shot unless the surveyor marks it as one.
+_Avoid_: Gap shot, temporary shot, jump line
+
 **Azimuth**:
 The compass direction of a shot, from one station towards the next.
 _Avoid_: Bearing, heading

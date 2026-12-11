@@ -29,6 +29,7 @@ public static class SegmentFactory
                 Position = index + 1,
                 Distance = shot.Distance,
                 Azimuth = shot.Azimuth,
+                Type = shot.Type,
                 Note = shot.Note,
             })],
         };
