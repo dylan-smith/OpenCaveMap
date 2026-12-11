@@ -7,10 +7,23 @@ const barWidth = 4
 
 const tint = (theme: Theme) => alpha(theme.palette.secondary.main, 0.1)
 
+// The space between one row's fields and the next's, in px. A row's fields' floating labels sit on their top edges, so
+// they reach up into the gap above the row, which therefore belongs to that row.
+export const rowGap = 12
+
+// Where a row is, for its highlight: how far right of the form's edge it starts (inset), whether the gap above it lies
+// outside its box (gapAbove, as a station's does, in the shot row's padding before it), and whether the next row's gap
+// lies inside its box (gapBelow, as a shot row's padding does).
+export type RowArea = { inset?: number; gapAbove?: boolean; gapBelow?: boolean }
+
 // A station or shot row's highlight: a tinted background and a bar on its left edge, in the colour the segment map
-// highlights in, so it doesn't rely on the tint alone. It is drawn behind the row and takes no space, so the row's
-// fields stay where they are. inset is how far right of the form's edge the row itself starts.
-export function rowHighlightSx(highlighted: boolean, inset = 0) {
+// highlights in, so it doesn't rely on the tint alone. It covers the row's fields and the gap above them, with their
+// floating labels, and none of the next row's gap. It is drawn behind the row and takes no space, so the row's fields
+// stay where they are.
+export function rowHighlightSx(
+  highlighted: boolean,
+  { inset = 0, gapAbove = false, gapBelow = false }: RowArea = {},
+) {
   return {
     position: 'relative',
     isolation: 'isolate',
@@ -19,8 +32,8 @@ export function rowHighlightSx(highlighted: boolean, inset = 0) {
         content: '""',
         position: 'absolute',
         zIndex: -1,
-        top: 0,
-        bottom: 0,
+        top: gapAbove ? -rowGap : 0,
+        bottom: gapBelow ? rowGap : 0,
         right: 0,
         left: -(gutter + inset),
         borderLeft: `${barWidth}px solid`,

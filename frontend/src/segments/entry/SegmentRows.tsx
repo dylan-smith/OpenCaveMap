@@ -5,7 +5,7 @@ import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { stationKeyAction } from './readingKeys'
-import { rowHighlightSx } from './rowHighlight'
+import { rowGap, rowHighlightSx } from './rowHighlight'
 import { readingMaxLength } from './segmentDraft'
 import type { DraftShot, DraftStation } from './segmentDraft'
 
@@ -77,7 +77,8 @@ export function StationRow({
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
       sx={{
-        ...rowHighlightSx(highlighted),
+        // A station's gap above is the shot row's padding before it, or the form's gap before the first.
+        ...rowHighlightSx(highlighted, { gapAbove: true }),
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'flex-start',
@@ -228,11 +229,15 @@ export function ShotRow({
       onPointerEnter={onPointerEnter}
       onPointerLeave={onPointerLeave}
       sx={{
-        // The highlight is placed from inside the line, which is the row's left border.
-        ...rowHighlightSx(highlighted, dotSize / 2 + lineWidth / 2),
+        // The highlight is placed from inside the line, which is the row's left border. The padding is the gap above the
+        // shot's fields and the gap above the next station's.
+        ...rowHighlightSx(highlighted, {
+          inset: dotSize / 2 + lineWidth / 2,
+          gapBelow: true,
+        }),
         ml: `${dotSize / 2 - lineWidth / 2}px`,
         pl: `${shotIndent - dotSize / 2 - lineWidth / 2}px`,
-        py: 1.5,
+        py: `${rowGap}px`,
         borderLeft: `${lineWidth}px solid`,
         borderColor: shot.review ? 'warning.main' : 'divider',
         display: 'flex',

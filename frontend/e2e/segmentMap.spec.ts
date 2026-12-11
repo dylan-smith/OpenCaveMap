@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures'
+import { editReadings, expect, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
 // The segment map on the entry screen. The rest of the screen is in segments.spec.ts.
@@ -53,5 +53,62 @@ test.describe('Segment map', () => {
 
     await expect(stations).toHaveCount(3)
     await expect(shots).toHaveCount(2)
+  })
+
+  // Only a browser lays the rows out. A field's floating label sits on its top edge, above the row's fields.
+  test('highlights a row the pointer is over with a band over its own labels and fields, clear of its neighbours', async ({
+    page,
+    request,
+  }) => {
+    const created = await request.post(
+      `${projectsApiUrl}/${projectId}/segments`,
+      {
+        data: {
+          surveyDate: '2026-11-21',
+          unitSystem: 'imperial',
+          stations: [{ depth: 10 }, { depth: 14.7 }, { depth: 12 }],
+          shots: [
+            { distance: 19, azimuth: 213 },
+            { distance: 8, azimuth: 300 },
+          ],
+        },
+      },
+    )
+    expect(created.ok()).toBe(true)
+    const { id } = (await created.json()) as { id: number }
+    await page.goto(`/projects/${projectId}/segments/${id}`)
+    await editReadings(page)
+    const rows = page.getByTestId('segment-row')
+
+    for (const [index, label] of [
+      [1, 'Shot 1.1'],
+      [2, 'Station 1.1'],
+    ] as const) {
+      await rows.filter({ hasText: label }).hover()
+      await expect(rows.nth(index)).toHaveAttribute('data-highlighted')
+
+      // Each row's highlight band, if it has one, and the top and bottom of its labels and fields.
+      const [previous, own, next] = await rows.evaluateAll(
+        (elements, at) =>
+          elements.slice(at - 1, at + 2).map((row) => {
+            const box = row.getBoundingClientRect()
+            const band = getComputedStyle(row, '::before')
+            const parts = [
+              ...row.querySelectorAll('label, .MuiFormControl-root'),
+            ].map((part) => part.getBoundingClientRect())
+            return {
+              bandTop: box.top + parseFloat(band.top),
+              bandBottom: box.bottom - parseFloat(band.bottom),
+              top: Math.min(...parts.map((part) => part.top)),
+              bottom: Math.max(...parts.map((part) => part.bottom)),
+            }
+          }),
+        index,
+      )
+      expect(own.bandTop).toBeLessThanOrEqual(own.top)
+      expect(own.bandBottom).toBeGreaterThanOrEqual(own.bottom)
+      expect(own.bandTop).toBeGreaterThanOrEqual(previous.bottom)
+      expect(own.bandBottom).toBeLessThanOrEqual(next.top)
+    }
   })
 })
