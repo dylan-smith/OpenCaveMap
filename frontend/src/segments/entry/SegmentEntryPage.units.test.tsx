@@ -10,6 +10,7 @@ import {
   openNewSegment,
   savedSegment,
 } from '../fixtures'
+import { fill } from '../../test/fill'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -69,10 +70,10 @@ describe('unit system on the segment entry screen', () => {
     })
     await openNewSegment()
 
-    await user.type(screen.getByLabelText('Station 4.0 depth (ft)'), '10')
-    await user.type(screen.getByLabelText('Shot 4.1 distance (ft)'), '30')
-    await user.type(screen.getByLabelText('Shot 4.1 azimuth (°)'), '90')
-    await user.type(screen.getByLabelText('Station 4.1 depth (ft)'), '20')
+    await fill(user, screen.getByLabelText('Station 4.0 depth (ft)'), '10')
+    await fill(user, screen.getByLabelText('Shot 4.1 distance (ft)'), '30')
+    await fill(user, screen.getByLabelText('Shot 4.1 azimuth (°)'), '90')
+    await fill(user, screen.getByLabelText('Station 4.1 depth (ft)'), '20')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     await screen.findByRole('heading', { name: 'Crystal Cave' })

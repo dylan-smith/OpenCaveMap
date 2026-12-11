@@ -16,6 +16,7 @@ import {
   removeStation,
   wouldPrompt,
 } from '../fixtures'
+import { fill } from '../../test/fill'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -53,13 +54,13 @@ describe('leaving with unsaved entries', () => {
   }
 
   async function backToProject() {
-    await userEvent.click(
-      screen.getByRole('link', { name: '← Back to project' }),
-    )
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('link', { name: '← Back to project' }))
   }
 
   async function answer(button: 'Stay' | 'Leave') {
-    await userEvent.click(
+    const user = userEvent.setup()
+    await user.click(
       within(screen.getByRole('dialog', leaveDialog)).getByRole('button', {
         name: button,
       }),
@@ -96,7 +97,7 @@ describe('leaving with unsaved entries', () => {
     mockApi()
     await openSavedSegment()
 
-    await user.type(screen.getByLabelText(label), text)
+    await fill(user, screen.getByLabelText(label), text)
     await backToProject()
 
     expect(screen.getByRole('dialog', leaveDialog)).toBeInTheDocument()
@@ -108,8 +109,7 @@ describe('leaving with unsaved entries', () => {
     await openSavedSegment()
 
     const surveyDate = screen.getByLabelText(/Survey date/)
-    await user.clear(surveyDate)
-    await user.type(surveyDate, '2026-11-22')
+    await fill(user, surveyDate, '2026-11-22')
     await backToProject()
 
     expect(screen.getByRole('dialog', leaveDialog)).toBeInTheDocument()
@@ -118,10 +118,12 @@ describe('leaving with unsaved entries', () => {
   it.each([
     [
       'adding a shot and station',
-      () =>
-        userEvent.click(
+      () => {
+        const user = userEvent.setup()
+        return user.click(
           screen.getByRole('button', { name: 'Add shot and station' }),
-        ),
+        )
+      },
     ],
     ['inserting a station', () => insertStationAfter('Station 3.0')],
     ['removing a station', () => removeStation('Station 3.2')],
@@ -156,7 +158,7 @@ describe('leaving with unsaved entries', () => {
     mockApi()
     await openSavedSegment()
 
-    await user.type(screen.getByLabelText('Station 3.1 depth (m)'), '5')
+    await fill(user, screen.getByLabelText('Station 3.1 depth (m)'), '5')
     await user.click(screen.getByRole('link', { name: 'OpenCaveMap' }))
 
     expect(screen.getByRole('dialog', leaveDialog)).toBeInTheDocument()
@@ -167,17 +169,17 @@ describe('leaving with unsaved entries', () => {
     mockApi()
     const router = await openSavedSegment()
 
-    await user.type(screen.getByLabelText('Station 3.1 depth (m)'), '5')
+    await fill(user, screen.getByLabelText('Station 3.1 depth (m)'), '5')
     await user.click(
       screen.getByRole('button', { name: 'Add shot and station' }),
     )
-    await user.type(screen.getByLabelText('Shot 3.3 note'), 'Sump')
+    await fill(user, screen.getByLabelText('Shot 3.3 note'), 'Sump')
     await backToProject()
     await answer('Stay')
 
     await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
     expect(router.state.location.pathname).toBe('/projects/7/segments/12')
-    expect(screen.getByLabelText('Station 3.1 depth (m)')).toHaveValue('12.355')
+    expect(screen.getByLabelText('Station 3.1 depth (m)')).toHaveValue('5')
     expect(screen.getByLabelText('Shot 3.3 note')).toHaveValue('Sump')
     expect(screen.getByLabelText('Station 3.0 note')).toHaveValue('Line arrow')
   })
@@ -187,7 +189,7 @@ describe('leaving with unsaved entries', () => {
     mockApi()
     await openNewSegmentFromProject()
 
-    await user.type(screen.getByLabelText('Station 4.0 depth (m)'), '3')
+    await fill(user, screen.getByLabelText('Station 4.0 depth (m)'), '3')
     await backToProject()
     await answer('Leave')
     await user.click(await screen.findByRole('link', { name: 'Add segment' }))
@@ -205,7 +207,7 @@ describe('leaving with unsaved entries', () => {
     mockApi()
     const router = await openNewSegmentFromProject()
 
-    await user.type(screen.getByLabelText('Station 4.0 depth (m)'), '3')
+    await fill(user, screen.getByLabelText('Station 4.0 depth (m)'), '3')
     // Reaching for the browser's back button takes focus off the field.
     await user.click(document.body)
     await act(() => router.navigate(-1))
@@ -222,7 +224,7 @@ describe('leaving with unsaved entries', () => {
     mockApi()
     const router = await openNewSegmentFromProject()
 
-    await user.type(screen.getByLabelText('Station 4.0 depth (m)'), '3')
+    await fill(user, screen.getByLabelText('Station 4.0 depth (m)'), '3')
     // Reaching for the browser's back button takes focus off the field.
     await user.click(document.body)
     await act(() => router.navigate(-1))
@@ -240,7 +242,7 @@ describe('leaving with unsaved entries', () => {
     mockApi()
     const router = await openSavedSegment()
 
-    await user.type(screen.getByLabelText('Station 3.1 depth (m)'), '5')
+    await fill(user, screen.getByLabelText('Station 3.1 depth (m)'), '5')
     await backToProject()
     const dialog = screen.getByRole('dialog', leaveDialog)
 
@@ -252,7 +254,7 @@ describe('leaving with unsaved entries', () => {
 
     await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
     expect(router.state.location.pathname).toBe('/projects/7/segments/12')
-    expect(screen.getByLabelText('Station 3.1 depth (m)')).toHaveValue('12.355')
+    expect(screen.getByLabelText('Station 3.1 depth (m)')).toHaveValue('5')
   })
 
   it('returns to the project page without asking after a successful save', async () => {
@@ -260,7 +262,7 @@ describe('leaving with unsaved entries', () => {
     mockApi()
     await openSavedSegment()
 
-    await user.type(screen.getByLabelText('Station 3.1 depth (m)'), '5')
+    await fill(user, screen.getByLabelText('Station 3.1 depth (m)'), '5')
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     expect(
@@ -279,7 +281,7 @@ describe('leaving with unsaved entries', () => {
       mockApi({ onReplace })
       await openSavedSegment()
 
-      await user.type(screen.getByLabelText('Station 3.1 depth (m)'), '5')
+      await fill(user, screen.getByLabelText('Station 3.1 depth (m)'), '5')
       await user.click(screen.getByRole('button', { name: 'Save segment' }))
       await screen.findByRole('alert')
       await backToProject()
@@ -293,7 +295,7 @@ describe('leaving with unsaved entries', () => {
     mockApi()
     await openSavedSegment()
 
-    await user.type(screen.getByLabelText('Station 3.1 depth (m)'), '5')
+    await fill(user, screen.getByLabelText('Station 3.1 depth (m)'), '5')
     await user.click(screen.getByRole('button', { name: 'Delete segment' }))
 
     expect(
@@ -328,7 +330,7 @@ describe('leaving with unsaved entries', () => {
       mockApi()
       await openSavedSegment()
 
-      await user.type(screen.getByLabelText('Station 3.1 depth (m)'), '5')
+      await fill(user, screen.getByLabelText('Station 3.1 depth (m)'), '5')
       await user.click(screen.getByRole('button', { name: 'Save segment' }))
       await screen.findByRole('heading', { name: 'Crystal Cave' })
 

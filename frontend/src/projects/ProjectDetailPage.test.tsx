@@ -11,6 +11,7 @@ import {
 } from '../test/mockFetch'
 import { renderAt } from '../test/renderAt'
 import ProjectDetailPage from './ProjectDetailPage'
+import { fill } from '../test/fill'
 
 vi.mock('../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -101,8 +102,7 @@ describe('project page', () => {
     renderProjectPage()
     const input = await screen.findByLabelText(/Project name/)
 
-    await user.clear(input)
-    await user.type(input, ' Crystal Cave 2026 ')
+    await fill(user, input, ' Crystal Cave 2026 ')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() => {
@@ -130,8 +130,7 @@ describe('project page', () => {
     renderProjectPage()
     const input = await screen.findByLabelText(/Project name/)
 
-    await user.clear(input)
-    await user.type(input, 'Sump survey')
+    await fill(user, input, 'Sump survey')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() => {
