@@ -117,6 +117,7 @@ export function useSegmentEditing() {
     addShotAndStation,
     stationChange,
     inputRef,
+    focusOnceShown,
     handleReadingKeyDown,
     handleNoteKeyDown,
   }
