@@ -10,24 +10,38 @@ import type { Draft } from './segmentDraft'
 
 // Edit mode: the form, given as children, with the small segment map. The segment map is above the readings on a
 // narrow screen, no wider than it is beside them, and beside them on a wide one, where it stays in view as they scroll.
-// onEnlarge, null on a narrow screen, makes the small segment map a control that switches to map mode.
+// onEnlarge, null on a narrow screen, makes the small segment map a control that switches to map mode. onHover and
+// onHoverEnd are the segment map's (see SegmentMap).
 function EditMode({
   draft,
   highlight,
+  onHover,
+  onHoverEnd,
   onEnlarge,
   children,
 }: {
   draft: Draft
   highlight: SegmentMapHighlight | undefined
+  onHover: (target: SegmentMapHighlight) => void
+  onHoverEnd: () => void
   onEnlarge: (() => void) | null
   children: ReactNode
 }) {
+  // Enlarging takes the small segment map away from under the pointer, which can't report leaving it then.
+  const enlarge =
+    onEnlarge &&
+    (() => {
+      onHoverEnd()
+      onEnlarge()
+    })
   // As a control, the segment map's border is the control's, which changes under the pointer and with focus.
   const map = (
     <SegmentMap
       readings={draftReadings(draft)}
       label={`Segment map of segment ${draft.number}`}
       highlight={highlight}
+      onHover={onHover}
+      onHoverEnd={onHoverEnd}
       bordered={onEnlarge === null}
     />
   )
@@ -52,7 +66,7 @@ function EditMode({
           top: { lg: 16 },
         }}
       >
-        {onEnlarge === null ? (
+        {enlarge === null ? (
           map
         ) : (
           <>
@@ -60,8 +74,8 @@ function EditMode({
               role="button"
               aria-label="Enlarge segment map"
               tabIndex={0}
-              onClick={onEnlarge}
-              onKeyDown={activateOnKey(onEnlarge)}
+              onClick={enlarge}
+              onKeyDown={activateOnKey(enlarge)}
               sx={controlBox}
             >
               {map}

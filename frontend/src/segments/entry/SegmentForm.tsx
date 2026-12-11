@@ -141,6 +141,11 @@ function SegmentForm({
                 }
                 onFocus={() => rowFocus.rowFocused(station.key)}
                 onBlur={rowFocus.rowBlurred}
+                highlighted={rowFocus.highlightedRow === station.key}
+                onPointerEnter={(event) =>
+                  rowFocus.rowHovered(station.key, event.pointerType)
+                }
+                onPointerLeave={rowFocus.hoverEnded}
               />
               {shot && (
                 <ShotRow
@@ -159,6 +164,11 @@ function SegmentForm({
                   }
                   onFocus={() => rowFocus.rowFocused(shot.key)}
                   onBlur={rowFocus.rowBlurred}
+                  highlighted={rowFocus.highlightedRow === shot.key}
+                  onPointerEnter={(event) =>
+                    rowFocus.rowHovered(shot.key, event.pointerType)
+                  }
+                  onPointerLeave={rowFocus.hoverEnded}
                 />
               )}
             </Box>
