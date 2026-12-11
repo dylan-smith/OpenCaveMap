@@ -69,6 +69,9 @@ checks:
 - **Run git as one plain command per call, from the worktree.** `git fetch origin main` in one call, then
   `git merge --ff-only origin/main` in the next. Git chained with `&&` or `;`, or inside a loop or pipeline, is
   refused as "too complex to verify", and so can be a loop whose search pattern only contains the word "git".
+- **Move with relative paths.** The shell starts in the worktree, so `cd frontend && npm ci > <log> 2>&1` runs. A
+  chained command is refused when its text contains "git" anywhere, though it runs no git: the worktree's absolute
+  path when the checkout is under a folder named `git` (`E:\git\...`), or a path such as `../.github`.
 - **Put multi-step git or `gh` work in a script file** in the session's scratch directory, outside the repo, and run
   it with `sh <path>`.
 - **Stay in your own worktree.** Reading another worktree's files works, but a write there is refused, and so is
