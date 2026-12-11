@@ -8,6 +8,7 @@ import { useRef } from 'react'
 import { lengthUnit } from '../readings'
 import { rejectionSummary, shotsToCheck } from './messages'
 import type { RowFocus } from './rowFocus'
+import { useRowHandlers } from './rowHandlers'
 import SegmentButtons from './SegmentButtons'
 import { rowField, shotLabel, stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
@@ -44,14 +45,10 @@ function SegmentForm({
     reviewRefused,
     message,
     update,
-    updateStation,
-    updateShot,
     addShotAndStation,
     stationChange,
-    inputRef,
-    handleReadingKeyDown,
-    handleNoteKeyDown,
   } = editing
+  const handlers = useRowHandlers(editing, rowFocus)
   const surveyDateRef = useRef<HTMLInputElement>(null)
   const flagged = draft.shots.filter((shot) => shot.review).length
 
@@ -126,49 +123,21 @@ function SegmentForm({
                 unit={lengthUnit(draft.unitSystem)}
                 station={station}
                 canRemove={draft.stations.length > 2}
-                onInsertAfter={() =>
-                  stationChange.askToInsertAfter(station.key)
-                }
-                onRemove={() => stationChange.askToRemove(station.key)}
-                message={(field) => message(rowField(station.key, field))}
-                onChange={(changes) => updateStation(station.key, changes)}
-                inputRef={(field) => inputRef(rowField(station.key, field))}
-                onReadingKeyDown={(field, event) =>
-                  handleReadingKeyDown(station.key, field, event)
-                }
-                onNoteKeyDown={(event) =>
-                  handleNoteKeyDown(rowField(station.key, 'depth'), event)
-                }
-                onFocus={() => rowFocus.rowFocused(station.key)}
-                onBlur={rowFocus.rowBlurred}
                 highlighted={rowFocus.highlightedRow === station.key}
-                onPointerEnter={(event) =>
-                  rowFocus.rowHovered(station.key, event.pointerType)
-                }
-                onPointerLeave={rowFocus.hoverEnded}
+                depthMessage={message(rowField(station.key, 'depth'))}
+                noteMessage={message(rowField(station.key, 'note'))}
+                handlers={handlers}
               />
               {shot && (
                 <ShotRow
                   label={shotLabel(draft, index)}
                   unit={lengthUnit(draft.unitSystem)}
                   shot={shot}
-                  message={(field) => message(rowField(shot.key, field))}
-                  onChange={(changes) => updateShot(shot.key, changes)}
-                  onConfirm={() => updateShot(shot.key, { review: false })}
-                  inputRef={(field) => inputRef(rowField(shot.key, field))}
-                  onReadingKeyDown={(field, event) =>
-                    handleReadingKeyDown(shot.key, field, event)
-                  }
-                  onNoteKeyDown={(event) =>
-                    handleNoteKeyDown(rowField(shot.key, 'azimuth'), event)
-                  }
-                  onFocus={() => rowFocus.rowFocused(shot.key)}
-                  onBlur={rowFocus.rowBlurred}
                   highlighted={rowFocus.highlightedRow === shot.key}
-                  onPointerEnter={(event) =>
-                    rowFocus.rowHovered(shot.key, event.pointerType)
-                  }
-                  onPointerLeave={rowFocus.hoverEnded}
+                  distanceMessage={message(rowField(shot.key, 'distance'))}
+                  azimuthMessage={message(rowField(shot.key, 'azimuth'))}
+                  noteMessage={message(rowField(shot.key, 'note'))}
+                  handlers={handlers}
                 />
               )}
             </Box>

@@ -1,12 +1,13 @@
-import { useId } from 'react'
-import type { KeyboardEvent, PointerEvent, RefCallback } from 'react'
+import { memo, useId } from 'react'
+import type { KeyboardEvent } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { stationKeyAction } from './readingKeys'
+import type { RowHandlers } from './rowHandlers'
 import { rowGap, rowHighlightSx } from './rowHighlight'
-import { readingMaxLength } from './segmentDraft'
+import { readingMaxLength, rowField } from './segmentDraft'
 import type { DraftShot, DraftStation } from './segmentDraft'
 
 // Station and shot labels share a width so their fields line up. A shot row is indented beside the line joining
@@ -16,47 +17,34 @@ const labelWidth = 120
 const shotIndent = 32
 
 // Every field's accessible name includes the row's label, so a screen reader says which reading it's on, and the
-// unit, m or ft, the depth is in.
-export function StationRow({
+// unit, m or ft, the depth is in. A row is memoised and given only values and handlers that stay the same while its
+// own entries do, so typing in one row doesn't render the others (see useRowHandlers).
+export const StationRow = memo(function StationRow({
   label,
   unit,
   station,
   canRemove,
-  onInsertAfter,
-  onRemove,
-  message,
-  onChange,
-  inputRef,
-  onReadingKeyDown,
-  onNoteKeyDown,
-  onFocus,
-  onBlur,
   highlighted,
-  onPointerEnter,
-  onPointerLeave,
+  depthMessage,
+  noteMessage,
+  handlers,
 }: {
   label: string
   unit: string
   station: DraftStation
   canRemove: boolean
-  onInsertAfter: () => void
-  onRemove: () => void
-  message: (field: 'depth' | 'note') => string | undefined
-  onChange: (changes: Partial<DraftStation>) => void
-  inputRef: (field: 'depth' | 'note') => RefCallback<HTMLInputElement>
-  onReadingKeyDown: (field: 'depth', event: KeyboardEvent) => void
-  onNoteKeyDown: (event: KeyboardEvent) => void
-  // Focus entering and leaving anything in the row.
-  onFocus: () => void
-  onBlur: () => void
-  // Whether the row is highlighted, and the pointer coming over it and leaving it.
   highlighted: boolean
-  onPointerEnter: (event: PointerEvent) => void
-  onPointerLeave: () => void
+  depthMessage: string | undefined
+  noteMessage: string | undefined
+  handlers: RowHandlers
 }) {
+  const { key } = station
+  const onInsertAfter = () => handlers.askToInsertAfter(key)
+  const onRemove = () => handlers.askToRemove(key)
+
   // Alt+I and Alt+R in the depth press the row's buttons (see stationKeyAction).
   function handleDepthKeyDown(event: KeyboardEvent) {
-    onReadingKeyDown('depth', event)
+    handlers.readingKeyDown(key, 'depth', event)
     const action = stationKeyAction(event)
     if (action !== null) {
       event.preventDefault()
@@ -72,10 +60,10 @@ export function StationRow({
     <Box
       data-testid="segment-row"
       data-highlighted={highlighted || undefined}
-      onFocus={onFocus}
-      onBlur={onBlur}
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={onPointerLeave}
+      onFocus={() => handlers.focused(key)}
+      onBlur={handlers.blurred}
+      onPointerEnter={(event) => handlers.hovered(key, event)}
+      onPointerLeave={handlers.hoverEnded}
       sx={{
         // A station's gap above is the shot row's padding before it, or the form's gap before the first.
         ...rowHighlightSx(highlighted, { gapAbove: true }),
@@ -110,11 +98,13 @@ export function StationRow({
         size="small"
         label={`Depth (${unit})`}
         value={station.depth}
-        inputRef={inputRef('depth')}
+        inputRef={handlers.inputRef(rowField(key, 'depth'))}
         onKeyDown={handleDepthKeyDown}
-        onChange={(event) => onChange({ depth: event.target.value })}
-        error={Boolean(message('depth'))}
-        helperText={message('depth')}
+        onChange={(event) =>
+          handlers.changeStation(key, { depth: event.target.value })
+        }
+        error={Boolean(depthMessage)}
+        helperText={depthMessage}
         sx={{ width: 130 }}
         slotProps={{
           htmlInput: {
@@ -128,11 +118,15 @@ export function StationRow({
         size="small"
         label="Note"
         value={station.note}
-        inputRef={inputRef('note')}
-        onKeyDown={onNoteKeyDown}
-        onChange={(event) => onChange({ note: event.target.value })}
-        error={Boolean(message('note'))}
-        helperText={message('note')}
+        inputRef={handlers.inputRef(rowField(key, 'note'))}
+        onKeyDown={(event) =>
+          handlers.noteKeyDown(rowField(key, 'depth'), event)
+        }
+        onChange={(event) =>
+          handlers.changeStation(key, { note: event.target.value })
+        }
+        error={Boolean(noteMessage)}
+        helperText={noteMessage}
         sx={{ flex: 1, minWidth: 160 }}
         slotProps={{
           // Notes are occasional, so Tab skips them. Alt+N in a reading reaches one.
@@ -164,57 +158,39 @@ export function StationRow({
       </Box>
     </Box>
   )
-}
+})
 
 // A flagged shot is marked with a warning border, and also in words, so it doesn't rely on colour. Its distance and
 // azimuth are described by the message, so a screen reader reads it on reaching either.
-export function ShotRow({
+export const ShotRow = memo(function ShotRow({
   label,
   unit,
   shot,
-  message,
-  onChange,
-  onConfirm,
-  inputRef,
-  onReadingKeyDown,
-  onNoteKeyDown,
-  onFocus,
-  onBlur,
   highlighted,
-  onPointerEnter,
-  onPointerLeave,
+  distanceMessage,
+  azimuthMessage,
+  noteMessage,
+  handlers,
 }: {
   label: string
   unit: string
   shot: DraftShot
-  message: (field: 'distance' | 'azimuth' | 'note') => string | undefined
-  onChange: (changes: Partial<DraftShot>) => void
-  onConfirm: () => void
-  inputRef: (
-    field: 'distance' | 'azimuth' | 'note',
-  ) => RefCallback<HTMLInputElement>
-  onReadingKeyDown: (
-    field: 'distance' | 'azimuth',
-    event: KeyboardEvent,
-  ) => void
-  onNoteKeyDown: (event: KeyboardEvent) => void
-  // Focus entering and leaving anything in the row.
-  onFocus: () => void
-  onBlur: () => void
-  // Whether the row is highlighted, and the pointer coming over it and leaving it.
   highlighted: boolean
-  onPointerEnter: (event: PointerEvent) => void
-  onPointerLeave: () => void
+  distanceMessage: string | undefined
+  azimuthMessage: string | undefined
+  noteMessage: string | undefined
+  handlers: RowHandlers
 }) {
+  const { key } = shot
   const id = useId()
   const reviewId = `${id}-review`
   // A flagged shot's line is wider, still centred under the stations' dots, with the fields where they were.
   const lineWidth = shot.review ? 4 : 2
 
   // MUI describes a field by its message, and this replaces that, so the message's id is included here.
-  function describedBy(field: 'distance' | 'azimuth') {
+  function describedBy(field: 'distance' | 'azimuth', message?: string) {
     const ids = [
-      message(field) ? `${id}-${field}-helper-text` : null,
+      message ? `${id}-${field}-helper-text` : null,
       shot.review ? reviewId : null,
     ].filter((value) => value !== null)
     return ids.length > 0 ? ids.join(' ') : undefined
@@ -224,10 +200,10 @@ export function ShotRow({
     <Box
       data-testid="segment-row"
       data-highlighted={highlighted || undefined}
-      onFocus={onFocus}
-      onBlur={onBlur}
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={onPointerLeave}
+      onFocus={() => handlers.focused(key)}
+      onBlur={handlers.blurred}
+      onPointerEnter={(event) => handlers.hovered(key, event)}
+      onPointerLeave={handlers.hoverEnded}
       sx={{
         // The highlight is placed from inside the line, which is the row's left border. The padding is the gap above the
         // shot's fields and the gap above the next station's.
@@ -262,16 +238,18 @@ export function ShotRow({
         size="small"
         label={`Distance (${unit})`}
         value={shot.distance}
-        inputRef={inputRef('distance')}
-        onKeyDown={(event) => onReadingKeyDown('distance', event)}
-        onChange={(event) => onChange({ distance: event.target.value })}
-        error={Boolean(message('distance'))}
-        helperText={message('distance')}
+        inputRef={handlers.inputRef(rowField(key, 'distance'))}
+        onKeyDown={(event) => handlers.readingKeyDown(key, 'distance', event)}
+        onChange={(event) =>
+          handlers.changeShot(key, { distance: event.target.value })
+        }
+        error={Boolean(distanceMessage)}
+        helperText={distanceMessage}
         sx={{ width: 130 }}
         slotProps={{
           htmlInput: {
             'aria-label': `${label} distance (${unit})`,
-            'aria-describedby': describedBy('distance'),
+            'aria-describedby': describedBy('distance', distanceMessage),
             inputMode: 'decimal',
             maxLength: readingMaxLength,
           },
@@ -282,16 +260,18 @@ export function ShotRow({
         size="small"
         label="Azimuth (°)"
         value={shot.azimuth}
-        inputRef={inputRef('azimuth')}
-        onKeyDown={(event) => onReadingKeyDown('azimuth', event)}
-        onChange={(event) => onChange({ azimuth: event.target.value })}
-        error={Boolean(message('azimuth'))}
-        helperText={message('azimuth')}
+        inputRef={handlers.inputRef(rowField(key, 'azimuth'))}
+        onKeyDown={(event) => handlers.readingKeyDown(key, 'azimuth', event)}
+        onChange={(event) =>
+          handlers.changeShot(key, { azimuth: event.target.value })
+        }
+        error={Boolean(azimuthMessage)}
+        helperText={azimuthMessage}
         sx={{ width: 110 }}
         slotProps={{
           htmlInput: {
             'aria-label': `${label} azimuth (°)`,
-            'aria-describedby': describedBy('azimuth'),
+            'aria-describedby': describedBy('azimuth', azimuthMessage),
             inputMode: 'decimal',
             maxLength: readingMaxLength,
           },
@@ -301,11 +281,15 @@ export function ShotRow({
         size="small"
         label="Note"
         value={shot.note}
-        inputRef={inputRef('note')}
-        onKeyDown={onNoteKeyDown}
-        onChange={(event) => onChange({ note: event.target.value })}
-        error={Boolean(message('note'))}
-        helperText={message('note')}
+        inputRef={handlers.inputRef(rowField(key, 'note'))}
+        onKeyDown={(event) =>
+          handlers.noteKeyDown(rowField(key, 'azimuth'), event)
+        }
+        onChange={(event) =>
+          handlers.changeShot(key, { note: event.target.value })
+        }
+        error={Boolean(noteMessage)}
+        helperText={noteMessage}
         sx={{ flex: 1, minWidth: 160 }}
         slotProps={{
           // Notes are occasional, so Tab skips them. Alt+N in a reading reaches one.
@@ -333,7 +317,7 @@ export function ShotRow({
           <Button
             size="small"
             aria-label={`${label} distance and azimuth are right`}
-            onClick={onConfirm}
+            onClick={() => handlers.confirmShot(key)}
           >
             Distance and azimuth are right
           </Button>
@@ -341,4 +325,4 @@ export function ShotRow({
       )}
     </Box>
   )
-}
+})
