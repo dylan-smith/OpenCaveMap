@@ -25,11 +25,11 @@ export type ViewportControls = {
 }
 
 // What a drag pans: the view shown, whether it can be panned, and how to show it moved by a distance from another view
-// in the drawing's units, such as the one shown when the drag started.
+// in the drawing's units, such as the one shown when the drag started, which gives the view it shows.
 export type ViewportPanning = {
   view: Viewport
   enabled: boolean
-  pan: (from: Viewport, distance: Point) => void
+  pan: (from: Viewport, distance: Point) => Viewport
 }
 
 // The viewport on a segment map that pans and zooms (see viewport), when zoomable is set: the fitted positions as the
@@ -73,8 +73,11 @@ export function useSegmentViewport(
     panning: {
       view,
       enabled: canPan(view, frame),
-      pan: (from, distance) =>
-        setState({ view: panBy(from, frame, distance), frame }),
+      pan: (from, distance) => {
+        const next = panBy(from, frame, distance)
+        setState({ view: next, frame })
+        return next
+      },
     },
   }
 }

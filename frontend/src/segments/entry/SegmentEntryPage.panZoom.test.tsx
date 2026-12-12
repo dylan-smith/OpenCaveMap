@@ -328,4 +328,31 @@ describe('panning the segment map in map mode', () => {
     await user.pointer({ keys: '[/MouseLeft]' })
     expect(drawing).toHaveStyle({ cursor: 'grab' })
   })
+
+  it('keeps a zoom made during a drag, and pans on from it', async () => {
+    const user = userEvent.setup()
+    await openZoomedSegment(user)
+    const drawing = draggableDrawing(3)
+    const start = { clientX: 200, clientY: 150 }
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: drawing, coords: start },
+      { coords: moved(start, 0, 10) },
+    ])
+
+    act(() => zoomInButton().focus())
+    await user.keyboard('{Enter}')
+    const zoomed = stations()
+    const zoomedSpacing = spacing()
+    // The drag starts again from where the pointer is when it next moves.
+    await user.pointer({ coords: moved(start, 0, 15) })
+    await user.pointer({ coords: moved(start, 0, 25) })
+
+    expect(spacing()).toBeCloseTo(zoomedSpacing)
+    expect(stations()).toEqual(
+      zoomed.map((station) => ({
+        clientX: expect.closeTo(station.clientX) as number,
+        clientY: expect.closeTo(station.clientY + 10) as number,
+      })),
+    )
+  })
 })

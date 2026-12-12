@@ -60,6 +60,7 @@ export function useSegmentMapPointer(
       onPointerDown: drag.down,
       onPointerUp: drag.up,
       onPointerCancel: drag.up,
+      onLostPointerCapture: drag.up,
     }),
   }
 }
