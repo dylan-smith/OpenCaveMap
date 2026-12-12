@@ -1,6 +1,7 @@
 import useMediaQuery from '@mui/material/useMediaQuery'
 import { useEffect, useState } from 'react'
 import { theme } from '../../theme'
+import { switchWithTransition } from './modeTransition'
 
 // The entry screen's two modes: edit mode is the form with the small segment map beside it, and map mode the segment
 // map large with the readings beside it as a dense list.
@@ -21,7 +22,8 @@ export function shownMode(mode: EntryMode, wide: boolean): EntryMode {
 // screen narrowed while in map mode drops to edit mode, and one widened again stays in edit mode. Escape in map mode
 // returns to edit mode. The app renders only in the browser, where the width is read on the first render, so the
 // starting mode is right from the start. focusOnceShown moves to a form's field once the render that shows it has
-// happened (see useReadingKeys), which is how switching to edit mode lands on a field.
+// happened (see useReadingKeys), which is how switching to edit mode lands on a field. A switch the user makes is
+// animated (see switchWithTransition), and the drop to edit mode on a narrowed screen is not.
 export function useEntryMode(
   saved: boolean,
   focusOnceShown: (field: string) => void,
@@ -41,7 +43,7 @@ export function useEntryMode(
     }
     function handleKeyDown(event: globalThis.KeyboardEvent) {
       if (event.key === 'Escape' && !event.defaultPrevented) {
-        setChosen('edit')
+        switchWithTransition(() => setChosen('edit'))
       }
     }
     document.addEventListener('keydown', handleKeyDown)
@@ -51,13 +53,13 @@ export function useEntryMode(
   return {
     mode,
     // null on a narrow screen, where the small segment map isn't a control.
-    enlarge: wide ? () => setChosen('map') : null,
+    enlarge: wide ? () => switchWithTransition(() => setChosen('map')) : null,
     // Lands on field, such as a row's first reading, or at the top with nothing focused when it is null.
     edit: (field: string | null) => {
       if (field !== null) {
         focusOnceShown(field)
       }
-      setChosen('edit')
+      switchWithTransition(() => setChosen('edit'))
     },
   }
 }
