@@ -7,6 +7,7 @@ import {
   fitView,
   panBy,
   pastDragThreshold,
+  twoFingerView,
   viewportFrame,
   viewportActions,
   viewportPoints,
@@ -375,5 +376,151 @@ describe('pastDragThreshold', () => {
     ['3 back and 3 down, over 4 away', { x: 97, y: 103 }, true],
   ])('%s', (_, to, expected) => {
     expect(pastDragThreshold({ x: 100, y: 100 }, to)).toBe(expected)
+  })
+})
+
+// Two fingers, as where they were and where they are. As for "the pan" above: at zoom 2 the segment can move 90 either
+// way across and none up or down, at zoom 4 270 across and 40 up or down, and at zoom 50 4410 across and 960 up or down.
+describe('twoFingerView', () => {
+  it.each<[string, Viewport, [Point, Point], [Point, Point], Viewport]>([
+    // The fingers spread from 10 apart to 40, either side of (145, 60), as zooming 4 times about it does.
+    [
+      'zooms in as the fingers spread, keeping the point between them there',
+      fittedViewport,
+      [
+        { x: 140, y: 60 },
+        { x: 150, y: 60 },
+      ],
+      [
+        { x: 125, y: 60 },
+        { x: 165, y: 60 },
+      ],
+      view(4, -135, -30),
+    ],
+    // Half the zoom about (145, 60) takes the pan to -45 and -10, and at zoom 2 the height fits, so it is centred.
+    [
+      'zooms out as the fingers pinch',
+      view(4, -135, -30),
+      [
+        { x: 125, y: 60 },
+        { x: 165, y: 60 },
+      ],
+      [
+        { x: 135, y: 60 },
+        { x: 155, y: 60 },
+      ],
+      view(2, -45, 0),
+    ],
+    [
+      'pans as the fingers move together, as far as they move',
+      view(4, -135, -30),
+      [
+        { x: 125, y: 60 },
+        { x: 165, y: 60 },
+      ],
+      [
+        { x: 145, y: 70 },
+        { x: 185, y: 70 },
+      ],
+      view(4, -115, -20),
+    ],
+    // The point that was at (145, 60) is drawn at (155, 70), between the fingers where they are.
+    [
+      'zooms and pans in one gesture',
+      fittedViewport,
+      [
+        { x: 140, y: 60 },
+        { x: 150, y: 60 },
+      ],
+      [
+        { x: 135, y: 70 },
+        { x: 175, y: 70 },
+      ],
+      view(4, -125, -20),
+    ],
+    [
+      'stops at 50 times the fitted view',
+      view(4, -135, -30),
+      [
+        { x: 140, y: 60 },
+        { x: 150, y: 60 },
+      ],
+      [
+        { x: 45, y: 60 },
+        { x: 245, y: 60 },
+      ],
+      view(50, -2205, -490),
+    ],
+    [
+      'stops at the fitted view',
+      view(2, -45, 0),
+      [
+        { x: 125, y: 50 },
+        { x: 165, y: 50 },
+      ],
+      [
+        { x: 140, y: 50 },
+        { x: 150, y: 50 },
+      ],
+      fittedViewport,
+    ],
+    [
+      'stops at the segment’s left edge',
+      view(2, -45, 0),
+      [
+        { x: 130, y: 50 },
+        { x: 160, y: 50 },
+      ],
+      [
+        { x: 330, y: 50 },
+        { x: 360, y: 50 },
+      ],
+      view(2, 90, 0),
+    ],
+    [
+      'only pans from fingers that were in one place',
+      view(2, -45, 0),
+      [
+        { x: 145, y: 50 },
+        { x: 145, y: 50 },
+      ],
+      [
+        { x: 135, y: 50 },
+        { x: 175, y: 50 },
+      ],
+      view(2, -35, 0),
+    ],
+    [
+      'zooms out to the fitted view as the fingers meet',
+      view(2, -45, 0),
+      [
+        { x: 130, y: 50 },
+        { x: 160, y: 50 },
+      ],
+      [
+        { x: 145, y: 50 },
+        { x: 145, y: 50 },
+      ],
+      fittedViewport,
+    ],
+  ])('%s', (_, from, before, after, expected) => {
+    expect(rounded(twoFingerView(from, frame, before, after))).toEqual(expected)
+  })
+
+  it.each(noExtent)('leaves a segment with nothing to zoom fitted', (flat) => {
+    expect(
+      twoFingerView(
+        fittedViewport,
+        flat,
+        [
+          { x: 140, y: 60 },
+          { x: 150, y: 60 },
+        ],
+        [
+          { x: 125, y: 60 },
+          { x: 165, y: 60 },
+        ],
+      ),
+    ).toEqual(fittedViewport)
   })
 })
