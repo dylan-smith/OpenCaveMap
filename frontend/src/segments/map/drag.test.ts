@@ -3,12 +3,13 @@ import {
   dragAnchor,
   dragCursor,
   dragDown,
+  dragGesture,
   dragLifted,
   dragMoved,
   holdsPrimary,
   startsDrag,
 } from './drag'
-import type { DragPointer, DragPress } from './drag'
+import type { DragGesture, DragPointer, DragPress } from './drag'
 import type { Point } from './stationPositions'
 import type { Viewport } from './viewport'
 
@@ -227,5 +228,39 @@ describe('dragLifted', () => {
     ['leaves the press for a pointer not its own', oneFinger, 2, oneFinger],
   ])('%s', (_, held, pointerId, expected) => {
     expect(dragLifted(held, pointerId, shown)).toEqual(expected)
+  })
+})
+
+// The drawing shown at twice its size from the page's corner, so its units are half the page's pixels.
+describe('dragGesture', () => {
+  const halved = (point: Point) => ({ x: point.x / 2, y: point.y / 2 })
+
+  it.each<[string, DragPress, (point: Point) => Point | null, DragGesture]>([
+    [
+      'a pan by the distance one pointer has moved, in the drawing’s units',
+      mouse,
+      halved,
+      { pan: { x: 25, y: -5 } },
+    ],
+    [
+      'a pinch from where two fingers were to where they are',
+      twoFingers,
+      halved,
+      {
+        pinch: {
+          from: [
+            { x: 50, y: 50 },
+            { x: 100, y: 50 },
+          ],
+          to: [
+            { x: 60, y: 50 },
+            { x: 105, y: 45 },
+          ],
+        },
+      },
+    ],
+    ['nothing on a drawing that isn’t shown', twoFingers, () => null, null],
+  ])('%s', (_, held, inDrawing, expected) => {
+    expect(dragGesture(held, inDrawing)).toEqual(expected)
   })
 })

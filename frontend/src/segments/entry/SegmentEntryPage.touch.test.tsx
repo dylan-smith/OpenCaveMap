@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
@@ -112,6 +112,22 @@ describe('panning and zooming the segment map by touch in map mode', () => {
     expect(spacing()).toBeCloseTo(fittedSpacing * 3)
     expect(stationAt(1).clientY).toBeCloseTo(between.clientY)
     expect(fitButton()).toBeEnabled()
+  })
+
+  it('pans on from a finger put down on a station, as the drawing takes its capture from the station’s dot', async () => {
+    await openZoomedSegment()
+    const zoomed = stations()
+    const drawing = draggableDrawing(3)
+    const dot = screen.getAllByTestId('segment-map-station')[1]
+    const station = stationAt(1)
+
+    pointerOn(dot, 'touch', 1).down(station)
+    fireEvent.lostPointerCapture(dot, { pointerId: 1, pointerType: 'touch' })
+    const finger = pointerOn(drawing, 'touch', 1)
+    finger.move(moved(station, 10, 10))
+    finger.move(moved(station, 20, -30))
+
+    expect(stations()).toEqual(shifted(zoomed, 20, -30))
   })
 
   it('pans the segment map as two fingers move together', async () => {

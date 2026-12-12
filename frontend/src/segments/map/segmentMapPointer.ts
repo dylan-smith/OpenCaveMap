@@ -60,7 +60,12 @@ export function useSegmentMapPointer(
       onPointerDown: drag.down,
       onPointerUp: drag.up,
       onPointerCancel: drag.up,
-      onLostPointerCapture: drag.up,
+      // Only the drawing's own loss: a touch is captured by the dot or line it lands on, which loses it to the drawing.
+      onLostPointerCapture: (event: PointerEvent<SVGSVGElement>) => {
+        if (event.target === event.currentTarget) {
+          drag.up(event)
+        }
+      },
     }),
   }
 }

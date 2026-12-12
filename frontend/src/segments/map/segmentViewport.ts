@@ -40,8 +40,9 @@ export type ViewportPanning = {
 }
 
 // The viewport on a segment map that pans and zooms (see viewport), when zoomable is set: the fitted positions as the
-// viewport shows them, the buttons that change it, and what a gesture moves. It starts at the fitted view, and keeps its zoom
-// and centre as the drawing is resized. Without zoomable the positions stay fitted and there are no buttons or panning.
+// viewport shows them, the buttons that change it, and what a gesture moves. It starts at the fitted view, and keeps its
+// zoom and centre as the drawing is resized. Without zoomable the positions stay fitted and there are no buttons or
+// panning.
 export function useSegmentViewport(
   fitted: Point[],
   box: Box,

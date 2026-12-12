@@ -5,6 +5,7 @@ import {
   dragAnchor,
   dragCursor,
   dragDown,
+  dragGesture,
   dragLifted,
   dragMoved,
   holdsPrimary,
@@ -12,7 +13,6 @@ import {
 import type { DragPress } from './drag'
 import { drawingPoint } from './pointerTarget'
 import type { ViewportPanning } from './segmentViewport'
-import type { Point } from './stationPositions'
 import { pastDragThreshold } from './viewport'
 
 // A drag on a segment map, for useSegmentMapPointer to call from the drawing's handlers. move says whether the move is
@@ -29,9 +29,9 @@ function pagePoint(event: PointerEvent) {
 }
 
 // Pans and zooms a segment map's viewport by a drag on it (see drag), from the view shown as it began. The primary
-// mouse or pen button, or one finger, pans it by the distance moved once past the drag threshold (see viewport), and two
-// fingers pan and zoom it together (see twoFingerView). As a finger lands or lifts, or something else changes the view,
-// the drag begins again from the view shown. The drawing captures each pointer, so a drag carries on outside it until
+// mouse or pen button, or one finger, pans it by the distance moved once past the drag threshold (see viewport), and
+// two fingers pan and zoom it together (see twoFingerView). As a finger lands or lifts, or something else changes the
+// view, the drag begins again from the view shown. The drawing captures each pointer, so a drag carries on outside it until
 // the pointer is lifted or the capture lost. Null where nothing pans.
 export function useSegmentMapDrag(
   panning: ViewportPanning | null,
@@ -82,7 +82,7 @@ export function useSegmentMapDrag(
       }
       const current = dragAnchor(moved, panning.view)
       press.current = current
-      const [first, second] = current.pointers
+      const [first] = current.pointers
       if (!current.dragging) {
         if (!pastDragThreshold(first.from, first.at)) {
           return false
@@ -91,31 +91,22 @@ export function useSegmentMapDrag(
         setDragging(true)
       }
       const shown = event.currentTarget.getBoundingClientRect()
-      const inDrawing = (point: Point) => drawingPoint(point, shown, drawing)
-      const from = inDrawing(first.from)
-      const at = inDrawing(first.at)
-      const other = second && {
-        from: inDrawing(second.from),
-        at: inDrawing(second.at),
+      const gesture = dragGesture(current, (point) =>
+        drawingPoint(point, shown, drawing),
+      )
+      if (gesture !== null) {
+        // Shown at once, so the next move's view is the one this one set.
+        flushSync(() => {
+          current.set =
+            'pan' in gesture
+              ? panning.pan(current.view, gesture.pan)
+              : panning.pinch(
+                  current.view,
+                  gesture.pinch.from,
+                  gesture.pinch.to,
+                )
+        })
       }
-      if (from === null || at === null) {
-        return true
-      }
-      // Shown at once, so the next move's view is the one this one set.
-      flushSync(() => {
-        if (other === undefined) {
-          current.set = panning.pan(current.view, {
-            x: at.x - from.x,
-            y: at.y - from.y,
-          })
-        } else if (other.from !== null && other.at !== null) {
-          current.set = panning.pinch(
-            current.view,
-            [from, other.from],
-            [at, other.at],
-          )
-        }
-      })
       return true
     },
     up: (event) => lift(event.pointerId),

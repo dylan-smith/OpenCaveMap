@@ -6,8 +6,8 @@ import type { Viewport } from './viewport'
 // A pointer down on the drawing: where the drag pans from and where it is now, in pixels on the page.
 export type DragPointer = { pointerId: number; from: Point; at: Point }
 
-// The pointers down on the drawing, one mouse or pen or one or two fingers, and whether they are fingers; the view shown
-// where they pan from, the view the drag last set, and whether it has moved far enough to be a drag.
+// The pointers down on the drawing, one mouse or pen or one or two fingers, and whether they are fingers; the view
+// shown where they pan from, the view the drag last set, and whether it has moved far enough to be a drag.
 export type DragPress = {
   touch: boolean
   pointers: DragPointer[]
@@ -108,6 +108,33 @@ export function dragMoved(
 // undoes what it didn't do.
 export function dragAnchor(press: DragPress, shown: Viewport): DragPress {
   return sameViewport(shown, press.set) ? press : beginAgain(press, shown)
+}
+
+// What a press asks of the view: a pan by a distance, or a pinch from where two fingers were to where they are, all in
+// the drawing's units, or nothing. inDrawing takes a point on the page into those units, and gives null for a drawing
+// that isn't shown.
+export type DragGesture =
+  | { pan: Point }
+  | { pinch: { from: [Point, Point]; to: [Point, Point] } }
+  | null
+
+export function dragGesture(
+  press: DragPress,
+  inDrawing: (point: Point) => Point | null,
+): DragGesture {
+  const ends = press.pointers.flatMap((pointer) => [
+    inDrawing(pointer.from),
+    inDrawing(pointer.at),
+  ])
+  const shown = ends.filter((point): point is Point => point !== null)
+  if (shown.length < ends.length) {
+    return null
+  }
+  const [from, at, secondFrom, secondAt] = shown
+  if (shown.length === 2) {
+    return { pan: { x: at.x - from.x, y: at.y - from.y } }
+  }
+  return { pinch: { from: [from, secondFrom], to: [at, secondAt] } }
 }
 
 // The press after one of its pointers is lifted, or loses the drawing's capture, with the view shown: null once none is
