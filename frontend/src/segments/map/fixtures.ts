@@ -60,16 +60,23 @@ export function draggableDrawing(segmentNumber: number) {
 type At = { clientX: number; clientY: number }
 
 // A pointer on a drawing, by its type ('touch', 'pen' or 'mouse') and id: pressed, moved and lifted at points in the
-// form stationAt gives them, as pointer events. A finger is a touch pointer of its own id.
+// form stationAt gives them, as pointer events. A finger is a touch pointer of its own id. Pressed and moving it holds
+// the primary button, as a finger or pen on the screen does.
 export function pointerOn(
   drawing: HTMLElement,
   pointerType: string,
   pointerId: number,
 ) {
-  const init = (at: At) => ({ pointerId, pointerType, button: 0, ...at })
+  const init = (at: At, buttons: number) => ({
+    pointerId,
+    pointerType,
+    button: 0,
+    buttons,
+    ...at,
+  })
   return {
-    down: (at: At) => fireEvent.pointerDown(drawing, init(at)),
-    move: (at: At) => fireEvent.pointerMove(drawing, init(at)),
-    up: (at: At) => fireEvent.pointerUp(drawing, init(at)),
+    down: (at: At) => fireEvent.pointerDown(drawing, init(at, 1)),
+    move: (at: At) => fireEvent.pointerMove(drawing, init(at, 1)),
+    up: (at: At) => fireEvent.pointerUp(drawing, init(at, 0)),
   }
 }
