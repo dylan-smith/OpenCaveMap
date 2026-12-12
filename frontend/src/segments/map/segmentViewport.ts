@@ -7,11 +7,13 @@ import {
   viewportFrame,
   viewportActions,
   viewportPoints,
+  zoomAbout,
   zoomIn,
   zoomOut,
 } from './viewport'
 import type { ViewportFrame, Viewport } from './viewport'
 import type { Point } from './stationPositions'
+import { useViewportWheel } from './viewportWheel'
 
 // One of the segment map's buttons: whether it can act, and what it does.
 export type ViewportButton = { enabled: boolean; press: () => void }
@@ -24,12 +26,17 @@ export type ViewportControls = {
 
 // The viewport on a segment map that pans and zooms (see viewport), when zoomable is set: the fitted positions as the
 // viewport shows them, and the buttons that change it. It starts at the fitted view, and keeps its zoom and centre as the
-// drawing is resized. Without zoomable the positions stay fitted and there are no buttons.
+// drawing is resized. A wheel over the drawing, given drawingRef, zooms about the point under the pointer (see
+// useViewportWheel). Without zoomable the positions stay fitted, and there are no buttons and no wheel.
 export function useSegmentViewport(
   fitted: Point[],
   box: Box,
   zoomable: boolean,
-): { points: Point[]; controls: ViewportControls | null } {
+): {
+  points: Point[]
+  controls: ViewportControls | null
+  drawingRef: (element: SVGSVGElement | null) => void
+} {
   const frame = viewportFrame(fitted, box)
   // The view, with the frame it was made in, so a resize carries it over to the new one.
   const [state, setState] = useState<{ view: Viewport; frame: ViewportFrame }>({
@@ -37,9 +44,21 @@ export function useSegmentViewport(
     frame,
   })
   const view = carryViewport(state.view, state.frame, frame)
+  // Each wheel event zooms from the view the last one left, though the drawing hasn't been drawn again between them.
+  const drawingRef = useViewportWheel(zoomable, box, (point, factor) =>
+    setState((last) => ({
+      view: zoomAbout(
+        carryViewport(last.view, last.frame, frame),
+        frame,
+        point,
+        factor,
+      ),
+      frame,
+    })),
+  )
 
   if (!zoomable) {
-    return { points: fitted, controls: null }
+    return { points: fitted, controls: null, drawingRef }
   }
   const enabled = viewportActions(view, frame)
   const button = (
@@ -56,5 +75,6 @@ export function useSegmentViewport(
       zoomOut: button(enabled.zoomOut, zoomOut),
       fit: button(enabled.fit, fitView),
     },
+    drawingRef,
   }
 }
