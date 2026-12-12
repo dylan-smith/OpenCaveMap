@@ -5,9 +5,16 @@ import { setSession } from '../../auth/session'
 import { denseList, mockApi, openSavedSegment, wideScreen } from '../fixtures'
 import {
   draggableDrawing,
+  fitButton,
   highlighted,
+  moved,
+  openZoomedSegment,
   pointerOn,
+  shifted,
+  spacing,
   stationAt,
+  stations,
+  zoomInButton,
 } from '../map/fixtures'
 import { highlightedRows } from './fixtures'
 
@@ -26,56 +33,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.clearAllMocks()
 })
-
-const zoomInButton = () => screen.getByRole('button', { name: 'Zoom in' })
-const fitButton = () => screen.getByRole('button', { name: 'Fit to view' })
-
-// Where the segment map draws every station, in the drawing's units.
-function stations() {
-  return screen
-    .getAllByTestId('segment-map-station')
-    .map((_, index) => stationAt(index))
-}
-
-// How far apart the segment map draws the first two stations.
-function spacing() {
-  const [first, second] = stations()
-  return Math.hypot(
-    second.clientX - first.clientX,
-    second.clientY - first.clientY,
-  )
-}
-
-// A point that many units across and down from another, in the form the pointer takes.
-function moved(
-  from: { clientX: number; clientY: number },
-  across: number,
-  down: number,
-) {
-  return { clientX: from.clientX + across, clientY: from.clientY + down }
-}
-
-// Stations moved that many units across and down.
-function shifted(
-  from: { clientX: number; clientY: number }[],
-  across: number,
-  down: number,
-) {
-  return from.map((station) => ({
-    clientX: expect.closeTo(station.clientX + across) as number,
-    clientY: expect.closeTo(station.clientY + down) as number,
-  }))
-}
-
-// Segment 3 zoomed 2.25 times, with two presses of "Zoom in", which can be panned some way in every direction.
-async function openZoomedSegment() {
-  const user = userEvent.setup()
-  wideScreen()
-  mockApi()
-  await openSavedSegment()
-  await user.click(zoomInButton())
-  await user.click(zoomInButton())
-}
 
 describe('panning and zooming the segment map by touch in map mode', () => {
   it('pans the zoomed segment map with one finger, as far as it moves', async () => {
@@ -164,6 +121,25 @@ describe('panning and zooming the segment map by touch in map mode', () => {
     first.move(moved(a, 0, 10))
 
     expect(stations()).toEqual(shifted(pinched, 0, 10))
+  })
+
+  it('keeps a zoom made during a two-finger gesture, and pinches on from it', async () => {
+    await openZoomedSegment()
+    const drawing = draggableDrawing(3)
+    const first = pointerOn(drawing, 'touch', 1)
+    const second = pointerOn(drawing, 'touch', 2)
+    const a = { clientX: 180, clientY: 150 }
+    const b = { clientX: 220, clientY: 150 }
+    first.down(a)
+    second.down(b)
+    first.move(moved(a, -10, 0))
+
+    fireEvent.click(zoomInButton())
+    const zoomedSpacing = spacing()
+    // From 50 apart to 60.
+    second.move(moved(b, 10, 0))
+
+    expect(spacing()).toBeCloseTo(zoomedSpacing * 1.2)
   })
 
   it('highlights nothing under a finger', async () => {

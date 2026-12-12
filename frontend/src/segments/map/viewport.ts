@@ -8,6 +8,10 @@ export type Viewport = { zoom: number; pan: Point }
 
 export const fittedViewport: Viewport = { zoom: 1, pan: { x: 0, y: 0 } }
 
+// A change of a view, from the view and the frame it is in (see ViewportFrame below): a button's step, a wheel's notch,
+// or a gesture's move.
+export type ViewportChange = (view: Viewport, frame: ViewportFrame) => Viewport
+
 // The furthest zoom in, as a multiple of the fitted view, and how far a press of "Zoom in" or "Zoom out" goes.
 const maxZoom = 50
 const zoomStep = 1.5
@@ -212,6 +216,29 @@ export function panBy(
 // Whether the pointer has moved far enough from where its button went down, both in pixels, to start a drag.
 export function pastDragThreshold(from: Point, to: Point) {
   return Math.hypot(to.x - from.x, to.y - from.y) >= dragThreshold
+}
+
+// A notch of a mouse wheel, in pixels, and how far it zooms, which is also the most one wheel event can.
+const notchPixels = 100
+export const notchZoom = 1.2
+
+// How many pixels a wheel's movement is, by its mode: pixels, lines or pages.
+const wheelModePixels = [1, notchPixels / 3, 800]
+
+// The zoom factor of a wheel's movement over the segment map: in as the wheel turns up, and out as it turns down, by
+// 1.2 for a notch and in proportion for less, no more than a notch at once. A trackpad pinch comes as a wheel with Ctrl,
+// in many small movements of 100 times the log of the fingers' spread, so the zoom follows the fingers.
+export function wheelZoomFactor(wheel: {
+  deltaY: number
+  deltaMode: number
+  ctrlKey: boolean
+}) {
+  const pixels = wheel.deltaY * (wheelModePixels[wheel.deltaMode] ?? 1)
+  const rate = wheel.ctrlKey
+    ? 1 / notchPixels
+    : Math.log(notchZoom) / notchPixels
+  const most = Math.log(notchZoom)
+  return Math.exp(Math.min(most, Math.max(-most, -pixels * rate)))
 }
 
 // The view after a two-finger gesture, from the view as it began and where the fingers were then and are now, in the

@@ -29,9 +29,9 @@ const highlightedShotWidth = 5
 // than what is drawn (see useSegmentMapPointer). A segment map that reports hover shows tooltip, while there is one,
 // beside the pointer, which it follows. The tooltip is hidden from assistive technology: it repeats what the screen
 // around the segment map says in full. With zoomable it can be zoomed, with buttons in its corner outside the drawing
-// (see useSegmentViewport): the stations spread apart while what is drawn, and the hover areas, keep their size. Zoomed,
-// it pans with a drag (see useSegmentMapDrag), under a grab cursor. A touch on it is its own and never scrolls the page:
-// one finger pans it and two pan and zoom it.
+// and with the wheel over it (see useSegmentViewport): the stations spread apart while what is drawn, and the hover
+// areas, keep their size. Zoomed, it pans with a drag (see useSegmentMapDrag), under a grab cursor. A touch on it is its
+// own and never scrolls the page: one finger pans it and two pan and zoom it.
 function SegmentMap({
   readings,
   label,
@@ -67,16 +67,17 @@ function SegmentMap({
   const highlightedShot =
     highlight && 'shot' in highlight ? highlight.shot : null
   const box = { width, height, margin: stationRadius * 3 }
-  const { points, controls, panning } = useSegmentViewport(
+  const { points, controls, gestures, drawingRef } = useSegmentViewport(
     fitToBox(stationPositions(readings), box),
     box,
     zoomable,
+    boxRef,
   )
   const shotEnds =
     highlightedShot !== null && highlightedShot + 1 < points.length
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
-  const drag = useSegmentMapDrag(panning, { width, height })
+  const drag = useSegmentMapDrag(gestures, { width, height })
   const pointer = useSegmentMapPointer(
     points,
     { width, height },
@@ -87,6 +88,7 @@ function SegmentMap({
 
   const drawing = (
     <svg
+      ref={drawingRef}
       viewBox={`0 0 ${width} ${height}`}
       width="100%"
       height={fill ? '100%' : undefined}

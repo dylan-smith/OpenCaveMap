@@ -114,7 +114,7 @@ test.describe('Map mode', () => {
     ).toBeHidden()
   })
 
-  test('zooms the segment map in with its button, points at a station on it zoomed, drags it, and fits it to the view again', async ({
+  test('zooms the segment map in with its button, points at a station on it zoomed, drags it, fits it to the view again, and zooms it with the wheel without scrolling the page', async ({
     page,
     request,
   }) => {
@@ -162,9 +162,25 @@ test.describe('Map mode', () => {
 
     await zoomIn.click()
 
+    // The buttons are for the view the segment map moves to, at once. The stations move, over about 200 ms, until
+    // each is 1.5 times as far from the drawing's centre as it was fitted.
     await expect(zoomOut).toBeEnabled()
     await expect(fit).toBeEnabled()
-    expect(await spread()).toBeCloseTo(fittedSpread * 1.5)
+    const [, , drawingWidth, drawingHeight] = (await map.getAttribute(
+      'viewBox',
+    ))!
+      .split(' ')
+      .map(Number)
+    const centre = [drawingWidth / 2, drawingHeight / 2]
+    await expect
+      .poll(positions)
+      .toEqual(
+        fitted.map((point) =>
+          point.map((at, axis) =>
+            expect.closeTo(centre[axis] + (at - centre[axis]) * 1.5, 6),
+          ),
+        ),
+      )
     await expect(page.getByRole('tooltip')).toHaveText('Zoom in')
     await page.mouse.move(0, 0)
     await expect(page.getByRole('tooltip')).toBeHidden()
@@ -188,7 +204,6 @@ test.describe('Map mode', () => {
     // it, and stops once the segment's east end reaches the drawing's margin, 15 in from its edge. Released there, it
     // ends: the pointer back over the segment map moves nothing.
     const mapBox = (await map.boundingBox())!
-    const width = Number((await map.getAttribute('viewBox'))!.split(' ')[2])
     const middle = {
       x: mapBox.x + mapBox.width / 2,
       y: mapBox.y + mapBox.height / 2,
@@ -209,15 +224,49 @@ test.describe('Map mode', () => {
     await page.mouse.move(5, above, { steps: 5 })
     await expect
       .poll(async () => (await positions())[4][0])
-      .toBeCloseTo(width - 15, 0)
+      .toBeCloseTo(drawingWidth - 15, 0)
     await page.mouse.up()
     const released = await positions()
     await page.mouse.move(middle.x, middle.y, { steps: 5 })
     expect(await positions()).toEqual(released)
 
+    // "Fit to view" pans and zooms back in one movement.
     await fit.click()
     await expect(fit).toBeDisabled()
-    expect(await positions()).toEqual(fitted)
+    await expect.poll(positions).toEqual(fitted)
+
+    // The wheel zooms about the point under the pointer, and never scrolls the page, which is made taller than the
+    // window so that a wheel left to the browser would.
+    await page.evaluate(() => {
+      document.body.style.paddingBottom = '2000px'
+    })
+    const centreOf = async (index: number) => {
+      const box = (await stations.nth(index).boundingBox())!
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    }
+    const pointer = await centreOf(1)
+    await page.mouse.move(pointer.x, pointer.y)
+    await page.mouse.wheel(0, -100)
+    await expect.poll(spread).toBeCloseTo(fittedSpread * 1.2)
+    // The line runs east, so it is across that the station could move from under the pointer.
+    expect((await centreOf(1)).x).toBeCloseTo(pointer.x, 0)
+    // Turned down past the fitted view, where it can zoom no further.
+    await page.mouse.wheel(0, 100)
+    await page.mouse.wheel(0, 100)
+    await expect(fit).toBeDisabled()
+    // A wheel doesn't wait for the page to scroll, so the scroll is read after a moment, which the same wheel beside
+    // the segment map shows is long enough for it to scroll the page.
+    const scrolledAfterAMoment = () =>
+      page.evaluate(
+        () =>
+          new Promise<number>((resolve) =>
+            setTimeout(() => resolve(window.scrollY), 500),
+          ),
+      )
+    expect(await scrolledAfterAMoment()).toBe(0)
+    await page.mouse.move(5, 5)
+    await page.mouse.wheel(0, 100)
+    expect(await scrolledAfterAMoment()).toBeGreaterThan(0)
   })
 
   test('scrolls the dense list, and not the page, to the row of a station pointed at on the segment map', async ({
