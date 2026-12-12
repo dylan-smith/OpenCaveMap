@@ -29,8 +29,8 @@ const highlightedShotWidth = 5
 // than what is drawn (see useSegmentMapPointer). A segment map that reports hover shows tooltip, while there is one,
 // beside the pointer, which it follows. The tooltip is hidden from assistive technology: it repeats what the screen
 // around the segment map says in full. With zoomable it can be zoomed, with buttons in its corner outside the drawing
-// (see useSegmentViewport): the stations spread apart while what is drawn, and the hover areas, keep their size. Zoomed,
-// it pans with a drag (see useSegmentMapDrag), under a grab cursor.
+// and with the wheel over it (see useSegmentViewport): the stations spread apart while what is drawn, and the hover
+// areas, keep their size. Zoomed, it pans with a drag (see useSegmentMapDrag), under a grab cursor.
 function SegmentMap({
   readings,
   label,
@@ -66,7 +66,7 @@ function SegmentMap({
   const highlightedShot =
     highlight && 'shot' in highlight ? highlight.shot : null
   const box = { width, height, margin: stationRadius * 3 }
-  const { points, controls, panning } = useSegmentViewport(
+  const { points, controls, panning, drawingRef } = useSegmentViewport(
     fitToBox(stationPositions(readings), box),
     box,
     zoomable,
@@ -86,6 +86,7 @@ function SegmentMap({
 
   const drawing = (
     <svg
+      ref={drawingRef}
       viewBox={`0 0 ${width} ${height}`}
       width="100%"
       height={fill ? '100%' : undefined}
