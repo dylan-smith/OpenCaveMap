@@ -169,14 +169,15 @@ test.describe('Map mode', () => {
     await page.mouse.move(0, 0)
     await expect(page.getByRole('tooltip')).toBeHidden()
 
-    // A station keeps its size and hover area zoomed, so pointing at it highlights its row.
-    await expect(stations.nth(2)).toHaveAttribute('r', '5')
-    await stations.nth(2).hover()
+    // A station keeps its size and hover area zoomed, so pointing at it highlights its row. Station 1.1 has moved out
+    // from the middle, so where it was fitted is nowhere near the pointer.
+    await expect(stations.nth(1)).toHaveAttribute('r', '5')
+    await stations.nth(1).hover()
     await expect(
       page
         .getByRole('table', { name: 'Readings' })
         .getByTestId('segment-row')
-        .filter({ hasText: 'Station 1.2' }),
+        .filter({ hasText: 'Station 1.1' }),
     ).toHaveAttribute('data-highlighted')
     // The segment map's own tooltip is hidden from assistive technology.
     const results = await new AxeBuilder({ page }).analyze()

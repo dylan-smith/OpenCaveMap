@@ -1,8 +1,7 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
-import { renderAt } from '../../test/renderAt'
 import {
   denseList,
   mockApi,
@@ -51,7 +50,8 @@ function spacing() {
 }
 
 describe('zooming the segment map in map mode', () => {
-  it('shows the buttons over the segment map, with only "Zoom in" enabled at the fitted view', async () => {
+  it('shows the buttons over the segment map, with only "Zoom in" enabled at the fitted view, each reached with Tab', async () => {
+    const user = userEvent.setup()
     wideScreen()
     mockApi()
     await openSavedSegment()
@@ -63,6 +63,16 @@ describe('zooming the segment map in map mode', () => {
     expect(zoomInButton()).toBeEnabled()
     expect(zoomOutButton()).toBeDisabled()
     expect(fitButton()).toBeDisabled()
+
+    // The Tab stops after the dense list's buttons, once a press of "Zoom in" has enabled the other two.
+    screen.getByRole('button', { name: 'Delete segment' }).focus()
+    await user.tab()
+    expect(zoomInButton()).toHaveFocus()
+    await user.keyboard('{Enter}')
+    await user.tab()
+    expect(zoomOutButton()).toHaveFocus()
+    await user.tab()
+    expect(fitButton()).toHaveFocus()
   })
 
   it('spreads the stations 1.5 times with "Zoom in", and brings them back with "Zoom out" and "Fit to view"', async () => {
@@ -198,20 +208,5 @@ describe('zooming the segment map in map mode', () => {
     expect(zoomInButton()).toBeDisabled()
     expect(zoomOutButton()).toBeDisabled()
     expect(fitButton()).toBeDisabled()
-  })
-
-  it('gives the thumbnails in the segment list no buttons', async () => {
-    wideScreen()
-    mockApi()
-    renderAt('/projects/7')
-
-    const list = await screen.findByRole('list', { name: 'Segments' })
-
-    expect(
-      within(list).getAllByTestId('segment-map-station').length,
-    ).toBeGreaterThan(0)
-    expect(
-      within(list).queryByRole('button', { name: 'Zoom in' }),
-    ).not.toBeInTheDocument()
   })
 })

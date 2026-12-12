@@ -221,6 +221,27 @@ describe('the buttons', () => {
     expect(mapViewButtons(from, frame)).toEqual(expected)
   })
 
+  it.each<[string, Point[]]>([
+    [
+      'north-south',
+      [
+        { x: 100, y: 90 },
+        { x: 100, y: 10 },
+      ],
+    ],
+    [
+      'east-west',
+      [
+        { x: 10, y: 50 },
+        { x: 190, y: 50 },
+      ],
+    ],
+  ])('can zoom in on a straight line %s', (_, line) => {
+    const lineFrame = mapFrame(line, box)
+    expect(lineFrame.bounds).not.toBeNull()
+    expect(mapViewButtons(fittedView, lineFrame).zoomIn).toBe(true)
+  })
+
   it.each(noExtent)('can do nothing with nothing to zoom', (flat) => {
     expect(mapViewButtons(fittedView, flat)).toEqual({
       zoomIn: false,

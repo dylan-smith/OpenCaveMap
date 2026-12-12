@@ -9,8 +9,8 @@ export type MapView = { zoom: number; pan: Point }
 export const fittedView: MapView = { zoom: 1, pan: { x: 0, y: 0 } }
 
 // The furthest zoom in, as a multiple of the fitted view, and how far a press of "Zoom in" or "Zoom out" goes.
-export const maxZoom = 50
-export const zoomStep = 1.5
+const maxZoom = 50
+const zoomStep = 1.5
 
 type Bounds = { minX: number; maxX: number; minY: number; maxY: number }
 
