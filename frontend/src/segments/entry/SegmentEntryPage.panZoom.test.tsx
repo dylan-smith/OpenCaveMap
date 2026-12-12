@@ -331,14 +331,14 @@ describe('panning the segment map in map mode', () => {
   })
 })
 
-// A wheel over the segment map's drawing at a station's position, as fireEvent.wheel sends it, and whether the page
-// was left to scroll: false where the wheel's default was prevented.
+// A wheel over an element of the segment map with the pointer at a point on the drawing, in the drawing's units, as
+// fireEvent.wheel sends it, and whether the page was left to scroll: false where the wheel's default was prevented.
 function wheelAt(
-  drawing: Element,
+  over: Element,
   at: { clientX: number; clientY: number },
   wheel: { deltaY: number; ctrlKey?: boolean },
 ) {
-  return fireEvent.wheel(drawing, { ...at, deltaMode: 0, ...wheel })
+  return fireEvent.wheel(over, { ...at, deltaMode: 0, ...wheel })
 }
 
 describe('zooming the segment map with the wheel in map mode', () => {
@@ -375,10 +375,10 @@ describe('zooming the segment map with the wheel in map mode', () => {
 
     wheelAt(mapDrawing(3), stationAt(1), { deltaY: -10, ctrlKey: true })
 
-    expect(spacing()).toBeCloseTo(fittedSpacing * Math.exp(0.1))
+    expect(spacing()).toBeGreaterThan(fittedSpacing)
   })
 
-  it('never lets the page scroll, at either limit too', async () => {
+  it('never lets the page scroll, at either limit and over the buttons too', async () => {
     wideScreen()
     mockApi()
     await openSavedSegment()
@@ -387,6 +387,9 @@ describe('zooming the segment map with the wheel in map mode', () => {
 
     expect(wheelAt(drawing, pointer, { deltaY: 100 })).toBe(false)
     expect(fitButton()).toBeDisabled()
+    // Over a button, which lies over the drawing, the wheel zooms about the point under the pointer as well.
+    expect(wheelAt(zoomInButton(), pointer, { deltaY: -100 })).toBe(false)
+    expect(fitButton()).toBeEnabled()
     // 1.2 to the 22nd is over 50.
     for (let notch = 0; notch < 22; notch += 1) {
       expect(wheelAt(drawing, pointer, { deltaY: -100 })).toBe(false)

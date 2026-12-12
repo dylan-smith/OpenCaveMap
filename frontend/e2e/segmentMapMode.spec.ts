@@ -222,20 +222,25 @@ test.describe('Map mode', () => {
     await page.mouse.move(pointer.x, pointer.y)
     await page.mouse.wheel(0, -100)
     await expect.poll(spread).toBeGreaterThan(fittedSpread)
-    const under = await centreOf(1)
-    expect(under.x).toBeCloseTo(pointer.x, 0)
-    expect(under.y).toBeCloseTo(pointer.y, 0)
+    // The line runs east, so it is across that the station could move from under the pointer.
+    expect((await centreOf(1)).x).toBeCloseTo(pointer.x, 0)
     // Turned down past the fitted view, where it can zoom no further.
     await page.mouse.wheel(0, 100)
     await page.mouse.wheel(0, 100)
     await expect(fit).toBeDisabled()
-    expect(await page.evaluate(() => window.scrollY)).toBe(0)
-    // The same wheel beside the segment map scrolls the page.
+    // A wheel doesn't wait for the page to scroll, so the scroll is read after a moment, which the same wheel beside
+    // the segment map shows is long enough for it to scroll the page.
+    const scrolledAfterAMoment = () =>
+      page.evaluate(
+        () =>
+          new Promise<number>((resolve) =>
+            setTimeout(() => resolve(window.scrollY), 500),
+          ),
+      )
+    expect(await scrolledAfterAMoment()).toBe(0)
     await page.mouse.move(5, 5)
     await page.mouse.wheel(0, 100)
-    await expect
-      .poll(() => page.evaluate(() => window.scrollY))
-      .toBeGreaterThan(0)
+    expect(await scrolledAfterAMoment()).toBeGreaterThan(0)
   })
 
   test('scrolls the dense list, and not the page, to the row of a station pointed at on the segment map', async ({
