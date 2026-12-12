@@ -67,6 +67,7 @@ function MapMode({
           saveError={saveError}
           deleteError={deleteError}
           onDelete={onDelete}
+          compact
         />
       </Box>
       <SegmentMap
