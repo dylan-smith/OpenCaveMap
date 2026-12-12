@@ -30,7 +30,8 @@ const highlightedShotWidth = 5
 // beside the pointer, which it follows. The tooltip is hidden from assistive technology: it repeats what the screen
 // around the segment map says in full. With zoomable it can be zoomed, with buttons in its corner outside the drawing
 // (see useSegmentViewport): the stations spread apart while what is drawn, and the hover areas, keep their size. Zoomed,
-// it pans with a drag (see useSegmentMapDrag), under a grab cursor.
+// it pans with a drag (see useSegmentMapDrag), under a grab cursor. A touch on it is its own and never scrolls the page:
+// one finger pans it and two pan and zoom it.
 function SegmentMap({
   readings,
   label,
@@ -92,7 +93,9 @@ function SegmentMap({
       {...(label === undefined
         ? { 'aria-hidden': true }
         : { role: 'img', 'aria-label': label })}
-      {...(drag && { style: { cursor: drag.cursor, userSelect: 'none' } })}
+      {...(drag && {
+        style: { cursor: drag.cursor, userSelect: 'none', touchAction: 'none' },
+      })}
       {...pointer}
     >
       {points.slice(1).map((to, index) => (

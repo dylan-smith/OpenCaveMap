@@ -6,6 +6,7 @@ import {
   fittedViewport,
   fitView,
   panBy,
+  twoFingerView,
   viewportFrame,
   viewportActions,
   viewportPoints,
@@ -24,16 +25,22 @@ export type ViewportControls = {
   fit: ViewportButton
 }
 
-// What a drag pans: the view shown, whether it can be panned, and how to show it moved by a distance from another view
-// in the drawing's units, such as the one shown when the drag started.
+// What a drag or two fingers move: the view shown, whether a drag can pan it, and how to show it moved from another
+// view, such as the one shown when the gesture started, in the drawing's units: by a distance, or by two fingers from
+// where they were to where they are (see twoFingerView). Each returns the view it shows.
 export type ViewportPanning = {
   view: Viewport
   enabled: boolean
-  pan: (from: Viewport, distance: Point) => void
+  pan: (from: Viewport, distance: Point) => Viewport
+  pinch: (
+    from: Viewport,
+    before: [Point, Point],
+    after: [Point, Point],
+  ) => Viewport
 }
 
 // The viewport on a segment map that pans and zooms (see viewport), when zoomable is set: the fitted positions as the
-// viewport shows them, the buttons that change it, and what a drag pans. It starts at the fitted view, and keeps its zoom
+// viewport shows them, the buttons that change it, and what a gesture moves. It starts at the fitted view, and keeps its zoom
 // and centre as the drawing is resized. Without zoomable the positions stay fitted and there are no buttons or panning.
 export function useSegmentViewport(
   fitted: Point[],
@@ -63,6 +70,11 @@ export function useSegmentViewport(
     enabled: can,
     press: () => setState({ view: next(view, frame), frame }),
   })
+  // Every view a gesture sets comes through here, shown at once.
+  const follow = (next: Viewport) => {
+    setState({ view: next, frame })
+    return next
+  }
   return {
     points: viewportPoints(fitted, view, frame),
     controls: {
@@ -73,8 +85,9 @@ export function useSegmentViewport(
     panning: {
       view,
       enabled: canPan(view, frame),
-      pan: (from, distance) =>
-        setState({ view: panBy(from, frame, distance), frame }),
+      pan: (from, distance) => follow(panBy(from, frame, distance)),
+      pinch: (from, before, after) =>
+        follow(twoFingerView(from, frame, before, after)),
     },
   }
 }

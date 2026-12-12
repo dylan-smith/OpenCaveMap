@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { vi } from 'vitest'
 
 function segmentMap(segmentNumber: number) {
@@ -55,4 +55,21 @@ export function draggableDrawing(segmentNumber: number) {
   const drawing = mapDrawing(segmentNumber)
   drawing.setPointerCapture = vi.fn()
   return drawing
+}
+
+type At = { clientX: number; clientY: number }
+
+// A pointer on a drawing, by its type ('touch', 'pen' or 'mouse') and id: pressed, moved and lifted at points in the
+// form stationAt gives them, as pointer events. A finger is a touch pointer of its own id.
+export function pointerOn(
+  drawing: HTMLElement,
+  pointerType: string,
+  pointerId: number,
+) {
+  const init = (at: At) => ({ pointerId, pointerType, button: 0, ...at })
+  return {
+    down: (at: At) => fireEvent.pointerDown(drawing, init(at)),
+    move: (at: At) => fireEvent.pointerMove(drawing, init(at)),
+    up: (at: At) => fireEvent.pointerUp(drawing, init(at)),
+  }
 }

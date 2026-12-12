@@ -14,6 +14,7 @@ import {
   draggableDrawing,
   highlighted,
   mapDrawing,
+  pointerOn,
   stationAt,
 } from '../map/fixtures'
 import { highlightedRows, row } from './fixtures'
@@ -259,6 +260,17 @@ describe('panning the segment map in map mode', () => {
       zoomed.map((station) => ({
         clientX: expect.closeTo(station.clientX + 20) as number,
         clientY: expect.closeTo(station.clientY - 30) as number,
+      })),
+    )
+    // A pen drags as the mouse does.
+    const pen = pointerOn(drawing, 'pen', 2)
+    pen.down(start)
+    pen.move(moved(start, -20, 30))
+    pen.up(moved(start, -20, 30))
+    expect(stations()).toEqual(
+      zoomed.map((station) => ({
+        clientX: expect.closeTo(station.clientX) as number,
+        clientY: expect.closeTo(station.clientY) as number,
       })),
     )
     expect(fitButton()).toBeEnabled()
