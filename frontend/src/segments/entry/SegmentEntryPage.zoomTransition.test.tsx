@@ -1,4 +1,4 @@
-import { act } from '@testing-library/react'
+import { act, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
@@ -111,6 +111,47 @@ describe('moving the segment map to its new view in map mode', () => {
     expect(stations()).toEqual(shifted(shown, 0, 10))
   })
 
+  it('lands a zoom of the wheel at once during a drag, so the drag pans on from it in full', async () => {
+    const user = userEvent.setup()
+    const { frame } = await openAnimatedSegment()
+    const fittedSpacing = spacing()
+    await user.click(zoomInButton())
+    frame(250)
+    const drawing = draggableDrawing(3)
+    const start = { clientX: 200, clientY: 150 }
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: drawing, coords: start },
+      { coords: moved(start, 0, 10) },
+    ])
+
+    fireEvent.wheel(drawing, { ...moved(start, 0, 10), deltaY: -100 })
+    await user.pointer({ coords: moved(start, 0, 15) })
+    await user.pointer({ keys: '[/MouseLeft]' })
+    frame(250)
+
+    expect(spacing()).toBeCloseTo(fittedSpacing * 1.5 * 1.2)
+  })
+
+  it('disables "Fit to view" as it is pressed, and "Zoom in" on the press that reaches the limit, before the stations move', async () => {
+    const user = userEvent.setup()
+    const { frame } = await openAnimatedSegment()
+    const fittedSpacing = spacing()
+
+    // 1.5 to the ninth is under 50, and to the tenth over it.
+    for (let press = 0; press < 9; press += 1) {
+      await user.click(zoomInButton())
+    }
+    expect(zoomInButton()).toBeEnabled()
+    await user.click(zoomInButton())
+    expect(zoomInButton()).toBeDisabled()
+    expect(spacing()).toBeCloseTo(fittedSpacing)
+
+    frame(250)
+    await user.click(fitButton())
+    expect(fitButton()).toBeDisabled()
+    expect(spacing()).toBeCloseTo(fittedSpacing * 50)
+  })
+
   it('stops the movement for a pinch, which zooms from the view shown', async () => {
     const user = userEvent.setup()
     const { frame } = await openAnimatedSegment()
@@ -147,5 +188,22 @@ describe('moving the segment map to its new view in map mode', () => {
     frame(250)
 
     expect(zoomedSpacing).toBeCloseTo(spacing() * 1.5)
+  })
+})
+
+describe('hover under a pointer that rests on the segment map in map mode', () => {
+  it('finds what is under the pointer again as the stations move from under it', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+    await user.pointer({ target: mapDrawing(3), coords: stationAt(0) })
+    expect(highlightedRows()).toEqual(['Station 3.0'])
+
+    act(() => zoomInButton().focus())
+    await user.keyboard('{Enter}')
+
+    // Station 3.0 has moved out from the centre, away from the pointer, which is over nothing now.
+    expect(highlightedRows()).toEqual([])
   })
 })

@@ -31,6 +31,17 @@ export function transitionDuration(from: Viewport, to: Viewport) {
   return fullDuration * Math.min(1, steps)
 }
 
+// Whether a step lands at once, with no transition: one with no duration, one for a system that asks for reduced
+// motion, and one taken while a gesture is under way, since the gesture's next move sets the view from the one shown
+// and would otherwise stop the transition with the step barely begun.
+export function landsAtOnce(
+  transition: ViewportTransition,
+  reducedMotion: boolean,
+  gestureUnderWay: boolean,
+) {
+  return transition.duration === 0 || reducedMotion || gestureUnderWay
+}
+
 // The view part-way through a transition, at a share of its time from 0 to 1, eased out. The zoom goes evenly on a log
 // scale, so each doubling takes as long and the movement looks even, where a linear zoom would rush the zoom in and
 // crawl the zoom out. The pan goes with the zoom, as far through its way as the zoom's scale is through its own, so

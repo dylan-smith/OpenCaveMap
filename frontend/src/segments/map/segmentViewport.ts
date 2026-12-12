@@ -27,10 +27,12 @@ export type ViewportControls = {
 // What the gestures that follow the hand change: a drag of a mouse or pen, and one or two fingers. canPan is whether a
 // mouse or pen can pan the view, which it can once zoomed past the fitted view; fingers are followed wherever the
 // segment map can be zoomed, since two of them zoom. show sets the view directly from the view shown (see
-// useAnimatedViewport), and every gesture's move goes through it.
+// useAnimatedViewport), and every gesture's move goes through it. hold says whether a gesture is under way, so a step
+// taken during it lands at once (see landsAtOnce).
 export type ViewportGestures = {
   canPan: boolean
   show: (change: ViewportChange) => void
+  hold: (held: boolean) => void
 }
 
 // The viewport on a segment map that pans and zooms (see viewport), when zoomable is set: the fitted positions as the
@@ -51,7 +53,7 @@ export function useSegmentViewport(
   drawingRef: RefObject<SVGSVGElement | null> | undefined
 } {
   const frame = viewportFrame(fitted, box)
-  const { target, shown, step, show } = useAnimatedViewport(frame)
+  const { target, shown, step, show, hold } = useAnimatedViewport(frame)
   const drawingRef = useViewportWheel(
     zoomable,
     box,
@@ -75,7 +77,7 @@ export function useSegmentViewport(
       zoomOut: button(enabled.zoomOut, zoomOut),
       fit: button(enabled.fit, fitView),
     },
-    gestures: { canPan: canPan(target, frame), show },
+    gestures: { canPan: canPan(target, frame), show, hold },
     drawingRef,
   }
 }

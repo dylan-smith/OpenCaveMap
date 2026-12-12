@@ -19,6 +19,7 @@ import {
   observedResizes,
   openZoomedSegment,
   pointerOn,
+  shifted,
   shotMiddle,
   spacing,
   stationAt,
@@ -206,23 +207,13 @@ describe('panning the segment map in map mode', () => {
       { keys: '[/MouseLeft]' },
     ])
 
-    expect(stations()).toEqual(
-      zoomed.map((station) => ({
-        clientX: expect.closeTo(station.clientX + 20) as number,
-        clientY: expect.closeTo(station.clientY - 30) as number,
-      })),
-    )
+    expect(stations()).toEqual(shifted(zoomed, 20, -30))
     // A pen drags as the mouse does.
     const pen = pointerOn(drawing, 'pen', 2)
     pen.down(start)
     pen.move(moved(start, -20, 30))
     pen.up(moved(start, -20, 30))
-    expect(stations()).toEqual(
-      zoomed.map((station) => ({
-        clientX: expect.closeTo(station.clientX) as number,
-        clientY: expect.closeTo(station.clientY) as number,
-      })),
-    )
+    expect(stations()).toEqual(shifted(zoomed, 0, 0))
     expect(fitButton()).toBeEnabled()
     await user.click(fitButton())
     expect(stations()).toEqual(fitted)
@@ -310,12 +301,7 @@ describe('panning the segment map in map mode', () => {
     await user.pointer({ coords: moved(start, 0, 25) })
 
     expect(spacing()).toBeCloseTo(zoomedSpacing)
-    expect(stations()).toEqual(
-      zoomed.map((station) => ({
-        clientX: expect.closeTo(station.clientX) as number,
-        clientY: expect.closeTo(station.clientY + 15) as number,
-      })),
-    )
+    expect(stations()).toEqual(shifted(zoomed, 0, 15))
   })
 
   it('stays fitted when the wheel zooms back to the fitted view during a drag, and hovers and drags again after it', async () => {

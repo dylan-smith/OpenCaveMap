@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { carryViewport, fittedViewport } from './viewport'
 import type { Viewport, ViewportChange, ViewportFrame } from './viewport'
 import {
+  landsAtOnce,
   retarget,
   transitionProgress,
   transitionView,
@@ -21,7 +22,8 @@ function reducedMotion() {
 }
 
 // A segment map's viewport over time (see viewportTransition): the target, which the buttons are for, and the view
-// shown, which is drawn. step moves the view to a new target over a transition, and show sets it at once.
+// shown, which is drawn. step moves the view to a new target over a transition, and show sets it at once. hold says
+// whether a gesture is under way, from the press that starts it until its last pointer lifts.
 export function useAnimatedViewport(frame: ViewportFrame) {
   const [views, setViews] = useState<Views>({
     target: fittedViewport,
@@ -29,9 +31,10 @@ export function useAnimatedViewport(frame: ViewportFrame) {
     frame,
   })
   // The views as last set, for the next change to build on before the drawing has been drawn again, as between the
-  // events of a fast wheel, and the animation frame a transition is waiting for.
+  // events of a fast wheel; the animation frame a transition is waiting for; and whether a gesture is under way.
   const latest = useRef(views)
   const animation = useRef({ id: null as number | null })
+  const gesture = useRef(false)
 
   useEffect(() => {
     const running = animation.current
@@ -52,7 +55,7 @@ export function useAnimatedViewport(frame: ViewportFrame) {
       animation.current.id = null
     }
   }
-  const now = () => {
+  const currentViews = () => {
     const last = latest.current
     return {
       target: carryViewport(last.target, last.frame, frame),
@@ -77,12 +80,12 @@ export function useAnimatedViewport(frame: ViewportFrame) {
     target: carryViewport(views.target, views.frame, frame),
     shown: carryViewport(views.shown, views.frame, frame),
     // A button's press or a wheel's notch: the change is applied to the target, so quick steps add up, and the view
-    // shown moves to it from where it is, eased out, or at once for reduced motion or a step too small to see move.
+    // shown moves to it from where it is, eased out, or lands at once (see landsAtOnce).
     step: (change: ViewportChange) => {
-      const { target, shown } = now()
+      const { target, shown } = currentViews()
       const transition = retarget(shown, target, (view) => change(view, frame))
       stop()
-      if (transition.duration === 0 || reducedMotion()) {
+      if (landsAtOnce(transition, reducedMotion(), gesture.current)) {
         put({ target: transition.to, shown: transition.to, frame })
         return
       }
@@ -95,8 +98,11 @@ export function useAnimatedViewport(frame: ViewportFrame) {
     // move by what it moved since its last event, or set a view of its own and ignore the one it is given.
     show: (change: ViewportChange) => {
       stop()
-      const view = change(now().shown, frame)
+      const view = change(currentViews().shown, frame)
       put({ target: view, shown: view, frame })
+    },
+    hold: (held: boolean) => {
+      gesture.current = held
     },
   }
 }

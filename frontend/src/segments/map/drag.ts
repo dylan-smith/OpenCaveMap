@@ -4,8 +4,8 @@ import type { ViewportChange } from './viewport'
 
 // The rules of a drag on a segment map (see useSegmentMapDrag): a mouse or pen held down on it, or one or two fingers.
 // A drag follows the hand move by move: each move changes the view shown by what the pointers did since the last move
-// it followed, so a drag takes over from a transition where it is, never undoes a change it didn't make, such as a
-// zoom of the wheel during it, and turns back at once from a limit.
+// it followed. So a drag takes over from a transition where it is, goes on from a change made during it, such as a
+// zoom of the wheel, and turns back at once from a limit.
 
 // A pointer down on the drawing: where it was when the drag last followed it, or where it went down, and where it is
 // now, in pixels on the page.

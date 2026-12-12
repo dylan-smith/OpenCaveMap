@@ -48,6 +48,7 @@ export function useSegmentMapDrag(
     }
     press.current = dragLifted(press.current, pointerId)
     if (press.current === null) {
+      gestures.hold(false)
       setDragging(false)
     }
   }
@@ -63,6 +64,7 @@ export function useSegmentMapDrag(
         return
       }
       press.current = next
+      gestures.hold(true)
       setDragging(next.dragging)
       event.currentTarget.setPointerCapture(event.pointerId)
     },

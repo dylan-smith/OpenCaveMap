@@ -1,13 +1,26 @@
 import { describe, expect, it } from 'vitest'
 import type { Point } from './stationPositions'
-import { fittedViewport, viewportFrame, zoomIn } from './viewport'
+import { fittedViewport, viewportFrame, zoomAbout, zoomIn } from './viewport'
 import type { Viewport } from './viewport'
 import {
+  landsAtOnce,
   retarget,
   transitionDuration,
   transitionProgress,
   transitionView,
 } from './viewportTransition'
+import type { ViewportTransition } from './viewportTransition'
+
+// 200 wide and 100 high, centred on (100, 50), with a segment that fills its width: "Zoom in" goes 1.5 times about the
+// centre. At zoom 4 the segment can pan 270 either way across and 40 up or down.
+const frame = viewportFrame(
+  [
+    { x: 10, y: 70 },
+    { x: 190, y: 70 },
+    { x: 190, y: 30 },
+  ] satisfies Point[],
+  { width: 200, height: 100, margin: 10 },
+)
 
 function view(zoom: number, x = 0, y = 0): Viewport {
   return { zoom, pan: { x, y } }
@@ -69,6 +82,13 @@ describe('transitionView', () => {
       halfEased,
       view(2, 20, -10),
     ],
+    [
+      'stays where it is between equal views',
+      view(2, 10, 5),
+      view(2, 10, 5),
+      0.5,
+      view(2, 10, 5),
+    ],
     // 1 - (1 - ½)³ is ⅞ of the way at half the time: 4 to the ⅞ is 2 to the 1¾.
     [
       'eases out, more than half way at half the time',
@@ -95,6 +115,19 @@ describe('transitionView', () => {
       )
       expect(pan.x / zoom).toBeCloseTo(-20, 9)
       expect(pan.y / zoom).toBeCloseTo(5, 9)
+    },
+  )
+
+  // A wheel's notch at (150, 60), away from the centre, from zoom 4 to 4.8, well inside the limits: the point of the
+  // segment under the pointer, 37.5 across and 7.5 down from the centre fitted, is drawn under it all the way.
+  it.each([0.1, 0.3, halfEased, 0.8])(
+    'keeps the point a wheel zooms about under the pointer, at %s of the time',
+    (progress) => {
+      const from = view(4, -100, -20)
+      const to = zoomAbout(from, frame, { x: 150, y: 60 }, 1.2)
+      const { zoom, pan } = transitionView(from, to, progress)
+      expect(100 + 37.5 * zoom + pan.x).toBeCloseTo(150, 9)
+      expect(50 + 7.5 * zoom + pan.y).toBeCloseTo(60, 9)
     },
   )
 })
@@ -139,16 +172,6 @@ describe('transitionDuration', () => {
   })
 })
 
-// 200 wide and 100 high, with a segment that fills its width: "Zoom in" goes 1.5 times about the centre.
-const frame = viewportFrame(
-  [
-    { x: 10, y: 70 },
-    { x: 190, y: 70 },
-    { x: 190, y: 30 },
-  ] satisfies Point[],
-  { width: 200, height: 100, margin: 10 },
-)
-
 describe('retarget', () => {
   it('adds each step to the target, and starts again from the view shown', () => {
     let target = fittedViewport
@@ -161,23 +184,30 @@ describe('retarget', () => {
     expect(rounded(target)).toEqual(view(1.5 ** 3))
   })
 
-  it.each<[string, Viewport, Viewport, number]>([
-    [
-      'takes the whole time from a view shown a step or more away',
-      view(1.9),
-      view(2.25),
-      200,
-    ],
-    // The last step went most of the way already: 2.25 × 1.5 from 3.2 is a zoom of 1.05.
-    [
-      'takes less from a view shown nearly at the new target',
-      view(3.2),
-      view(2.25),
-      200 * (Math.log(3.375 / 3.2) / Math.log(1.2)),
-    ],
-  ])('%s', (_, shown, target, expected) => {
+  // 40 × 1.5 is over the limit of 50, where "Zoom in" stays.
+  it.each<[string, Viewport, Viewport]>([
+    ['reaches the limit of 50 times the fitted view', view(30), view(40)],
+    ['stays at the limit', view(45), view(50)],
+  ])('%s', (_, shown, target) => {
     expect(
-      retarget(shown, target, (from) => zoomIn(from, frame)).duration,
-    ).toBeCloseTo(expected, 6)
+      rounded(retarget(shown, target, (from) => zoomIn(from, frame)).to),
+    ).toEqual(view(50))
+  })
+})
+
+// A step lands at once where it has no time, for reduced motion, and during a gesture, whose next move would stop it.
+describe('landsAtOnce', () => {
+  const step = { from: view(1), to: view(1.5), duration: 200 }
+  const still = { from: view(2), to: view(2), duration: 0 }
+
+  it.each<[string, ViewportTransition, boolean, boolean, boolean]>([
+    ['not a step with time to move', step, false, false, false],
+    ['a step with no time', still, false, false, true],
+    ['a step for reduced motion', step, true, false, true],
+    ['a step during a gesture', step, false, true, true],
+  ])('%s', (_, transition, reducedMotion, gestureUnderWay, expected) => {
+    expect(landsAtOnce(transition, reducedMotion, gestureUnderWay)).toBe(
+      expected,
+    )
   })
 })
