@@ -5,7 +5,7 @@ import Box from '@mui/material/Box'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import type { ReactNode } from 'react'
-import type { MapViewButton, MapViewControls } from './segmentMapView'
+import type { ViewportButton, ViewportControls } from './segmentViewport'
 
 function ViewButton({
   name,
@@ -14,7 +14,7 @@ function ViewButton({
 }: {
   name: string
   icon: ReactNode
-  button: MapViewButton
+  button: ViewportButton
 }) {
   return (
     <Tooltip title={name} placement="left">
@@ -34,7 +34,7 @@ function ViewButton({
 
 // The segment map's "Zoom in", "Zoom out" and "Fit to view" buttons, stacked in its bottom-right corner over the
 // drawing. Each is disabled where it would do nothing.
-function MapViewButtons({ controls }: { controls: MapViewControls }) {
+function ViewportButtons({ controls }: { controls: ViewportControls }) {
   return (
     <Box
       sx={{
@@ -65,4 +65,4 @@ function MapViewButtons({ controls }: { controls: MapViewControls }) {
   )
 }
 
-export default MapViewButtons
+export default ViewportButtons

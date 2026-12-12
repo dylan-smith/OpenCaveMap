@@ -1,12 +1,12 @@
 import type { Box } from './fitToBox'
 import type { Point } from './stationPositions'
 
-// A view of a segment map: a zoom and a pan applied on top of the fitted positions. A zoom of z draws each station at
+// A viewport on a segment map: a zoom and a pan applied on top of the fitted positions. A zoom of z draws each station at
 // its fitted position scaled by z about the drawing's centre, then moved by the pan, both in the drawing's units. The
 // fitted view is zoom 1 with no pan.
-export type MapView = { zoom: number; pan: Point }
+export type Viewport = { zoom: number; pan: Point }
 
-export const fittedView: MapView = { zoom: 1, pan: { x: 0, y: 0 } }
+export const fittedViewport: Viewport = { zoom: 1, pan: { x: 0, y: 0 } }
 
 // The furthest zoom in, as a multiple of the fitted view, and how far a press of "Zoom in" or "Zoom out" goes.
 const maxZoom = 50
@@ -16,9 +16,9 @@ type Bounds = { minX: number; maxX: number; minY: number; maxY: number }
 
 // What a view is applied to: the drawing's box, and the bounds of the fitted positions in it. A segment with fewer
 // than two stations, or with all of them in one place, has no bounds, and only the fitted view.
-export type MapFrame = { box: Box; bounds: Bounds | null }
+export type ViewportFrame = { box: Box; bounds: Bounds | null }
 
-export function mapFrame(fitted: Point[], box: Box): MapFrame {
+export function viewportFrame(fitted: Point[], box: Box): ViewportFrame {
   const xs = fitted.map((point) => point.x)
   const ys = fitted.map((point) => point.y)
   const bounds = {
@@ -35,15 +35,15 @@ function centre(box: Box): Point {
   return { x: box.width / 2, y: box.height / 2 }
 }
 
-function isFitted(view: MapView) {
+function isFitted(view: Viewport) {
   return view.zoom === 1 && view.pan.x === 0 && view.pan.y === 0
 }
 
 // The fitted positions as the view shows them.
-export function viewPoints(
+export function viewportPoints(
   fitted: Point[],
-  view: MapView,
-  frame: MapFrame,
+  view: Viewport,
+  frame: ViewportFrame,
 ): Point[] {
   if (frame.bounds === null || isFitted(view)) {
     return fitted
@@ -76,11 +76,11 @@ function clampAxis(pan: number, lo: number, hi: number, inner: number) {
 
 // The view kept within its limits: the zoom from the fitted view to 50 times it, and the pan so the segment's bounds
 // can't leave the drawing. At the fitted view there is no pan.
-function clampView(view: MapView, frame: MapFrame): MapView {
+function clampViewport(view: Viewport, frame: ViewportFrame): Viewport {
   const { bounds, box } = frame
   const zoom = clampZoom(view.zoom)
   if (bounds === null || zoom === 1) {
-    return fittedView
+    return fittedViewport
   }
   const middle = centre(box)
   return {
@@ -104,17 +104,17 @@ function clampView(view: MapView, frame: MapFrame): MapView {
 
 // The view zoomed by a factor about a point in the drawing's units, which stays where it is unless a limit moves it.
 export function zoomAbout(
-  view: MapView,
-  frame: MapFrame,
+  view: Viewport,
+  frame: ViewportFrame,
   point: Point,
   factor: number,
-): MapView {
+): Viewport {
   const zoom = clampZoom(view.zoom * factor)
   const scale = zoom / view.zoom
   const middle = centre(frame.box)
   const x = point.x - middle.x
   const y = point.y - middle.y
-  return clampView(
+  return clampViewport(
     {
       zoom,
       pan: { x: x - (x - view.pan.x) * scale, y: y - (y - view.pan.y) * scale },
@@ -124,20 +124,20 @@ export function zoomAbout(
 }
 
 // What the buttons do: "Zoom in" and "Zoom out" by a step about the drawing's centre, and "Fit to view".
-export function zoomIn(view: MapView, frame: MapFrame) {
+export function zoomIn(view: Viewport, frame: ViewportFrame) {
   return zoomAbout(view, frame, centre(frame.box), zoomStep)
 }
 
-export function zoomOut(view: MapView, frame: MapFrame) {
+export function zoomOut(view: Viewport, frame: ViewportFrame) {
   return zoomAbout(view, frame, centre(frame.box), 1 / zoomStep)
 }
 
 export function fitView() {
-  return fittedView
+  return fittedViewport
 }
 
 // Which buttons can act from a view: each is disabled where it would do nothing.
-export function mapViewButtons(view: MapView, frame: MapFrame) {
+export function viewportActions(view: Viewport, frame: ViewportFrame) {
   const zoomable = frame.bounds !== null
   return {
     zoomIn: zoomable && view.zoom < maxZoom,
@@ -160,16 +160,16 @@ function measure(bounds: Bounds) {
 // A view carried from one frame of the segment to another, as the drawing is resized: the same zoom, and the same
 // point of the segment at the drawing's centre, kept within the new frame's limits. That point is found as an offset
 // from the bounds' middle, in their larger side.
-export function carryView(
-  view: MapView,
-  from: MapFrame,
-  to: MapFrame,
-): MapView {
+export function carryViewport(
+  view: Viewport,
+  from: ViewportFrame,
+  to: ViewportFrame,
+): Viewport {
   if (from.bounds === null || to.bounds === null) {
-    return fittedView
+    return fittedViewport
   }
   if (from.box.width === to.box.width && from.box.height === to.box.height) {
-    return clampView(view, to)
+    return clampViewport(view, to)
   }
   const old = measure(from.bounds)
   const now = measure(to.bounds)
@@ -182,5 +182,5 @@ export function carryView(
       (newCentre[axis] - now.middle[axis] - offset * now.extent) * view.zoom
     )
   }
-  return clampView({ zoom: view.zoom, pan: { x: at('x'), y: at('y') } }, to)
+  return clampViewport({ zoom: view.zoom, pan: { x: at('x'), y: at('y') } }, to)
 }

@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type { Box } from './fitToBox'
 import {
-  carryView,
-  fittedView,
+  carryViewport,
+  fittedViewport,
   fitView,
-  mapFrame,
-  mapViewButtons,
-  viewPoints,
+  viewportFrame,
+  viewportActions,
+  viewportPoints,
   zoomAbout,
   zoomIn,
   zoomOut,
-} from './mapView'
-import type { MapView } from './mapView'
+} from './viewport'
+import type { Viewport } from './viewport'
 import type { Point } from './stationPositions'
 
 // 200 wide and 100 high, with 10 kept clear at each edge, centred on (100, 50). A segment 9 wide and 2 high fits it at
@@ -22,10 +22,10 @@ const fitted: Point[] = [
   { x: 190, y: 70 },
   { x: 190, y: 30 },
 ]
-const frame = mapFrame(fitted, box)
+const frame = viewportFrame(fitted, box)
 
 // The same segment in a drawing twice the size inside its margin, 380 by 180, at 40 to a unit, centred on (190, 90).
-const larger = mapFrame(
+const larger = viewportFrame(
   [
     { x: 10, y: 130 },
     { x: 370, y: 130 },
@@ -35,7 +35,7 @@ const larger = mapFrame(
 )
 
 // The same segment in a square drawing, at the same 20 to a unit, with 50 to spare above and below.
-const square = mapFrame(
+const square = viewportFrame(
   [
     { x: 10, y: 120 },
     { x: 190, y: 120 },
@@ -46,8 +46,8 @@ const square = mapFrame(
 
 // A single station, and two in one place: nothing to zoom into.
 const noExtent = [
-  mapFrame([{ x: 100, y: 50 }], box),
-  mapFrame(
+  viewportFrame([{ x: 100, y: 50 }], box),
+  viewportFrame(
     [
       { x: 100, y: 50 },
       { x: 100, y: 50 },
@@ -56,19 +56,19 @@ const noExtent = [
   ),
 ]
 
-function view(zoom: number, x = 0, y = 0): MapView {
+function view(zoom: number, x = 0, y = 0): Viewport {
   return { zoom, pan: { x, y } }
 }
 
 // A view rounded to a part in a billion, with no negative zero, so rounding, and a zero's sign, don't count.
-function rounded({ zoom, pan }: MapView): MapView {
+function rounded({ zoom, pan }: Viewport): Viewport {
   const round = (value: number) => Math.round(value * 1e9) / 1e9 + 0
   return { zoom: round(zoom), pan: { x: round(pan.x), y: round(pan.y) } }
 }
 
-describe('viewPoints', () => {
-  it.each<[string, MapView, Point[]]>([
-    ['leaves the fitted view as fitted', fittedView, fitted],
+describe('viewportPoints', () => {
+  it.each<[string, Viewport, Point[]]>([
+    ['leaves the fitted view as fitted', fittedViewport, fitted],
     [
       'scales about the drawing’s centre',
       view(1.5),
@@ -88,23 +88,23 @@ describe('viewPoints', () => {
       ],
     ],
   ])('%s', (_, shown, expected) => {
-    expect(viewPoints(fitted, shown, frame)).toEqual(expected)
+    expect(viewportPoints(fitted, shown, frame)).toEqual(expected)
   })
 
   it.each(noExtent)('leaves a segment with nothing to zoom fitted', (flat) => {
-    expect(viewPoints([{ x: 100, y: 50 }], view(4, 10, 10), flat)).toEqual([
+    expect(viewportPoints([{ x: 100, y: 50 }], view(4, 10, 10), flat)).toEqual([
       { x: 100, y: 50 },
     ])
   })
 })
 
 describe('zoomAbout', () => {
-  it.each<[string, MapView, Point, number, MapView]>([
-    ['about the centre', fittedView, { x: 100, y: 50 }, 1.5, view(1.5)],
+  it.each<[string, Viewport, Point, number, Viewport]>([
+    ['about the centre', fittedViewport, { x: 100, y: 50 }, 1.5, view(1.5)],
     // (145, 60) is 45 right of the centre and 10 below it: 4 times that is 135 and 40 off, so the pan takes back 135 and 30.
     [
       'keeping the point zoomed about where it is',
-      fittedView,
+      fittedViewport,
       { x: 145, y: 60 },
       4,
       view(4, -135, -30),
@@ -121,7 +121,7 @@ describe('zoomAbout', () => {
       view(2, -45, -10),
       { x: 145, y: 60 },
       0.25,
-      fittedView,
+      fittedViewport,
     ],
     [
       'no further in than 50 times it',
@@ -134,7 +134,7 @@ describe('zoomAbout', () => {
     // than the 80 there is room for, so it stays centred up and down.
     [
       'and then clamps the pan',
-      fittedView,
+      fittedViewport,
       { x: 190, y: 70 },
       2,
       view(2, -90, 0),
@@ -144,8 +144,8 @@ describe('zoomAbout', () => {
   })
 
   it.each(noExtent)('leaves a segment with nothing to zoom fitted', (flat) => {
-    expect(zoomAbout(fittedView, flat, { x: 100, y: 50 }, 2)).toEqual(
-      fittedView,
+    expect(zoomAbout(fittedViewport, flat, { x: 100, y: 50 }, 2)).toEqual(
+      fittedViewport,
     )
   })
 })
@@ -153,8 +153,8 @@ describe('zoomAbout', () => {
 // At zoom 2 the segment is 360 by 80 against the 180 by 80 there is room for: it can move 90 either way across, and
 // none up or down. At zoom 4 it is 720 by 160: 270 across and 40 up or down.
 describe('the pan', () => {
-  it.each<[string, MapView, MapView]>([
-    ['is none at the fitted view', view(1, 30, 5), fittedView],
+  it.each<[string, Viewport, Viewport]>([
+    ['is none at the fitted view', view(1, 30, 5), fittedViewport],
     ['stops at the segment’s left edge', view(2, 200, 0), view(2, 90, 0)],
     ['stops at the segment’s right edge', view(2, -200, 0), view(2, -90, 0)],
     ['stops at the segment’s top edge', view(4, 0, 100), view(4, 0, 40)],
@@ -174,37 +174,41 @@ describe('the pan', () => {
 })
 
 describe('the buttons', () => {
-  it.each<[string, MapView, MapView]>([
-    ['zoom in by 1.5', fittedView, view(1.5)],
+  it.each<[string, Viewport, Viewport]>([
+    ['zoom in by 1.5', fittedViewport, view(1.5)],
     ['zoom in about the centre', view(2, -45, -10), view(3, -67.5, -15)],
     ['zoom in no further than 50', view(50), view(50)],
   ])('%s', (_, from, expected) => {
     expect(rounded(zoomIn(from, frame))).toEqual(expected)
   })
 
-  it.each<[string, MapView, MapView]>([
-    ['zoom out by 1.5, back to the fitted view', view(1.5), fittedView],
+  it.each<[string, Viewport, Viewport]>([
+    ['zoom out by 1.5, back to the fitted view', view(1.5), fittedViewport],
     // At zoom 2 the segment's height leaves no room to move up or down.
     ['zoom out about the centre', view(3, -67.5, -15), view(2, -45, 0)],
-    ['zoom out no further than the fitted view', fittedView, fittedView],
+    [
+      'zoom out no further than the fitted view',
+      fittedViewport,
+      fittedViewport,
+    ],
   ])('%s', (_, from, expected) => {
     expect(rounded(zoomOut(from, frame))).toEqual(expected)
   })
 
   it('add up, three presses zooming in 1.5³ times', () => {
     expect(
-      rounded(zoomIn(zoomIn(zoomIn(fittedView, frame), frame), frame)),
+      rounded(zoomIn(zoomIn(zoomIn(fittedViewport, frame), frame), frame)),
     ).toEqual(view(3.375))
   })
 
   it('fit to view, from any view', () => {
-    expect(fitView()).toEqual(fittedView)
+    expect(fitView()).toEqual(fittedViewport)
   })
 
-  it.each<[string, MapView, ReturnType<typeof mapViewButtons>]>([
+  it.each<[string, Viewport, ReturnType<typeof viewportActions>]>([
     [
       'only zoom in at the fitted view',
-      fittedView,
+      fittedViewport,
       { zoomIn: true, zoomOut: false, fit: false },
     ],
     [
@@ -218,7 +222,7 @@ describe('the buttons', () => {
       { zoomIn: false, zoomOut: true, fit: true },
     ],
   ])('can act: %s', (_, from, expected) => {
-    expect(mapViewButtons(from, frame)).toEqual(expected)
+    expect(viewportActions(from, frame)).toEqual(expected)
   })
 
   it.each<[string, Point[]]>([
@@ -237,13 +241,13 @@ describe('the buttons', () => {
       ],
     ],
   ])('can zoom in on a straight line %s', (_, line) => {
-    const lineFrame = mapFrame(line, box)
+    const lineFrame = viewportFrame(line, box)
     expect(lineFrame.bounds).not.toBeNull()
-    expect(mapViewButtons(fittedView, lineFrame).zoomIn).toBe(true)
+    expect(viewportActions(fittedViewport, lineFrame).zoomIn).toBe(true)
   })
 
   it.each(noExtent)('can do nothing with nothing to zoom', (flat) => {
-    expect(mapViewButtons(fittedView, flat)).toEqual({
+    expect(viewportActions(fittedViewport, flat)).toEqual({
       zoomIn: false,
       zoomOut: false,
       fit: false,
@@ -251,9 +255,9 @@ describe('the buttons', () => {
   })
 })
 
-describe('carryView', () => {
-  it.each<[string, MapView, MapView]>([
-    ['keeps the fitted view', fittedView, fittedView],
+describe('carryViewport', () => {
+  it.each<[string, Viewport, Viewport]>([
+    ['keeps the fitted view', fittedViewport, fittedViewport],
     // The centre is shown 33.75 right of the segment's middle and 7.5 below, a 20 to a unit: twice that at 40.
     [
       'keeps the zoom and the centre at another size',
@@ -261,20 +265,24 @@ describe('carryView', () => {
       view(4, -270, -60),
     ],
   ])('%s', (_, from, expected) => {
-    expect(rounded(carryView(from, frame, larger))).toEqual(expected)
+    expect(rounded(carryViewport(from, frame, larger))).toEqual(expected)
   })
 
   it('keeps a view to a drawing of the same size', () => {
-    expect(rounded(carryView(view(4, -135, -30), frame, frame))).toEqual(
+    expect(rounded(carryViewport(view(4, -135, -30), frame, frame))).toEqual(
       view(4, -135, -30),
     )
   })
 
   it('clamps the view again at the new size', () => {
-    expect(rounded(carryView(view(4, 0, -30), frame, square))).toEqual(view(4))
+    expect(rounded(carryViewport(view(4, 0, -30), frame, square))).toEqual(
+      view(4),
+    )
   })
 
   it.each(noExtent)('fits a segment with nothing to zoom', (flat) => {
-    expect(carryView(view(4, -135, -30), frame, flat)).toEqual(fittedView)
+    expect(carryViewport(view(4, -135, -30), frame, flat)).toEqual(
+      fittedViewport,
+    )
   })
 })
