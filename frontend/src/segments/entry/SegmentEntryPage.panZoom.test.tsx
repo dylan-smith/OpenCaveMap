@@ -10,7 +10,12 @@ import {
   smallMap,
   wideScreen,
 } from '../fixtures'
-import { mapDrawing, stationAt } from '../map/fixtures'
+import {
+  draggableDrawing,
+  highlighted,
+  mapDrawing,
+  stationAt,
+} from '../map/fixtures'
 import { highlightedRows, row } from './fixtures'
 
 vi.mock('../../telemetry', () => ({
@@ -208,5 +213,146 @@ describe('zooming the segment map in map mode', () => {
     expect(zoomInButton()).toBeDisabled()
     expect(zoomOutButton()).toBeDisabled()
     expect(fitButton()).toBeDisabled()
+  })
+})
+
+// Segment 3 is taller than it is wide. Zoomed 2.25 times, with two presses of "Zoom in", it is larger than the drawing
+// both ways, and can be panned some way in every direction.
+async function openZoomedSegment(user: ReturnType<typeof userEvent.setup>) {
+  wideScreen()
+  mockApi()
+  await openSavedSegment()
+  await user.click(zoomInButton())
+  await user.click(zoomInButton())
+}
+
+// A point that many units across and down from another, in the form the pointer takes.
+function moved(
+  from: { clientX: number; clientY: number },
+  across: number,
+  down: number,
+) {
+  return { clientX: from.clientX + across, clientY: from.clientY + down }
+}
+
+describe('panning the segment map in map mode', () => {
+  it('pans the zoomed segment map by the distance dragged, and "Fit to view" brings it back', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+    const fitted = stations()
+    await user.click(zoomInButton())
+    await user.click(zoomInButton())
+    const zoomed = stations()
+    const drawing = draggableDrawing(3)
+    const start = { clientX: 200, clientY: 150 }
+
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: drawing, coords: start },
+      { coords: moved(start, 10, -10) },
+      { coords: moved(start, 20, -30) },
+      { keys: '[/MouseLeft]' },
+    ])
+
+    expect(stations()).toEqual(
+      zoomed.map((station) => ({
+        clientX: expect.closeTo(station.clientX + 20) as number,
+        clientY: expect.closeTo(station.clientY - 30) as number,
+      })),
+    )
+    expect(fitButton()).toBeEnabled()
+    await user.click(fitButton())
+    expect(stations()).toEqual(fitted)
+  })
+
+  it('reports no hover during a drag, and hover again on the next move after it', async () => {
+    const user = userEvent.setup()
+    await openZoomedSegment(user)
+    const drawing = draggableDrawing(3)
+    const station = stationAt(1)
+    await user.pointer({ target: drawing, coords: station })
+    expect(highlightedRows()).toEqual(['Station 3.1'])
+
+    // The station moves with the pointer, which stays over it.
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: drawing, coords: station },
+      { coords: moved(station, 0, 10) },
+    ])
+    expect(highlightedRows()).toEqual([])
+    expect(highlighted(3).stations).toEqual([])
+    await user.pointer([
+      { coords: moved(station, 0, 20) },
+      { keys: '[/MouseLeft]' },
+    ])
+    expect(highlightedRows()).toEqual([])
+
+    await user.pointer({ coords: moved(station, 1, 20) })
+    expect(highlightedRows()).toEqual(['Station 3.1'])
+  })
+
+  it('leaves the view and the highlight as they are after a click, and a movement under 4 pixels with the button down', async () => {
+    const user = userEvent.setup()
+    await openZoomedSegment(user)
+    const zoomed = stations()
+    const drawing = draggableDrawing(3)
+    const station = stationAt(1)
+    await user.pointer({ target: drawing, coords: station })
+
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: drawing, coords: station },
+      { coords: moved(station, 3, 0) },
+      { keys: '[/MouseLeft]' },
+    ])
+
+    expect(stations()).toEqual(zoomed)
+    expect(highlightedRows()).toEqual(['Station 3.1'])
+  })
+
+  it('shows a grab cursor over the segment map once it is zoomed, and a grabbing one during a drag', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+    const drawing = draggableDrawing(3)
+    expect(drawing).not.toHaveStyle({ cursor: 'grab' })
+
+    await user.click(zoomInButton())
+    expect(drawing).toHaveStyle({ cursor: 'grab' })
+    const start = { clientX: 200, clientY: 150 }
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: drawing, coords: start },
+      { coords: moved(start, 0, 10) },
+    ])
+    expect(drawing).toHaveStyle({ cursor: 'grabbing' })
+    await user.pointer({ keys: '[/MouseLeft]' })
+    expect(drawing).toHaveStyle({ cursor: 'grab' })
+  })
+
+  it('keeps a zoom made during a drag, and pans on from it', async () => {
+    const user = userEvent.setup()
+    await openZoomedSegment(user)
+    const drawing = draggableDrawing(3)
+    const start = { clientX: 200, clientY: 150 }
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: drawing, coords: start },
+      { coords: moved(start, 0, 10) },
+    ])
+
+    act(() => zoomInButton().focus())
+    await user.keyboard('{Enter}')
+    const zoomed = stations()
+    const zoomedSpacing = spacing()
+    // The drag starts again from where the pointer is when it next moves.
+    await user.pointer({ coords: moved(start, 0, 15) })
+    await user.pointer({ coords: moved(start, 0, 25) })
+
+    expect(spacing()).toBeCloseTo(zoomedSpacing)
+    expect(stations()).toEqual(
+      zoomed.map((station) => ({
+        clientX: expect.closeTo(station.clientX) as number,
+        clientY: expect.closeTo(station.clientY + 10) as number,
+      })),
+    )
   })
 })
