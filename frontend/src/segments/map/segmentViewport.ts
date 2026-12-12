@@ -1,6 +1,5 @@
 import type { RefObject } from 'react'
 import { useAnimatedViewport } from './animatedViewport'
-import type { ViewportChange } from './animatedViewport'
 import type { Box } from './fitToBox'
 import {
   canPan,
@@ -12,6 +11,7 @@ import {
   zoomIn,
   zoomOut,
 } from './viewport'
+import type { ViewportChange } from './viewport'
 import type { Point } from './stationPositions'
 import { useViewportWheel } from './viewportWheel'
 
@@ -24,19 +24,21 @@ export type ViewportControls = {
   fit: ViewportButton
 }
 
-// What a gesture that follows the hand, a drag or a pinch, changes: whether the view can be panned, and show, which sets
-// the view directly from the view shown (see useAnimatedViewport).
-export type ViewportPanning = {
-  enabled: boolean
+// What the gestures that follow the hand change: a drag of a mouse or pen, and one or two fingers. canPan is whether a
+// mouse or pen can pan the view, which it can once zoomed past the fitted view; fingers are followed wherever the
+// segment map can be zoomed, since two of them zoom. show sets the view directly from the view shown (see
+// useAnimatedViewport), and every gesture's move goes through it.
+export type ViewportGestures = {
+  canPan: boolean
   show: (change: ViewportChange) => void
 }
 
 // The viewport on a segment map that pans and zooms (see viewport), when zoomable is set: the fitted positions as the
-// viewport shows them, the buttons that change it, and what a drag pans. It starts at the fitted view, and keeps its zoom
-// and centre as the drawing is resized. A wheel over map, the element that holds the drawing and the buttons, zooms
-// about the point under the pointer on the drawing, given drawingRef (see useViewportWheel). A press of a button and a
-// wheel's notch move to the new view over a transition, and the buttons are for the view it is moving to. Without
-// zoomable the positions stay fitted, and there are no buttons, no panning and no wheel.
+// viewport shows them, the buttons that change it, and what the gestures change. It starts at the fitted view, and keeps
+// its zoom and centre as the drawing is resized. A wheel over map, the element that holds the drawing and the buttons,
+// zooms about the point under the pointer on the drawing, given drawingRef (see useViewportWheel). A press of a button
+// and a wheel's notch move to the new view over a transition, and the buttons are for the view it is moving to. Without
+// zoomable the positions stay fitted, and there are no buttons, no gestures and no wheel.
 export function useSegmentViewport(
   fitted: Point[],
   box: Box,
@@ -45,7 +47,7 @@ export function useSegmentViewport(
 ): {
   points: Point[]
   controls: ViewportControls | null
-  panning: ViewportPanning | null
+  gestures: ViewportGestures | null
   drawingRef: RefObject<SVGSVGElement | null> | undefined
 } {
   const frame = viewportFrame(fitted, box)
@@ -59,7 +61,7 @@ export function useSegmentViewport(
   )
 
   if (!zoomable) {
-    return { points: fitted, controls: null, panning: null, drawingRef }
+    return { points: fitted, controls: null, gestures: null, drawingRef }
   }
   const enabled = viewportActions(target, frame)
   const button = (can: boolean, change: ViewportChange): ViewportButton => ({
@@ -73,7 +75,7 @@ export function useSegmentViewport(
       zoomOut: button(enabled.zoomOut, zoomOut),
       fit: button(enabled.fit, fitView),
     },
-    panning: { enabled: canPan(target, frame), show },
+    gestures: { canPan: canPan(target, frame), show },
     drawingRef,
   }
 }

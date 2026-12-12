@@ -8,6 +8,10 @@ export type Viewport = { zoom: number; pan: Point }
 
 export const fittedViewport: Viewport = { zoom: 1, pan: { x: 0, y: 0 } }
 
+// A change of a view, from the view and the frame it is in (see ViewportFrame below): a button's step, a wheel's notch,
+// or a gesture's move.
+export type ViewportChange = (view: Viewport, frame: ViewportFrame) => Viewport
+
 // The furthest zoom in, as a multiple of the fitted view, and how far a press of "Zoom in" or "Zoom out" goes.
 const maxZoom = 50
 const zoomStep = 1.5
@@ -235,4 +239,38 @@ export function wheelZoomFactor(wheel: {
     : Math.log(notchZoom) / notchPixels
   const most = Math.log(notchZoom)
   return Math.exp(Math.min(most, Math.max(-most, -pixels * rate)))
+}
+
+// The view after a two-finger gesture, from the view as it began and where the fingers were then and are now, in the
+// drawing's units. The zoom changes by how much further apart the fingers are, and the point of the segment that was
+// between them is drawn between them still, so moving them together pans, all kept within the view's limits. Fingers
+// that were in one place only pan.
+export function twoFingerView(
+  view: Viewport,
+  frame: ViewportFrame,
+  from: [Point, Point],
+  to: [Point, Point],
+): Viewport {
+  const apart = (fingers: [Point, Point]) =>
+    Math.hypot(fingers[1].x - fingers[0].x, fingers[1].y - fingers[0].y)
+  const between = (fingers: [Point, Point]) => ({
+    x: (fingers[0].x + fingers[1].x) / 2,
+    y: (fingers[0].y + fingers[1].y) / 2,
+  })
+  const before = apart(from)
+  const zoom = clampZoom(view.zoom * (before > 0 ? apart(to) / before : 1))
+  const scale = zoom / view.zoom
+  const middle = centre(frame.box)
+  const was = between(from)
+  const now = between(to)
+  return clampViewport(
+    {
+      zoom,
+      pan: {
+        x: now.x - middle.x - (was.x - middle.x - view.pan.x) * scale,
+        y: now.y - middle.y - (was.y - middle.y - view.pan.y) * scale,
+      },
+    },
+    frame,
+  )
 }

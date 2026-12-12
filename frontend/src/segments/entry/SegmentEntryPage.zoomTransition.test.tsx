@@ -1,14 +1,20 @@
-import { act, screen } from '@testing-library/react'
+import { act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
 import { mockApi, openSavedSegment, wideScreen } from '../fixtures'
 import {
   draggableDrawing,
+  fitButton,
   mapDrawing,
+  moved,
+  observedResizes,
+  pointerOn,
+  shifted,
   spacing,
   stationAt,
   stations,
+  zoomInButton,
 } from '../map/fixtures'
 import { highlightedRows } from './fixtures'
 
@@ -27,9 +33,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.clearAllMocks()
 })
-
-const zoomInButton = () => screen.getByRole('button', { name: 'Zoom in' })
-const fitButton = () => screen.getByRole('button', { name: 'Fit to view' })
 
 // The browser's animation frames and its clock, which stands still until frame draws the next frame a number of
 // milliseconds on.
@@ -105,11 +108,44 @@ describe('moving the segment map to its new view in map mode', () => {
     ])
     frame(250)
 
-    expect(stations()).toEqual(
-      shown.map((station) => ({
-        clientX: expect.closeTo(station.clientX) as number,
-        clientY: expect.closeTo(station.clientY + 10) as number,
-      })),
-    )
+    expect(stations()).toEqual(shifted(shown, 0, 10))
+  })
+
+  it('stops the movement for a pinch, which zooms from the view shown', async () => {
+    const user = userEvent.setup()
+    const { frame } = await openAnimatedSegment()
+    await user.click(zoomInButton())
+    frame(50)
+    const shownSpacing = spacing()
+    const drawing = draggableDrawing(3)
+    const first = pointerOn(drawing, 'touch', 1)
+    const second = pointerOn(drawing, 'touch', 2)
+    const a = { clientX: 180, clientY: 150 }
+    const b = { clientX: 220, clientY: 150 }
+
+    // From 40 apart to 50.
+    first.down(a)
+    second.down(b)
+    second.move(moved(b, 10, 0))
+    frame(250)
+
+    expect(spacing()).toBeCloseTo(shownSpacing * 1.25)
+  })
+
+  it('ends at the zoom it was moving to when the segment map is resized during the movement', async () => {
+    const user = userEvent.setup()
+    const { resize } = observedResizes()
+    const { frame } = await openAnimatedSegment()
+    resize(400, 300)
+    await user.click(zoomInButton())
+    frame(50)
+
+    resize(800, 500)
+    frame(250)
+    const zoomedSpacing = spacing()
+    await user.click(fitButton())
+    frame(250)
+
+    expect(zoomedSpacing).toBeCloseTo(spacing() * 1.5)
   })
 })

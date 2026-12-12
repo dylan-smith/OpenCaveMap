@@ -200,8 +200,9 @@ test.describe('Map mode', () => {
     expect(results.violations).toEqual([])
 
     // A drag pans the segment map by the distance dragged, a pixel to a unit of the drawing. The segment is a line with
-    // no height, so it stays centred up and down. The drag carries on past the segment map's edge, over the dense list,
-    // and stops once the segment's east end reaches the drawing's margin, 15 in from its edge.
+    // no height, so it stays centred up and down. The drag carries on with the pointer outside the segment map, above
+    // it, and stops once the segment's east end reaches the drawing's margin, 15 in from its edge. Released there, it
+    // ends: the pointer back over the segment map moves nothing.
     const mapBox = (await map.boundingBox())!
     const middle = {
       x: mapBox.x + mapBox.width / 2,
@@ -214,11 +215,20 @@ test.describe('Map mode', () => {
     await expect
       .poll(positions)
       .toEqual(zoomed.map(([x, y]) => [expect.closeTo(x - 40, 0), y]))
-    await page.mouse.move(5, middle.y, { steps: 5 })
+    const above = mapBox.y - 10
+    await page.mouse.move(middle.x - 40, above, { steps: 5 })
+    await page.mouse.move(middle.x - 100, above, { steps: 5 })
+    await expect
+      .poll(positions)
+      .toEqual(zoomed.map(([x, y]) => [expect.closeTo(x - 100, 0), y]))
+    await page.mouse.move(5, above, { steps: 5 })
     await expect
       .poll(async () => (await positions())[4][0])
       .toBeCloseTo(drawingWidth - 15, 0)
     await page.mouse.up()
+    const released = await positions()
+    await page.mouse.move(middle.x, middle.y, { steps: 5 })
+    expect(await positions()).toEqual(released)
 
     // "Fit to view" pans and zooms back in one movement.
     await fit.click()

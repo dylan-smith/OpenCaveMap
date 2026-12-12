@@ -30,7 +30,8 @@ const highlightedShotWidth = 5
 // beside the pointer, which it follows. The tooltip is hidden from assistive technology: it repeats what the screen
 // around the segment map says in full. With zoomable it can be zoomed, with buttons in its corner outside the drawing
 // and with the wheel over it (see useSegmentViewport): the stations spread apart while what is drawn, and the hover
-// areas, keep their size. Zoomed, it pans with a drag (see useSegmentMapDrag), under a grab cursor.
+// areas, keep their size. Zoomed, it pans with a drag (see useSegmentMapDrag), under a grab cursor. A touch on it is its
+// own and never scrolls the page: one finger pans it and two pan and zoom it.
 function SegmentMap({
   readings,
   label,
@@ -66,7 +67,7 @@ function SegmentMap({
   const highlightedShot =
     highlight && 'shot' in highlight ? highlight.shot : null
   const box = { width, height, margin: stationRadius * 3 }
-  const { points, controls, panning, drawingRef } = useSegmentViewport(
+  const { points, controls, gestures, drawingRef } = useSegmentViewport(
     fitToBox(stationPositions(readings), box),
     box,
     zoomable,
@@ -76,7 +77,7 @@ function SegmentMap({
     highlightedShot !== null && highlightedShot + 1 < points.length
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
-  const drag = useSegmentMapDrag(panning, { width, height })
+  const drag = useSegmentMapDrag(gestures, { width, height })
   const pointer = useSegmentMapPointer(
     points,
     { width, height },
@@ -94,7 +95,9 @@ function SegmentMap({
       {...(label === undefined
         ? { 'aria-hidden': true }
         : { role: 'img', 'aria-label': label })}
-      {...(drag && { style: { cursor: drag.cursor, userSelect: 'none' } })}
+      {...(drag && {
+        style: { cursor: drag.cursor, userSelect: 'none', touchAction: 'none' },
+      })}
       {...pointer}
     >
       {points.slice(1).map((to, index) => (

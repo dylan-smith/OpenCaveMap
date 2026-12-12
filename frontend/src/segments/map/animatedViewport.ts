@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { carryViewport, fittedViewport } from './viewport'
-import type { Viewport, ViewportFrame } from './viewport'
+import type { Viewport, ViewportChange, ViewportFrame } from './viewport'
 import {
   retarget,
   transitionProgress,
@@ -10,9 +10,6 @@ import type { ViewportTransition } from './viewportTransition'
 
 // The target view and the view shown, with the frame they were made in, so a resize carries them over to the new one.
 type Views = { target: Viewport; shown: Viewport; frame: ViewportFrame }
-
-// A change of the view, from a view and the frame it is in.
-export type ViewportChange = (view: Viewport, frame: ViewportFrame) => Viewport
 
 // A system that asks for reduced motion has every zoom at once. It is read as each step is taken, so a change to it
 // applies from the next. Where the environment can't say, as in tests that set no screen, steps are at once too.
