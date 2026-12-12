@@ -15,7 +15,9 @@ import {
   highlighted,
   mapDrawing,
   shotMiddle,
+  spacing,
   stationAt,
+  stations,
 } from '../map/fixtures'
 import { highlightedRows, row } from './fixtures'
 
@@ -38,22 +40,6 @@ afterEach(() => {
 const zoomInButton = () => screen.getByRole('button', { name: 'Zoom in' })
 const zoomOutButton = () => screen.getByRole('button', { name: 'Zoom out' })
 const fitButton = () => screen.getByRole('button', { name: 'Fit to view' })
-
-// Where the segment map draws every station, in the drawing's units.
-function stations() {
-  return screen
-    .getAllByTestId('segment-map-station')
-    .map((_, index) => stationAt(index))
-}
-
-// How far apart the segment map draws the first two stations.
-function spacing() {
-  const [first, second] = stations()
-  return Math.hypot(
-    second.clientX - first.clientX,
-    second.clientY - first.clientY,
-  )
-}
 
 describe('zooming the segment map in map mode', () => {
   it('shows the buttons over the segment map, with only "Zoom in" enabled at the fitted view, each reached with Tab', async () => {
@@ -328,6 +314,41 @@ describe('panning the segment map in map mode', () => {
     expect(drawing).toHaveStyle({ cursor: 'grabbing' })
     await user.pointer({ keys: '[/MouseLeft]' })
     expect(drawing).toHaveStyle({ cursor: 'grab' })
+  })
+
+  it('stays fitted when the wheel zooms back to the fitted view during a drag, and hovers and drags again after it', async () => {
+    const user = userEvent.setup()
+    await openZoomedSegment(user)
+    const zoomed = stations()
+    const drawing = draggableDrawing(3)
+    const start = { clientX: 200, clientY: 150 }
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: drawing, coords: start },
+      { coords: moved(start, 0, 10) },
+    ])
+
+    for (let notch = 0; notch < 5; notch += 1) {
+      wheelAt(drawing, moved(start, 0, 10), { deltaY: 100 })
+    }
+    expect(fitButton()).toBeDisabled()
+    const fitted = stations()
+    expect(fitted).not.toEqual(zoomed)
+    await user.pointer([
+      { coords: moved(start, 0, 30) },
+      { keys: '[/MouseLeft]' },
+    ])
+
+    expect(stations()).toEqual(fitted)
+    expect(drawing).not.toHaveStyle({ cursor: 'grabbing' })
+    await user.pointer({ coords: stationAt(1) })
+    expect(highlightedRows()).toEqual(['Station 3.1'])
+    await user.click(zoomInButton())
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: drawing, coords: start },
+      { coords: moved(start, 0, 10) },
+    ])
+    expect(drawing).toHaveStyle({ cursor: 'grabbing' })
+    await user.pointer({ keys: '[/MouseLeft]' })
   })
 })
 

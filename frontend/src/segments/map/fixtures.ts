@@ -40,6 +40,22 @@ export function stationAt(index: number) {
   }
 }
 
+// Where the segment map draws every station, in the drawing's units.
+export function stations() {
+  return screen
+    .getAllByTestId('segment-map-station')
+    .map((_, index) => stationAt(index))
+}
+
+// How far apart the segment map draws the first two stations.
+export function spacing() {
+  const [first, second] = stations()
+  return Math.hypot(
+    second.clientX - first.clientX,
+    second.clientY - first.clientY,
+  )
+}
+
 export function shotMiddle(index: number) {
   const shot = screen.getAllByTestId('segment-map-shot')[index]
   const at = (name: string) => Number(shot.getAttribute(name))

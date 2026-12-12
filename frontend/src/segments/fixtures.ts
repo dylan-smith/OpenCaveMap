@@ -175,13 +175,17 @@ export function wouldPrompt() {
 
 // jsdom reports no screen width, so every screen reads as narrow and the entry screen stays in edit mode. This turns on
 // a screen 1280px wide, as Playwright's window is, for the rest of the test: wide enough for map mode. resize changes
-// the width, as narrowing or widening the window would.
-export function wideScreen() {
+// the width, as narrowing or widening the window would. The system asks for reduced motion, so the segment map's zoom
+// steps are at once, unless reducedMotion is false.
+export function wideScreen({ reducedMotion = true } = {}) {
   let width = 1280
   const listeners = new Set<() => void>()
   vi.stubGlobal('matchMedia', (query: string) => ({
     media: query,
     get matches() {
+      if (query.includes('prefers-reduced-motion: reduce')) {
+        return reducedMotion
+      }
       const minWidth = /min-width:\s*([\d.]+)px/.exec(query)
       return minWidth !== null && width >= Number(minWidth[1])
     },

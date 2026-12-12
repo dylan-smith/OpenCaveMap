@@ -1,12 +1,10 @@
-import { useState } from 'react'
 import type { RefObject } from 'react'
+import { useAnimatedViewport } from './animatedViewport'
+import type { ViewportChange } from './animatedViewport'
 import type { Box } from './fitToBox'
 import {
   canPan,
-  carryViewport,
-  fittedViewport,
   fitView,
-  panBy,
   viewportFrame,
   viewportActions,
   viewportPoints,
@@ -14,7 +12,6 @@ import {
   zoomIn,
   zoomOut,
 } from './viewport'
-import type { ViewportFrame, Viewport } from './viewport'
 import type { Point } from './stationPositions'
 import { useViewportWheel } from './viewportWheel'
 
@@ -27,19 +24,19 @@ export type ViewportControls = {
   fit: ViewportButton
 }
 
-// What a drag pans: the view shown, whether it can be panned, and how to show it moved by a distance from another view
-// in the drawing's units, such as the one shown when the drag started.
+// What a gesture that follows the hand, a drag or a pinch, changes: whether the view can be panned, and show, which sets
+// the view directly from the view shown (see useAnimatedViewport).
 export type ViewportPanning = {
-  view: Viewport
   enabled: boolean
-  pan: (from: Viewport, distance: Point) => void
+  show: (change: ViewportChange) => void
 }
 
 // The viewport on a segment map that pans and zooms (see viewport), when zoomable is set: the fitted positions as the
 // viewport shows them, the buttons that change it, and what a drag pans. It starts at the fitted view, and keeps its zoom
 // and centre as the drawing is resized. A wheel over map, the element that holds the drawing and the buttons, zooms
-// about the point under the pointer on the drawing, given drawingRef (see useViewportWheel). Without zoomable the
-// positions stay fitted, and there are no buttons, no panning and no wheel.
+// about the point under the pointer on the drawing, given drawingRef (see useViewportWheel). A press of a button and a
+// wheel's notch move to the new view over a transition, and the buttons are for the view it is moving to. Without
+// zoomable the positions stay fitted, and there are no buttons, no panning and no wheel.
 export function useSegmentViewport(
   fitted: Point[],
   box: Box,
@@ -52,53 +49,31 @@ export function useSegmentViewport(
   drawingRef: RefObject<SVGSVGElement | null> | undefined
 } {
   const frame = viewportFrame(fitted, box)
-  // The view, with the frame it was made in, so a resize carries it over to the new one.
-  const [state, setState] = useState<{ view: Viewport; frame: ViewportFrame }>({
-    view: fittedViewport,
-    frame,
-  })
-  const view = carryViewport(state.view, state.frame, frame)
-  // Each wheel event zooms from the view the last one left, though the drawing hasn't been drawn again between them.
+  const { target, shown, step, show } = useAnimatedViewport(frame)
   const drawingRef = useViewportWheel(
     zoomable,
     box,
     (point, factor) =>
-      setState((last) => ({
-        view: zoomAbout(
-          carryViewport(last.view, last.frame, frame),
-          frame,
-          point,
-          factor,
-        ),
-        frame,
-      })),
+      step((view, frame) => zoomAbout(view, frame, point, factor)),
     map,
   )
 
   if (!zoomable) {
     return { points: fitted, controls: null, panning: null, drawingRef }
   }
-  const enabled = viewportActions(view, frame)
-  const button = (
-    can: boolean,
-    next: (view: Viewport, frame: ViewportFrame) => Viewport,
-  ): ViewportButton => ({
+  const enabled = viewportActions(target, frame)
+  const button = (can: boolean, change: ViewportChange): ViewportButton => ({
     enabled: can,
-    press: () => setState({ view: next(view, frame), frame }),
+    press: () => step(change),
   })
   return {
-    points: viewportPoints(fitted, view, frame),
+    points: viewportPoints(fitted, shown, frame),
     controls: {
       zoomIn: button(enabled.zoomIn, zoomIn),
       zoomOut: button(enabled.zoomOut, zoomOut),
       fit: button(enabled.fit, fitView),
     },
-    panning: {
-      view,
-      enabled: canPan(view, frame),
-      pan: (from, distance) =>
-        setState({ view: panBy(from, frame, distance), frame }),
-    },
+    panning: { enabled: canPan(target, frame), show },
     drawingRef,
   }
 }

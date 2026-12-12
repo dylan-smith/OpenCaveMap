@@ -216,7 +216,7 @@ export function pastDragThreshold(from: Point, to: Point) {
 
 // A notch of a mouse wheel, in pixels, and how far it zooms, which is also the most one wheel event can.
 const notchPixels = 100
-const notchZoom = 1.2
+export const notchZoom = 1.2
 
 // How many pixels a wheel's movement is, by its mode: pixels, lines or pages.
 const wheelModePixels = [1, notchPixels / 3, 800]
