@@ -1,9 +1,17 @@
-// A segment's readings, as a segment map is drawn from them: each station's depth in order, and each shot's distance
-// and azimuth, where shots[i] runs from station i to station i + 1. A reading is null when it is missing, and NaN when
-// what was typed isn't a number. Depths and distances only need to be in the same unit, whichever it is.
+import type { ShotType } from '../api'
+
+// A segment's readings, as a segment map is drawn from them: each station's depth in order, and each shot's distance,
+// azimuth and type, where shots[i] runs from station i to station i + 1. A reading is null when it is missing, and NaN
+// when what was typed isn't a number. Depths and distances only need to be in the same unit, whichever it is.
 export type SegmentReadings = {
   depths: (number | null)[]
-  shots: { distance: number | null; azimuth: number | null }[]
+  shots: { distance: number | null; azimuth: number | null; type: ShotType }[]
+}
+
+// The readings that place the stations. A shot's type changes how it is drawn, never where its stations lie.
+export type PositionReadings = {
+  depths: SegmentReadings['depths']
+  shots: Pick<SegmentReadings['shots'][number], 'distance' | 'azimuth'>[]
 }
 
 // A station's position seen from above, x east and y north of the first station, in the readings' unit.
@@ -17,7 +25,7 @@ function readable(reading: number | null | undefined): reading is number {
 // unreadable distance or azimuth, or a station at either end with no readable depth. Azimuths are drawn as recorded,
 // with no correction for declination. A shot's horizontal length is its distance shortened by the depth change
 // between its stations, and is zero when that change is more than the distance, which no real shot can have.
-export function stationPositions(readings: SegmentReadings): Point[] {
+export function stationPositions(readings: PositionReadings): Point[] {
   if (readings.depths.length === 0) {
     return []
   }

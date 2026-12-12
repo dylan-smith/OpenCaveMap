@@ -15,7 +15,7 @@ public sealed record SegmentInMetres(
     IReadOnlyList<decimal> Depths,
     IReadOnlyList<ShotInMetres> Shots);
 
-public sealed record ShotInMetres(decimal Distance, decimal Azimuth);
+public sealed record ShotInMetres(decimal Distance, decimal Azimuth, ShotType Type);
 
 /// <summary>
 /// Builds a segment's row in a list of segments, as the segment list and a Mnemo import return it.
@@ -37,7 +37,7 @@ public static class SegmentSummaryMapping
                 [.. segment.Stations.OrderBy(station => station.Position).Select(station => station.Depth)],
                 [.. segment.Shots
                     .OrderBy(shot => shot.Position)
-                    .Select(shot => new ShotInMetres(shot.Distance, shot.Azimuth))]),
+                    .Select(shot => new ShotInMetres(shot.Distance, shot.Azimuth, shot.Type))]),
             unitSystem);
     }
 
@@ -55,6 +55,6 @@ public static class SegmentSummaryMapping
             LengthUnits.FromMetres(segment.Shots.Sum(shot => shot.Distance), unitSystem),
             unitSystem,
             SegmentReadingsMapping.FromMetres(
-                segment.Depths, segment.Shots.Select(shot => (shot.Distance, shot.Azimuth)), unitSystem));
+                segment.Depths, segment.Shots.Select(shot => (shot.Distance, shot.Azimuth, shot.Type)), unitSystem));
     }
 }

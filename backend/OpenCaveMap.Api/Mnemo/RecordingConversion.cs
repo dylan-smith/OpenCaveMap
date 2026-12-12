@@ -33,8 +33,7 @@ public static class RecordingConversion
             {
                 Distance = shot.Distance,
                 Azimuth = shot.Azimuth,
-                // A recording doesn't say which shots were along a jump line, so the surveyor marks those afterwards.
-                Type = ShotType.Permanent,
+                Type = shot.Type,
             })],
         };
 
@@ -51,10 +50,13 @@ public static class RecordingConversion
         return SegmentReadingsMapping.FromMetres(StationDepths(recording), ShotsInMetres(recording), unitSystem);
     }
 
-    // Each shot's distance in metres and its azimuth, the mean of the headings the device read at its two ends.
-    private static IEnumerable<(decimal Distance, decimal Azimuth)> ShotsInMetres(Recording recording)
+    // Each shot's distance in metres and its azimuth, the mean of the headings the device read at its two ends. A
+    // recording doesn't say which shots were along a jump line, so every shot is a permanent shot until the surveyor
+    // marks it.
+    private static IEnumerable<(decimal Distance, decimal Azimuth, ShotType Type)> ShotsInMetres(Recording recording)
     {
-        return recording.Shots.Select(shot => (shot.Length, MeanHeading(shot.HeadingIn, shot.HeadingOut)));
+        return recording.Shots.Select(
+            shot => (shot.Length, MeanHeading(shot.HeadingIn, shot.HeadingOut), ShotType.Permanent));
     }
 
     // The circular mean of two headings is halfway along the shorter arc between them, so 359 and 1 give 0, not 180.

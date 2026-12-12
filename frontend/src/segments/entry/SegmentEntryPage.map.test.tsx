@@ -83,6 +83,29 @@ describe('segment map on the segment entry screen', () => {
     expect(drawn(3)).toEqual({ stations: 3, shots: 2 })
   })
 
+  // The dashes themselves are shotDashes' to test.
+  // Segment 3's second shot is saved as a jump shot.
+  it('draws a jump shot dashed, and redraws it solid or dashed as its type is changed', async () => {
+    const user = userEvent.setup()
+    mockApi()
+    renderAt('/projects/7/segments/12')
+    await screen.findByRole('heading', { name: 'Segment 3' })
+    const dashed = () =>
+      screen
+        .getAllByTestId('segment-map-shot')
+        .map((shot) => shot.hasAttribute('stroke-dasharray'))
+    expect(dashed()).toEqual([false, true])
+
+    await user.selectOptions(
+      screen.getByLabelText('Shot 3.2 type'),
+      'Permanent',
+    )
+    expect(dashed()).toEqual([false, false])
+
+    await user.selectOptions(screen.getByLabelText('Shot 3.1 type'), 'Jump')
+    expect(dashed()).toEqual([true, false])
+  })
+
   it('redraws when a station is inserted or removed', async () => {
     mockApi()
     renderAt('/projects/7/segments/12')

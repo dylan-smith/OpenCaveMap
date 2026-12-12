@@ -123,7 +123,7 @@ public class RecordingConversionTests
             UnitSystem.Imperial);
 
         Assert.Equal([0m, 10m, 20m], readings.Depths);
-        Assert.Equal([new ShotReadings(10m, 90m), new ShotReadings(5m, 0m)], readings.Shots);
+        Assert.Equal([new ShotReadings(10m, 90m, ShotType.Permanent), new ShotReadings(5m, 0m, ShotType.Permanent)], readings.Shots);
     }
 
     // The readings are drawn as a thumbnail before the recording is imported, so the validator doesn't decide them.
@@ -133,7 +133,7 @@ public class RecordingConversionTests
         var readings = RecordingConversion.Readings(Recording(Shot(), Shot(length: 0m)), UnitSystem.Metric);
 
         Assert.Equal([1m, 1m, 1m], readings.Depths);
-        Assert.Equal([new ShotReadings(10m, 90m), new ShotReadings(0m, 90m)], readings.Shots);
+        Assert.Equal([new ShotReadings(10m, 90m, ShotType.Permanent), new ShotReadings(0m, 90m, ShotType.Permanent)], readings.Shots);
     }
 
     private static Recording Recording(params RecordingShot[] shots)

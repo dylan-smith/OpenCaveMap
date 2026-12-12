@@ -55,6 +55,44 @@ test.describe('Segment map', () => {
     await expect(shots).toHaveCount(2)
   })
 
+  test('draws a shot marked as a jump shot dashed, and still does once it is saved and reopened', async ({
+    page,
+    request,
+  }) => {
+    const created = await request.post(
+      `${projectsApiUrl}/${projectId}/segments`,
+      {
+        data: {
+          surveyDate: '2026-11-21',
+          unitSystem: 'metric',
+          stations: [{ depth: 3 }, { depth: 7 }, { depth: 9 }],
+          shots: [
+            { distance: 12.5, azimuth: 45, type: 'permanent' },
+            { distance: 8, azimuth: 300, type: 'permanent' },
+          ],
+        },
+      },
+    )
+    expect(created.ok()).toBe(true)
+    const { id } = (await created.json()) as { id: number }
+    const url = `/projects/${projectId}/segments/${id}`
+    await openSegmentEntry(page, url, 'edit')
+    const shots = page
+      .getByRole('img', { name: 'Segment map of segment 1' })
+      .getByTestId('segment-map-shot')
+    await expect(shots.first()).not.toHaveAttribute('stroke-dasharray')
+
+    await page.getByLabel('Shot 1.1 type').selectOption('Jump')
+    await page.getByRole('button', { name: 'Save segment' }).click()
+    await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`))
+    // Opened by its address, so the page loads afresh from what was saved.
+    await openSegmentEntry(page, url, 'edit')
+
+    await expect(page.getByLabel('Shot 1.1 type')).toHaveValue('jump')
+    await expect(shots.first()).toHaveAttribute('stroke-dasharray')
+    await expect(shots.nth(1)).not.toHaveAttribute('stroke-dasharray')
+  })
+
   // Only a browser lays the rows out. A field's floating label sits on its top edge, above the row's fields.
   test('highlights a row the pointer is over with a band over its own labels and fields, dividing from its neighbours midway', async ({
     page,

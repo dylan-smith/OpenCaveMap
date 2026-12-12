@@ -263,7 +263,11 @@ export function draftReadings(draft: Draft): SegmentReadings {
   const { stations, shots } = toRequest(draft)
   return {
     depths: stations.map((station) => station.depth),
-    shots: shots.map(({ distance, azimuth }) => ({ distance, azimuth })),
+    shots: shots.map(({ distance, azimuth, type }) => ({
+      distance,
+      azimuth,
+      type,
+    })),
   }
 }
 
