@@ -69,6 +69,7 @@ function SegmentMap({
     fitToBox(stationPositions(readings), box),
     box,
     zoomable,
+    boxRef,
   )
   const shotEnds =
     highlightedShot !== null && highlightedShot + 1 < points.length

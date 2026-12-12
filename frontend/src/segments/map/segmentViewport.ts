@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { RefObject } from 'react'
 import type { Box } from './fitToBox'
 import {
   carryViewport,
@@ -26,16 +27,17 @@ export type ViewportControls = {
 
 // The viewport on a segment map that pans and zooms (see viewport), when zoomable is set: the fitted positions as the
 // viewport shows them, and the buttons that change it. It starts at the fitted view, and keeps its zoom and centre as the
-// drawing is resized. A wheel over the drawing, given drawingRef, zooms about the point under the pointer (see
-// useViewportWheel). Without zoomable the positions stay fitted, and there are no buttons and no wheel.
+// drawing is resized. A wheel over map, the element that holds the drawing and the buttons, zooms about the point
+// under the pointer on the drawing, given drawingRef (see useViewportWheel). Without zoomable the positions stay fitted, and there are no buttons and no wheel.
 export function useSegmentViewport(
   fitted: Point[],
   box: Box,
   zoomable: boolean,
+  map: RefObject<HTMLElement | null>,
 ): {
   points: Point[]
   controls: ViewportControls | null
-  drawingRef: (element: SVGSVGElement | null) => void
+  drawingRef: RefObject<SVGSVGElement | null> | undefined
 } {
   const frame = viewportFrame(fitted, box)
   // The view, with the frame it was made in, so a resize carries it over to the new one.
@@ -45,16 +47,20 @@ export function useSegmentViewport(
   })
   const view = carryViewport(state.view, state.frame, frame)
   // Each wheel event zooms from the view the last one left, though the drawing hasn't been drawn again between them.
-  const drawingRef = useViewportWheel(zoomable, box, (point, factor) =>
-    setState((last) => ({
-      view: zoomAbout(
-        carryViewport(last.view, last.frame, frame),
+  const drawingRef = useViewportWheel(
+    zoomable,
+    box,
+    (point, factor) =>
+      setState((last) => ({
+        view: zoomAbout(
+          carryViewport(last.view, last.frame, frame),
+          frame,
+          point,
+          factor,
+        ),
         frame,
-        point,
-        factor,
-      ),
-      frame,
-    })),
+      })),
+    map,
   )
 
   if (!zoomable) {
