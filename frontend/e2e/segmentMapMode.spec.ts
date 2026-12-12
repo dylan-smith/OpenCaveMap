@@ -114,6 +114,79 @@ test.describe('Map mode', () => {
     ).toBeHidden()
   })
 
+  test('zooms the segment map in with its button, points at a station on it zoomed, and fits it to the view again', async ({
+    page,
+    request,
+  }) => {
+    const created = await request.post(
+      `${projectsApiUrl}/${projectId}/segments`,
+      {
+        data: {
+          surveyDate: '2026-11-21',
+          name: 'Straight',
+          unitSystem: 'metric',
+          // A straight line east, whose middle station stays in the middle of the segment map as it zooms.
+          stations: Array.from({ length: 5 }, () => ({ depth: 5 })),
+          shots: Array.from({ length: 4 }, () => ({
+            distance: 10,
+            azimuth: 90,
+          })),
+        },
+      },
+    )
+    expect(created.ok()).toBe(true)
+    const { id } = (await created.json()) as { id: number }
+
+    await openSegmentEntry(page, `/projects/${projectId}/segments/${id}`, 'map')
+    const map = page.getByRole('img', { name: 'Segment map of segment 1' })
+    const stations = map.getByTestId('segment-map-station')
+    const positions = () =>
+      stations.evaluateAll((circles) =>
+        circles.map((circle) => [
+          Number(circle.getAttribute('cx')),
+          Number(circle.getAttribute('cy')),
+        ]),
+      )
+    const spread = async () => {
+      const [[x1, y1], [x2, y2]] = await positions()
+      return Math.hypot(x2 - x1, y2 - y1)
+    }
+    await expect(stations).toHaveCount(5)
+    const fitted = await positions()
+    const fittedSpread = await spread()
+    const zoomIn = page.getByRole('button', { name: 'Zoom in' })
+    const zoomOut = page.getByRole('button', { name: 'Zoom out' })
+    const fit = page.getByRole('button', { name: 'Fit to view' })
+    await expect(zoomOut).toBeDisabled()
+    await expect(fit).toBeDisabled()
+
+    await zoomIn.click()
+
+    await expect(zoomOut).toBeEnabled()
+    await expect(fit).toBeEnabled()
+    expect(await spread()).toBeCloseTo(fittedSpread * 1.5)
+    await expect(page.getByRole('tooltip')).toHaveText('Zoom in')
+    await page.mouse.move(0, 0)
+    await expect(page.getByRole('tooltip')).toBeHidden()
+
+    // A station keeps its size and hover area zoomed, so pointing at it highlights its row.
+    await expect(stations.nth(2)).toHaveAttribute('r', '5')
+    await stations.nth(2).hover()
+    await expect(
+      page
+        .getByRole('table', { name: 'Readings' })
+        .getByTestId('segment-row')
+        .filter({ hasText: 'Station 1.2' }),
+    ).toHaveAttribute('data-highlighted')
+    // The segment map's own tooltip is hidden from assistive technology.
+    const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations).toEqual([])
+
+    await fit.click()
+    await expect(fit).toBeDisabled()
+    expect(await positions()).toEqual(fitted)
+  })
+
   test('scrolls the dense list, and not the page, to the row of a station pointed at on the segment map', async ({
     page,
     request,

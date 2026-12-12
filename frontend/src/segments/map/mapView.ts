@@ -1,0 +1,186 @@
+import type { Box } from './fitToBox'
+import type { Point } from './stationPositions'
+
+// A view of a segment map: a zoom and a pan applied on top of the fitted positions. A zoom of z draws each station at
+// its fitted position scaled by z about the drawing's centre, then moved by the pan, both in the drawing's units. The
+// fitted view is zoom 1 with no pan.
+export type MapView = { zoom: number; pan: Point }
+
+export const fittedView: MapView = { zoom: 1, pan: { x: 0, y: 0 } }
+
+// The furthest zoom in, as a multiple of the fitted view, and how far a press of "Zoom in" or "Zoom out" goes.
+export const maxZoom = 50
+export const zoomStep = 1.5
+
+type Bounds = { minX: number; maxX: number; minY: number; maxY: number }
+
+// What a view is applied to: the drawing's box, and the bounds of the fitted positions in it. A segment with fewer
+// than two stations, or with all of them in one place, has no bounds, and only the fitted view.
+export type MapFrame = { box: Box; bounds: Bounds | null }
+
+export function mapFrame(fitted: Point[], box: Box): MapFrame {
+  const xs = fitted.map((point) => point.x)
+  const ys = fitted.map((point) => point.y)
+  const bounds = {
+    minX: Math.min(...xs),
+    maxX: Math.max(...xs),
+    minY: Math.min(...ys),
+    maxY: Math.max(...ys),
+  }
+  const extent = bounds.maxX - bounds.minX + (bounds.maxY - bounds.minY)
+  return { box, bounds: fitted.length >= 2 && extent > 0 ? bounds : null }
+}
+
+function centre(box: Box): Point {
+  return { x: box.width / 2, y: box.height / 2 }
+}
+
+function isFitted(view: MapView) {
+  return view.zoom === 1 && view.pan.x === 0 && view.pan.y === 0
+}
+
+// The fitted positions as the view shows them.
+export function viewPoints(
+  fitted: Point[],
+  view: MapView,
+  frame: MapFrame,
+): Point[] {
+  if (frame.bounds === null || isFitted(view)) {
+    return fitted
+  }
+  const middle = centre(frame.box)
+  return fitted.map((point) => ({
+    x: middle.x + (point.x - middle.x) * view.zoom + view.pan.x,
+    y: middle.y + (point.y - middle.y) * view.zoom + view.pan.y,
+  }))
+}
+
+// The zoom kept from the fitted view to the limit, with a step's rounding back onto either end.
+function clampZoom(zoom: number) {
+  const clamped = Math.min(maxZoom, Math.max(1, zoom))
+  if (Math.abs(clamped - 1) < 1e-9) {
+    return 1
+  }
+  return Math.abs(clamped - maxZoom) < 1e-9 ? maxZoom : clamped
+}
+
+// The pan along one axis, kept so the segment can't leave the drawing. lo and hi are the segment's ends scaled by the
+// zoom, and inner the half of the drawing's length inside its margin, all from the drawing's centre. A segment longer
+// than that can move until an end reaches the margin, and a shorter one stays centred.
+function clampAxis(pan: number, lo: number, hi: number, inner: number) {
+  if (hi - lo <= 2 * inner) {
+    return -(lo + hi) / 2
+  }
+  return Math.min(-inner - lo, Math.max(inner - hi, pan))
+}
+
+// The view kept within its limits: the zoom from the fitted view to 50 times it, and the pan so the segment's bounds
+// can't leave the drawing. At the fitted view there is no pan.
+function clampView(view: MapView, frame: MapFrame): MapView {
+  const { bounds, box } = frame
+  const zoom = clampZoom(view.zoom)
+  if (bounds === null || zoom === 1) {
+    return fittedView
+  }
+  const middle = centre(box)
+  return {
+    zoom,
+    pan: {
+      x: clampAxis(
+        view.pan.x,
+        (bounds.minX - middle.x) * zoom,
+        (bounds.maxX - middle.x) * zoom,
+        middle.x - box.margin,
+      ),
+      y: clampAxis(
+        view.pan.y,
+        (bounds.minY - middle.y) * zoom,
+        (bounds.maxY - middle.y) * zoom,
+        middle.y - box.margin,
+      ),
+    },
+  }
+}
+
+// The view zoomed by a factor about a point in the drawing's units, which stays where it is unless a limit moves it.
+export function zoomAbout(
+  view: MapView,
+  frame: MapFrame,
+  point: Point,
+  factor: number,
+): MapView {
+  const zoom = clampZoom(view.zoom * factor)
+  const scale = zoom / view.zoom
+  const middle = centre(frame.box)
+  const x = point.x - middle.x
+  const y = point.y - middle.y
+  return clampView(
+    {
+      zoom,
+      pan: { x: x - (x - view.pan.x) * scale, y: y - (y - view.pan.y) * scale },
+    },
+    frame,
+  )
+}
+
+// What the buttons do: "Zoom in" and "Zoom out" by a step about the drawing's centre, and "Fit to view".
+export function zoomIn(view: MapView, frame: MapFrame) {
+  return zoomAbout(view, frame, centre(frame.box), zoomStep)
+}
+
+export function zoomOut(view: MapView, frame: MapFrame) {
+  return zoomAbout(view, frame, centre(frame.box), 1 / zoomStep)
+}
+
+export function fitView() {
+  return fittedView
+}
+
+// Which buttons can act from a view: each is disabled where it would do nothing.
+export function mapViewButtons(view: MapView, frame: MapFrame) {
+  const zoomable = frame.bounds !== null
+  return {
+    zoomIn: zoomable && view.zoom < maxZoom,
+    zoomOut: zoomable && view.zoom > 1,
+    fit: zoomable && !isFitted(view),
+  }
+}
+
+// The middle of the bounds, and their larger side, which both scale with the fitted positions.
+function measure(bounds: Bounds) {
+  return {
+    middle: {
+      x: (bounds.minX + bounds.maxX) / 2,
+      y: (bounds.minY + bounds.maxY) / 2,
+    },
+    extent: Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY),
+  }
+}
+
+// A view carried from one frame of the segment to another, as the drawing is resized: the same zoom, and the same
+// point of the segment at the drawing's centre, kept within the new frame's limits. That point is found as an offset
+// from the bounds' middle, in their larger side.
+export function carryView(
+  view: MapView,
+  from: MapFrame,
+  to: MapFrame,
+): MapView {
+  if (from.bounds === null || to.bounds === null) {
+    return fittedView
+  }
+  if (from.box.width === to.box.width && from.box.height === to.box.height) {
+    return clampView(view, to)
+  }
+  const old = measure(from.bounds)
+  const now = measure(to.bounds)
+  const oldCentre = centre(from.box)
+  const newCentre = centre(to.box)
+  const at = (axis: 'x' | 'y') => {
+    const shown = oldCentre[axis] - view.pan[axis] / view.zoom
+    const offset = (shown - old.middle[axis]) / old.extent
+    return (
+      (newCentre[axis] - now.middle[axis] - offset * now.extent) * view.zoom
+    )
+  }
+  return clampView({ zoom: view.zoom, pan: { x: at('x'), y: at('y') } }, to)
+}

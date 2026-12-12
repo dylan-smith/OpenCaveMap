@@ -10,7 +10,8 @@ import type { Draft } from './segmentDraft'
 // segment map filling the rest of the width and about the height of the window. A click on the segment map does
 // nothing, and the buttons are outside the dense list, so a click on them doesn't switch to edit mode either. onDelete
 // is null for a segment that isn't saved yet. Pointing at a station or shot on the dense list or the segment map
-// highlights it on both (see useRowFocus), and one pointed at on the segment map is worded beside the pointer.
+// highlights it on both (see useRowFocus), and one pointed at on the segment map is worded beside the pointer. The
+// segment map zooms with its buttons, and is fitted again each time map mode opens.
 function MapMode({
   draft,
   rowFocus,
@@ -76,6 +77,7 @@ function MapMode({
         onHover={rowFocus.mapHovered}
         onHoverEnd={rowFocus.hoverEnded}
         tooltip={rowFocus.mapTooltip}
+        zoomable
       />
     </Box>
   )
