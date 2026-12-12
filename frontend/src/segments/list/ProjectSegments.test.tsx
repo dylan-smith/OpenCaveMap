@@ -43,7 +43,7 @@ describe('project page segments', () => {
     expect(items[0]).toHaveTextContent('2026-11-21 · 4 stations · 15.5 m')
   })
 
-  it('draws each segment’s map in its row’s link, hidden from assistive technology', async () => {
+  it('draws each segment’s map in its row’s link, hidden from assistive technology and with no zoom buttons', async () => {
     mockApi()
 
     renderAt('/projects/7')
@@ -52,6 +52,9 @@ describe('project page segments', () => {
     const row = within(list).getByRole('link', { name: /Segment 3/ })
     expect(within(row).getAllByTestId('segment-map-station')).toHaveLength(4)
     expect(within(row).queryByRole('img')).not.toBeInTheDocument()
+    expect(
+      within(list).queryByRole('button', { name: 'Zoom in' }),
+    ).not.toBeInTheDocument()
   })
 
   it('says when the project has no segments yet', async () => {
