@@ -114,7 +114,7 @@ test.describe('Map mode', () => {
     ).toBeHidden()
   })
 
-  test('zooms the segment map in with its button, points at a station on it zoomed, and fits it to the view again', async ({
+  test('zooms the segment map in with its button, points at a station on it zoomed, drags it, and fits it to the view again', async ({
     page,
     request,
   }) => {
@@ -182,6 +182,28 @@ test.describe('Map mode', () => {
     // The segment map's own tooltip is hidden from assistive technology.
     const results = await new AxeBuilder({ page }).analyze()
     expect(results.violations).toEqual([])
+
+    // A drag pans the segment map by the distance dragged, a pixel to a unit of the drawing. The segment is a line with
+    // no height, so it stays centred up and down. The drag carries on past the segment map's edge, over the dense list,
+    // and stops once the segment's east end reaches the drawing's margin, 15 in from its edge.
+    const mapBox = (await map.boundingBox())!
+    const width = Number((await map.getAttribute('viewBox'))!.split(' ')[2])
+    const middle = {
+      x: mapBox.x + mapBox.width / 2,
+      y: mapBox.y + mapBox.height / 2,
+    }
+    const zoomed = await positions()
+    await page.mouse.move(middle.x, middle.y)
+    await page.mouse.down()
+    await page.mouse.move(middle.x - 40, middle.y + 30, { steps: 5 })
+    await expect
+      .poll(positions)
+      .toEqual(zoomed.map(([x, y]) => [expect.closeTo(x - 40, 0), y]))
+    await page.mouse.move(5, middle.y, { steps: 5 })
+    await expect
+      .poll(async () => (await positions())[4][0])
+      .toBeCloseTo(width - 15, 0)
+    await page.mouse.up()
 
     await fit.click()
     await expect(fit).toBeDisabled()

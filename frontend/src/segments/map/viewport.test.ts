@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Box } from './fitToBox'
 import {
+  canPan,
   carryViewport,
   fittedViewport,
   fitView,
+  panBy,
+  pastDragThreshold,
   viewportFrame,
   viewportActions,
   viewportPoints,
@@ -284,5 +287,93 @@ describe('carryViewport', () => {
     expect(carryViewport(view(4, -135, -30), frame, flat)).toEqual(
       fittedViewport,
     )
+  })
+})
+
+// As for "the pan" above: at zoom 2 the segment can move 90 either way across and none up or down, and at zoom 4 270
+// across and 40 up or down.
+describe('panBy', () => {
+  it.each<[string, Viewport, Point, Viewport]>([
+    [
+      'moves by the distance',
+      view(4, -135, -30),
+      { x: 20, y: 10 },
+      view(4, -115, -20),
+    ],
+    [
+      'stops at the segment’s left edge',
+      view(2, 50, 0),
+      { x: 60, y: 0 },
+      view(2, 90, 0),
+    ],
+    [
+      'stops at the segment’s right edge',
+      view(2, -50, 0),
+      { x: -60, y: 0 },
+      view(2, -90, 0),
+    ],
+    [
+      'stops at the segment’s top edge',
+      view(4, 0, 30),
+      { x: 0, y: 20 },
+      view(4, 0, 40),
+    ],
+    [
+      'stops at the segment’s bottom edge',
+      view(4, 0, -30),
+      { x: 0, y: -20 },
+      view(4, 0, -40),
+    ],
+    [
+      'moves across only, where the height fits',
+      view(2),
+      { x: 30, y: 25 },
+      view(2, 30, 0),
+    ],
+    [
+      'keeps a segment smaller than the drawing centred',
+      view(1.5),
+      { x: 0, y: 10 },
+      view(1.5),
+    ],
+    [
+      'leaves the fitted view where it is',
+      fittedViewport,
+      { x: 30, y: 5 },
+      fittedViewport,
+    ],
+  ])('%s', (_, from, distance, expected) => {
+    expect(rounded(panBy(from, frame, distance))).toEqual(expected)
+  })
+
+  it.each(noExtent)('leaves a segment with nothing to zoom fitted', (flat) => {
+    expect(panBy(fittedViewport, flat, { x: 30, y: 5 })).toEqual(fittedViewport)
+  })
+})
+
+describe('canPan', () => {
+  it.each<[string, Viewport, boolean]>([
+    ['not at the fitted view', fittedViewport, false],
+    ['once zoomed past it', view(1.5), true],
+  ])('%s', (_, from, expected) => {
+    expect(canPan(from, frame)).toBe(expected)
+  })
+
+  it.each(noExtent)('not with nothing to zoom', (flat) => {
+    expect(canPan(view(4), flat)).toBe(false)
+  })
+})
+
+// A drag starts once the pointer is 4 pixels from where its button went down, in any direction.
+describe('pastDragThreshold', () => {
+  it.each<[string, Point, boolean]>([
+    ['not where it went down', { x: 100, y: 100 }, false],
+    ['not 3 pixels across', { x: 103, y: 100 }, false],
+    ['not 3 across and 2 down, under 4 away', { x: 103, y: 102 }, false],
+    ['4 pixels across', { x: 104, y: 100 }, true],
+    ['4 pixels up', { x: 100, y: 96 }, true],
+    ['3 back and 3 down, over 4 away', { x: 97, y: 103 }, true],
+  ])('%s', (_, to, expected) => {
+    expect(pastDragThreshold({ x: 100, y: 100 }, to)).toBe(expected)
   })
 })
