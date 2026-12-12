@@ -12,6 +12,7 @@ import {
 import { renderAt } from '../../test/renderAt'
 import { mockApi, rejected, savedSegment, savedSegments } from '../fixtures'
 import { fill } from '../../test/fill'
+import { row } from './fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -72,6 +73,24 @@ describe('reopening a saved segment', () => {
     for (const [name, value] of values) {
       expect(screen.getByLabelText(name)).toHaveValue(value)
     }
+  })
+
+  it("says in words which shots are jump shots, as soon as a shot's type changes", async () => {
+    const user = userEvent.setup()
+    mockApi()
+    await openSavedSegment()
+
+    expect(within(row('Shot 3.2')).getByText('Jump shot')).toBeInTheDocument()
+    expect(within(row('Shot 3.1')).queryByText('Jump shot')).toBeNull()
+
+    await user.selectOptions(screen.getByLabelText('Shot 3.1 type'), 'Jump')
+    await user.selectOptions(
+      screen.getByLabelText('Shot 3.2 type'),
+      'Permanent',
+    )
+
+    expect(within(row('Shot 3.1')).getByText('Jump shot')).toBeInTheDocument()
+    expect(within(row('Shot 3.2')).queryByText('Jump shot')).toBeNull()
   })
 
   it('saves the changes over the segment and returns to the project page, where the list reflects them', async () => {
