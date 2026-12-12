@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
@@ -10,7 +10,7 @@ import {
   smallMap,
   wideScreen,
 } from '../fixtures'
-import { mapDrawing, stationAt } from '../map/fixtures'
+import { mapDrawing, shotMiddle, stationAt } from '../map/fixtures'
 import { highlightedRows, row } from './fixtures'
 
 vi.mock('../../telemetry', () => ({
@@ -208,5 +208,106 @@ describe('zooming the segment map in map mode', () => {
     expect(zoomInButton()).toBeDisabled()
     expect(zoomOutButton()).toBeDisabled()
     expect(fitButton()).toBeDisabled()
+  })
+})
+
+// A wheel over an element of the segment map with the pointer at a point on the drawing, in the drawing's units, as
+// fireEvent.wheel sends it, and whether the page was left to scroll: false where the wheel's default was prevented.
+function wheelAt(
+  over: Element,
+  at: { clientX: number; clientY: number },
+  wheel: { deltaY: number; ctrlKey?: boolean },
+) {
+  return fireEvent.wheel(over, { ...at, deltaMode: 0, ...wheel })
+}
+
+describe('zooming the segment map with the wheel in map mode', () => {
+  it('zooms in about the point under the pointer as the wheel turns up, and out as it turns down', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+    const fittedSpacing = spacing()
+    // Zoomed in until the segment is wider and taller than the drawing, so keeping it in view doesn't move it.
+    await user.click(zoomInButton())
+    await user.click(zoomInButton())
+    const drawing = mapDrawing(3)
+    const pointer = shotMiddle(0)
+
+    wheelAt(drawing, pointer, { deltaY: -100 })
+
+    expect(shotMiddle(0).clientX).toBeCloseTo(pointer.clientX)
+    expect(shotMiddle(0).clientY).toBeCloseTo(pointer.clientY)
+    expect(spacing()).toBeCloseTo(fittedSpacing * 2.25 * 1.2)
+
+    wheelAt(drawing, pointer, { deltaY: 100 })
+
+    expect(shotMiddle(0).clientX).toBeCloseTo(pointer.clientX)
+    expect(shotMiddle(0).clientY).toBeCloseTo(pointer.clientY)
+    expect(spacing()).toBeCloseTo(fittedSpacing * 2.25)
+  })
+
+  it('zooms with Ctrl held, as a trackpad pinch sends', async () => {
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+    const fittedSpacing = spacing()
+
+    wheelAt(mapDrawing(3), stationAt(1), { deltaY: -10, ctrlKey: true })
+
+    expect(spacing()).toBeGreaterThan(fittedSpacing)
+  })
+
+  it('never lets the page scroll, at either limit and over the buttons too', async () => {
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+    const drawing = mapDrawing(3)
+    const pointer = stationAt(1)
+
+    expect(wheelAt(drawing, pointer, { deltaY: 100 })).toBe(false)
+    expect(fitButton()).toBeDisabled()
+    // Over a button, which lies over the drawing, the wheel zooms about the point under the pointer as well.
+    expect(wheelAt(zoomInButton(), pointer, { deltaY: -100 })).toBe(false)
+    expect(fitButton()).toBeEnabled()
+    // 1.2 to the 22nd is over 50.
+    for (let notch = 0; notch < 22; notch += 1) {
+      expect(wheelAt(drawing, pointer, { deltaY: -100 })).toBe(false)
+    }
+    expect(zoomInButton()).toBeDisabled()
+    expect(wheelAt(drawing, pointer, { deltaY: -100 })).toBe(false)
+  })
+
+  it('does nothing on a segment with only one station that can be placed, and still doesn’t let the page scroll', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openNewSegment()
+    await user.click(smallMap())
+    const drawing = screen.getByRole('img', { name: /^Segment map/ })
+    vi.spyOn(drawing, 'getBoundingClientRect').mockReturnValue(
+      DOMRect.fromRect({ x: 0, y: 0, width: 400, height: 300 }),
+    )
+    const before = stations()
+
+    expect(wheelAt(drawing, stationAt(0), { deltaY: -100 })).toBe(false)
+
+    expect(stations()).toEqual(before)
+    expect(fitButton()).toBeDisabled()
+  })
+
+  it('leaves a wheel over edit mode’s small segment map to scroll the page', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+    await user.click(denseList())
+    // Over a station, from where the wheel passes through the drawing.
+    const station = within(smallMap()).getAllByTestId('segment-map-station')[1]
+    const before = stations()
+
+    expect(wheelAt(station, stationAt(1), { deltaY: -100 })).toBe(true)
+
+    expect(stations()).toEqual(before)
   })
 })
