@@ -1,7 +1,15 @@
 import { useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import { flushSync } from 'react-dom'
-import { dragAnchor, dragCursor, holdsPrimary, startsDrag } from './drag'
+import {
+  dragAnchor,
+  dragCursor,
+  dragDown,
+  dragGesture,
+  dragLifted,
+  dragMoved,
+  holdsPrimary,
+} from './drag'
 import type { DragPress } from './drag'
 import { drawingPoint } from './pointerTarget'
 import type { ViewportPanning } from './segmentViewport'
@@ -20,10 +28,11 @@ function pagePoint(event: PointerEvent) {
   return { x: event.clientX, y: event.clientY }
 }
 
-// Pans a segment map's viewport by dragging it with the primary mouse button, from the view shown as the button went
-// down by the distance the pointer has moved since, once it is past the drag threshold (see viewport). Once something
-// else changes the view, it starts again from there and from where the pointer next moves to (see dragAnchor). The drawing captures the pointer, so a drag
-// carries on outside it until the button is released, or the capture lost. Null where nothing pans.
+// Pans and zooms a segment map's viewport by a drag on it (see drag), from the view shown as it began. The primary
+// mouse or pen button, or one finger, pans it by the distance moved once past the drag threshold (see viewport), and
+// two fingers pan and zoom it together (see twoFingerView). As a finger lands or lifts, or something else changes the
+// view, the drag begins again from the view shown. The drawing captures each pointer, so a drag carries on outside it until
+// the pointer is lifted or the capture lost. Null where nothing pans.
 export function useSegmentMapDrag(
   panning: ViewportPanning | null,
   drawing: { width: number; height: number },
@@ -34,66 +43,73 @@ export function useSegmentMapDrag(
   if (panning === null) {
     return null
   }
-  const pressed = (event: PointerEvent) =>
-    press.current !== null && press.current.pointerId === event.pointerId
-      ? press.current
-      : null
-  const end = (event: PointerEvent) => {
-    if (pressed(event) === null) {
+  const lift = (pointerId: number) => {
+    if (press.current === null) {
       return
     }
-    press.current = null
-    setDragging(false)
+    press.current = dragLifted(press.current, pointerId, panning.view)
+    if (press.current === null) {
+      setDragging(false)
+    }
   }
   return {
     down: (event) => {
-      if (!startsDrag(panning.enabled, event.pointerType, event.button)) {
+      const next = dragDown(
+        press.current,
+        panning.enabled,
+        event,
+        pagePoint(event),
+        panning.view,
+      )
+      if (next === null) {
         return
       }
-      press.current = {
-        pointerId: event.pointerId,
-        from: pagePoint(event),
-        view: panning.view,
-        set: panning.view,
-        dragging: false,
-      }
+      press.current = next
+      setDragging(next.dragging)
       event.currentTarget.setPointerCapture(event.pointerId)
     },
     move: (event) => {
-      const held = pressed(event)
-      if (held === null) {
+      const moved =
+        press.current &&
+        dragMoved(press.current, event.pointerId, pagePoint(event))
+      if (!moved) {
         return false
       }
       // Without the primary button, as when it is released while another is still held and no pointerup comes.
       if (!holdsPrimary(event.buttons)) {
-        end(event)
+        lift(event.pointerId)
         return false
       }
-      const to = pagePoint(event)
-      const current = dragAnchor(held, panning.view, to)
+      const current = dragAnchor(moved, panning.view)
       press.current = current
+      const [first] = current.pointers
       if (!current.dragging) {
-        if (!pastDragThreshold(current.from, to)) {
+        if (!pastDragThreshold(first.from, first.at)) {
           return false
         }
         current.dragging = true
         setDragging(true)
       }
       const shown = event.currentTarget.getBoundingClientRect()
-      const from = drawingPoint(current.from, shown, drawing)
-      const now = drawingPoint(to, shown, drawing)
-      if (from !== null && now !== null) {
+      const gesture = dragGesture(current, (point) =>
+        drawingPoint(point, shown, drawing),
+      )
+      if (gesture !== null) {
         // Shown at once, so the next move's view is the one this one set.
         flushSync(() => {
-          current.set = panning.pan(current.view, {
-            x: now.x - from.x,
-            y: now.y - from.y,
-          })
+          current.set =
+            'pan' in gesture
+              ? panning.pan(current.view, gesture.pan)
+              : panning.pinch(
+                  current.view,
+                  gesture.pinch.from,
+                  gesture.pinch.to,
+                )
         })
       }
       return true
     },
-    up: end,
+    up: (event) => lift(event.pointerId),
     cursor: dragCursor(dragging, panning.enabled),
   }
 }
