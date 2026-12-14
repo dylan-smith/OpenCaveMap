@@ -10,3 +10,30 @@ h1,
 h2 {
   margin-top: 0;
 }
+
+/* Switching the segment entry screen's mode moves the segment map and the readings (see switchWithTransition). */
+::view-transition-group(segment-map),
+::view-transition-group(segment-readings) {
+  animation-duration: 300ms;
+  animation-timing-function: ease-in-out;
+}
+
+/* The segment map's drawing keeps its proportions while its box changes shape. */
+::view-transition-old(segment-map),
+::view-transition-new(segment-map) {
+  height: 100%;
+  object-fit: contain;
+}
+
+/* The readings keep their size, from the top left, while their box grows or shrinks around them. */
+::view-transition-image-pair(segment-readings) {
+  overflow: clip;
+}
+
+::view-transition-old(segment-readings),
+::view-transition-new(segment-readings) {
+  width: auto;
+  height: auto;
+  object-fit: none;
+  object-position: left top;
+}
