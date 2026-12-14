@@ -130,6 +130,7 @@ test.describe('Map mode', () => {
           shots: Array.from({ length: 4 }, () => ({
             distance: 10,
             azimuth: 90,
+            type: 'permanent',
           })),
         },
       },
