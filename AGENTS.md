@@ -45,6 +45,7 @@ npx tsc -b
 npx vite build
 npx eslint . --max-warnings 0
 npx prettier --check .
+npx knip
 npm test
 ```
 
