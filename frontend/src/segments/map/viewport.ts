@@ -184,3 +184,32 @@ export function carryViewport(
   }
   return clampViewport({ zoom: view.zoom, pan: { x: at('x'), y: at('y') } }, to)
 }
+
+// How far the pointer moves with its button down, in pixels on the screen, before a drag starts, so a small slip of the
+// hand on a press doesn't move the view.
+const dragThreshold = 4
+
+// Whether a drag can pan the view: only once it is zoomed past the fitted view, which doesn't move.
+export function canPan(view: Viewport, frame: ViewportFrame) {
+  return frame.bounds !== null && view.zoom > 1
+}
+
+// The view moved by a distance in the drawing's units, kept so the segment can't leave the drawing.
+export function panBy(
+  view: Viewport,
+  frame: ViewportFrame,
+  distance: Point,
+): Viewport {
+  return clampViewport(
+    {
+      zoom: view.zoom,
+      pan: { x: view.pan.x + distance.x, y: view.pan.y + distance.y },
+    },
+    frame,
+  )
+}
+
+// Whether the pointer has moved far enough from where its button went down, both in pixels, to start a drag.
+export function pastDragThreshold(from: Point, to: Point) {
+  return Math.hypot(to.x - from.x, to.y - from.y) >= dragThreshold
+}
