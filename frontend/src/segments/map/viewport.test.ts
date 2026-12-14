@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import type { Box } from './fitToBox'
 import {
+  canPan,
   carryViewport,
   fittedViewport,
   fitView,
+  panBy,
+  pastDragThreshold,
   viewportFrame,
   viewportActions,
   viewportPoints,
+  wheelZoomFactor,
   zoomAbout,
   zoomIn,
   zoomOut,
@@ -284,5 +288,120 @@ describe('carryViewport', () => {
     expect(carryViewport(view(4, -135, -30), frame, flat)).toEqual(
       fittedViewport,
     )
+  })
+})
+
+// A wheel's movement: down the page is positive, in pixels, lines or pages by its mode, and a trackpad pinch comes with
+// Ctrl. A notch of a mouse wheel is 100 pixels, or 3 lines, and a pinch is many small movements, each as far as the
+// fingers moved.
+describe('wheelZoomFactor', () => {
+  const pixels = 0
+  const lines = 1
+  const pages = 2
+  it.each<[string, number, number, boolean, number]>([
+    ['zooms in a notch by 1.2 as the wheel turns up', -100, pixels, false, 1.2],
+    ['zooms out a notch by 1.2 as it turns down', 100, pixels, false, 1 / 1.2],
+    ['zooms a notch counted in lines as one in pixels', -3, lines, false, 1.2],
+    ['zooms half a notch by half as much', -50, pixels, false, Math.sqrt(1.2)],
+    ['zooms no more than a notch at once', -500, pixels, false, 1.2],
+    ['zooms a page no more than a notch', 1, pages, false, 1 / 1.2],
+    ['zooms a notch with Ctrl as without it', -100, pixels, true, 1.2],
+    // A pinch's movement is 100 times the log of the fingers' spread, so the zoom follows them.
+    ['follows a small pinch outward', -10, pixels, true, Math.exp(0.1)],
+    ['follows a small pinch inward', 10, pixels, true, Math.exp(-0.1)],
+    ['zooms nothing on a wheel that moves only across', 0, pixels, false, 1],
+  ])('%s', (_, deltaY, deltaMode, ctrlKey, expected) => {
+    expect(wheelZoomFactor({ deltaY, deltaMode, ctrlKey })).toBeCloseTo(
+      expected,
+      9,
+    )
+  })
+})
+
+// As for "the pan" above: at zoom 2 the segment can move 90 either way across and none up or down, and at zoom 4 270
+// across and 40 up or down.
+describe('panBy', () => {
+  it.each<[string, Viewport, Point, Viewport]>([
+    [
+      'moves by the distance',
+      view(4, -135, -30),
+      { x: 20, y: 10 },
+      view(4, -115, -20),
+    ],
+    [
+      'stops at the segment’s left edge',
+      view(2, 50, 0),
+      { x: 60, y: 0 },
+      view(2, 90, 0),
+    ],
+    [
+      'stops at the segment’s right edge',
+      view(2, -50, 0),
+      { x: -60, y: 0 },
+      view(2, -90, 0),
+    ],
+    [
+      'stops at the segment’s top edge',
+      view(4, 0, 30),
+      { x: 0, y: 20 },
+      view(4, 0, 40),
+    ],
+    [
+      'stops at the segment’s bottom edge',
+      view(4, 0, -30),
+      { x: 0, y: -20 },
+      view(4, 0, -40),
+    ],
+    [
+      'moves across only, where the height fits',
+      view(2),
+      { x: 30, y: 25 },
+      view(2, 30, 0),
+    ],
+    [
+      'keeps a segment smaller than the drawing centred',
+      view(1.5),
+      { x: 0, y: 10 },
+      view(1.5),
+    ],
+    [
+      'leaves the fitted view where it is',
+      fittedViewport,
+      { x: 30, y: 5 },
+      fittedViewport,
+    ],
+  ])('%s', (_, from, distance, expected) => {
+    expect(rounded(panBy(from, frame, distance))).toEqual(expected)
+  })
+
+  it.each(noExtent)('leaves a segment with nothing to zoom fitted', (flat) => {
+    expect(panBy(fittedViewport, flat, { x: 30, y: 5 })).toEqual(fittedViewport)
+  })
+})
+
+describe('canPan', () => {
+  it.each<[string, Viewport, boolean]>([
+    ['not at the fitted view', fittedViewport, false],
+    ['once zoomed past it', view(1.5), true],
+  ])('%s', (_, from, expected) => {
+    expect(canPan(from, frame)).toBe(expected)
+  })
+
+  it.each(noExtent)('not with nothing to zoom', (flat) => {
+    expect(canPan(view(4), flat)).toBe(false)
+  })
+})
+
+// A drag starts once the pointer is 4 pixels from where its button went down, in any direction.
+describe('pastDragThreshold', () => {
+  it.each<[string, Point, boolean]>([
+    ['not where it went down', { x: 100, y: 100 }, false],
+    ['not 3 pixels across', { x: 103, y: 100 }, false],
+    ['not 3 across and 2 down, under 4 away', { x: 103, y: 102 }, false],
+    ['4 pixels across', { x: 104, y: 100 }, true],
+    ['4 pixels up', { x: 100, y: 96 }, true],
+    ['3 back and 3 down, over 4 away', { x: 97, y: 103 }, true],
+  ])('%s', (_, to, expected) => {
+    expect(pastDragThreshold({ x: 100, y: 100 }, to)).toBe(expected)
   })
 })

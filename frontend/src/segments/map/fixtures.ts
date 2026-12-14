@@ -48,3 +48,11 @@ export function shotMiddle(index: number) {
     clientY: (at('y1') + at('y2')) / 2,
   }
 }
+
+// The segment map's drawing as mapDrawing gives it, able to capture the pointer for a drag. The test environment has no
+// pointer capture, and with nothing laid out there is nowhere outside the drawing for it to matter.
+export function draggableDrawing(segmentNumber: number) {
+  const drawing = mapDrawing(segmentNumber)
+  drawing.setPointerCapture = vi.fn()
+  return drawing
+}

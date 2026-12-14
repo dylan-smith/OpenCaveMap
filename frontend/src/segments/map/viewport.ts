@@ -184,3 +184,55 @@ export function carryViewport(
   }
   return clampViewport({ zoom: view.zoom, pan: { x: at('x'), y: at('y') } }, to)
 }
+
+// A notch of a mouse wheel, in pixels, and how far it zooms, which is also the most one wheel event can.
+const notchPixels = 100
+const notchZoom = 1.2
+
+// How many pixels a wheel's movement is, by its mode: pixels, lines or pages.
+const wheelModePixels = [1, notchPixels / 3, 800]
+
+// The zoom factor of a wheel's movement over the segment map: in as the wheel turns up, and out as it turns down, by
+// 1.2 for a notch and in proportion for less, no more than a notch at once. A trackpad pinch comes as a wheel with Ctrl,
+// in many small movements of 100 times the log of the fingers' spread, so the zoom follows the fingers.
+export function wheelZoomFactor(wheel: {
+  deltaY: number
+  deltaMode: number
+  ctrlKey: boolean
+}) {
+  const pixels = wheel.deltaY * (wheelModePixels[wheel.deltaMode] ?? 1)
+  const rate = wheel.ctrlKey
+    ? 1 / notchPixels
+    : Math.log(notchZoom) / notchPixels
+  const most = Math.log(notchZoom)
+  return Math.exp(Math.min(most, Math.max(-most, -pixels * rate)))
+}
+
+// How far the pointer moves with its button down, in pixels on the screen, before a drag starts, so a small slip of the
+// hand on a press doesn't move the view.
+const dragThreshold = 4
+
+// Whether a drag can pan the view: only once it is zoomed past the fitted view, which doesn't move.
+export function canPan(view: Viewport, frame: ViewportFrame) {
+  return frame.bounds !== null && view.zoom > 1
+}
+
+// The view moved by a distance in the drawing's units, kept so the segment can't leave the drawing.
+export function panBy(
+  view: Viewport,
+  frame: ViewportFrame,
+  distance: Point,
+): Viewport {
+  return clampViewport(
+    {
+      zoom: view.zoom,
+      pan: { x: view.pan.x + distance.x, y: view.pan.y + distance.y },
+    },
+    frame,
+  )
+}
+
+// Whether the pointer has moved far enough from where its button went down, both in pixels, to start a drag.
+export function pastDragThreshold(from: Point, to: Point) {
+  return Math.hypot(to.x - from.x, to.y - from.y) >= dragThreshold
+}
