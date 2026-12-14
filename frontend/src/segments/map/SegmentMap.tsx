@@ -3,6 +3,7 @@ import Tooltip from '@mui/material/Tooltip'
 import { useBoxSize } from './boxSize'
 import { fitToBox } from './fitToBox'
 import ViewportButtons from './ViewportButtons'
+import { useSegmentMapDrag } from './segmentMapDrag'
 import { useSegmentMapPointer } from './segmentMapPointer'
 import { useSegmentViewport } from './segmentViewport'
 import { stationPositions } from './stationPositions'
@@ -29,7 +30,7 @@ const highlightedShotWidth = 5
 // beside the pointer, which it follows. The tooltip is hidden from assistive technology: it repeats what the screen
 // around the segment map says in full. With zoomable it can be zoomed, with buttons in its corner outside the drawing
 // and with the wheel over it (see useSegmentViewport): the stations spread apart while what is drawn, and the hover
-// areas, keep their size.
+// areas, keep their size. Zoomed, it pans with a drag (see useSegmentMapDrag), under a grab cursor.
 function SegmentMap({
   readings,
   label,
@@ -65,7 +66,7 @@ function SegmentMap({
   const highlightedShot =
     highlight && 'shot' in highlight ? highlight.shot : null
   const box = { width, height, margin: stationRadius * 3 }
-  const { points, controls, drawingRef } = useSegmentViewport(
+  const { points, controls, panning, drawingRef } = useSegmentViewport(
     fitToBox(stationPositions(readings), box),
     box,
     zoomable,
@@ -75,11 +76,13 @@ function SegmentMap({
     highlightedShot !== null && highlightedShot + 1 < points.length
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
+  const drag = useSegmentMapDrag(panning, { width, height })
   const pointer = useSegmentMapPointer(
     points,
     { width, height },
     onHover,
     onHoverEnd,
+    drag,
   )
 
   const drawing = (
@@ -91,6 +94,7 @@ function SegmentMap({
       {...(label === undefined
         ? { 'aria-hidden': true }
         : { role: 'img', 'aria-label': label })}
+      {...(drag && { style: { cursor: drag.cursor, userSelect: 'none' } })}
       {...pointer}
     >
       {points.slice(1).map((to, index) => (
