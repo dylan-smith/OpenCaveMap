@@ -1,16 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import {
-  dragAnchor,
   dragCursor,
   dragDown,
+  dragFollowed,
   dragGesture,
   dragLifted,
   dragMoved,
+  gestureChange,
   holdsPrimary,
   startsDrag,
 } from './drag'
 import type { DragGesture, DragPointer, DragPress } from './drag'
 import type { Point } from './stationPositions'
+import { fittedViewport, viewportFrame } from './viewport'
 import type { Viewport } from './viewport'
 
 describe('startsDrag', () => {
@@ -50,21 +52,18 @@ describe('dragCursor', () => {
   })
 })
 
-const zoomed: Viewport = { zoom: 2, pan: { x: 0, y: 0 } }
-const set: Viewport = { zoom: 2, pan: { x: 30, y: -10 } }
 const at: Point = { x: 150, y: 90 }
 
 function pointer(pointerId: number, from: Point, now = from): DragPointer {
   return { pointerId, from, at: now }
 }
 
-// A press from the zoomed view, which the drag has since moved to set.
 function press(
   pointers: DragPointer[],
   touch = true,
   dragging = true,
 ): DragPress {
-  return { touch, pointers, view: zoomed, set, dragging }
+  return { touch, pointers, dragging }
 }
 
 const mouse = press([pointer(1, { x: 100, y: 100 }, at)], false)
@@ -75,7 +74,6 @@ const twoFingers = press([
 ])
 
 describe('dragDown', () => {
-  const shown: Viewport = { zoom: 3, pan: { x: 45, y: -15 } }
   const down = (pointerId: number, pointerType: string, button = 0) => ({
     pointerId,
     pointerType,
@@ -96,13 +94,7 @@ describe('dragDown', () => {
       null,
       true,
       down(1, 'mouse'),
-      {
-        touch: false,
-        pointers: [pointer(1, at)],
-        view: shown,
-        set: shown,
-        dragging: false,
-      },
+      press([pointer(1, at)], false, false),
     ],
     [
       'not with a mouse where nothing pans',
@@ -116,26 +108,14 @@ describe('dragDown', () => {
       null,
       false,
       down(1, 'touch'),
-      {
-        touch: true,
-        pointers: [pointer(1, at)],
-        view: shown,
-        set: shown,
-        dragging: false,
-      },
+      press([pointer(1, at)], true, false),
     ],
     [
-      'joins a second finger to one, begun again from where both are as a drag',
+      'joins a second finger to one, from where both are, as a drag',
       press([pointer(1, { x: 100, y: 100 }, { x: 120, y: 100 })], true, false),
       true,
       down(2, 'touch'),
-      {
-        touch: true,
-        pointers: [pointer(1, { x: 120, y: 100 }), pointer(2, at)],
-        view: shown,
-        set: shown,
-        dragging: true,
-      },
+      press([pointer(1, { x: 120, y: 100 }), pointer(2, at)]),
     ],
     ['not a third finger', twoFingers, true, down(3, 'touch'), null],
     ['not a finger during a mouse drag', mouse, true, down(2, 'touch'), null],
@@ -148,7 +128,7 @@ describe('dragDown', () => {
     ],
     ['not a pen during a finger’s drag', oneFinger, true, down(2, 'pen'), null],
   ])('%s', (_, from, canPan, pressed, expected) => {
-    expect(dragDown(from, canPan, pressed, at, shown)).toEqual(expected)
+    expect(dragDown(from, canPan, pressed, at)).toEqual(expected)
   })
 })
 
@@ -167,67 +147,35 @@ describe('dragMoved', () => {
   })
 })
 
-describe('dragAnchor', () => {
-  it.each<[string, DragPress]>([
-    ['a mouse', mouse],
-    ['two fingers', twoFingers],
-  ])(
-    'keeps the press of %s while the view shown is the one the drag last set',
-    (_, held) => {
-      expect(dragAnchor(held, { zoom: 2, pan: { x: 30, y: -10 } })).toEqual(
-        held,
-      )
-    },
-  )
-
-  it.each<[string, Viewport]>([
-    ['zoomed', { zoom: 3, pan: { x: 45, y: -15 } }],
-    ['moved', { zoom: 2, pan: { x: 20, y: -10 } }],
-  ])(
-    'starts again from the pointer and the view shown once that is %s by something else',
-    (_, shown) => {
-      expect(dragAnchor(mouse, shown)).toEqual({
-        touch: false,
-        pointers: [pointer(1, at)],
-        view: shown,
-        set: shown,
-        dragging: true,
-      })
-    },
-  )
-
-  it('starts two fingers again from where both are', () => {
-    const shown: Viewport = { zoom: 3, pan: { x: 45, y: -15 } }
-    expect(dragAnchor(twoFingers, shown)).toEqual({
-      touch: true,
-      pointers: [pointer(1, { x: 120, y: 100 }), pointer(2, { x: 210, y: 90 })],
-      view: shown,
-      set: shown,
-      dragging: true,
-    })
+describe('dragFollowed', () => {
+  it.each<[string, DragPress, DragPress]>([
+    [
+      'goes on from where a mouse is, as a drag',
+      press([pointer(1, { x: 100, y: 100 }, at)], false, false),
+      press([pointer(1, at)], false),
+    ],
+    [
+      'goes on from where both fingers are',
+      twoFingers,
+      press([pointer(1, { x: 120, y: 100 }), pointer(2, { x: 210, y: 90 })]),
+    ],
+  ])('%s', (_, held, expected) => {
+    expect(dragFollowed(held)).toEqual(expected)
   })
 })
 
 describe('dragLifted', () => {
-  const shown: Viewport = { zoom: 3, pan: { x: 45, y: -15 } }
-
   it.each<[string, DragPress, number, DragPress | null]>([
     [
-      'carries on with the other of two fingers, begun again from where it is and the view shown',
+      'carries on with the other of two fingers, from where it is',
       twoFingers,
       2,
-      {
-        touch: true,
-        pointers: [pointer(1, { x: 120, y: 100 })],
-        view: shown,
-        set: shown,
-        dragging: true,
-      },
+      press([pointer(1, { x: 120, y: 100 })]),
     ],
     ['ends with the last pointer', mouse, 1, null],
     ['leaves the press for a pointer not its own', oneFinger, 2, oneFinger],
   ])('%s', (_, held, pointerId, expected) => {
-    expect(dragLifted(held, pointerId, shown)).toEqual(expected)
+    expect(dragLifted(held, pointerId)).toEqual(expected)
   })
 })
 
@@ -262,5 +210,52 @@ describe('dragGesture', () => {
     ['nothing on a drawing that isn’t shown', twoFingers, () => null, null],
   ])('%s', (_, held, inDrawing, expected) => {
     expect(dragGesture(held, inDrawing)).toEqual(expected)
+  })
+})
+
+// The segment of viewport's tests: 200 by 100 with a margin of 10, fitted from (10, 30) to (190, 70). At zoom 2 its
+// height fits, so it pans only across.
+describe('gestureChange', () => {
+  const frame = viewportFrame(
+    [
+      { x: 10, y: 70 },
+      { x: 190, y: 70 },
+      { x: 190, y: 30 },
+    ],
+    { width: 200, height: 100, margin: 10 },
+  )
+  const zoomed: Viewport = { zoom: 2, pan: { x: 0, y: 0 } }
+
+  it.each<[string, Viewport, NonNullable<DragGesture>, Viewport]>([
+    [
+      'pans the view by the distance, within its limits',
+      zoomed,
+      { pan: { x: 30, y: 25 } },
+      { zoom: 2, pan: { x: 30, y: 0 } },
+    ],
+    // The fingers spread from 10 apart to 40, either side of (145, 60), as zooming 4 times about it does.
+    [
+      'pinches the view from where the fingers were to where they are',
+      fittedViewport,
+      {
+        pinch: {
+          from: [
+            { x: 140, y: 60 },
+            { x: 150, y: 60 },
+          ],
+          to: [
+            { x: 125, y: 60 },
+            { x: 165, y: 60 },
+          ],
+        },
+      },
+      { zoom: 4, pan: { x: -135, y: -30 } },
+    ],
+  ])('%s', (_, from, gesture, expected) => {
+    const { zoom, pan } = gestureChange(gesture)(from, frame)
+    expect({
+      zoom,
+      pan: { x: Math.round(pan.x) + 0, y: Math.round(pan.y) + 0 },
+    }).toEqual(expected)
   })
 })

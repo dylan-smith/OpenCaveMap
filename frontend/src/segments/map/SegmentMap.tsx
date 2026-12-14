@@ -67,7 +67,7 @@ function SegmentMap({
   const highlightedShot =
     highlight && 'shot' in highlight ? highlight.shot : null
   const box = { width, height, margin: stationRadius * 3 }
-  const { points, controls, panning, drawingRef } = useSegmentViewport(
+  const { points, controls, gestures, drawingRef } = useSegmentViewport(
     fitToBox(stationPositions(readings), box),
     box,
     zoomable,
@@ -77,7 +77,7 @@ function SegmentMap({
     highlightedShot !== null && highlightedShot + 1 < points.length
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
-  const drag = useSegmentMapDrag(panning, { width, height })
+  const drag = useSegmentMapDrag(gestures, { width, height })
   const pointer = useSegmentMapPointer(
     points,
     { width, height },

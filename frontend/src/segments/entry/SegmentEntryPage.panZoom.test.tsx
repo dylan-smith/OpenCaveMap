@@ -12,11 +12,20 @@ import {
 } from '../fixtures'
 import {
   draggableDrawing,
+  fitButton,
   highlighted,
   mapDrawing,
+  moved,
+  observedResizes,
+  openZoomedSegment,
   pointerOn,
+  shifted,
   shotMiddle,
+  spacing,
   stationAt,
+  stations,
+  zoomInButton,
+  zoomOutButton,
 } from '../map/fixtures'
 import { highlightedRows, row } from './fixtures'
 
@@ -35,26 +44,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.clearAllMocks()
 })
-
-const zoomInButton = () => screen.getByRole('button', { name: 'Zoom in' })
-const zoomOutButton = () => screen.getByRole('button', { name: 'Zoom out' })
-const fitButton = () => screen.getByRole('button', { name: 'Fit to view' })
-
-// Where the segment map draws every station, in the drawing's units.
-function stations() {
-  return screen
-    .getAllByTestId('segment-map-station')
-    .map((_, index) => stationAt(index))
-}
-
-// How far apart the segment map draws the first two stations.
-function spacing() {
-  const [first, second] = stations()
-  return Math.hypot(
-    second.clientX - first.clientX,
-    second.clientY - first.clientY,
-  )
-}
 
 describe('zooming the segment map in map mode', () => {
   it('shows the buttons over the segment map, with only "Zoom in" enabled at the fitted view, each reached with Tab', async () => {
@@ -170,27 +159,7 @@ describe('zooming the segment map in map mode', () => {
 
   it('keeps the zoom when the segment map is resized', async () => {
     const user = userEvent.setup()
-    // The segment map's box is measured as it changes size, which the test environment doesn't lay out or report.
-    const observers: ResizeObserverCallback[] = []
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: ResizeObserverCallback) {
-          observers.push(callback)
-        }
-        observe() {}
-        disconnect() {}
-      },
-    )
-    const resize = (width: number, height: number) =>
-      act(() =>
-        observers.forEach((callback) =>
-          callback(
-            [{ contentRect: { width, height } } as ResizeObserverEntry],
-            {} as ResizeObserver,
-          ),
-        ),
-      )
+    const { resize } = observedResizes()
     wideScreen()
     mockApi()
     await openSavedSegment()
@@ -218,25 +187,6 @@ describe('zooming the segment map in map mode', () => {
   })
 })
 
-// Segment 3 is taller than it is wide. Zoomed 2.25 times, with two presses of "Zoom in", it is larger than the drawing
-// both ways, and can be panned some way in every direction.
-async function openZoomedSegment(user: ReturnType<typeof userEvent.setup>) {
-  wideScreen()
-  mockApi()
-  await openSavedSegment()
-  await user.click(zoomInButton())
-  await user.click(zoomInButton())
-}
-
-// A point that many units across and down from another, in the form the pointer takes.
-function moved(
-  from: { clientX: number; clientY: number },
-  across: number,
-  down: number,
-) {
-  return { clientX: from.clientX + across, clientY: from.clientY + down }
-}
-
 describe('panning the segment map in map mode', () => {
   it('pans the zoomed segment map by the distance dragged, and "Fit to view" brings it back', async () => {
     const user = userEvent.setup()
@@ -257,23 +207,13 @@ describe('panning the segment map in map mode', () => {
       { keys: '[/MouseLeft]' },
     ])
 
-    expect(stations()).toEqual(
-      zoomed.map((station) => ({
-        clientX: expect.closeTo(station.clientX + 20) as number,
-        clientY: expect.closeTo(station.clientY - 30) as number,
-      })),
-    )
+    expect(stations()).toEqual(shifted(zoomed, 20, -30))
     // A pen drags as the mouse does.
     const pen = pointerOn(drawing, 'pen', 2)
     pen.down(start)
     pen.move(moved(start, -20, 30))
     pen.up(moved(start, -20, 30))
-    expect(stations()).toEqual(
-      zoomed.map((station) => ({
-        clientX: expect.closeTo(station.clientX) as number,
-        clientY: expect.closeTo(station.clientY) as number,
-      })),
-    )
+    expect(stations()).toEqual(shifted(zoomed, 0, 0))
     expect(fitButton()).toBeEnabled()
     await user.click(fitButton())
     expect(stations()).toEqual(fitted)
@@ -356,17 +296,47 @@ describe('panning the segment map in map mode', () => {
     await user.keyboard('{Enter}')
     const zoomed = stations()
     const zoomedSpacing = spacing()
-    // The drag starts again from where the pointer is when it next moves.
+    // The drag pans on from the zoomed view, by each move: 5 and then 10.
     await user.pointer({ coords: moved(start, 0, 15) })
     await user.pointer({ coords: moved(start, 0, 25) })
 
     expect(spacing()).toBeCloseTo(zoomedSpacing)
-    expect(stations()).toEqual(
-      zoomed.map((station) => ({
-        clientX: expect.closeTo(station.clientX) as number,
-        clientY: expect.closeTo(station.clientY + 10) as number,
-      })),
-    )
+    expect(stations()).toEqual(shifted(zoomed, 0, 15))
+  })
+
+  it('stays fitted when the wheel zooms back to the fitted view during a drag, and hovers and drags again after it', async () => {
+    const user = userEvent.setup()
+    await openZoomedSegment(user)
+    const zoomed = stations()
+    const drawing = draggableDrawing(3)
+    const start = { clientX: 200, clientY: 150 }
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: drawing, coords: start },
+      { coords: moved(start, 0, 10) },
+    ])
+
+    for (let notch = 0; notch < 5; notch += 1) {
+      wheelAt(drawing, moved(start, 0, 10), { deltaY: 100 })
+    }
+    expect(fitButton()).toBeDisabled()
+    const fitted = stations()
+    expect(fitted).not.toEqual(zoomed)
+    await user.pointer([
+      { coords: moved(start, 0, 30) },
+      { keys: '[/MouseLeft]' },
+    ])
+
+    expect(stations()).toEqual(fitted)
+    expect(drawing).not.toHaveStyle({ cursor: 'grabbing' })
+    await user.pointer({ coords: stationAt(1) })
+    expect(highlightedRows()).toEqual(['Station 3.1'])
+    await user.click(zoomInButton())
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: drawing, coords: start },
+      { coords: moved(start, 0, 10) },
+    ])
+    expect(drawing).toHaveStyle({ cursor: 'grabbing' })
+    await user.pointer({ keys: '[/MouseLeft]' })
   })
 })
 
