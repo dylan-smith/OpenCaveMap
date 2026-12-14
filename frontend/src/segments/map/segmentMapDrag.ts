@@ -1,18 +1,18 @@
 import { useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
-import { flushSync } from 'react-dom'
 import {
-  dragAnchor,
   dragCursor,
   dragDown,
+  dragFollowed,
   dragGesture,
   dragLifted,
   dragMoved,
+  gestureChange,
   holdsPrimary,
 } from './drag'
 import type { DragPress } from './drag'
 import { drawingPoint } from './pointerTarget'
-import type { ViewportPanning } from './segmentViewport'
+import type { ViewportGestures } from './segmentViewport'
 import { pastDragThreshold } from './viewport'
 
 // A drag on a segment map, for useSegmentMapPointer to call from the drawing's handlers. move says whether the move is
@@ -28,27 +28,27 @@ function pagePoint(event: PointerEvent) {
   return { x: event.clientX, y: event.clientY }
 }
 
-// Pans and zooms a segment map's viewport by a drag on it (see drag), from the view shown as it began. The primary
-// mouse or pen button, or one finger, pans it by the distance moved once past the drag threshold (see viewport), and
-// two fingers pan and zoom it together (see twoFingerView). As a finger lands or lifts, or something else changes the
-// view, the drag begins again from the view shown. The drawing captures each pointer, so a drag carries on outside it until
-// the pointer is lifted or the capture lost. Null where nothing pans.
+// Pans and zooms a segment map's viewport by a drag on it (see drag), move by move from the view shown, through
+// gestures.show. The primary mouse or pen button, or one finger, pans it by the distance moved once past the drag
+// threshold (see viewport), and two fingers pan and zoom it together (see twoFingerView). The drawing captures each
+// pointer, so a drag carries on outside it until the pointer is lifted or the capture lost. Null where nothing pans.
 export function useSegmentMapDrag(
-  panning: ViewportPanning | null,
+  gestures: ViewportGestures | null,
   drawing: { width: number; height: number },
 ): SegmentMapDrag | null {
   const press = useRef<DragPress | null>(null)
   const [dragging, setDragging] = useState(false)
 
-  if (panning === null) {
+  if (gestures === null) {
     return null
   }
   const lift = (pointerId: number) => {
     if (press.current === null) {
       return
     }
-    press.current = dragLifted(press.current, pointerId, panning.view)
+    press.current = dragLifted(press.current, pointerId)
     if (press.current === null) {
+      gestures.hold(false)
       setDragging(false)
     }
   }
@@ -56,15 +56,15 @@ export function useSegmentMapDrag(
     down: (event) => {
       const next = dragDown(
         press.current,
-        panning.enabled,
+        gestures.canPan,
         event,
         pagePoint(event),
-        panning.view,
       )
       if (next === null) {
         return
       }
       press.current = next
+      gestures.hold(true)
       setDragging(next.dragging)
       event.currentTarget.setPointerCapture(event.pointerId)
     },
@@ -80,36 +80,25 @@ export function useSegmentMapDrag(
         lift(event.pointerId)
         return false
       }
-      const current = dragAnchor(moved, panning.view)
-      press.current = current
-      const [first] = current.pointers
-      if (!current.dragging) {
+      press.current = moved
+      const [first] = moved.pointers
+      if (!moved.dragging) {
         if (!pastDragThreshold(first.from, first.at)) {
           return false
         }
-        current.dragging = true
         setDragging(true)
       }
       const shown = event.currentTarget.getBoundingClientRect()
-      const gesture = dragGesture(current, (point) =>
+      const gesture = dragGesture(moved, (point) =>
         drawingPoint(point, shown, drawing),
       )
       if (gesture !== null) {
-        // Shown at once, so the next move's view is the one this one set.
-        flushSync(() => {
-          current.set =
-            'pan' in gesture
-              ? panning.pan(current.view, gesture.pan)
-              : panning.pinch(
-                  current.view,
-                  gesture.pinch.from,
-                  gesture.pinch.to,
-                )
-        })
+        gestures.show(gestureChange(gesture))
       }
+      press.current = dragFollowed(moved)
       return true
     },
     up: (event) => lift(event.pointerId),
-    cursor: dragCursor(dragging, panning.enabled),
+    cursor: dragCursor(dragging, gestures.canPan),
   }
 }

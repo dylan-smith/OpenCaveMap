@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { PointerEvent } from 'react'
 import {
   drawingPoint,
@@ -10,11 +10,15 @@ import type { SegmentMapDrag } from './segmentMapDrag'
 import type { SegmentMapHighlight } from './SegmentMap'
 import type { Point } from './stationPositions'
 
+// Where a pointer that hovers rests on the drawing, in pixels on the page, while it is over it and not dragging.
+type Resting = { element: SVGSVGElement; at: Point }
+
 // Reports the station or shot the pointer is over on a segment map (see pointerTarget), from one handler on the whole
 // drawing: onHover as the pointer comes over one, and onHoverEnd as it leaves it for nothing or leaves the drawing. A
-// touch reports nothing (see hovers). With a drag (see useSegmentMapDrag) the drawing passes its presses to it as well,
-// and reports hover's end as a drag starts and nothing during it, until the pointer next moves after it. With no
-// callbacks and no drag the drawing gets no handlers.
+// touch reports nothing (see hovers). As the stations move under a pointer that rests on the drawing, as they do in a
+// zoom's transition, what is under it is found again each time they are drawn. With a drag (see useSegmentMapDrag) the
+// drawing passes its presses to it as well, and reports hover's end as a drag starts and nothing during it, until the
+// pointer next moves after it. With no callbacks and no drag the drawing gets no handlers.
 export function useSegmentMapPointer(
   points: Point[],
   drawing: { width: number; height: number },
@@ -23,6 +27,7 @@ export function useSegmentMapPointer(
   drag?: SegmentMapDrag | null,
 ) {
   const current = useRef<SegmentMapHighlight | undefined>(undefined)
+  const resting = useRef<Resting | null>(null)
 
   function report(target: SegmentMapHighlight | undefined) {
     if (sameTarget(target, current.current)) {
@@ -36,26 +41,41 @@ export function useSegmentMapPointer(
     }
   }
 
+  function reportAt({ element, at }: Resting) {
+    const pointer = drawingPoint(at, element.getBoundingClientRect(), drawing)
+    report(pointer === null ? undefined : pointerTarget(pointer, points))
+  }
+
+  // After each drawing, as the points may have moved under the pointer. A target that hasn't changed reports nothing.
+  useEffect(() => {
+    if (resting.current !== null) {
+      reportAt(resting.current)
+    }
+  })
+
   if (onHover === undefined && onHoverEnd === undefined && !drag) {
     return {}
   }
   return {
     onPointerMove: (event: PointerEvent<SVGSVGElement>) => {
       if (drag?.move(event)) {
+        resting.current = null
         report(undefined)
         return
       }
       if (!hovers(event.pointerType)) {
         return
       }
-      const pointer = drawingPoint(
-        { x: event.clientX, y: event.clientY },
-        event.currentTarget.getBoundingClientRect(),
-        drawing,
-      )
-      report(pointer === null ? undefined : pointerTarget(pointer, points))
+      resting.current = {
+        element: event.currentTarget,
+        at: { x: event.clientX, y: event.clientY },
+      }
+      reportAt(resting.current)
     },
-    onPointerLeave: () => report(undefined),
+    onPointerLeave: () => {
+      resting.current = null
+      report(undefined)
+    },
     ...(drag && {
       onPointerDown: drag.down,
       onPointerUp: drag.up,

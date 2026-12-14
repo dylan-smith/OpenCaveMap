@@ -1,5 +1,7 @@
-import { fireEvent, screen, within } from '@testing-library/react'
-import { vi } from 'vitest'
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { expect, vi } from 'vitest'
+import { mockApi, openSavedSegment, wideScreen } from '../fixtures'
 
 function segmentMap(segmentNumber: number) {
   return screen.getByRole('img', {
@@ -40,6 +42,22 @@ export function stationAt(index: number) {
   }
 }
 
+// Where the segment map draws every station, in the drawing's units.
+export function stations() {
+  return screen
+    .getAllByTestId('segment-map-station')
+    .map((_, index) => stationAt(index))
+}
+
+// How far apart the segment map draws the first two stations.
+export function spacing() {
+  const [first, second] = stations()
+  return Math.hypot(
+    second.clientX - first.clientX,
+    second.clientY - first.clientY,
+  )
+}
+
 export function shotMiddle(index: number) {
   const shot = screen.getAllByTestId('segment-map-shot')[index]
   const at = (name: string) => Number(shot.getAttribute(name))
@@ -58,6 +76,64 @@ export function draggableDrawing(segmentNumber: number) {
 }
 
 type At = { clientX: number; clientY: number }
+
+// A point that many units across and down from another, in the form the pointer takes.
+export function moved(from: At, across: number, down: number) {
+  return { clientX: from.clientX + across, clientY: from.clientY + down }
+}
+
+// Stations moved that many units across and down, to the nearest part of a unit.
+export function shifted(from: At[], across: number, down: number) {
+  return from.map((station) => ({
+    clientX: expect.closeTo(station.clientX + across) as number,
+    clientY: expect.closeTo(station.clientY + down) as number,
+  }))
+}
+
+// The segment map's buttons in map mode.
+export const zoomInButton = () =>
+  screen.getByRole('button', { name: 'Zoom in' })
+export const zoomOutButton = () =>
+  screen.getByRole('button', { name: 'Zoom out' })
+export const fitButton = () =>
+  screen.getByRole('button', { name: 'Fit to view' })
+
+// Saved segment 3 in map mode, zoomed 2.25 times with two presses of "Zoom in". It is taller than it is wide, and
+// zoomed so it is larger than the drawing both ways, and can be panned some way in every direction.
+export async function openZoomedSegment(user = userEvent.setup()) {
+  wideScreen()
+  mockApi()
+  await openSavedSegment()
+  await user.click(zoomInButton())
+  await user.click(zoomInButton())
+}
+
+// The segment map's box is measured as it changes size, which the test environment doesn't lay out or report. This
+// stands in for the browser's measuring for the rest of the test: resize reports the box at a new size.
+export function observedResizes() {
+  const observers: ResizeObserverCallback[] = []
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: ResizeObserverCallback) {
+        observers.push(callback)
+      }
+      observe() {}
+      disconnect() {}
+    },
+  )
+  return {
+    resize: (width: number, height: number) =>
+      act(() =>
+        observers.forEach((callback) =>
+          callback(
+            [{ contentRect: { width, height } } as ResizeObserverEntry],
+            {} as ResizeObserver,
+          ),
+        ),
+      ),
+  }
+}
 
 // A pointer on a drawing, by its type ('touch', 'pen' or 'mouse') and id: pressed, moved and lifted at points in the
 // form stationAt gives them, as pointer events. A finger is a touch pointer of its own id. Pressed and moving it holds
