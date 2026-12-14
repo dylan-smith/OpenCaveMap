@@ -20,10 +20,23 @@ export default defineConfig({
     baseURL: webUrl,
     trace: 'on-first-retry',
   },
+  // The touch specs (*.touch.spec.ts) run on a touch screen only, and the rest on the desktop only, so each runs once.
   projects: [
     {
       name: 'chromium',
+      testIgnore: ['**/load.spec.ts', '**/*.touch.spec.ts'],
       use: { browserName: 'chromium' },
+    },
+    {
+      // A tablet held sideways: map mode, which the touch specs use, needs a screen at least 1200px wide.
+      name: 'chromium-touch',
+      testMatch: '**/*.touch.spec.ts',
+      use: {
+        browserName: 'chromium',
+        viewport: { width: 1280, height: 800 },
+        hasTouch: true,
+        isMobile: true,
+      },
     },
   ],
   webServer: [
