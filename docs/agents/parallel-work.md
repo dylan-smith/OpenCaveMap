@@ -100,13 +100,20 @@ conflict only when they change different files. When breaking a spec into ticket
   without. Coming later in the spec, or touching the same feature, doesn't make a ticket a blocker. Every blocker
   listed without need is a ticket stacked on another, or waiting for its branch, when it could have started from
   `main`. Record blockers as `docs/agents/issue-tracker.md` says ("Blocking").
-- **Say in a ticket which files it is expected to change**, when that is known, so that overlap between tickets
-  shows before work starts.
+- **List in a ticket the files it is expected to change**, so that overlap between tickets shows before work starts.
+  This overrides the `/to-tickets` skill's advice to leave paths out: paths go stale in a ticket that waits, and here
+  a ticket is implemented soon after it is written. When two tickets with no blocking edge between them list the same
+  file, change the breakdown before publishing it: make one block the other, or split the file first, as above.
 
 Some work stays in order: slices of one screen that build on each other are blocked by each other, and that is
 correct.
 
 ## Scheduling
+
+Asked to implement a spec, or its tickets, with no single ticket named, the agent implements every ticket of the spec,
+an `implementer` subagent each in its own worktree. Each ticket starts as soon as it can, by the rules below, and ends
+in a pull request opened when it is complete, without being asked. The session that started them stays to schedule,
+review and report until every ticket has its pull request. Asked for one named ticket, it implements only that one.
 
 Every ticket that can start is implemented at the same time, one worktree and one pull request each. Which branch a
 ticket starts from is `AGENTS.md`'s rule ("Pull requests"):
