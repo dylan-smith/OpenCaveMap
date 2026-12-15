@@ -9,8 +9,11 @@ import { dotSize, labelWidth, shotIndent } from './rowLayout'
 import type { ShotType } from '../api'
 import { readingMaxLength, rowField, shotTypes } from './segmentDraft'
 import type { DraftShot } from './segmentDraft'
+import { shotLine } from './shotLine'
+import { visuallyHidden } from './visuallyHidden'
 
-// A flagged shot is marked with a warning border, and also in words, so it doesn't rely on colour. Its distance and
+// A flagged shot is marked with a warning border, and a jump shot with a dashed one, and each also in words, so neither
+// relies on the line alone. Its distance and
 // azimuth are described by the message, so a screen reader reads it on reaching either. Every field's accessible name
 // includes the row's label, and the row is memoised, as a station's is (see StationRow).
 export const ShotRow = memo(function ShotRow({
@@ -36,7 +39,8 @@ export const ShotRow = memo(function ShotRow({
   const id = useId()
   const reviewId = `${id}-review`
   // A flagged shot's line is wider, still centred under the stations' dots, with the fields where they were.
-  const lineWidth = shot.review ? 4 : 2
+  const line = shotLine(shot)
+  const lineWidth = line.width
 
   // MUI describes a field by its message, and this replaces that, so the message's id is included here.
   function describedBy(field: 'distance' | 'azimuth', message?: string) {
@@ -65,8 +69,8 @@ export const ShotRow = memo(function ShotRow({
         ml: `${dotSize / 2 - lineWidth / 2}px`,
         pl: `${shotIndent - dotSize / 2 - lineWidth / 2}px`,
         py: `${rowGap}px`,
-        borderLeft: `${lineWidth}px solid`,
-        borderColor: shot.review ? 'warning.main' : 'divider',
+        borderLeft: `${lineWidth}px ${line.style}`,
+        borderColor: line.color,
         display: 'flex',
         flexWrap: 'wrap',
         alignItems: 'flex-start',
@@ -84,6 +88,12 @@ export const ShotRow = memo(function ShotRow({
       >
         {label}
       </Typography>
+      {/* Beside the label, not in it, so the label's text stays the row's name. */}
+      {shot.type === 'jump' && (
+        <Box component="span" sx={visuallyHidden}>
+          Jump shot
+        </Box>
+      )}
       <TextField
         id={`${id}-distance`}
         size="small"
