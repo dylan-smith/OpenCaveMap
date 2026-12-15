@@ -24,5 +24,7 @@ public class Shot
     /// </summary>
     public decimal Azimuth { get; set; }
 
+    public ShotType Type { get; set; }
+
     public string? Note { get; set; }
 }

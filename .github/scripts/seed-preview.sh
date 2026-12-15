@@ -4,7 +4,8 @@
 # to be ready.
 #
 # Each sample project has a unit system and a list of segments, so reviewers can see survey data straight away. A
-# segment has its survey date (one has none), name, note, and stations and shots with their readings and notes.
+# segment has its survey date (one has none), name, note, and stations and shots with their readings and notes, and
+# each shot its type (one is a jump shot).
 # Readings are numbers in the project's unit system (feet for imperial, metres for metric), and each segment is sent
 # with it.
 #

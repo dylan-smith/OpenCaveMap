@@ -166,7 +166,7 @@ public class SegmentUnitSystemApiTests(WebApplicationFactory<Program> factory)
         var body = await GetJsonAsync(client, url);
         body["shots"]![1]!["distance"] = 40;
         body["stations"]!.AsArray().Add(new JsonObject { ["id"] = null, ["depth"] = 20, ["note"] = null });
-        body["shots"]!.AsArray().Add(new JsonObject { ["id"] = null, ["distance"] = 40.4, ["azimuth"] = 90, ["note"] = null });
+        body["shots"]!.AsArray().Add(new JsonObject { ["id"] = null, ["distance"] = 40.4, ["azimuth"] = 90, ["type"] = "permanent", ["note"] = null });
 
         await PutJsonAsync(client, url, body);
         await SetUnitSystemAsync(client, projectId, "metric");

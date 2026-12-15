@@ -34,8 +34,14 @@ function savedSegment(unitSystem: UnitSystem = 'metric'): Segment {
       { id: 103, depth: 7, note: 'S2' },
     ],
     shots: [
-      { id: 201, distance: 30, azimuth: 45, note: 'A' },
-      { id: 202, distance: 8.125, azimuth: 359.5, note: 'B' },
+      { id: 201, distance: 30, azimuth: 45, type: 'jump', note: 'A' },
+      {
+        id: 202,
+        distance: 8.125,
+        azimuth: 359.5,
+        type: 'permanent',
+        note: 'B',
+      },
     ],
   }
 }
@@ -53,7 +59,15 @@ function blankSegment(): Segment {
       { id: null, depth: null, note: null },
       { id: null, depth: null, note: null },
     ],
-    shots: [{ id: null, distance: null, azimuth: null, note: null }],
+    shots: [
+      {
+        id: null,
+        distance: null,
+        azimuth: null,
+        type: 'permanent',
+        note: null,
+      },
+    ],
   }
 }
 
@@ -115,8 +129,14 @@ describe('toDraft and toRequest', () => {
         { id: 103, depth: 7, note: 'S2' },
       ],
       shots: [
-        { id: 201, distance: 30, azimuth: 45, note: 'A' },
-        { id: 202, distance: 8.125, azimuth: 359.5, note: 'B' },
+        { id: 201, distance: 30, azimuth: 45, type: 'jump', note: 'A' },
+        {
+          id: 202,
+          distance: 8.125,
+          azimuth: 359.5,
+          type: 'permanent',
+          note: 'B',
+        },
       ],
     })
   })
@@ -262,6 +282,40 @@ describe('inserting and removing stations', () => {
     },
   )
 
+  // Saved shot A is a jump shot and B a permanent shot. A new shot is a permanent shot wherever it goes, even where
+  // it splits the jump shot A, and every other shot keeps its own type.
+  it.each([
+    [
+      'inserting after station 0',
+      (draft: Draft) => insertStationAfter(draft, 0, newStation(), newShot()),
+      ['permanent', 'jump', 'permanent'],
+    ],
+    [
+      'inserting after station 2',
+      (draft: Draft) => insertStationAfter(draft, 2, newStation(), newShot()),
+      ['jump', 'permanent', 'permanent'],
+    ],
+    [
+      'appending',
+      (draft: Draft) => appendShotAndStation(draft, newStation(), newShot()),
+      ['jump', 'permanent', 'permanent'],
+    ],
+    [
+      'removing station 1',
+      (draft: Draft) => removeStationAt(draft, 1),
+      ['permanent'],
+    ],
+    [
+      'removing station 2',
+      (draft: Draft) => removeStationAt(draft, 2),
+      ['jump'],
+    ],
+  ])('gives the shots these types after %s', (_, change, types) => {
+    const changed = change(toDraft(savedSegment()))
+
+    expect(changed.shots.map((shot) => shot.type)).toEqual(types)
+  })
+
   it('appends a shot and station at the end', () => {
     const draft = toDraft(savedSegment())
 
@@ -299,6 +353,7 @@ describe('changing a row', () => {
     [{ azimuth: '90' }, 'A'],
     [{ distance: '9', note: 'Low' }, 'Low'],
     [{ note: 'Low' }, 'Low*'],
+    [{ type: 'permanent' as const }, 'A*'],
   ])(
     'changes only the shot with the key, for %j, leaving it as %j',
     (changes, outlined) => {

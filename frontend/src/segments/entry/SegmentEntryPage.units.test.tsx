@@ -79,7 +79,7 @@ describe('unit system on the segment entry screen', () => {
     await screen.findByRole('heading', { name: 'Crystal Cave' })
     expect(created?.unitSystem).toBe('imperial')
     expect(created?.shots).toEqual([
-      { id: null, distance: 30, azimuth: 90, note: '' },
+      { id: null, distance: 30, azimuth: 90, type: 'permanent', note: '' },
     ])
   })
 

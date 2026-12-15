@@ -62,8 +62,8 @@ test.describe('Segment stations', () => {
           { depth: 9, note: 'Jump left' },
         ],
         shots: [
-          { distance: 10, azimuth: 45 },
-          { distance: 20, azimuth: 90, note: 'Restriction' },
+          { distance: 10, azimuth: 45, type: 'permanent' },
+          { distance: 20, azimuth: 90, type: 'permanent', note: 'Restriction' },
         ],
       },
     })

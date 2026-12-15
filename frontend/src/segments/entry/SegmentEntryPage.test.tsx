@@ -136,6 +136,7 @@ describe('segment entry screen', () => {
     await fill(user, screen.getByLabelText('Shot 4.1 distance (m)'), '12.5')
     await fill(user, screen.getByLabelText('Shot 4.1 azimuth (°)'), '45')
     await fill(user, screen.getByLabelText('Shot 4.1 note'), 'Restriction')
+    await user.selectOptions(screen.getByLabelText('Shot 4.1 type'), 'Jump')
     await fill(user, screen.getByLabelText('Station 4.1 depth (m)'), '7')
     await user.click(
       screen.getByRole('button', { name: 'Add shot and station' }),
@@ -159,8 +160,14 @@ describe('segment entry screen', () => {
         { id: null, depth: 0, note: '' },
       ],
       shots: [
-        { id: null, distance: 12.5, azimuth: 45, note: 'Restriction' },
-        { id: null, distance: 4, azimuth: 360, note: '' },
+        {
+          id: null,
+          distance: 12.5,
+          azimuth: 45,
+          type: 'jump',
+          note: 'Restriction',
+        },
+        { id: null, distance: 4, azimuth: 360, type: 'permanent', note: '' },
       ],
     })
     expect(trackEvent).toHaveBeenCalledWith('SegmentCreated')

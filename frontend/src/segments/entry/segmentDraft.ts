@@ -1,5 +1,5 @@
 import type { UnitSystem } from '../../projects/api'
-import type { Segment, SegmentRequest } from '../api'
+import type { Segment, SegmentRequest, ShotType } from '../api'
 import type { SegmentReadings } from '../map/stationPositions'
 import { roundLength } from '../readings'
 import { localDate } from './localDate'
@@ -22,6 +22,7 @@ export type DraftShot = {
   distance: string
   savedDistance: number | null
   azimuth: string
+  type: ShotType
   note: string
   // Set when inserting or removing a station makes this shot join different stations, so its distance and azimuth
   // need checking. It belongs to this editing session and is never saved.
@@ -51,6 +52,13 @@ export function newStation(): DraftStation {
   return { key: nextRowKey(), id: null, depth: '', savedDepth: null, note: '' }
 }
 
+// The shot types a shot row offers, in order, each with the name it's shown by.
+export const shotTypes: { value: ShotType; name: string }[] = [
+  { value: 'permanent', name: 'Permanent' },
+  { value: 'jump', name: 'Jump' },
+]
+
+// A new shot is a permanent shot, wherever it's added, until the surveyor marks it as another type.
 export function newShot(): DraftShot {
   return {
     key: nextRowKey(),
@@ -58,6 +66,7 @@ export function newShot(): DraftShot {
     distance: '',
     savedDistance: null,
     azimuth: '',
+    type: 'permanent',
     note: '',
     review: false,
   }
@@ -127,6 +136,7 @@ export function toDraft(
       distance: lengthText(shot.distance, segment.unitSystem),
       savedDistance: shot.distance,
       azimuth: readingText(shot.azimuth),
+      type: shot.type,
       note: shot.note ?? '',
       review: false,
     })),
@@ -237,10 +247,11 @@ export function toRequest(draft: Draft): SegmentRequest {
       note,
     })),
     shots: draft.shots.map(
-      ({ id, distance, savedDistance, azimuth, note }) => ({
+      ({ id, distance, savedDistance, azimuth, type, note }) => ({
         id,
         distance: lengthToSend(distance, savedDistance, draft.unitSystem),
         azimuth: readNumber(azimuth),
+        type,
         note,
       }),
     ),

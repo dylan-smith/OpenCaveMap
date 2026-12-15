@@ -18,7 +18,7 @@ public sealed record ValidSegment(
 
 public sealed record ValidStation(int? Id, decimal Depth, string? Note);
 
-public sealed record ValidShot(int? Id, decimal Distance, decimal Azimuth, string? Note);
+public sealed record ValidShot(int? Id, decimal Distance, decimal Azimuth, ShotType Type, string? Note);
 
 /// <summary>
 /// Validates a segment request and turns it into a <see cref="ValidSegment"/>: the rules the contract can't express,
@@ -103,7 +103,7 @@ public static class SegmentValidator
         var note = FieldRules.OptionalText(shot.Note, $"{path}.note", "Note", RowNoteMaxLength, errors);
 
         return distance is decimal value
-            ? new ValidShot(shot.Id, value, StoredAzimuth(shot.Azimuth!.Value), note)
+            ? new ValidShot(shot.Id, value, StoredAzimuth(shot.Azimuth!.Value), shot.Type!.Value, note)
             : null;
     }
 

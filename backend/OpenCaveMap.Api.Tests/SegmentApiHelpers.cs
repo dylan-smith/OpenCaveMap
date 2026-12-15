@@ -20,7 +20,7 @@ internal static class SegmentApiHelpers
                 new JsonObject { ["id"] = null, ["depth"] = 3, ["note"] = null },
                 new JsonObject { ["id"] = null, ["depth"] = 12.5, ["note"] = null }),
             ["shots"] = new JsonArray(
-                new JsonObject { ["id"] = null, ["distance"] = 30, ["azimuth"] = 45, ["note"] = null }),
+                new JsonObject { ["id"] = null, ["distance"] = 30, ["azimuth"] = 45, ["type"] = "permanent", ["note"] = null }),
         };
     }
 
@@ -74,7 +74,7 @@ internal static class SegmentApiHelpers
             unitSystem,
             name,
             stations = Enumerable.Range(0, distances.Length + 1).Select(_ => new { depth = 10 }),
-            shots = distances.Select(distance => new { distance, azimuth = 90 }),
+            shots = distances.Select(distance => new { distance, azimuth = 90, type = "permanent" }),
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<JsonNode>())!;

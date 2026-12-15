@@ -33,6 +33,8 @@ public static class RecordingConversion
             {
                 Distance = shot.Distance,
                 Azimuth = shot.Azimuth,
+                // A recording doesn't say which shots were along a jump line, so the surveyor marks those afterwards.
+                Type = ShotType.Permanent,
             })],
         };
 

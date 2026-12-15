@@ -17,12 +17,12 @@
           { "depth": 62 }
         ],
         "shots": [
-          { "distance": 40, "azimuth": 45 },
-          { "distance": 30, "azimuth": 62 },
-          { "distance": 50, "azimuth": 78 },
-          { "distance": 37, "azimuth": 110, "note": "restriction" },
-          { "distance": 40, "azimuth": 95 },
-          { "distance": 20, "azimuth": 70 }
+          { "distance": 40, "azimuth": 45, "type": "permanent" },
+          { "distance": 30, "azimuth": 62, "type": "permanent" },
+          { "distance": 50, "azimuth": 78, "type": "permanent" },
+          { "distance": 37, "azimuth": 110, "type": "permanent", "note": "restriction" },
+          { "distance": 40, "azimuth": 95, "type": "permanent" },
+          { "distance": 20, "azimuth": 70, "type": "permanent" }
         ]
       },
       {
@@ -36,9 +36,9 @@
           { "depth": 65, "note": "line ends, passage continues" }
         ],
         "shots": [
-          { "distance": 20, "azimuth": 350 },
-          { "distance": 30, "azimuth": 5, "note": "low bedding plane" },
-          { "distance": 25, "azimuth": 330 }
+          { "distance": 20, "azimuth": 350, "type": "jump" },
+          { "distance": 30, "azimuth": 5, "type": "permanent", "note": "low bedding plane" },
+          { "distance": 25, "azimuth": 330, "type": "permanent" }
         ]
       },
       {
@@ -53,10 +53,10 @@
           { "depth": 38, "note": "Sump pool, surface above" }
         ],
         "shots": [
-          { "distance": 50, "azimuth": 225 },
-          { "distance": 40, "azimuth": 210 },
-          { "distance": 60, "azimuth": 238 },
-          { "distance": 33, "azimuth": 190, "note": "restriction" }
+          { "distance": 50, "azimuth": 225, "type": "permanent" },
+          { "distance": 40, "azimuth": 210, "type": "permanent" },
+          { "distance": 60, "azimuth": 238, "type": "permanent" },
+          { "distance": 33, "azimuth": 190, "type": "permanent", "note": "restriction" }
         ]
       }
     ]
@@ -78,11 +78,11 @@
           { "depth": 21.5 }
         ],
         "shots": [
-          { "distance": 12, "azimuth": 160 },
-          { "distance": 15, "azimuth": 172 },
-          { "distance": 9, "azimuth": 148, "note": "restriction" },
-          { "distance": 18, "azimuth": 135 },
-          { "distance": 12, "azimuth": 141 }
+          { "distance": 12, "azimuth": 160, "type": "permanent" },
+          { "distance": 15, "azimuth": 172, "type": "permanent" },
+          { "distance": 9, "azimuth": 148, "type": "permanent", "note": "restriction" },
+          { "distance": 18, "azimuth": 135, "type": "permanent" },
+          { "distance": 12, "azimuth": 141, "type": "permanent" }
         ]
       },
       {
@@ -96,9 +96,9 @@
           { "depth": 26 }
         ],
         "shots": [
-          { "distance": 15, "azimuth": 128 },
-          { "distance": 6.5, "azimuth": 99 },
-          { "distance": 12, "azimuth": 117 }
+          { "distance": 15, "azimuth": 128, "type": "permanent" },
+          { "distance": 6.5, "azimuth": 99, "type": "permanent" },
+          { "distance": 12, "azimuth": 117, "type": "permanent" }
         ]
       }
     ]

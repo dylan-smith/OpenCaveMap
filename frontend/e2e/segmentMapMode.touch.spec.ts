@@ -90,6 +90,7 @@ test.describe('Map mode by touch', () => {
           shots: Array.from({ length: 4 }, () => ({
             distance: 10,
             azimuth: 90,
+            type: 'permanent',
           })),
         },
       },

@@ -24,8 +24,9 @@ export function useReadingKeys(
   draft: Draft | null,
   addShotAndStation: () => DraftShot,
 ) {
-  // The inputs of the rows' fields, keyed like their messages, so the keyboard can move between them.
-  const inputs = useRef(new Map<string, HTMLInputElement>())
+  // The inputs of the rows' fields, keyed like their messages, so the keyboard can move between them. A shot's type
+  // is a select.
+  const inputs = useRef(new Map<string, HTMLInputElement | HTMLSelectElement>())
   // A field to move to once the render that adds it has happened.
   const pendingFocus = useRef<string | null>(null)
 
@@ -43,9 +44,13 @@ export function useReadingKeys(
 
   // Each field's ref callback is kept, so it is the same on every render and React doesn't detach and attach every
   // input on each key.
-  const refCallbacks = useRef(new Map<string, RefCallback<HTMLInputElement>>())
+  const refCallbacks = useRef(
+    new Map<string, RefCallback<HTMLInputElement | HTMLSelectElement>>(),
+  )
 
-  function inputRef(field: string): RefCallback<HTMLInputElement> {
+  function inputRef(
+    field: string,
+  ): RefCallback<HTMLInputElement | HTMLSelectElement> {
     let callback = refCallbacks.current.get(field)
     if (callback === undefined) {
       callback = (input) => {
@@ -73,13 +78,15 @@ export function useReadingKeys(
     } else {
       const input = inputs.current.get(next)
       input?.focus()
-      input?.select()
+      if (input instanceof HTMLInputElement) {
+        input.select()
+      }
     }
   }
 
   // Enter in a reading moves to the next one rather than saving the segment. Alt+N moves to the row's note, with
-  // the cursor after what's already there. It's matched by the key's position, since on a Mac Alt+N types a
-  // character other than n.
+  // the cursor after what's already there, and in a shot's reading Alt+T moves to its type. They're matched by the
+  // key's position, since on a Mac Alt with a letter types a character other than that letter.
   function handleReadingKeyDown(
     rowKey: string,
     field: string,
@@ -91,8 +98,14 @@ export function useReadingKeys(
     } else if (event.altKey && event.code === 'KeyN') {
       event.preventDefault()
       const note = inputs.current.get(rowField(rowKey, 'note'))
-      note?.focus()
-      note?.setSelectionRange(note.value.length, note.value.length)
+      if (note instanceof HTMLInputElement) {
+        note.focus()
+        note.setSelectionRange(note.value.length, note.value.length)
+      }
+    } else if (event.altKey && event.code === 'KeyT') {
+      // A station has no type, so there Alt+T does nothing.
+      event.preventDefault()
+      inputs.current.get(rowField(rowKey, 'type'))?.focus()
     }
   }
 
