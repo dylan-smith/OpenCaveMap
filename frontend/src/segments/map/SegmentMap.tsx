@@ -2,7 +2,10 @@ import Box from '@mui/material/Box'
 import Tooltip from '@mui/material/Tooltip'
 import { useBoxSize } from './boxSize'
 import { fitToBox } from './fitToBox'
+import ViewportButtons from './ViewportButtons'
+import { useSegmentMapDrag } from './segmentMapDrag'
 import { useSegmentMapPointer } from './segmentMapPointer'
+import { useSegmentViewport } from './segmentViewport'
 import { stationPositions } from './stationPositions'
 import type { SegmentReadings } from './stationPositions'
 
@@ -25,7 +28,10 @@ const highlightedShotWidth = 5
 // onHover and onHoverEnd report the station or shot the pointer comes over and leaves, each with a hover area wider
 // than what is drawn (see useSegmentMapPointer). A segment map that reports hover shows tooltip, while there is one,
 // beside the pointer, which it follows. The tooltip is hidden from assistive technology: it repeats what the screen
-// around the segment map says in full.
+// around the segment map says in full. With zoomable it can be zoomed, with buttons in its corner outside the drawing
+// and with the wheel over it (see useSegmentViewport): the stations spread apart while what is drawn, and the hover
+// areas, keep their size. Zoomed, it pans with a drag (see useSegmentMapDrag), under a grab cursor. A touch on it is its
+// own and never scrolls the page: one finger pans it and two pan and zoom it.
 function SegmentMap({
   readings,
   label,
@@ -37,6 +43,7 @@ function SegmentMap({
   onHover,
   onHoverEnd,
   tooltip,
+  zoomable = false,
 }: {
   readings: SegmentReadings
   label?: string
@@ -48,6 +55,7 @@ function SegmentMap({
   onHover?: (target: SegmentMapHighlight) => void
   onHoverEnd?: () => void
   tooltip?: string
+  zoomable?: boolean
 }) {
   const { ref: boxRef, size: boxSize } = useBoxSize<HTMLDivElement>(fill)
   const { width, height } = boxSize ?? {
@@ -58,30 +66,38 @@ function SegmentMap({
     highlight && 'station' in highlight ? highlight.station : null
   const highlightedShot =
     highlight && 'shot' in highlight ? highlight.shot : null
-  const points = fitToBox(stationPositions(readings), {
-    width,
-    height,
-    margin: stationRadius * 3,
-  })
+  const box = { width, height, margin: stationRadius * 3 }
+  const { points, controls, gestures, drawingRef } = useSegmentViewport(
+    fitToBox(stationPositions(readings), box),
+    box,
+    zoomable,
+    boxRef,
+  )
   const shotEnds =
     highlightedShot !== null && highlightedShot + 1 < points.length
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
+  const drag = useSegmentMapDrag(gestures, { width, height })
   const pointer = useSegmentMapPointer(
     points,
     { width, height },
     onHover,
     onHoverEnd,
+    drag,
   )
 
   const drawing = (
     <svg
+      ref={drawingRef}
       viewBox={`0 0 ${width} ${height}`}
       width="100%"
       height={fill ? '100%' : undefined}
       {...(label === undefined
         ? { 'aria-hidden': true }
         : { role: 'img', 'aria-label': label })}
+      {...(drag && {
+        style: { cursor: drag.cursor, userSelect: 'none', touchAction: 'none' },
+      })}
       {...pointer}
     >
       {points.slice(1).map((to, index) => (
@@ -137,6 +153,7 @@ function SegmentMap({
         color: 'primary.main',
         lineHeight: 0,
         height: fill ? '100%' : undefined,
+        ...(zoomable && { position: 'relative' }),
         '& [data-highlighted]': { color: 'secondary.main' },
       }}
     >
@@ -159,6 +176,7 @@ function SegmentMap({
           {drawing}
         </Tooltip>
       )}
+      {controls !== null && <ViewportButtons controls={controls} />}
     </Box>
   )
 }
