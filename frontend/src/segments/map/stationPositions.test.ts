@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { stationPositions } from './stationPositions'
-import type { Point, SegmentReadings } from './stationPositions'
+import type { Point, PositionReadings } from './stationPositions'
 
 // A segment of two stations at depths 0 and depthChange, joined by one shot.
 function oneShot(
   distance: number | null,
   azimuth: number | null,
   depthChange: number | null = 0,
-): SegmentReadings {
+): PositionReadings {
   return { depths: [0, depthChange], shots: [{ distance, azimuth }] }
 }
 
@@ -20,7 +20,7 @@ function rounded(points: Point[]) {
 }
 
 describe('stationPositions', () => {
-  it.each<[string, SegmentReadings, Point[]]>([
+  it.each<[string, PositionReadings, Point[]]>([
     [
       'north',
       oneShot(10, 0),
@@ -142,7 +142,7 @@ describe('stationPositions', () => {
   })
 
   // The first shot is fine, and the second has the reading the row names missing or unreadable.
-  it.each<[string, SegmentReadings]>([
+  it.each<[string, PositionReadings]>([
     [
       'a blank distance',
       {
@@ -223,7 +223,7 @@ describe('stationPositions', () => {
     expect(stationPositions(readings)).toEqual([{ x: 0, y: 0 }])
   })
 
-  it.each<[string, SegmentReadings]>([
+  it.each<[string, PositionReadings]>([
     [
       'nothing is typed',
       { depths: [null, null], shots: [{ distance: null, azimuth: null }] },

@@ -44,7 +44,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
                 segment.Stations.OrderBy(station => station.Position).Select(station => station.Depth).ToList(),
                 segment.Shots
                     .OrderBy(shot => shot.Position)
-                    .Select(shot => new ShotInMetres(shot.Distance, shot.Azimuth))
+                    .Select(shot => new ShotInMetres(shot.Distance, shot.Azimuth, shot.Type))
                     .ToList()))
             .AsSplitQuery()
             .ToListAsync();

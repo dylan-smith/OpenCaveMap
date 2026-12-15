@@ -21,7 +21,7 @@ export type SegmentSummary = {
 // A saved segment's readings, in order along the line: every one is there. Azimuths are in degrees.
 export type SavedReadings = {
   depths: number[]
-  shots: { distance: number; azimuth: number }[]
+  shots: { distance: number; azimuth: number; type: ShotType }[]
 }
 
 // A segment as the entry screen shows it: a saved one, or a blank new one without ids or readings. Stations and

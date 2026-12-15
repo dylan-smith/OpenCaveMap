@@ -24,9 +24,9 @@ export const savedSegments = [
     readings: {
       depths: [3, 9, 7, 8],
       shots: [
-        { distance: 10, azimuth: 45 },
-        { distance: 4, azimuth: 359.5 },
-        { distance: 1.504, azimuth: 120 },
+        { distance: 10, azimuth: 45, type: 'permanent' },
+        { distance: 4, azimuth: 359.5, type: 'permanent' },
+        { distance: 1.504, azimuth: 120, type: 'permanent' },
       ],
     },
   },
@@ -38,7 +38,10 @@ export const savedSegments = [
     stationCount: 2,
     totalLength: 30,
     unitSystem: 'metric',
-    readings: { depths: [0, 5], shots: [{ distance: 30, azimuth: 180 }] },
+    readings: {
+      depths: [0, 5],
+      shots: [{ distance: 30, azimuth: 180, type: 'permanent' }],
+    },
   },
 ]
 

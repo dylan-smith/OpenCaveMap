@@ -340,11 +340,15 @@
           "distance": {
             "format": "double",
             "type": "number"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ShotType"
           }
         },
         "required": [
           "distance",
-          "azimuth"
+          "azimuth",
+          "type"
         ],
         "type": "object"
       },

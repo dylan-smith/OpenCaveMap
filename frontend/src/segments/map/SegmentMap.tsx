@@ -6,10 +6,12 @@ import ViewportButtons from './ViewportButtons'
 import { useSegmentMapDrag } from './segmentMapDrag'
 import { useSegmentMapPointer } from './segmentMapPointer'
 import { useSegmentViewport } from './segmentViewport'
+import { shotDashes } from './shotStroke'
 import { stationPositions } from './stationPositions'
 import type { SegmentReadings } from './stationPositions'
 
 const stationRadius = 5
+const shotWidth = 2
 
 // A station or a shot to highlight, by its position along the segment, counting each from 0.
 export type SegmentMapHighlight = { station: number } | { shot: number }
@@ -20,18 +22,18 @@ const highlightedStationRadius = 9
 const highlightedShotWidth = 5
 
 // A segment map: the segment seen from above with north up, a dot for each station that can be placed and a line for
-// each shot between them, fitted to the box. With a label it is an image of that name. Without one it is hidden from
-// assistive technology, as a thumbnail beside text that already names the segment would be. width and height are the
-// drawing's own units, which set its shape: it fills the width it is given. With fill it fills its container's width
-// and height instead, and takes its shape from them. highlight is a station or shot to pick out, and one that isn't
-// drawn picks out nothing. Without bordered it leaves its border to the box it is in, the same width as its own.
-// onHover and onHoverEnd report the station or shot the pointer comes over and leaves, each with a hover area wider
-// than what is drawn (see useSegmentMapPointer). A segment map that reports hover shows tooltip, while there is one,
-// beside the pointer, which it follows. The tooltip is hidden from assistive technology: it repeats what the screen
-// around the segment map says in full. With zoomable it can be zoomed, with buttons in its corner outside the drawing
-// and with the wheel over it (see useSegmentViewport): the stations spread apart while what is drawn, and the hover
-// areas, keep their size. Zoomed, it pans with a drag (see useSegmentMapDrag), under a grab cursor. A touch on it is its
-// own and never scrolls the page: one finger pans it and two pan and zoom it.
+// each shot between them, dashed for a jump shot, fitted to the box. With a label it is an image of that name. Without
+// one it is hidden from assistive technology, as a thumbnail beside text that already names the segment would be.
+// width and height are the drawing's own units, which set its shape: it fills the width it is given. With fill it
+// fills its container's width and height instead, and takes its shape from them. highlight is a station or shot to
+// pick out, and one that isn't drawn picks out nothing. Without bordered it leaves its border to the box it is in, the
+// same width as its own. onHover and onHoverEnd report the station or shot the pointer comes over and leaves, each
+// with a hover area wider than what is drawn (see useSegmentMapPointer). A segment map that reports hover shows
+// tooltip, while there is one, beside the pointer, which it follows. The tooltip is hidden from assistive technology:
+// it repeats what the screen around the segment map says in full. With zoomable it can be zoomed, with buttons in its
+// corner outside the drawing and with the wheel over it (see useSegmentViewport): the stations spread apart while what
+// is drawn, and the hover areas, keep their size. Zoomed, it pans with a drag (see useSegmentMapDrag), under a grab
+// cursor. A touch on it is its own and never scrolls the page: one finger pans it and two pan and zoom it.
 function SegmentMap({
   readings,
   label,
@@ -100,20 +102,28 @@ function SegmentMap({
       })}
       {...pointer}
     >
-      {points.slice(1).map((to, index) => (
-        <line
-          key={index}
-          data-testid="segment-map-shot"
-          x1={points[index].x}
-          y1={points[index].y}
-          x2={to.x}
-          y2={to.y}
-          stroke="currentColor"
-          strokeWidth={index === highlightedShot ? highlightedShotWidth : 2}
-          strokeLinecap="round"
-          data-highlighted={index === highlightedShot || undefined}
-        />
-      ))}
+      {points.slice(1).map((to, index) => {
+        const strokeWidth =
+          index === highlightedShot ? highlightedShotWidth : shotWidth
+        return (
+          <line
+            key={index}
+            data-testid="segment-map-shot"
+            x1={points[index].x}
+            y1={points[index].y}
+            x2={to.x}
+            y2={to.y}
+            stroke="currentColor"
+            strokeWidth={strokeWidth}
+            strokeDasharray={shotDashes(
+              readings.shots[index].type,
+              strokeWidth,
+            )}
+            strokeLinecap="round"
+            data-highlighted={index === highlightedShot || undefined}
+          />
+        )
+      })}
       {points.map((point, index) => (
         <circle
           key={index}
