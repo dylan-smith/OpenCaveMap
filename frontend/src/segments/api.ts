@@ -38,13 +38,13 @@ export type Segment = {
   shots: Shot[]
 }
 
-export type Station = {
+type Station = {
   id: number | null
   depth: number | null
   note: string | null
 }
 
-export type Shot = {
+type Shot = {
   id: number | null
   distance: number | null
   azimuth: number | null
