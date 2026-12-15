@@ -38,7 +38,7 @@ export type Segment = {
   shots: Shot[]
 }
 
-export type Station = {
+type Station = {
   id: number | null
   depth: number | null
   note: string | null
@@ -47,7 +47,7 @@ export type Station = {
 // A permanent shot was surveyed along line left in the cave, and a jump shot along a temporary line.
 export type ShotType = 'permanent' | 'jump'
 
-export type Shot = {
+type Shot = {
   id: number | null
   distance: number | null
   azimuth: number | null

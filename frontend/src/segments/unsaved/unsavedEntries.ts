@@ -8,7 +8,7 @@ const listeners = new Set<Listener>()
 
 let current = false
 
-export function hasUnsavedEntries() {
+function hasUnsavedEntries() {
   return current
 }
 
