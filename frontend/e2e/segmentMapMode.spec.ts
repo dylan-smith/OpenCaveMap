@@ -114,6 +114,162 @@ test.describe('Map mode', () => {
     ).toBeHidden()
   })
 
+  test('zooms the segment map in with its button, points at a station on it zoomed, drags it, fits it to the view again, and zooms it with the wheel without scrolling the page', async ({
+    page,
+    request,
+  }) => {
+    const created = await request.post(
+      `${projectsApiUrl}/${projectId}/segments`,
+      {
+        data: {
+          surveyDate: '2026-11-21',
+          name: 'Straight',
+          unitSystem: 'metric',
+          // A straight line east, whose middle station stays in the middle of the segment map as it zooms.
+          stations: Array.from({ length: 5 }, () => ({ depth: 5 })),
+          shots: Array.from({ length: 4 }, () => ({
+            distance: 10,
+            azimuth: 90,
+            type: 'permanent',
+          })),
+        },
+      },
+    )
+    expect(created.ok()).toBe(true)
+    const { id } = (await created.json()) as { id: number }
+
+    await openSegmentEntry(page, `/projects/${projectId}/segments/${id}`, 'map')
+    const map = page.getByRole('img', { name: 'Segment map of segment 1' })
+    const stations = map.getByTestId('segment-map-station')
+    const positions = () =>
+      stations.evaluateAll((circles) =>
+        circles.map((circle) => [
+          Number(circle.getAttribute('cx')),
+          Number(circle.getAttribute('cy')),
+        ]),
+      )
+    const spread = async () => {
+      const [[x1, y1], [x2, y2]] = await positions()
+      return Math.hypot(x2 - x1, y2 - y1)
+    }
+    await expect(stations).toHaveCount(5)
+    const fitted = await positions()
+    const fittedSpread = await spread()
+    const zoomIn = page.getByRole('button', { name: 'Zoom in' })
+    const zoomOut = page.getByRole('button', { name: 'Zoom out' })
+    const fit = page.getByRole('button', { name: 'Fit to view' })
+    await expect(zoomOut).toBeDisabled()
+    await expect(fit).toBeDisabled()
+
+    await zoomIn.click()
+
+    // The buttons are for the view the segment map moves to, at once. The stations move, over about 200 ms, until
+    // each is 1.5 times as far from the drawing's centre as it was fitted.
+    await expect(zoomOut).toBeEnabled()
+    await expect(fit).toBeEnabled()
+    const [, , drawingWidth, drawingHeight] = (await map.getAttribute(
+      'viewBox',
+    ))!
+      .split(' ')
+      .map(Number)
+    const centre = [drawingWidth / 2, drawingHeight / 2]
+    await expect
+      .poll(positions)
+      .toEqual(
+        fitted.map((point) =>
+          point.map((at, axis) =>
+            expect.closeTo(centre[axis] + (at - centre[axis]) * 1.5, 6),
+          ),
+        ),
+      )
+    await expect(page.getByRole('tooltip')).toHaveText('Zoom in')
+    await page.mouse.move(0, 0)
+    await expect(page.getByRole('tooltip')).toBeHidden()
+
+    // A station keeps its size and hover area zoomed, so pointing at it highlights its row. Station 1.1 has moved out
+    // from the middle, so where it was fitted is nowhere near the pointer.
+    await expect(stations.nth(1)).toHaveAttribute('r', '5')
+    await stations.nth(1).hover()
+    await expect(
+      page
+        .getByRole('table', { name: 'Readings' })
+        .getByTestId('segment-row')
+        .filter({ hasText: 'Station 1.1' }),
+    ).toHaveAttribute('data-highlighted')
+    // The segment map's own tooltip is hidden from assistive technology.
+    const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations).toEqual([])
+
+    // A drag pans the segment map by the distance dragged, a pixel to a unit of the drawing. The segment is a line with
+    // no height, so it stays centred up and down. The drag carries on with the pointer outside the segment map, above
+    // it, and stops once the segment's east end reaches the drawing's margin, 15 in from its edge. Released there, it
+    // ends: the pointer back over the segment map moves nothing.
+    const mapBox = (await map.boundingBox())!
+    const middle = {
+      x: mapBox.x + mapBox.width / 2,
+      y: mapBox.y + mapBox.height / 2,
+    }
+    const zoomed = await positions()
+    await page.mouse.move(middle.x, middle.y)
+    await page.mouse.down()
+    await page.mouse.move(middle.x - 40, middle.y + 30, { steps: 5 })
+    await expect
+      .poll(positions)
+      .toEqual(zoomed.map(([x, y]) => [expect.closeTo(x - 40, 0), y]))
+    const above = mapBox.y - 10
+    await page.mouse.move(middle.x - 40, above, { steps: 5 })
+    await page.mouse.move(middle.x - 100, above, { steps: 5 })
+    await expect
+      .poll(positions)
+      .toEqual(zoomed.map(([x, y]) => [expect.closeTo(x - 100, 0), y]))
+    await page.mouse.move(5, above, { steps: 5 })
+    await expect
+      .poll(async () => (await positions())[4][0])
+      .toBeCloseTo(drawingWidth - 15, 0)
+    await page.mouse.up()
+    const released = await positions()
+    await page.mouse.move(middle.x, middle.y, { steps: 5 })
+    expect(await positions()).toEqual(released)
+
+    // "Fit to view" pans and zooms back in one movement.
+    await fit.click()
+    await expect(fit).toBeDisabled()
+    await expect.poll(positions).toEqual(fitted)
+
+    // The wheel zooms about the point under the pointer, and never scrolls the page, which is made taller than the
+    // window so that a wheel left to the browser would.
+    await page.evaluate(() => {
+      document.body.style.paddingBottom = '2000px'
+    })
+    const centreOf = async (index: number) => {
+      const box = (await stations.nth(index).boundingBox())!
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2 }
+    }
+    const pointer = await centreOf(1)
+    await page.mouse.move(pointer.x, pointer.y)
+    await page.mouse.wheel(0, -100)
+    await expect.poll(spread).toBeCloseTo(fittedSpread * 1.2)
+    // The line runs east, so it is across that the station could move from under the pointer.
+    expect((await centreOf(1)).x).toBeCloseTo(pointer.x, 0)
+    // Turned down past the fitted view, where it can zoom no further.
+    await page.mouse.wheel(0, 100)
+    await page.mouse.wheel(0, 100)
+    await expect(fit).toBeDisabled()
+    // A wheel doesn't wait for the page to scroll, so the scroll is read after a moment, which the same wheel beside
+    // the segment map shows is long enough for it to scroll the page.
+    const scrolledAfterAMoment = () =>
+      page.evaluate(
+        () =>
+          new Promise<number>((resolve) =>
+            setTimeout(() => resolve(window.scrollY), 500),
+          ),
+      )
+    expect(await scrolledAfterAMoment()).toBe(0)
+    await page.mouse.move(5, 5)
+    await page.mouse.wheel(0, 100)
+    expect(await scrolledAfterAMoment()).toBeGreaterThan(0)
+  })
+
   test('scrolls the dense list, and not the page, to the row of a station pointed at on the segment map', async ({
     page,
     request,

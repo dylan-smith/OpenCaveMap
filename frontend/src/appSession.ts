@@ -17,7 +17,7 @@ export function userOf(session: Session) {
 // Losing the sign-in, when it expires or the user signs out in another tab, would otherwise throw away entries
 // they haven't saved. Their page stays, hidden behind the sign-in page, and comes back if the same user signs in
 // again. Pages without unsaved entries go, and load again.
-export function keepPages(
+function keepPages(
   session: Session | null,
   unsaved: boolean,
   owner: string | null,
