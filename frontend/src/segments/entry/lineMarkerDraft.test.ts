@@ -6,6 +6,7 @@ import {
   findLineMarker,
   moveLineMarker,
   newArrow,
+  putBackLineMarker,
   removeLineMarker,
   toDraftLineMarkers,
 } from './lineMarkerDraft'
@@ -218,50 +219,83 @@ describe('removeLineMarker', () => {
   })
 })
 
-describe('moveLineMarker', () => {
-  // Each shot's line markers, by colour, id and position.
-  const places = (moved: Draft) =>
-    moved.shots.map((shot) =>
-      shot.lineMarkers.map(
-        ({ colour, id, position }) => `${colour} ${id} ${position}`,
-      ),
-    )
+// Each shot's line markers, by colour, id and position.
+const places = (moved: Draft) =>
+  moved.shots.map((shot) =>
+    shot.lineMarkers.map(
+      ({ colour, id, position }) => `${colour} ${id} ${position}`,
+    ),
+  )
 
+// The draft of twoArrows with a red arrow a tenth along shot 3.1 as well.
+function threeArrows() {
+  const { from, white } = twoArrows()
+  return {
+    from: addLineMarker(from, from.shots[0].key, newArrow(0.1)),
+    white,
+  }
+}
+
+describe('moveLineMarker', () => {
   it.each([
     [
       'along its shot, over the others on it',
-      1,
-      0.8,
-      [[], ['red null 0.5', 'white 301 0.8']],
+      { shot: 1, position: 0.8 },
+      [['red null 0.1'], ['red null 0.5', 'white 301 0.8']],
     ],
     [
-      'onto another shot, with its id',
-      0,
-      0.25,
-      [['white 301 0.25'], ['red null 0.5']],
+      'onto another shot, with its id, over the arrow already there',
+      { shot: 0, position: 0.25 },
+      [['red null 0.1', 'white 301 0.25'], ['red null 0.5']],
     ],
     [
       'to the station its shot runs to',
-      1,
-      1,
-      [[], ['red null 0.5', 'white 301 1']],
+      { shot: 1, position: 1 },
+      [['red null 0.1'], ['red null 0.5', 'white 301 1']],
     ],
-  ])('moves it %s', (_, shot, position, expected) => {
-    const { from, white } = twoArrows()
+  ])('moves it %s', (_, drop, expected) => {
+    const { from, white } = threeArrows()
 
-    expect(places(moveLineMarker(from, white, shot, position))).toEqual(
-      expected,
-    )
+    expect(places(moveLineMarker(from, white, drop))).toEqual(expected)
   })
 
   it.each([
-    ['a move to where it already is', 'white', 1, 0.5],
-    ['a line marker that has gone', 'gone', 0, 0.5],
-    ['a shot the draft doesn’t have', 'white', 2, 0.5],
-  ])('leaves the draft as it was for %s', (_, which, shot, position) => {
+    ['a move to where it already is', 'white', { shot: 1, position: 0.5 }],
+    ['a line marker that has gone', 'gone', { shot: 0, position: 0.5 }],
+    ['a shot the draft doesn’t have', 'white', { shot: 2, position: 0.5 }],
+  ])('leaves the draft as it was for %s', (_, which, drop) => {
     const { from, white } = twoArrows()
     const key = which === 'white' ? white : 'line-marker-removed'
 
-    expect(moveLineMarker(from, key, shot, position)).toBe(from)
+    expect(moveLineMarker(from, key, drop)).toBe(from)
+  })
+})
+
+describe('putBackLineMarker', () => {
+  // Where the white arrow was in threeArrows: first on shot 3.2, halfway along it.
+  const start = { shot: 1, position: 0.5, order: 0 }
+
+  it.each([
+    ['moved along its shot', { shot: 1, position: 0.8 }],
+    ['moved onto another shot', { shot: 0, position: 0.25 }],
+  ])(
+    'puts it back where it was, in its place among the others, once %s',
+    (_, drop) => {
+      const { from, white } = threeArrows()
+      const moved = moveLineMarker(from, white, drop)
+
+      expect(putBackLineMarker(moved, white, start)).toEqual(from)
+    },
+  )
+
+  it.each([
+    ['one already where it was', 'white', start],
+    ['a line marker that has gone', 'gone', start],
+    ['a shot the draft doesn’t have', 'white', { ...start, shot: 2 }],
+  ])('leaves the draft as it was for %s', (_, which, at) => {
+    const { from, white } = threeArrows()
+    const key = which === 'white' ? white : 'line-marker-removed'
+
+    expect(putBackLineMarker(from, key, at)).toBe(from)
   })
 })

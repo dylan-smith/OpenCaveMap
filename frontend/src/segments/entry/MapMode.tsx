@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import SegmentMap from '../map/SegmentMap'
-import type { ArrowMove } from '../map/segmentMapDrag'
+import type { ArrowMoves } from '../map/arrowDrag'
 import ArrowPanel from './ArrowPanel'
 import type { ArrowPanelState } from './arrowPanelState'
 import DenseReadings from './DenseReadings'
@@ -16,7 +16,7 @@ import type { ShotMenuState } from './shotMenuState'
 // segment map filling the rest of the width and about the height of the window, with the shots' arrows drawn on it. A
 // click or tap on a shot of the segment map opens its menu at the pointer (see useShotMenu), which can add an arrow
 // there, and one on an arrow opens the arrow's panel there (see useArrowPanel), as adding one does. One elsewhere on it
-// does nothing. A drag that starts on an arrow moves it, onto another shot if that is nearer, through onArrowMove, and
+// does nothing. A drag that starts on an arrow moves it, onto another shot if that is nearer, through arrowMoves, and
 // one that starts elsewhere pans. An arrow wins the pointer over the station or shot under it. The buttons are outside
 // the dense list, so a click on them doesn't switch to edit mode. onDelete is null for a segment that isn't saved yet.
 // Pointing at a station or shot on the dense list or the segment map highlights it on both (see useRowFocus), as
@@ -28,7 +28,7 @@ function MapMode({
   rowFocus,
   shotMenu,
   arrowPanel,
-  onArrowMove,
+  arrowMoves,
   saving,
   deleting,
   saveError,
@@ -41,7 +41,7 @@ function MapMode({
   rowFocus: RowFocus
   shotMenu: ShotMenuState
   arrowPanel: ArrowPanelState
-  onArrowMove: ArrowMove
+  arrowMoves: ArrowMoves
   saving: boolean
   deleting: boolean
   saveError: string
@@ -107,7 +107,7 @@ function MapMode({
           tooltip={rowFocus.mapTooltip}
           onShotClick={shotMenu.shotClicked}
           onArrowClick={arrowPanel.opened}
-          onArrowMove={onArrowMove}
+          arrowMoves={arrowMoves}
           zoomable
         />
         <ShotMenu

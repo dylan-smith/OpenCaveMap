@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, fireEvent, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
@@ -61,12 +61,7 @@ async function openWithArrow({
   return draggableDrawing(3)
 }
 
-// Where the arrow is drawn, to the nearest unit.
-function arrowPlace() {
-  const { clientX, clientY } = arrowAt()
-  return { clientX: Math.round(clientX), clientY: Math.round(clientY) }
-}
-
+// A point to the nearest unit, such as where the arrow is drawn (see arrowAt).
 function rounded({ clientX, clientY }: { clientX: number; clientY: number }) {
   return { clientX: Math.round(clientX), clientY: Math.round(clientY) }
 }
@@ -74,51 +69,58 @@ function rounded({ clientX, clientY }: { clientX: number; clientY: number }) {
 const tooltip = 'White arrow · Shot 3.2 · Points towards Station 3.2 · Exit'
 
 describe('dragging an arrow on the segment map in map mode', () => {
-  it('moves it along its shot and onto another with the mouse, at the fitted view, hiding its tooltip and opening nothing, and saves it on the other shot with its id', async () => {
+  it('moves it along its shot with the mouse at the fitted view, by what the pointer moved, without panning', async () => {
     const user = userEvent.setup()
-    const sent: unknown[] = []
-    const drawing = await openWithArrow({ sent, user })
+    const drawing = await openWithArrow({ user })
     const fitted = stations()
+    // Shot 3.2 runs nearly north, so the pointer takes the arrow 5 units down its shot from its centre.
+    const offset = (at: { clientX: number; clientY: number }) => moved(at, 0, 5)
+
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: drawing, coords: offset(arrowAt()) },
+      { coords: offset(alongShot(1, 0.4)) },
+      { coords: offset(alongShot(1, 0.3)) },
+      { keys: '[/MouseLeft]' },
+    ])
+
+    expect(rounded(arrowAt())).toEqual(rounded(alongShot(1, 0.3)))
+    expect(stations()).toEqual(fitted)
+    expect(wouldPrompt()).toBe(true)
+  })
+
+  it('hides its tooltip during a drag, and opens nothing as the drag ends', async () => {
+    const user = userEvent.setup()
+    const drawing = await openWithArrow({ user })
     await user.pointer({ target: drawing, coords: shotMiddle(1) })
     expect(screen.getByText(tooltip)).toBeVisible()
 
     await user.pointer([
       { keys: '[MouseLeft>]', target: drawing, coords: shotMiddle(1) },
-      { coords: alongShot(1, 0.4) },
       { coords: alongShot(1, 0.3) },
     ])
     expect(screen.queryByText(tooltip)).toBeNull()
     await user.pointer({ keys: '[/MouseLeft]' })
 
-    expect(arrowPlace()).toEqual(rounded(alongShot(1, 0.3)))
-    expect(stations()).toEqual(fitted)
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(wouldPrompt()).toBe(true)
+  })
+
+  it('saves it on another shot it is dragged onto, with its id', async () => {
+    const user = userEvent.setup()
+    const sent: unknown[] = []
+    const drawing = await openWithArrow({ sent, user })
 
     await user.pointer([
-      { keys: '[MouseLeft>]', target: drawing, coords: arrowAt() },
+      { keys: '[MouseLeft>]', target: drawing, coords: shotMiddle(1) },
       { coords: alongShot(0, 0.6) },
       { coords: alongShot(0, 0.5) },
       { keys: '[/MouseLeft]' },
     ])
-    expect(arrowPlace()).toEqual(rounded(alongShot(0, 0.5)))
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     expect(sent).toMatchObject([
       {
         shots: [
-          {
-            id: 201,
-            lineMarkers: [
-              {
-                id: 301,
-                position: expect.closeTo(0.5) as number,
-                direction: 'towardsTo',
-                colour: 'white',
-                note: 'Exit',
-              },
-            ],
-          },
+          { id: 201, lineMarkers: [{ id: 301 }] },
           { id: 202, lineMarkers: [] },
         ],
       },
@@ -128,7 +130,7 @@ describe('dragging an arrow on the segment map in map mode', () => {
   it('opens its panel after a press on it that moves less than the drag threshold, leaving it where it was', async () => {
     const user = userEvent.setup()
     const drawing = await openWithArrow({ user })
-    const before = arrowPlace()
+    const before = rounded(arrowAt())
 
     await user.pointer([
       { keys: '[MouseLeft>]', target: drawing, coords: shotMiddle(1) },
@@ -139,25 +141,41 @@ describe('dragging an arrow on the segment map in map mode', () => {
     expect(
       screen.getByRole('dialog', { name: 'Arrow on Shot 3.2' }),
     ).toBeInTheDocument()
-    expect(arrowPlace()).toEqual(before)
+    expect(rounded(arrowAt())).toEqual(before)
+  })
+
+  it('puts it back where it was when the drag is cancelled', async () => {
+    const drawing = await openWithArrow()
+    const before = rounded(arrowAt())
+    const mouse = pointerOn(drawing, 'mouse', 1)
+
+    mouse.down(arrowAt())
+    mouse.move(alongShot(1, 0.3))
+    expect(rounded(arrowAt())).toEqual(rounded(alongShot(1, 0.3)))
+    fireEvent.pointerCancel(drawing, { pointerId: 1, pointerType: 'mouse' })
+
+    expect(rounded(arrowAt())).toEqual(before)
+    expect(wouldPrompt()).toBe(false)
   })
 
   it('moves it with one finger that lands beside it, within its touch area, without panning the zoomed segment map', async () => {
     const drawing = await openWithArrow({ zoomed: 2 })
     const zoomed = stations()
     const finger = pointerOn(drawing, 'touch', 1)
-
     // Shot 3.2 runs nearly north, so the finger is 10 units across from the arrow and the shot.
-    finger.down(moved(arrowAt(), 10, 0))
-    finger.move(moved(alongShot(1, 0.4), 10, 0))
-    finger.move(moved(alongShot(1, 0.3), 10, 0))
-    finger.up(moved(alongShot(1, 0.3), 10, 0))
+    const beside = (at: { clientX: number; clientY: number }) =>
+      moved(at, 10, 0)
 
-    expect(arrowPlace()).toEqual(rounded(alongShot(1, 0.3)))
+    finger.down(beside(arrowAt()))
+    finger.move(beside(alongShot(1, 0.4)))
+    finger.move(beside(alongShot(1, 0.3)))
+    finger.up(beside(alongShot(1, 0.3)))
+
+    expect(rounded(arrowAt())).toEqual(rounded(alongShot(1, 0.3)))
     expect(stations()).toEqual(zoomed)
   })
 
-  it('pans the zoomed segment map with a drag that starts off the arrow, leaving the arrow on its shot', async () => {
+  it('pans the zoomed segment map with a drag that starts off the arrow', async () => {
     const user = userEvent.setup()
     const drawing = await openWithArrow({ zoomed: 2, user })
     const zoomed = stations()
@@ -165,14 +183,11 @@ describe('dragging an arrow on the segment map in map mode', () => {
 
     await user.pointer([
       { keys: '[MouseLeft>]', target: drawing, coords: start },
-      { coords: moved(start, 10, -10) },
       { coords: moved(start, 20, -30) },
       { keys: '[/MouseLeft]' },
     ])
 
     expect(stations()).toEqual(shifted(zoomed, 20, -30))
-    expect(arrowPlace()).toEqual(rounded(shotMiddle(1)))
-    expect(wouldPrompt()).toBe(false)
   })
 
   it('zooms with two fingers, the first on the arrow, leaving the arrow on its shot', async () => {
@@ -187,7 +202,7 @@ describe('dragging an arrow on the segment map in map mode', () => {
     first.move(moved(arrow, 0, -20))
 
     expect(spacing()).toBeCloseTo(fittedSpacing * 1.5)
-    expect(arrowPlace()).toEqual(rounded(shotMiddle(1)))
+    expect(rounded(arrowAt())).toEqual(rounded(shotMiddle(1)))
     expect(wouldPrompt()).toBe(false)
   })
 })

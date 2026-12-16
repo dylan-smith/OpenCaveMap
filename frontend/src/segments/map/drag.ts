@@ -79,11 +79,11 @@ export function dragDown(
 }
 
 // The press with one of its pointers moved to a point, or null for a pointer that isn't one of its.
-export function dragMoved(
-  press: DragPress,
+export function dragMoved<P extends DragPress>(
+  press: P,
   pointerId: number,
   at: Point,
-): DragPress | null {
+): P | null {
   if (!press.pointers.some((pointer) => pointer.pointerId === pointerId)) {
     return null
   }
@@ -133,17 +133,17 @@ export function gestureChange(
 }
 
 // The press once a move has been followed, as a drag: the next move goes on from where its pointers are.
-export function dragFollowed(press: DragPress): DragPress {
+export function dragFollowed<P extends DragPress>(press: P): P {
   return { ...press, pointers: followed(press.pointers), dragging: true }
 }
 
 // The press after one of its pointers is lifted, or loses the drawing's capture: null once none is left, and otherwise
 // the others, from where they are, so the drag carries on without a jump. A pointer that isn't one of its leaves it as
 // it is.
-export function dragLifted(
-  press: DragPress,
+export function dragLifted<P extends DragPress>(
+  press: P,
   pointerId: number,
-): DragPress | null {
+): P | null {
   const left = press.pointers.filter(
     (pointer) => pointer.pointerId !== pointerId,
   )

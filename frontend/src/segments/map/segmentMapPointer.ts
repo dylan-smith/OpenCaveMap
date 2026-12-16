@@ -1,13 +1,16 @@
 import { useEffect, useRef } from 'react'
 import type { MouseEvent, PointerEvent } from 'react'
+import { grabbedArrow } from './arrowDrag'
+import type { DraggableArrow } from './arrowDrag'
 import {
   clickedTarget,
   drawingPoint,
   hovers,
+  pagePoint,
   pointerTarget,
   sameTarget,
 } from './pointerTarget'
-import type { ArrowAt, SegmentMapTarget } from './pointerTarget'
+import type { SegmentMapTarget } from './pointerTarget'
 import type { SegmentMapDrag } from './segmentMapDrag'
 import { shotFraction } from './shotFraction'
 import type { Point } from './stationPositions'
@@ -28,7 +31,7 @@ export type SegmentMapPointerCallbacks = {
 // drawing. arrows are those the pointer can be over, in the order drawn, and none leaves the pointer to the stations and
 // shots under them. A touch reports nothing (see hovers). As the stations move under a pointer that rests on the
 // drawing, as they do in a zoom's transition, what is under it is found again each time they are drawn. With a drag
-// (see useSegmentMapDrag) the drawing passes its presses to it as well, each with the arrow it lands on, if any, and
+// (see useSegmentMapDrag) the drawing passes its presses to it as well, each with the arrow it takes, if any, and
 // reports hover's end as a drag starts and nothing during it, so no tooltip shows while an arrow is dragged, until the
 // pointer next moves after it. A click or tap is found as hover finds it (see
 // clickedTarget): onArrowClick reports one on an arrow, with where on the page the pointer was, and onShotClick one on a
@@ -36,7 +39,7 @@ export type SegmentMapPointerCallbacks = {
 // them too, though it doesn't hover. With no callbacks and no drag the drawing gets no handlers.
 export function useSegmentMapPointer(
   points: Point[],
-  arrows: ArrowAt[],
+  arrows: DraggableArrow[],
   drawing: { width: number; height: number },
   drag: SegmentMapDrag | null,
   {
@@ -48,7 +51,8 @@ export function useSegmentMapPointer(
 ) {
   const current = useRef<SegmentMapTarget | undefined>(undefined)
   const resting = useRef<Resting | null>(null)
-  // Whether the press the next click ends has dragged the drawing.
+  // Whether the gesture the next click ends has dragged the drawing. Only a pointer that starts a new gesture clears it,
+  // so a finger the drag leaves out doesn't turn the end of a drag into a click.
   const dragged = useRef(false)
 
   function report(target: SegmentMapTarget | undefined) {
@@ -100,7 +104,7 @@ export function useSegmentMapPointer(
       }
       resting.current = {
         element: event.currentTarget,
-        at: { x: event.clientX, y: event.clientY },
+        at: pagePoint(event),
       }
       reportAt(resting.current)
     },
@@ -110,7 +114,7 @@ export function useSegmentMapPointer(
     },
     ...(clicks && {
       onClick: (event: MouseEvent<SVGSVGElement>) => {
-        const at = { x: event.clientX, y: event.clientY }
+        const at = pagePoint(event)
         const pointer = pointerAt({ element: event.currentTarget, at })
         const target = clickedTarget(
           pointer === null ? undefined : pointerTarget(pointer, points, arrows),
@@ -132,19 +136,20 @@ export function useSegmentMapPointer(
     }),
     ...(drag && {
       onPointerDown: (event: PointerEvent<SVGSVGElement>) => {
-        dragged.current = false
-        const target = targetAt({
+        const pointer = pointerAt({
           element: event.currentTarget,
-          at: { x: event.clientX, y: event.clientY },
+          at: pagePoint(event),
         })
-        drag.down(event, target && 'arrow' in target ? target.arrow : null)
+        if (drag.down(event, grabbedArrow(pointer, points, arrows))) {
+          dragged.current = false
+        }
       },
       onPointerUp: drag.up,
-      onPointerCancel: drag.up,
+      onPointerCancel: drag.cancel,
       // Only the drawing's own loss: a touch is captured by the dot or line it lands on, which loses it to the drawing.
       onLostPointerCapture: (event: PointerEvent<SVGSVGElement>) => {
         if (event.target === event.currentTarget) {
-          drag.up(event)
+          drag.cancel(event)
         }
       },
     }),

@@ -1,54 +1,47 @@
 import { useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
-import { arrowDrop, arrowPressed } from './arrowDrag'
+import { pressDown, pressMove, pressPutBack } from './arrowDrag'
+import type { ArrowGrab, ArrowMoves, ArrowPress } from './arrowDrag'
 import {
   dragCursor,
-  dragDown,
   dragFollowed,
-  dragGesture,
   dragLifted,
   dragMoved,
   gestureChange,
   holdsPrimary,
 } from './drag'
-import type { DragPress } from './drag'
-import { drawingPoint } from './pointerTarget'
+import { drawingPoint, pagePoint } from './pointerTarget'
 import type { ViewportGestures } from './segmentViewport'
 import type { Point } from './stationPositions'
 import { pastDragThreshold } from './viewport'
 
-// A drag on a segment map, for useSegmentMapPointer to call from the drawing's handlers. down takes the key of the arrow
-// under the pointer, or null. move says whether the move is part of a drag, which the pointer then isn't hovering.
-// cursor is the drawing's, or undefined for the default.
+// A drag on a segment map, for useSegmentMapPointer to call from the drawing's handlers. down takes the arrow the
+// pointer has taken, or null (see grabbedArrow), and says whether the pointer starts a new gesture, with no press under
+// way. move says whether the move is part of a drag, which the pointer then isn't hovering. up ends a pointer's part in
+// the drag as it is lifted, and cancel as it is cancelled or loses the drawing's capture. cursor is the drawing's, or
+// undefined for the default.
 export type SegmentMapDrag = {
-  down: (event: PointerEvent<SVGSVGElement>, arrow: string | null) => void
+  down: (event: PointerEvent<SVGSVGElement>, grab: ArrowGrab | null) => boolean
   move: (event: PointerEvent<SVGSVGElement>) => boolean
   up: (event: PointerEvent<SVGSVGElement>) => void
+  cancel: (event: PointerEvent<SVGSVGElement>) => void
   cursor: 'grab' | 'grabbing' | undefined
-}
-
-// Reports an arrow dragged to a shot, by its position along the segment, and a fraction along it.
-export type ArrowMove = (arrow: string, shot: number, position: number) => void
-
-function pagePoint(event: PointerEvent) {
-  return { x: event.clientX, y: event.clientY }
 }
 
 // Pans and zooms a segment map's viewport by a drag on it (see drag), move by move from the view shown, through
 // gestures.show. The primary mouse or pen button, or one finger, pans it by the distance moved once past the drag
-// threshold (see viewport), and two fingers pan and zoom it together (see twoFingerView). With onArrowMove, a press
-// that starts on an arrow drags the arrow instead, at any zoom: past the threshold, each move reports it onto the shot
-// nearest the pointer among points, where the stations are drawn (see arrowDrop). The drawing captures each pointer, so
-// a drag carries on outside it until the pointer is lifted or the capture lost. Null where nothing pans.
+// threshold (see viewport), and two fingers pan and zoom it together (see twoFingerView). With arrowMoves, a press that
+// takes an arrow drags the arrow instead, at any zoom (see pressDown): past the threshold, each move reports it onto the
+// shot nearest it among points, where the stations are drawn (see pressMove). A drag of an arrow that is cancelled, or
+// loses the drawing's capture, reports where the arrow was, to put it back. The drawing captures each pointer, so a
+// drag carries on outside it until the pointer is lifted or the capture lost. Null where nothing pans.
 export function useSegmentMapDrag(
   gestures: ViewportGestures | null,
   drawing: { width: number; height: number },
   points: Point[],
-  onArrowMove?: ArrowMove,
+  arrowMoves?: ArrowMoves,
 ): SegmentMapDrag | null {
-  const press = useRef<DragPress | null>(null)
-  // The key of the arrow the press drags, or null for one that pans.
-  const arrow = useRef<string | null>(null)
+  const press = useRef<ArrowPress | null>(null)
   const [dragging, setDragging] = useState(false)
 
   if (gestures === null) {
@@ -60,35 +53,27 @@ export function useSegmentMapDrag(
     }
     press.current = dragLifted(press.current, pointerId)
     if (press.current === null) {
-      arrow.current = null
       gestures.hold(false)
       setDragging(false)
     }
   }
   return {
-    down: (event, under) => {
-      const pressed = arrowPressed(
+    down: (event, grab) => {
+      const starts = press.current === null
+      const next = pressDown(
         press.current,
-        arrow.current,
-        onArrowMove ? under : null,
-      )
-      if (pressed === null) {
-        return
-      }
-      const next = dragDown(
-        press.current,
-        pressed.arrow !== null || gestures.canPan,
+        { canPan: gestures.canPan, takesArrows: arrowMoves !== undefined },
+        grab,
         event,
         pagePoint(event),
       )
-      if (next === null) {
-        return
+      if (next !== null) {
+        press.current = next
+        gestures.hold(true)
+        setDragging(next.dragging)
+        event.currentTarget.setPointerCapture(event.pointerId)
       }
-      press.current = next
-      arrow.current = pressed.arrow
-      gestures.hold(true)
-      setDragging(next.dragging)
-      event.currentTarget.setPointerCapture(event.pointerId)
+      return starts
     },
     move: (event) => {
       const moved =
@@ -111,23 +96,27 @@ export function useSegmentMapDrag(
         setDragging(true)
       }
       const shown = event.currentTarget.getBoundingClientRect()
-      const inDrawing = (point: Point) => drawingPoint(point, shown, drawing)
-      if (arrow.current === null) {
-        const gesture = dragGesture(moved, inDrawing)
-        if (gesture !== null) {
-          gestures.show(gestureChange(gesture))
-        }
-      } else {
-        const pointer = inDrawing(first.at)
-        const drop = pointer && arrowDrop(pointer, points)
-        if (drop) {
-          onArrowMove?.(arrow.current, drop.shot, drop.position)
-        }
+      const step = pressMove(
+        moved,
+        (point) => drawingPoint(point, shown, drawing),
+        points,
+      )
+      if (step && 'gesture' in step) {
+        gestures.show(gestureChange(step.gesture))
+      } else if (step) {
+        arrowMoves?.moved(step.arrow, step.drop)
       }
       press.current = dragFollowed(moved)
       return true
     },
     up: (event) => lift(event.pointerId),
+    cancel: (event) => {
+      const putBack = pressPutBack(press.current, event.pointerId)
+      if (putBack) {
+        arrowMoves?.putBack(putBack.arrow, putBack.start)
+      }
+      lift(event.pointerId)
+    },
     cursor: dragCursor(dragging, gestures.canPan),
   }
 }

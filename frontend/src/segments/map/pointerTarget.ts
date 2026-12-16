@@ -103,6 +103,11 @@ export function sameTarget(
     : 'arrow' in b && a.arrow === b.arrow
 }
 
+// Where a pointer event was on the page, in pixels.
+export function pagePoint(event: { clientX: number; clientY: number }): Point {
+  return { x: event.clientX, y: event.clientY }
+}
+
 // Where on the page a drawing is shown, as an element's bounding rectangle gives it.
 export type ShownBox = {
   left: number
