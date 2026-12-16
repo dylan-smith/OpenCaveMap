@@ -6,8 +6,8 @@ import type { RowFocus } from './rowFocus'
 import SegmentButtons from './SegmentButtons'
 import { draftReadings } from './segmentDraft'
 import type { Draft } from './segmentDraft'
-import ShotTypeMenu from './ShotTypeMenu'
-import type { ShotTypeMenuState } from './shotTypeMenuState'
+import ShotTypeMenu from './ShotMenu'
+import type { ShotTypeMenuState } from './shotMenuState'
 
 // Map mode: the dense list in a column on the left, which scrolls on its own with the buttons under it, and the
 // segment map filling the rest of the width and about the height of the window, with the shots' arrows drawn on it. A

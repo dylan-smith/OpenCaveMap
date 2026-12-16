@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { toDraft } from './segmentDraft'
-import { shotTypeMenu } from './shotTypeMenuState'
+import { shotTypeMenu } from './shotMenuState'
 
 // Two stations and the jump shot between them. Row keys come from a counter, so the table names the shot by position.
 const draft = toDraft({
