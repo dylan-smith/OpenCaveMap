@@ -11,7 +11,7 @@ export type OpenedMenu = { row: string; at: Point }
 
 // What an open shot type menu shows: the shot's label, its current type, and where it is anchored. Null when no menu is
 // open, or its shot has gone from the draft.
-export function shotTypeMenu(draft: Draft | null, opened: OpenedMenu | null) {
+function shotTypeMenu(draft: Draft | null, opened: OpenedMenu | null) {
   if (draft === null || opened === null) {
     return null
   }
