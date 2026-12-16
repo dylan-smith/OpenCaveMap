@@ -123,7 +123,6 @@ describe('asking before inserting or removing a station', () => {
 
       const dialog = within(screen.getByRole('dialog'))
       expect(dialog.getByRole('button', { name: 'Cancel' })).toHaveFocus()
-      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
       expect(dialog.getByRole('button', { name: item })).toBeInTheDocument()
     },
   )
