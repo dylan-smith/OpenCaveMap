@@ -81,7 +81,10 @@ test.describe('Accessibility', () => {
       await page.getByLabel('Station 1.0 depth (m)').fill('3')
       await page.getByLabel('Shot 1.1 distance (m)').fill('12.5')
       await page.getByLabel('Shot 1.1 azimuth (°)').fill('45')
-      await page.getByLabel('Shot 1.1 type').selectOption('Jump')
+      await page.getByRole('button', { name: 'Shot 1.1 actions' }).click()
+      await page.getByRole('menuitem', { name: 'Mark as jump shot' }).click()
+      // The menu fades out, and is still measured until it has gone.
+      await expect(page.locator('.MuiMenu-paper')).toHaveCount(0)
       await page.getByLabel('Station 1.1 depth (m)').fill('7')
       await expect(
         page

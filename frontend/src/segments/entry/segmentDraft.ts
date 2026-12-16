@@ -52,7 +52,7 @@ export function newStation(): DraftStation {
   return { key: nextRowKey(), id: null, depth: '', savedDepth: null, note: '' }
 }
 
-// The shot types a shot row offers, in order, each with the name it's shown by.
+// The shot types map mode's shot type menu offers, in order, each with the name it's shown by.
 export const shotTypes: { value: ShotType; name: string }[] = [
   { value: 'permanent', name: 'Permanent' },
   { value: 'jump', name: 'Jump' },
@@ -233,7 +233,7 @@ export function changeShot(
   }
 }
 
-// Sets a shot's type, with the change its Type dropdown makes. The type the shot has already leaves the draft as it
+// Sets a shot's type, as map mode's shot type menu does. The type the shot has already leaves the draft as it
 // was, the same object, so choosing it is no change.
 export function changeShotType(
   draft: Draft,

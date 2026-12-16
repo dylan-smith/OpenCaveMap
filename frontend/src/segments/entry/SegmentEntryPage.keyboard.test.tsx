@@ -163,22 +163,6 @@ describe('typing a slate from the keyboard', () => {
     },
   )
 
-  // The arrow keys then choose the type, as they do in any select: that is the browser's, not the screen's.
-  it.each(['Shot 4.1 distance (m)', 'Shot 4.1 azimuth (°)'])(
-    "moves from %s to the shot's type with Alt+T, without typing a t",
-    async (name) => {
-      const user = userEvent.setup()
-      mockApi()
-      await openNewSegment()
-      focus(name)
-
-      await user.keyboard('5{Alt>}t{/Alt}')
-
-      expect(field('Shot 4.1 type')).toHaveFocus()
-      expect(field(name)).toHaveValue('5')
-    },
-  )
-
   it("moves from a station's note to the next shot's distance with Enter", async () => {
     const user = userEvent.setup()
     mockApi()

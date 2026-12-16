@@ -10,7 +10,12 @@ import {
   unreachableMessage,
 } from '../../test/mockFetch'
 import { renderAt } from '../../test/renderAt'
-import { mockApi, openNewSegment, savedSegments } from '../fixtures'
+import {
+  chooseRowAction,
+  mockApi,
+  openNewSegment,
+  savedSegments,
+} from '../fixtures'
 import { fill } from '../../test/fill'
 
 vi.mock('../../telemetry', () => ({
@@ -136,7 +141,7 @@ describe('segment entry screen', () => {
     await fill(user, screen.getByLabelText('Shot 4.1 distance (m)'), '12.5')
     await fill(user, screen.getByLabelText('Shot 4.1 azimuth (°)'), '45')
     await fill(user, screen.getByLabelText('Shot 4.1 note'), 'Restriction')
-    await user.selectOptions(screen.getByLabelText('Shot 4.1 type'), 'Jump')
+    await chooseRowAction('Shot 4.1', 'Mark as jump shot')
     await fill(user, screen.getByLabelText('Station 4.1 depth (m)'), '7')
     await user.click(
       screen.getByRole('button', { name: 'Add shot and station' }),
