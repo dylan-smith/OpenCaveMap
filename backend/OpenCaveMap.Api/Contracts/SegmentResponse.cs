@@ -24,7 +24,7 @@ public record StationResponse(int? Id, decimal? Depth, string? Note);
 /// <param name="Azimuth">In degrees, or null when it hasn't been entered.</param>
 /// <param name="Type">A new shot is a permanent shot until the surveyor marks it as another type.</param>
 /// <param name="LineMarkers">
-/// What is fixed to the line along the shot, in the order they were added. A new shot has none.
+/// What is fixed to the line along the shot, in the order they were last sent. A new shot has none.
 /// </param>
 public record ShotResponse(
     int? Id, decimal? Distance, decimal? Azimuth, ShotType Type, string? Note, IReadOnlyList<LineMarkerResponse> LineMarkers);

@@ -45,19 +45,19 @@ export function arrowPlace(
 export function placedArrows(
   points: Point[],
   shots: { azimuth: number | null }[],
-  markers: MapLineMarker[],
+  lineMarkers: MapLineMarker[],
 ) {
-  return markers.flatMap((marker) => {
-    const azimuth = shots[marker.shot]?.azimuth
-    return marker.shot + 1 < points.length && typeof azimuth === 'number'
+  return lineMarkers.flatMap((lineMarker) => {
+    const azimuth = shots[lineMarker.shot]?.azimuth
+    return lineMarker.shot + 1 < points.length && typeof azimuth === 'number'
       ? [
           {
-            colour: marker.colour,
+            colour: lineMarker.colour,
             ...arrowPlace(
-              points[marker.shot],
-              points[marker.shot + 1],
-              marker.position,
-              marker.direction,
+              points[lineMarker.shot],
+              points[lineMarker.shot + 1],
+              lineMarker.position,
+              lineMarker.direction,
               azimuth,
             ),
           },

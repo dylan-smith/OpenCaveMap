@@ -9,7 +9,8 @@ public static class SegmentFactory
 {
     /// <summary>
     /// The segment with its stations, shots and their line markers, in the order given. Identities in the input are
-    /// ignored: every station, shot and line marker of a new segment is new. It still needs its project and a number (<see cref="IssueNextNumber"/>).
+    /// ignored: every station, shot and line marker of a new segment is new. It still needs its project and a number
+    /// (<see cref="IssueNextNumber"/>).
     /// </summary>
     public static Segment Create(ValidSegment input)
     {
@@ -31,12 +32,13 @@ public static class SegmentFactory
                 Azimuth = shot.Azimuth,
                 Type = shot.Type,
                 Note = shot.Note,
-                LineMarkers = [.. shot.LineMarkers.Select(marker => new LineMarker
+                LineMarkers = [.. shot.LineMarkers.Select((lineMarker, ordinal) => new LineMarker
                 {
-                    Position = marker.Position,
-                    Direction = marker.Direction,
-                    Colour = marker.Colour,
-                    Note = marker.Note,
+                    Ordinal = ordinal,
+                    Position = lineMarker.Position,
+                    Direction = lineMarker.Direction,
+                    Colour = lineMarker.Colour,
+                    Note = lineMarker.Note,
                 })],
             })],
         };

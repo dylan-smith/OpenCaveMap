@@ -14,8 +14,9 @@ public static class SegmentReplacement
     /// </summary>
     /// <remarks>
     /// A row sent with an identity updates that row, one without is new, and a saved row missing from the input is
-    /// removed. Positions are rewritten from the order the rows arrive in. The segment's number never changes. A line
-    /// marker is matched among all the segment's shots, so one sent under a different shot moves to it.
+    /// removed. Positions, and line markers' ordinals, are rewritten from the order the rows arrive in. The segment's
+    /// number never changes. A line marker is matched among all the segment's shots, so one sent under a different
+    /// shot moves to it.
     /// </remarks>
     public static void Apply(Segment segment, ValidSegment input)
     {
@@ -24,7 +25,7 @@ public static class SegmentReplacement
         segment.Note = input.Note;
 
         // Taken before any shot is removed, so a line marker can move off a shot that goes.
-        var markers = segment.Shots.SelectMany(shot => shot.LineMarkers).ToDictionary(marker => marker.Id);
+        var lineMarkers = segment.Shots.SelectMany(shot => shot.LineMarkers).ToDictionary(lineMarker => lineMarker.Id);
         foreach (var shot in segment.Shots)
         {
             shot.LineMarkers.Clear();
@@ -49,13 +50,14 @@ public static class SegmentReplacement
             shot.Type = row.Type;
             shot.Note = row.Note;
 
-            foreach (var markerRow in row.LineMarkers)
+            foreach (var (lineMarkerRow, ordinal) in row.LineMarkers.Select((lineMarkerRow, ordinal) => (lineMarkerRow, ordinal)))
             {
-                var marker = Match(shot.LineMarkers, markers, markerRow.Id);
-                marker.Position = markerRow.Position;
-                marker.Direction = markerRow.Direction;
-                marker.Colour = markerRow.Colour;
-                marker.Note = markerRow.Note;
+                var lineMarker = Match(shot.LineMarkers, lineMarkers, lineMarkerRow.Id);
+                lineMarker.Ordinal = ordinal;
+                lineMarker.Position = lineMarkerRow.Position;
+                lineMarker.Direction = lineMarkerRow.Direction;
+                lineMarker.Colour = lineMarkerRow.Colour;
+                lineMarker.Note = lineMarkerRow.Note;
             }
         }
     }

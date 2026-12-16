@@ -19,28 +19,30 @@ export type DraftLineMarker = {
   note: string
 }
 
-let lastMarkerKey = 0
+let lastLineMarkerKey = 0
 
-function nextMarkerKey() {
-  lastMarkerKey += 1
-  return `marker-${lastMarkerKey}`
+function nextLineMarkerKey() {
+  lastLineMarkerKey += 1
+  return `line-marker-${lastLineMarkerKey}`
 }
 
-export function toDraftLineMarkers(markers: LineMarker[]): DraftLineMarker[] {
-  return markers.map((marker) => ({
-    key: nextMarkerKey(),
-    id: marker.id,
-    position: marker.position,
-    direction: marker.direction,
-    colour: marker.colour,
-    note: marker.note ?? '',
+export function toDraftLineMarkers(
+  lineMarkers: LineMarker[],
+): DraftLineMarker[] {
+  return lineMarkers.map((lineMarker) => ({
+    key: nextLineMarkerKey(),
+    id: lineMarker.id,
+    position: lineMarker.position,
+    direction: lineMarker.direction,
+    colour: lineMarker.colour,
+    note: lineMarker.note ?? '',
   }))
 }
 
 export function lineMarkersToSend(
-  markers: DraftLineMarker[],
+  lineMarkers: DraftLineMarker[],
 ): LineMarkerRequest[] {
-  return markers.map(({ id, position, direction, colour, note }) => ({
+  return lineMarkers.map(({ id, position, direction, colour, note }) => ({
     id,
     position,
     direction,
@@ -52,7 +54,7 @@ export function lineMarkersToSend(
 // A new arrow is red and points towards the station its shot runs from, with no note, until the surveyor changes it.
 export function newArrow(position: number): DraftLineMarker {
   return {
-    key: nextMarkerKey(),
+    key: nextLineMarkerKey(),
     id: null,
     position,
     direction: 'towardsFrom',
@@ -66,14 +68,14 @@ export function newArrow(position: number): DraftLineMarker {
 export function addLineMarker(
   draft: Draft,
   shotKey: string,
-  marker: DraftLineMarker,
+  lineMarker: DraftLineMarker,
 ): Draft {
   return draft.shots.some((shot) => shot.key === shotKey)
     ? {
         ...draft,
         shots: draft.shots.map((shot) =>
           shot.key === shotKey
-            ? { ...shot, lineMarkers: [...shot.lineMarkers, marker] }
+            ? { ...shot, lineMarkers: [...shot.lineMarkers, lineMarker] }
             : shot,
         ),
       }
