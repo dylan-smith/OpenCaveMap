@@ -17,28 +17,31 @@ const flagged = 'It will be flagged so you can check its distance and azimuth.'
 
 // Arrows stay on their shot's row (see DraftShot), so they go with a shot that is removed, and stay on one that is
 // re-routed, at the same fraction along its new course. A shot with none adds no words.
+// The words for the arrows on the shot at this index, or null when it has none: what they are called as a sentence's
+// subject, and the pronoun for them.
 function arrowsOn(draft: Draft, index: number) {
   const count = draft.shots[index].lineMarkers.length
+  const shot = shotLabel(draft, index)
+  if (count === 0) {
+    return null
+  }
   return count === 1
-    ? `The arrow on ${shotLabel(draft, index)}`
-    : `The ${count} arrows on ${shotLabel(draft, index)}`
+    ? { subject: `The arrow on ${shot}`, pronoun: 'it' }
+    : { subject: `The ${count} arrows on ${shot}`, pronoun: 'them' }
 }
 
 function arrowsRemoved(draft: Draft, index: number) {
-  return draft.shots[index].lineMarkers.length === 0
-    ? []
-    : [`${arrowsOn(draft, index)} will be removed.`]
+  const arrows = arrowsOn(draft, index)
+  return arrows ? [`${arrows.subject} will be removed.`] : []
 }
 
 function arrowsRerouted(draft: Draft, index: number) {
-  const count = draft.shots[index].lineMarkers.length
-  if (count === 0) {
-    return []
-  }
-  const them = count === 1 ? 'it' : 'them'
-  return [
-    `${arrowsOn(draft, index)} will stay on it, the same fraction of the way along, so check ${them} too.`,
-  ]
+  const arrows = arrowsOn(draft, index)
+  return arrows
+    ? [
+        `${arrows.subject} will stay on the shot, the same fraction of the way along, so check ${arrows.pronoun} too.`,
+      ]
+    : []
 }
 
 function insertion(draft: Draft, index: number) {
