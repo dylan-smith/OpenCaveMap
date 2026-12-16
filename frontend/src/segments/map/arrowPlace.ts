@@ -43,19 +43,28 @@ export function arrowPlace(
 }
 
 // The arrows a segment map draws, in the order given, each with its place: those on a shot it draws, which runs from
-// points[shot] to points[shot + 1]. shots gives each shot's azimuth in degrees.
+// points[shot] to points[shot + 1]. shots gives each shot's azimuth in degrees. Each has start too, where it is on the
+// segment for a drag to take it from (see ArrowStart), its order counting the line markers given before it on its shot.
 export function placedArrows(
   points: Point[],
   shots: { azimuth: number | null }[],
   lineMarkers: MapLineMarker[],
 ) {
-  return lineMarkers.flatMap((lineMarker) => {
+  return lineMarkers.flatMap((lineMarker, index) => {
     const azimuth = shots[lineMarker.shot]?.azimuth
+    const order = lineMarkers
+      .slice(0, index)
+      .filter((before) => before.shot === lineMarker.shot).length
     return lineMarker.shot + 1 < points.length && typeof azimuth === 'number'
       ? [
           {
             key: lineMarker.key,
             color: lineMarker.color,
+            start: {
+              shot: lineMarker.shot,
+              position: lineMarker.position,
+              order,
+            },
             ...arrowPlace(
               points[lineMarker.shot],
               points[lineMarker.shot + 1],

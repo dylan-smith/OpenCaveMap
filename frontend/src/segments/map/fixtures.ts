@@ -76,6 +76,15 @@ export function alongShot(index: number, fraction: number) {
 // technology, so they are found by test id.
 export const arrows = () => screen.queryAllByTestId('segment-map-arrow')
 
+// Where the segment map draws the first arrow, in the form the pointer takes.
+export function arrowAt() {
+  const [x, y] = /translate\(([^ ]+) ([^)]+)\)/
+    .exec(arrows()[0].getAttribute('transform') ?? '')
+    ?.slice(1)
+    .map(Number) ?? [NaN, NaN]
+  return { clientX: x, clientY: y }
+}
+
 // The segment map's drawing as mapDrawing gives it, able to capture the pointer for a drag. The test environment has no
 // pointer capture, and with nothing laid out there is nowhere outside the drawing for it to matter.
 export function draggableDrawing(segmentNumber: number) {

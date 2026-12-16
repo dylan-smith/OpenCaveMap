@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import type { ShotType } from '../api'
+import type { ArrowMoves } from '../map/arrowDrag'
 import {
   addLineMarker,
   changeLineMarker,
+  moveLineMarker,
   newArrow,
   removeLineMarker,
 } from './lineMarkerDraft'
@@ -94,6 +96,14 @@ export function useSegmentEditing() {
     setDraft((previous) => previous && changeLineMarker(previous, key, changes))
   }
 
+  // The changes a drag of an arrow on map mode's segment map makes (see moveLineMarker).
+  const arrowMoves: ArrowMoves = {
+    moved: (key, drop, start) =>
+      setDraft(
+        (previous) => previous && moveLineMarker(previous, key, drop, start),
+      ),
+  }
+
   function removeArrow(key: string) {
     setDraft((previous) => previous && removeLineMarker(previous, key))
   }
@@ -155,6 +165,7 @@ export function useSegmentEditing() {
     updateShotType,
     addArrow,
     changeArrow,
+    arrowMoves,
     removeArrow,
     addShotAndStation,
     stationChange,

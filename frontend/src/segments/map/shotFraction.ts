@@ -21,3 +21,12 @@ export function pointAlong(from: Point, to: Point, fraction: number): Point {
     y: from.y + fraction * (to.y - from.y),
   }
 }
+
+export function distance(a: Point, b: Point) {
+  return Math.hypot(a.x - b.x, a.y - b.y)
+}
+
+// How far a point is from the shot from one point to another, or from the nearer end where it lies beyond one.
+export function distanceToShot(point: Point, from: Point, to: Point) {
+  return distance(point, pointAlong(from, to, shotFraction(point, from, to)))
+}

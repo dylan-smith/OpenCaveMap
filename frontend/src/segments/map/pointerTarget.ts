@@ -1,5 +1,5 @@
 import type { SegmentMapHighlight } from './SegmentMap'
-import { pointAlong, shotFraction } from './shotFraction'
+import { distance, distanceToShot } from './shotFraction'
 import type { Point } from './stationPositions'
 
 // What the pointer can be over on a segment map: a station or a shot, by its position along the segment, or an arrow,
@@ -14,15 +14,6 @@ export type ArrowAt = Point & { key: string }
 export const stationReach = 12
 export const arrowReach = 12
 export const shotReach = 8
-
-function distance(a: Point, b: Point) {
-  return Math.hypot(a.x - b.x, a.y - b.y)
-}
-
-// How far a point is from the line between two others, or from the nearer end where it lies beyond one.
-function distanceToShot(point: Point, from: Point, to: Point) {
-  return distance(point, pointAlong(from, to, shotFraction(point, from, to)))
-}
 
 // The index of the smallest distance within reach, the first of equals, or null where none is.
 function nearest(distances: number[], reach: number) {
@@ -110,6 +101,11 @@ export function sameTarget(
   return 'shot' in a
     ? 'shot' in b && a.shot === b.shot
     : 'arrow' in b && a.arrow === b.arrow
+}
+
+// Where a pointer event was on the page, in pixels.
+export function pagePoint(event: { clientX: number; clientY: number }): Point {
+  return { x: event.clientX, y: event.clientY }
 }
 
 // Where on the page a drawing is shown, as an element's bounding rectangle gives it.
