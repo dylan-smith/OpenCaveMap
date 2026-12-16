@@ -195,8 +195,6 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
             // user's projects are found.
             lineMarker.HasQueryFilter(item => item.Shot.Segment.Project.UserId == CurrentUserId);
 
-            lineMarker.HasIndex(item => new { item.ShotId, item.Ordinal });
-
             // Stored by name, as a shot's type is.
             lineMarker.Property(item => item.Direction)
                 .HasConversion<string>()
