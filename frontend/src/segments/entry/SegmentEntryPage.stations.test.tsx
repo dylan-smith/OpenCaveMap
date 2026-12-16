@@ -122,18 +122,45 @@ describe('inserting and removing stations', () => {
     expect(screen.getByLabelText('Station 3.0 depth (m)')).toHaveFocus()
   })
 
+  it("lists a station's actions in the menu its ellipsis button opens, and closes it on Escape", async () => {
+    const user = userEvent.setup()
+    mockApi()
+    await openSavedSegment()
+
+    await user.click(
+      screen.getByRole('button', { name: 'Station 3.1 actions' }),
+    )
+
+    const menu = screen.getByRole('menu', { name: 'Station 3.1 actions' })
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Insert station', 'Remove station'])
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
   it('makes removal unavailable when only two stations remain', async () => {
+    const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
 
     await removeStation('Station 3.2')
 
-    for (const name of ['Remove Station 3.0', 'Remove Station 3.1']) {
-      expect(screen.getByRole('button', { name })).toBeDisabled()
+    for (const station of ['Station 3.0', 'Station 3.1']) {
+      await user.click(
+        screen.getByRole('button', { name: `${station} actions` }),
+      )
+      const menu = within(screen.getByRole('menu'))
+      expect(
+        menu.getByRole('menuitem', { name: 'Remove station' }),
+      ).toHaveAttribute('aria-disabled', 'true')
+      expect(
+        menu.getByRole('menuitem', { name: 'Insert station' }),
+      ).not.toHaveAttribute('aria-disabled')
+      await user.keyboard('{Escape}')
     }
-    expect(
-      screen.getByRole('button', { name: 'Insert station after Station 3.1' }),
-    ).toBeEnabled()
   })
 
   it('renumbers the labels at once after several inserts and removals', async () => {
@@ -284,7 +311,7 @@ describe('inserting and removing stations', () => {
     expect(flaggedShots()).toEqual([])
   })
 
-  it('keeps the insert and remove controls out of the Tab order, which passes a flagged shot’s confirm button', async () => {
+  it('keeps the rows’ ellipsis buttons out of the Tab order, which passes a flagged shot’s confirm button', async () => {
     const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
