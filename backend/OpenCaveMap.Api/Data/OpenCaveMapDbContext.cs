@@ -7,8 +7,8 @@ namespace OpenCaveMap.Api.Data;
 
 /// <remarks>
 /// Projects belong to a user. A query filter only shows the current user's, and new ones are given the current user
-/// when they're saved, so the controllers never handle the owner themselves. Segments are filtered to the current
-/// user's projects in the same way.
+/// when they're saved, so the controllers never handle the owner themselves. Segments, and their shots' line markers,
+/// are filtered to the current user's projects in the same way.
 /// </remarks>
 public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options, CurrentUser currentUser) : DbContext(options)
 {
@@ -142,7 +142,7 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
                 .OnDelete(DeleteBehavior.Cascade);
 
             segment.HasMany(item => item.Shots)
-                .WithOne()
+                .WithOne(shot => shot.Segment)
                 .HasForeignKey(shot => shot.SegmentId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
@@ -179,6 +179,32 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
                 .HasMaxLength(10);
 
             shot.Property(item => item.Note)
+                .HasMaxLength(500);
+
+            shot.HasMany(item => item.LineMarkers)
+                .WithOne(marker => marker.Shot)
+                .HasForeignKey(marker => marker.ShotId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<LineMarker>(marker =>
+        {
+            marker.ToTable("LineMarkers");
+
+            // Reached only through its segment, so the guard is the segments' own: only line markers in the current
+            // user's projects are found.
+            marker.HasQueryFilter(item => item.Shot.Segment.Project.UserId == CurrentUserId);
+
+            // Stored by name, as a shot's type is.
+            marker.Property(item => item.Direction)
+                .HasConversion<string>()
+                .HasMaxLength(20);
+
+            marker.Property(item => item.Colour)
+                .HasConversion<string>()
+                .HasMaxLength(10);
+
+            marker.Property(item => item.Note)
                 .HasMaxLength(500);
         });
     }

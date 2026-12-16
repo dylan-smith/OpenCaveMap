@@ -43,7 +43,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
                 { "id": {{segment["stations"]![1]!["id"]}}, "depth": 15.5, "note": "Jump left" }
               ],
               "shots": [
-                { "id": {{segment["shots"]![0]!["id"]}}, "distance": 7, "azimuth": 270, "type": "jump", "note": "Restriction" }
+                { "id": {{segment["shots"]![0]!["id"]}}, "distance": 7, "azimuth": 270, "type": "jump", "note": "Restriction", "lineMarkers": [] }
               ]
             }
             """;

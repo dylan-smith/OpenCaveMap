@@ -82,4 +82,38 @@ public class ShotRequest
     public ShotType? Type { get; set; }
 
     public string? Note { get; set; }
+
+    /// <summary>
+    /// What is fixed to the line along this shot. Left out, the shot has none.
+    /// </summary>
+    [MaxLength(50, ErrorMessage = "A shot can have at most 50 line markers.")]
+    [NoNullItems(ErrorMessage = "A line marker can't be null.")]
+    public List<LineMarkerRequest>? LineMarkers { get; set; }
+}
+
+/// <summary>
+/// A line marker on a shot. One with an identity may have been on another shot of the segment, and moves to this one.
+/// </summary>
+public class LineMarkerRequest
+{
+    public int? Id { get; set; }
+
+    /// <summary>
+    /// A fraction along the shot, from 0 at the station it runs from to 1 at the one it runs to.
+    /// </summary>
+    [Required(ErrorMessage = "Position is required.")]
+    [Range(0.0, 1.0, ErrorMessage = "Position must be from 0 to 1.")]
+    public double? Position { get; set; }
+
+    [Required(ErrorMessage = "Direction is required.")]
+    public LineMarkerDirection? Direction { get; set; }
+
+    [Required(ErrorMessage = "Colour is required.")]
+    public LineMarkerColour? Colour { get; set; }
+
+    /// <summary>
+    /// Trimmed, and absent when blank.
+    /// </summary>
+    [MaxLength(500, ErrorMessage = "Note must be 500 characters or fewer.")]
+    public string? Note { get; set; }
 }

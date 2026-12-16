@@ -3,24 +3,32 @@ using OpenCaveMap.Api.Models;
 namespace OpenCaveMap.Api.Segments;
 
 /// <summary>
-/// Replaces a saved segment's contents with a validated request, keeping the identity of every station and shot that
-/// survives, so later features can refer to them.
+/// Replaces a saved segment's contents with a validated request, keeping the identity of every station, shot and line
+/// marker that survives, so later features can refer to them.
 /// </summary>
 public static class SegmentReplacement
 {
     /// <summary>
-    /// Updates <paramref name="segment"/> in place. Its stations and shots must be loaded, and the input's identities
-    /// must already have been checked against them (<see cref="SegmentValidator.Validate"/>).
+    /// Updates <paramref name="segment"/> in place. Its stations, shots and their line markers must be loaded, and the
+    /// input's identities must already have been checked against them (<see cref="SegmentValidator.Validate"/>).
     /// </summary>
     /// <remarks>
     /// A row sent with an identity updates that row, one without is new, and a saved row missing from the input is
-    /// removed. Positions are rewritten from the order the rows arrive in. The segment's number never changes.
+    /// removed. Positions are rewritten from the order the rows arrive in. The segment's number never changes. A line
+    /// marker is matched among all the segment's shots, so one sent under a different shot moves to it.
     /// </remarks>
     public static void Apply(Segment segment, ValidSegment input)
     {
         segment.SurveyDate = input.SurveyDate;
         segment.Name = input.Name;
         segment.Note = input.Note;
+
+        // Taken before any shot is removed, so a line marker can move off a shot that goes.
+        var markers = segment.Shots.SelectMany(shot => shot.LineMarkers).ToDictionary(marker => marker.Id);
+        foreach (var shot in segment.Shots)
+        {
+            shot.LineMarkers.Clear();
+        }
 
         var stations = Keep(segment.Stations, station => station.Id, input.Stations.Select(row => row.Id));
         foreach (var (row, position) in input.Stations.Select((row, index) => (row, index)))
@@ -40,6 +48,15 @@ public static class SegmentReplacement
             shot.Azimuth = row.Azimuth;
             shot.Type = row.Type;
             shot.Note = row.Note;
+
+            foreach (var markerRow in row.LineMarkers)
+            {
+                var marker = Match(shot.LineMarkers, markers, markerRow.Id);
+                marker.Position = markerRow.Position;
+                marker.Direction = markerRow.Direction;
+                marker.Colour = markerRow.Colour;
+                marker.Note = markerRow.Note;
+            }
         }
     }
 
@@ -51,17 +68,24 @@ public static class SegmentReplacement
         return saved.ToDictionary(id);
     }
 
-    // The saved row with this identity, or a new row added to the segment.
-    private static T Match<T>(List<T> saved, Dictionary<int, T> byId, int? id)
+    // The row with this identity, or a new one, added to the list it belongs in. A saved row is added again to a list
+    // that was cleared for it, or to another one, which moves it there.
+    private static T Match<T>(List<T> list, Dictionary<int, T> byId, int? id)
         where T : new()
     {
         if (id is int value)
         {
-            return byId[value];
+            var found = byId[value];
+            if (!list.Contains(found))
+            {
+                list.Add(found);
+            }
+
+            return found;
         }
 
         var row = new T();
-        saved.Add(row);
+        list.Add(row);
         return row;
     }
 }

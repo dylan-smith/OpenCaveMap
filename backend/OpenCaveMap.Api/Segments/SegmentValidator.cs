@@ -18,7 +18,28 @@ public sealed record ValidSegment(
 
 public sealed record ValidStation(int? Id, decimal Depth, string? Note);
 
-public sealed record ValidShot(int? Id, decimal Distance, decimal Azimuth, ShotType Type, string? Note);
+public sealed record ValidShot(
+    int? Id, decimal Distance, decimal Azimuth, ShotType Type, string? Note, IReadOnlyList<ValidLineMarker> LineMarkers)
+{
+    // Compares the line markers item by item, as the record compares its other fields by value.
+    public bool Equals(ValidShot? other)
+    {
+        return other is not null
+            && (Id, Distance, Azimuth, Type, Note) == (other.Id, other.Distance, other.Azimuth, other.Type, other.Note)
+            && LineMarkers.SequenceEqual(other.LineMarkers);
+    }
+
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(Id, Distance, Azimuth, Type, Note, LineMarkers.Count);
+    }
+}
+
+/// <param name="Id">
+/// One of the saved segment's line markers, on this shot or another of its shots, or null for a new one.
+/// </param>
+public sealed record ValidLineMarker(
+    int? Id, double Position, LineMarkerDirection Direction, LineMarkerColour Colour, string? Note);
 
 /// <summary>
 /// Validates a segment request and turns it into a <see cref="ValidSegment"/>: the rules the contract can't express,
@@ -76,9 +97,22 @@ public static class SegmentValidator
         if (replacing is not null)
         {
             CheckIdentities(
-                stationRequests.Select(station => station.Id), replacing.Stations.Select(station => station.Id), "stations", "station", errors);
+                stationRequests.Select((station, index) => (station.Id, FieldRules.ItemKey("stations", index))),
+                replacing.Stations.Select(station => station.Id),
+                "station",
+                errors);
             CheckIdentities(
-                shotRequests.Select(shot => shot.Id), replacing.Shots.Select(shot => shot.Id), "shots", "shot", errors);
+                shotRequests.Select((shot, index) => (shot.Id, FieldRules.ItemKey("shots", index))),
+                replacing.Shots.Select(shot => shot.Id),
+                "shot",
+                errors);
+            // A line marker may be sent under any shot of the segment, which is how one moves to another shot.
+            CheckIdentities(
+                shotRequests.SelectMany((shot, shotIndex) => (shot.LineMarkers ?? []).Select((marker, index) =>
+                    (marker.Id, FieldRules.ItemKey($"{FieldRules.ItemKey("shots", shotIndex)}.lineMarkers", index)))),
+                replacing.Shots.SelectMany(shot => shot.LineMarkers).Select(marker => marker.Id),
+                "line marker",
+                errors);
         }
 
         // Every station and shot is present when nothing was rejected.
@@ -103,8 +137,18 @@ public static class SegmentValidator
         var note = FieldRules.OptionalText(shot.Note, $"{path}.note", "Note", RowNoteMaxLength, errors);
 
         return distance is decimal value
-            ? new ValidShot(shot.Id, value, StoredAzimuth(shot.Azimuth!.Value), shot.Type!.Value, note)
+            ? new ValidShot(
+                shot.Id, value, StoredAzimuth(shot.Azimuth!.Value), shot.Type!.Value, note, [.. (shot.LineMarkers ?? []).Select(ToLineMarker)])
             : null;
+    }
+
+    // Every rule a line marker has is the contract's, so it only needs its note trimmed.
+    private static ValidLineMarker ToLineMarker(LineMarkerRequest marker)
+    {
+        var note = marker.Note?.Trim();
+
+        return new ValidLineMarker(
+            marker.Id, marker.Position!.Value, marker.Direction!.Value, marker.Colour!.Value, string.IsNullOrEmpty(note) ? null : note);
     }
 
     // A shot can't be shorter than the depth change between its stations, compared as stored. A shot is checked only
@@ -126,21 +170,22 @@ public static class SegmentValidator
         }
     }
 
-    // Each identity must be one of the segment's own rows, and appear only once. Rows without one are new.
+    // Each identity must be one of the segment's own rows, and appear only once. Rows without one are new. Each row is
+    // given with the key of its item in the request (shots[1]).
     private static void CheckIdentities(
-        IEnumerable<int?> ids, IEnumerable<int> segmentIds, string list, string row, ModelStateDictionary errors)
+        IEnumerable<(int? Id, string Item)> rows, IEnumerable<int> segmentIds, string row, ModelStateDictionary errors)
     {
         var belonging = segmentIds.ToHashSet();
         var seen = new HashSet<int>();
 
-        foreach (var (id, index) in ids.Select((id, index) => (id, index)))
+        foreach (var (id, item) in rows)
         {
             if (id is not int value)
             {
                 continue;
             }
 
-            var key = $"{FieldRules.ItemKey(list, index)}.id";
+            var key = $"{item}.id";
 
             if (!belonging.Contains(value))
             {

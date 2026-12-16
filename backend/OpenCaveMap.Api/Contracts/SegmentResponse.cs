@@ -23,4 +23,14 @@ public record StationResponse(int? Id, decimal? Depth, string? Note);
 /// <param name="Distance">In the segment's unit system, or null when it hasn't been entered.</param>
 /// <param name="Azimuth">In degrees, or null when it hasn't been entered.</param>
 /// <param name="Type">A new shot is a permanent shot until the surveyor marks it as another type.</param>
-public record ShotResponse(int? Id, decimal? Distance, decimal? Azimuth, ShotType Type, string? Note);
+/// <param name="LineMarkers">
+/// What is fixed to the line along the shot, in the order they were added. A new shot has none.
+/// </param>
+public record ShotResponse(
+    int? Id, decimal? Distance, decimal? Azimuth, ShotType Type, string? Note, IReadOnlyList<LineMarkerResponse> LineMarkers);
+
+/// <param name="Position">
+/// A fraction along the shot, from 0 at the station it runs from to 1 at the one it runs to, unrounded.
+/// </param>
+public record LineMarkerResponse(
+    int Id, double Position, LineMarkerDirection Direction, LineMarkerColour Colour, string? Note);
