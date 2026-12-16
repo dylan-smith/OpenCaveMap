@@ -33,4 +33,4 @@ public record ShotResponse(
 /// A fraction along the shot, from 0 at the station it runs from to 1 at the one it runs to, unrounded.
 /// </param>
 public record LineMarkerResponse(
-    int Id, double Position, LineMarkerDirection Direction, LineMarkerColour Colour, string? Note);
+    int Id, double Position, LineMarkerDirection Direction, LineMarkerColor Color, string? Note);

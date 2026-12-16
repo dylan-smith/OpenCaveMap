@@ -70,13 +70,13 @@ describe('placedArrows', () => {
   it('places the arrows of the shots that are drawn, in the order given', () => {
     expect(
       placedArrows(points, shots, [
-        { shot: 1, position: 0.5, direction: 'towardsTo', colour: 'blue' },
-        { shot: 2, position: 0.5, direction: 'towardsTo', colour: 'red' },
-        { shot: 0, position: 0, direction: 'towardsFrom', colour: 'white' },
+        { shot: 1, position: 0.5, direction: 'towardsTo', color: 'blue' },
+        { shot: 2, position: 0.5, direction: 'towardsTo', color: 'red' },
+        { shot: 0, position: 0, direction: 'towardsFrom', color: 'white' },
       ]),
     ).toEqual([
-      { colour: 'blue', x: 200, y: 150, rotation: 90 },
-      { colour: 'white', x: 100, y: 100, rotation: 180 },
+      { color: 'blue', x: 200, y: 150, rotation: 90 },
+      { color: 'white', x: 100, y: 100, rotation: 180 },
     ])
   })
 })

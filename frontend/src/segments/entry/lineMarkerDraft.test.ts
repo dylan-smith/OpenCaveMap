@@ -41,7 +41,7 @@ function draft() {
             id: 301,
             position: 0.5,
             direction: 'towardsTo',
-            colour: 'white',
+            color: 'white',
             note: null,
           },
         ],
@@ -56,7 +56,7 @@ describe('newArrow', () => {
       id: null,
       position: 0.3,
       direction: 'towardsFrom',
-      colour: 'red',
+      color: 'red',
       note: '',
     })
   })
@@ -65,8 +65,8 @@ describe('newArrow', () => {
 describe('toDraftLineMarkers', () => {
   it('gives each line marker a key of its own, and a missing note as blank', () => {
     const [first, second] = toDraftLineMarkers([
-      { id: 1, position: 0, direction: 'towardsTo', colour: 'red', note: null },
-      { id: 2, position: 1, direction: 'towardsTo', colour: 'red', note: 'A' },
+      { id: 1, position: 0, direction: 'towardsTo', color: 'red', note: null },
+      { id: 2, position: 1, direction: 'towardsTo', color: 'red', note: 'A' },
     ])
 
     expect(first.key).not.toBe(second.key)
@@ -82,14 +82,14 @@ describe('addLineMarker', () => {
       1,
       [[], ['white', 'red']],
     ],
-  ])('adds the line marker to %s only', (_, index, colours) => {
+  ])('adds the line marker to %s only', (_, index, colors) => {
     const from = draft()
 
     const added = addLineMarker(from, from.shots[index].key, newArrow(0.25))
 
     expect(
-      added.shots.map((shot) => shot.lineMarkers.map(({ colour }) => colour)),
-    ).toEqual(colours)
+      added.shots.map((shot) => shot.lineMarkers.map(({ color }) => color)),
+    ).toEqual(colors)
   })
 
   it('leaves the draft as it was for a shot that has gone from it', () => {
@@ -105,8 +105,8 @@ describe('draftLineMarkers', () => {
     const added = addLineMarker(from, from.shots[0].key, newArrow(0.25))
 
     expect(draftLineMarkers(added)).toEqual([
-      { shot: 0, position: 0.25, direction: 'towardsFrom', colour: 'red' },
-      { shot: 1, position: 0.5, direction: 'towardsTo', colour: 'white' },
+      { shot: 0, position: 0.25, direction: 'towardsFrom', color: 'red' },
+      { shot: 1, position: 0.5, direction: 'towardsTo', color: 'white' },
     ])
   })
 })

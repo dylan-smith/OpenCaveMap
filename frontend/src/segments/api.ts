@@ -59,7 +59,7 @@ type Shot = {
 // Which of its shot's stations an arrow points towards: the one the shot runs from, or the one it runs to.
 export type LineMarkerDirection = 'towardsFrom' | 'towardsTo'
 
-export type LineMarkerColour =
+export type LineMarkerColor =
   'white' | 'yellow' | 'orange' | 'red' | 'pink' | 'green' | 'blue' | 'black'
 
 // Something fixed to the line along a shot, for now always an arrow. position is a fraction along the shot, from 0 at
@@ -68,7 +68,7 @@ export type LineMarker = {
   id: number
   position: number
   direction: LineMarkerDirection
-  colour: LineMarkerColour
+  color: LineMarkerColor
   note: string | null
 }
 
@@ -96,7 +96,7 @@ export type LineMarkerRequest = {
   id: number | null
   position: number
   direction: LineMarkerDirection
-  colour: LineMarkerColour
+  color: LineMarkerColor
   note: string
 }
 
