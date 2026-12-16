@@ -17,7 +17,7 @@ import { useHoverEndsWithMode } from './modeHover'
 import { useRowFocus } from './rowFocus'
 import { comparisonText, toDraft, toRequest } from './segmentDraft'
 import { useSegmentEditing } from './segmentEditing'
-import { useShotTypeMenu } from './shotTypeMenuState'
+import { useShotTypeMenu } from './shotMenuState'
 
 // Enters a new segment when segmentId is null, and otherwise corrects that saved segment. This loads, saves and
 // deletes the segment, and gives the screen the row with focus (see useRowFocus) for the segment map to highlight, its

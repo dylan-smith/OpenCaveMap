@@ -3,7 +3,7 @@ import MenuList from '@mui/material/MenuList'
 import Popover from '@mui/material/Popover'
 import Typography from '@mui/material/Typography'
 import { useId } from 'react'
-import type { MenuContents } from './shotTypeMenuState'
+import type { MenuContents } from './shotMenuState'
 
 // The shot's menu, open at the pointer on a shot of the segment map: headed with the shot's label, which names the
 // menu, and holding the item edit mode's shot menu holds, focused, which marks the shot as the other type, and one that
