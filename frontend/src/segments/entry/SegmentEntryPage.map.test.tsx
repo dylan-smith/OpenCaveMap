@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
 import { renderAt } from '../../test/renderAt'
 import {
+  chooseRowAction,
   insertStationAfter,
   mockApi,
   openNewSegment,
@@ -86,7 +87,6 @@ describe('segment map on the segment entry screen', () => {
   // The dashes themselves are shotDashes' to test.
   // Segment 3's second shot is saved as a jump shot.
   it('draws a jump shot dashed, and redraws it solid or dashed as its type is changed', async () => {
-    const user = userEvent.setup()
     mockApi()
     renderAt('/projects/7/segments/12')
     await screen.findByRole('heading', { name: 'Segment 3' })
@@ -96,13 +96,10 @@ describe('segment map on the segment entry screen', () => {
         .map((shot) => shot.hasAttribute('stroke-dasharray'))
     expect(dashed()).toEqual([false, true])
 
-    await user.selectOptions(
-      screen.getByLabelText('Shot 3.2 type'),
-      'Permanent',
-    )
+    await chooseRowAction('Shot 3.2', 'Mark as permanent shot')
     expect(dashed()).toEqual([false, false])
 
-    await user.selectOptions(screen.getByLabelText('Shot 3.1 type'), 'Jump')
+    await chooseRowAction('Shot 3.1', 'Mark as jump shot')
     expect(dashed()).toEqual([true, false])
   })
 

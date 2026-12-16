@@ -1,21 +1,23 @@
 import { memo, useId } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import Chip from '@mui/material/Chip'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import RowMenu from './RowMenu'
 import type { RowHandlers } from './rowHandlers'
 import { rowGap, rowHighlightSx } from './rowHighlight'
 import { dotSize, labelWidth, shotIndent } from './rowLayout'
-import type { ShotType } from '../api'
-import { readingMaxLength, rowField, shotTypes } from './segmentDraft'
+import { readingMaxLength, rowField } from './segmentDraft'
 import type { DraftShot } from './segmentDraft'
 import { shotLine } from './shotLine'
+import { shotTypeToggle } from './shotTypeToggle'
 import { visuallyHidden } from './visuallyHidden'
 
-// A flagged shot is marked with a warning border, and a jump shot with a dashed one, and each also in words, so neither
-// relies on the line alone. Its distance and
-// azimuth are described by the message, so a screen reader reads it on reaching either. Every field's accessible name
-// includes the row's label, and the row is memoised, as a station's is (see StationRow).
+// A flagged shot is marked with a warning border, and a jump shot with a dashed one and a chip, and each also in
+// words, so neither relies on the line alone. A flagged shot's distance and azimuth are described by the message, so a
+// screen reader reads it on reaching either. The row's menu marks the shot as a jump shot or a permanent shot. Every
+// field's accessible name includes the row's label, and the row is memoised, as a station's is (see StationRow).
 export const ShotRow = memo(function ShotRow({
   label,
   unit,
@@ -41,6 +43,7 @@ export const ShotRow = memo(function ShotRow({
   // A flagged shot's line is wider, still centred under the stations' dots, with the fields where they were.
   const line = shotLine(shot)
   const lineWidth = line.width
+  const typeToggle = shotTypeToggle(shot.type)
 
   // MUI describes a field by its message, and this replaces that, so the message's id is included here.
   function describedBy(field: 'distance' | 'azimuth', message?: string) {
@@ -77,23 +80,37 @@ export const ShotRow = memo(function ShotRow({
         gap: 1,
       }}
     >
-      <Typography
-        color="text.secondary"
+      {/* The label and then the shot's chips, which line up after it. Together they line the shot's fields up with
+          the stations'. */}
+      <Box
         sx={{
-          // Lines the shot's fields up with the stations'.
           minWidth: labelWidth + dotSize - shotIndent,
-          pt: 1,
-          whiteSpace: 'nowrap',
+          minHeight: 40,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
         }}
       >
-        {label}
-      </Typography>
-      {/* Beside the label, not in it, so the label's text stays the row's name. */}
-      {shot.type === 'jump' && (
-        <Box component="span" sx={visuallyHidden}>
-          Jump shot
-        </Box>
-      )}
+        <Typography color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+          {label}
+        </Typography>
+        {/* Beside the label, not in it, so the label's text stays the row's name. It reads "Jump shot", in the
+            glossary's words, where it shows the shorter "Jump". */}
+        {shot.type === 'jump' && (
+          <Chip
+            size="small"
+            sx={{ position: 'relative' }}
+            label={
+              <>
+                <span aria-hidden>Jump</span>
+                <Box component="span" sx={visuallyHidden}>
+                  Jump shot
+                </Box>
+              </>
+            }
+          />
+        )}
+      </Box>
       <TextField
         id={`${id}-distance`}
         size="small"
@@ -138,29 +155,6 @@ export const ShotRow = memo(function ShotRow({
           },
         }}
       />
-      {/* Most shots are permanent, so Tab skips the type, as it does the notes. Alt+T in a reading reaches it, and the
-          arrow keys choose one. */}
-      <TextField
-        select
-        size="small"
-        label="Type"
-        value={shot.type}
-        inputRef={handlers.inputRef(rowField(key, 'type'))}
-        onChange={(event) =>
-          handlers.changeShot(key, { type: event.target.value as ShotType })
-        }
-        sx={{ width: 130 }}
-        slotProps={{
-          select: { native: true },
-          htmlInput: { 'aria-label': `${label} type`, tabIndex: -1 },
-        }}
-      >
-        {shotTypes.map(({ value, name }) => (
-          <option key={value} value={value}>
-            {name}
-          </option>
-        ))}
-      </TextField>
       <TextField
         size="small"
         label="Note"
@@ -179,6 +173,15 @@ export const ShotRow = memo(function ShotRow({
           // Notes are occasional, so Tab skips them. Alt+N in a reading reaches one.
           htmlInput: { 'aria-label': `${label} note`, tabIndex: -1 },
         }}
+      />
+      <RowMenu
+        name={`${label} actions`}
+        items={[
+          {
+            label: typeToggle.label,
+            onChoose: () => handlers.changeShot(key, { type: typeToggle.type }),
+          },
+        ]}
       />
       {shot.review && (
         <Box

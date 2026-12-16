@@ -10,7 +10,13 @@ import {
   unreachableMessage,
 } from '../../test/mockFetch'
 import { renderAt } from '../../test/renderAt'
-import { mockApi, rejected, savedSegment, savedSegments } from '../fixtures'
+import {
+  chooseRowAction,
+  mockApi,
+  rejected,
+  savedSegment,
+  savedSegments,
+} from '../fixtures'
 import { fill } from '../../test/fill'
 import { row } from './fixtures'
 
@@ -59,13 +65,11 @@ describe('reopening a saved segment', () => {
       ['Station 3.0 note', 'Line arrow'],
       ['Shot 3.1 distance (m)', '30'],
       ['Shot 3.1 azimuth (°)', '45'],
-      ['Shot 3.1 type', 'permanent'],
       ['Shot 3.1 note', ''],
       ['Station 3.1 depth (m)', '12.35'],
       ['Station 3.1 note', ''],
       ['Shot 3.2 distance (m)', '8.13'],
       ['Shot 3.2 azimuth (°)', '359.5'],
-      ['Shot 3.2 type', 'jump'],
       ['Shot 3.2 note', 'Restriction'],
       ['Station 3.2 depth (m)', '7'],
       ['Station 3.2 note', ''],
@@ -73,24 +77,34 @@ describe('reopening a saved segment', () => {
     for (const [name, value] of values) {
       expect(screen.getByLabelText(name)).toHaveValue(value)
     }
+    // A shot's type is marked from its row's menu, not chosen in a field.
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
   })
 
-  it("says in words which shots are jump shots, as soon as a shot's type changes", async () => {
+  // A jump shot's chip shows "Jump" and is read as "Jump shot".
+  it("marks a shot's type from its row's menu, and shows a jump shot's chip as soon as its type changes", async () => {
     const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
 
+    expect(within(row('Shot 3.2')).getByText('Jump')).toBeVisible()
     expect(within(row('Shot 3.2')).getByText('Jump shot')).toBeInTheDocument()
     expect(within(row('Shot 3.1')).queryByText('Jump shot')).toBeNull()
 
-    await user.selectOptions(screen.getByLabelText('Shot 3.1 type'), 'Jump')
-    await user.selectOptions(
-      screen.getByLabelText('Shot 3.2 type'),
-      'Permanent',
-    )
+    await user.click(screen.getByRole('button', { name: 'Shot 3.1 actions' }))
+    const menu = screen.getByRole('menu', { name: 'Shot 3.1 actions' })
+    expect(
+      within(menu)
+        .getAllByRole('menuitem')
+        .map((item) => item.textContent),
+    ).toEqual(['Mark as jump shot'])
+    await user.click(within(menu).getByRole('menuitem'))
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    await chooseRowAction('Shot 3.2', 'Mark as permanent shot')
 
     expect(within(row('Shot 3.1')).getByText('Jump shot')).toBeInTheDocument()
     expect(within(row('Shot 3.2')).queryByText('Jump shot')).toBeNull()
+    expect(within(row('Shot 3.2')).queryByText('Jump')).toBeNull()
   })
 
   it('saves the changes over the segment and returns to the project page, where the list reflects them', async () => {

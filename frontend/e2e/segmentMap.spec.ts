@@ -76,13 +76,19 @@ test.describe('Segment map', () => {
       .getByTestId('segment-map-shot')
     await expect(shots.first()).not.toHaveAttribute('stroke-dasharray')
 
-    await page.getByLabel('Shot 1.1 type').selectOption('Jump')
+    await page.getByRole('button', { name: 'Shot 1.1 actions' }).click()
+    await page.getByRole('menuitem', { name: 'Mark as jump shot' }).click()
     await page.getByRole('button', { name: 'Save segment' }).click()
     await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`))
     // Opened by its address, so the page loads afresh from what was saved.
     await openSegmentEntry(page, url, 'edit')
 
-    await expect(page.getByLabel('Shot 1.1 type')).toHaveValue('jump')
+    await expect(
+      page
+        .getByTestId('segment-row')
+        .filter({ hasText: 'Shot 1.1' })
+        .getByText('Jump', { exact: true }),
+    ).toBeVisible()
     await expect(shots.first()).toHaveAttribute('stroke-dasharray')
     await expect(shots.nth(1)).not.toHaveAttribute('stroke-dasharray')
   })

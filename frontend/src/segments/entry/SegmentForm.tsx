@@ -102,8 +102,8 @@ function SegmentForm({
         fullWidth
       />
 
-      {/* Tab skips the notes, the shots' types and the stations' buttons, so the screen names the keys that reach
-          them. A phone or tablet worked by touch alone has no keyboard to press them on, so it leaves this out. CSS
+      {/* Tab skips the notes and the rows' menus, so the screen names the keys that reach the notes and a station's
+          actions. A phone or tablet worked by touch alone has no keyboard to press them on, so it leaves this out. CSS
           can't ask about a keyboard, so it asks whether anything can hover, as a mouse or trackpad can. */}
       <Typography
         variant="body2"
@@ -111,9 +111,8 @@ function SegmentForm({
         sx={{ '@media (any-hover: none)': { display: 'none' } }}
       >
         Keyboard: from a depth, distance or azimuth, Alt+N moves to that
-        row&apos;s note. From a shot&apos;s distance or azimuth, Alt+T moves to
-        its type. From a station&apos;s depth, Alt+I inserts a station after it
-        and Alt+R removes the station.
+        row&apos;s note. From a station&apos;s depth, Alt+I inserts a station
+        after it and Alt+R removes the station.
       </Typography>
       <Box>
         {draft.stations.map((station, index) => {

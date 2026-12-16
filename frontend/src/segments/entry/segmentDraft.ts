@@ -52,7 +52,7 @@ export function newStation(): DraftStation {
   return { key: nextRowKey(), id: null, depth: '', savedDepth: null, note: '' }
 }
 
-// The shot types a shot row offers, in order, each with the name it's shown by.
+// The shot types map mode's shot type menu offers, in order, each with the name it's shown by.
 export const shotTypes: { value: ShotType; name: string }[] = [
   { value: 'permanent', name: 'Permanent' },
   { value: 'jump', name: 'Jump' },
