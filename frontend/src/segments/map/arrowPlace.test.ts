@@ -93,8 +93,22 @@ describe('placedArrows', () => {
         },
       ]),
     ).toEqual([
-      { key: 'a', color: 'blue', x: 200, y: 150, rotation: 90 },
-      { key: 'c', color: 'white', x: 100, y: 100, rotation: 180 },
+      {
+        key: 'a',
+        color: 'blue',
+        start: { shot: 1, position: 0.5, order: 0 },
+        x: 200,
+        y: 150,
+        rotation: 90,
+      },
+      {
+        key: 'c',
+        color: 'white',
+        start: { shot: 0, position: 0, order: 0 },
+        x: 100,
+        y: 100,
+        rotation: 180,
+      },
     ])
   })
 })

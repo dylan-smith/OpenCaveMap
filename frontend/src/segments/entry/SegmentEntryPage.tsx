@@ -81,6 +81,7 @@ function SegmentEntry({
                 rowFocus={rowFocus}
                 shotMenu={shotMenu}
                 arrowPanel={arrowPanel}
+                arrowMoves={editing.arrowMoves}
                 saving={saving}
                 deleting={deleting}
                 saveError={saveError}
