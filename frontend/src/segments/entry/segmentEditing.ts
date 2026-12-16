@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ShotType } from '../api'
 import {
   clearMessages,
   fieldsChangedAtStation,
@@ -9,6 +10,7 @@ import { useReadingKeys } from './readingKeys'
 import {
   appendShotAndStation,
   changeShot,
+  changeShotType,
   changeStation,
   focusAfterRemoving,
   insertStationAfter,
@@ -53,11 +55,23 @@ export function useSegmentEditing() {
     }
   }
 
+  function clearShotMessages(key: string, fields: string[]) {
+    clearFieldMessages(fields.map((field) => rowField(key, field)))
+  }
+
   function updateShot(key: string, changes: Partial<DraftShot>) {
     setDraft((previous) => previous && changeShot(previous, key, changes))
-    clearFieldMessages(
-      Object.keys(changes).map((field) => rowField(key, field)),
-    )
+    clearShotMessages(key, Object.keys(changes))
+  }
+
+  // The change the shot type menu makes, which clears the type's message, as the Type dropdown's does, only where it
+  // changes the draft.
+  function updateShotType(key: string, type: ShotType) {
+    const changed = draft && changeShotType(draft, key, type)
+    if (changed !== draft) {
+      setDraft(changed)
+      clearShotMessages(key, ['type'])
+    }
   }
 
   function message(field: string) {
@@ -114,6 +128,7 @@ export function useSegmentEditing() {
     update,
     updateStation,
     updateShot,
+    updateShotType,
     addShotAndStation,
     stationChange,
     inputRef,

@@ -48,16 +48,39 @@ describe('mapTargetRow', () => {
 
 describe('highlightedRow', () => {
   it.each([
-    ['nothing focused or hovered', null, null, null],
-    ['the focused row alone', 'row-focused', null, 'row-focused'],
-    ['the row hovered alone', null, 'row-hovered', 'row-hovered'],
+    ['nothing focused, hovered or in a menu', null, null, null, null],
+    ['the focused row alone', 'row-focused', null, null, 'row-focused'],
+    ['the row hovered alone', null, 'row-hovered', null, 'row-hovered'],
     [
       'the row hovered over the focused one',
       'row-focused',
       'row-hovered',
+      null,
       'row-hovered',
     ],
-  ])('highlights %s', (_, focused, hovered, expected) => {
-    expect(highlightedRow(focused, hovered)).toBe(expected)
+    ['the menu’s row alone', null, null, 'row-menu', 'row-menu'],
+    [
+      'the menu’s row over the focused one',
+      'row-focused',
+      null,
+      'row-menu',
+      'row-menu',
+    ],
+    [
+      'the menu’s row over the one hovered',
+      null,
+      'row-hovered',
+      'row-menu',
+      'row-menu',
+    ],
+    [
+      'the menu’s row over the focused and hovered ones',
+      'row-focused',
+      'row-hovered',
+      'row-menu',
+      'row-menu',
+    ],
+  ])('highlights %s', (_, focused, hovered, menu, expected) => {
+    expect(highlightedRow(focused, hovered, menu)).toBe(expected)
   })
 })

@@ -233,6 +233,18 @@ export function changeShot(
   }
 }
 
+// Sets a shot's type, with the change its Type dropdown makes. The type the shot has already leaves the draft as it
+// was, the same object, so choosing it is no change.
+export function changeShotType(
+  draft: Draft,
+  key: string,
+  type: ShotType,
+): Draft {
+  return draft.shots.some((shot) => shot.key === key && shot.type !== type)
+    ? changeShot(draft, key, { type })
+    : draft
+}
+
 // A reading that isn't a number (see unreadableEntries) is written to JSON as null, like one that's missing, and a
 // blank survey date as null, for no survey date.
 export function toRequest(draft: Draft): SegmentRequest {

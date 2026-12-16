@@ -263,6 +263,51 @@ test.describe('Map mode', () => {
     expect(await scrolledAfterAMoment()).toBeGreaterThan(0)
   })
 
+  test('marks a shot as a jump shot from the segment map, and saves it so', async ({
+    page,
+    request,
+  }) => {
+    // A straight line east, whose second shot is a permanent shot.
+    const { id } = await postSegment(request, projectId, {
+      surveyDate: '2026-11-21',
+      name: 'Straight',
+      unitSystem: 'metric',
+      stations: Array.from({ length: 3 }, () => ({ depth: 5 })),
+      shots: Array.from({ length: 2 }, () => ({
+        distance: 10,
+        azimuth: 90,
+        type: 'permanent',
+      })),
+    })
+    const entry = `/projects/${projectId}/segments/${id}`
+
+    await openSegmentEntry(page, entry, 'map')
+    const map = page.getByRole('img', { name: 'Segment map of segment 1' })
+    const shot = map.getByTestId('segment-map-shot').nth(1)
+    const box = (await shot.boundingBox())!
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+
+    const menu = page.getByRole('menu', { name: 'Shot 1.2' })
+    await expect(
+      menu.getByRole('menuitemradio', { name: 'Permanent' }),
+    ).toHaveAttribute('aria-checked', 'true')
+    const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations).toEqual([])
+    // The open menu is the keyboard's, from the ticked type.
+    await page.keyboard.press('ArrowDown')
+    await page.keyboard.press('Enter')
+    await expect(menu).toBeHidden()
+    await expect(shot).toHaveAttribute('stroke-dasharray')
+
+    await page.getByRole('button', { name: 'Save segment' }).click()
+    await expect(page).toHaveURL(`/projects/${projectId}`)
+    await openSegmentEntry(page, entry, 'map')
+    await expect(shot).toHaveAttribute('stroke-dasharray')
+    await expect(
+      map.getByTestId('segment-map-shot').nth(0),
+    ).not.toHaveAttribute('stroke-dasharray')
+  })
+
   test('scrolls the dense list, and not the page, to the row of a station pointed at on the segment map', async ({
     page,
     request,

@@ -17,18 +17,20 @@ import { useHoverEndsWithMode } from './modeHover'
 import { useRowFocus } from './rowFocus'
 import { comparisonText, toDraft, toRequest } from './segmentDraft'
 import { useSegmentEditing } from './segmentEditing'
+import { useShotTypeMenu } from './shotTypeMenuState'
 
 // Enters a new segment when segmentId is null, and otherwise corrects that saved segment. This loads, saves and
-// deletes the segment, and gives the screen the row with focus (see useRowFocus) for the segment map to highlight, and
-// its mode (see useEntryMode).
+// deletes the segment, and gives the screen the row with focus (see useRowFocus) for the segment map to highlight, its
+// mode (see useEntryMode), and map mode's shot type menu (see useShotTypeMenu).
 // The changes made in between are useSegmentEditing's, and the fields are SegmentForm's. remove is null for a segment
 // that isn't saved yet, which has nothing to delete.
 export function useSegmentEntry(projectId: number, segmentId: number | null) {
   const navigate = useNavigate()
   const editing = useSegmentEditing()
   const { draft, open, showMessages, refuseUntilReviewed } = editing
-  const rowFocus = useRowFocus(draft)
   const mode = useEntryMode(segmentId !== null, editing.focusOnceShown)
+  const shotTypeMenu = useShotTypeMenu(draft, mode.mode, editing.updateShotType)
+  const rowFocus = useRowFocus(draft, shotTypeMenu.menu?.row ?? null)
   useHoverEndsWithMode(mode.mode, rowFocus.hoverEnded)
   // The entries as the screen opened with them, to tell whether there are unsaved changes.
   const [openedEntries, setOpenedEntries] = useState<string | null>(null)
@@ -159,6 +161,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
     draft,
     editing,
     rowFocus,
+    shotTypeMenu,
     mode,
     notFound,
     loading,

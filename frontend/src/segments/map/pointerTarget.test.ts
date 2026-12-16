@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  clickedShot,
   drawingPoint,
   hovers,
   pointerTarget,
@@ -79,6 +80,17 @@ describe('pointerTarget', () => {
 
   it('finds nothing on a segment map with nothing drawn', () => {
     expect(pointerTarget({ x: 100, y: 100 }, [])).toBeUndefined()
+  })
+})
+
+describe('clickedShot', () => {
+  it.each([
+    ['a shot for a click on it', { shot: 1 }, false, 1],
+    ['nothing for a click on a shot that ends a drag', { shot: 1 }, true, null],
+    ['nothing for a click on a station', { station: 1 }, false, null],
+    ['nothing for a click on nothing', undefined, false, null],
+  ])('picks %s', (_, target, endsDrag, expected) => {
+    expect(clickedShot(target, endsDrag)).toBe(expected)
   })
 })
 

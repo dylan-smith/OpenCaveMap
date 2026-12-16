@@ -27,6 +27,7 @@ function SegmentEntry({
     draft,
     editing,
     rowFocus,
+    shotTypeMenu,
     mode,
     notFound,
     loading,
@@ -77,6 +78,7 @@ function SegmentEntry({
               <MapMode
                 draft={draft}
                 rowFocus={rowFocus}
+                shotTypeMenu={shotTypeMenu}
                 saving={saving}
                 deleting={deleting}
                 saveError={saveError}
