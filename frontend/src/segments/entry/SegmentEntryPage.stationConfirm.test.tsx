@@ -8,7 +8,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
 import { renderAt } from '../../test/renderAt'
-import { chooseRowAction, mockApi } from '../fixtures'
+import { chooseRowAction, mockApi, savedSegment } from '../fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -45,70 +45,61 @@ describe('asking before inserting or removing a station', () => {
   const flagged =
     'It will be flagged so you can check its distance and azimuth.'
 
-  it.each([
-    [
-      'inserting after a station with a shot leaving it',
-      ['Station 3.0', 'Insert station'],
-      'Insert a station after Station 3.0?',
-      [
-        'A new station will be added after Station 3.0, with a new shot from Station 3.0 to it.',
-        `Shot 3.1, which runs from Station 3.0 to Station 3.1, will run from the new station to Station 3.1 instead. ${flagged}`,
-        'The stations and shots after the new ones will be renumbered.',
-      ],
-    ],
-    [
-      'inserting after the last station',
-      ['Station 3.2', 'Insert station'],
-      'Insert a station after Station 3.2?',
-      [
-        'A new station will be added after Station 3.2, with a new shot from Station 3.2 to it.',
-      ],
-    ],
-    [
-      'removing a station in the middle',
-      ['Station 3.1', 'Remove station'],
-      'Remove Station 3.1?',
-      [
-        'Station 3.1 will be removed, and so will Shot 3.1, the shot from Station 3.0 to it.',
-        `Shot 3.2, which runs from Station 3.1 to Station 3.2, will run from Station 3.0 to Station 3.2 instead. ${flagged}`,
-        'The stations and shots after them will be renumbered.',
-      ],
-    ],
-    [
-      'removing the first station',
-      ['Station 3.0', 'Remove station'],
-      'Remove Station 3.0?',
-      [
-        'Station 3.0 will be removed, and so will Shot 3.1, the shot from it to Station 3.1.',
-        'The stations and shots after them will be renumbered.',
-      ],
-    ],
-    [
-      'removing the last station',
-      ['Station 3.2', 'Remove station'],
-      'Remove Station 3.2?',
-      [
-        'Station 3.2 will be removed, and so will Shot 3.2, the shot from Station 3.1 to it.',
-      ],
-    ],
-  ])(
-    'says what %s will do, and changes nothing until it is confirmed',
-    async (_change, [row, item], title, effects) => {
-      mockApi()
-      await openSavedSegment()
+  // The words for each change are stationChangeWords' (see its tests). This checks that the dialog shows them.
+  it('says what the change will do, and changes nothing until it is confirmed', async () => {
+    mockApi()
+    await openSavedSegment()
 
-      await chooseRowAction(row, item)
+    await chooseRowAction('Station 3.1', 'Remove station')
 
-      const dialog = screen.getByRole('dialog', { name: title })
-      expect(dialog).toHaveAccessibleDescription(effects.join(' '))
-      expect(
-        within(dialog)
-          .getAllByRole('paragraph')
-          .map((paragraph) => paragraph.textContent),
-      ).toEqual(effects)
-      expect(stationCount()).toBe(3)
-    },
-  )
+    const effects = [
+      'Station 3.1 will be removed, and so will Shot 3.1, the shot from Station 3.0 to it.',
+      `Shot 3.2, which runs from Station 3.1 to Station 3.2, will run from Station 3.0 to Station 3.2 instead. ${flagged}`,
+      'The stations and shots after them will be renumbered.',
+    ]
+    const dialog = screen.getByRole('dialog', { name: 'Remove Station 3.1?' })
+    expect(dialog).toHaveAccessibleDescription(effects.join(' '))
+    expect(
+      within(dialog)
+        .getAllByRole('paragraph')
+        .map((paragraph) => paragraph.textContent),
+    ).toEqual(effects)
+    expect(stationCount()).toBe(3)
+  })
+
+  it('says which arrows will be removed with a shot', async () => {
+    const segment = savedSegment()
+    const arrow = {
+      position: 0.5,
+      direction: 'towardsTo',
+      color: 'red',
+      note: null,
+    }
+    mockApi({
+      saved: {
+        ...segment,
+        shots: [
+          {
+            ...segment.shots[0],
+            lineMarkers: [
+              { id: 301, ...arrow },
+              { id: 302, ...arrow },
+            ],
+          },
+          segment.shots[1],
+        ],
+      },
+    })
+    await openSavedSegment()
+
+    await chooseRowAction('Station 3.1', 'Remove station')
+
+    expect(
+      within(screen.getByRole('dialog', { name: 'Remove Station 3.1?' }))
+        .getAllByRole('paragraph')
+        .map((paragraph) => paragraph.textContent),
+    ).toContain('The 2 arrows on Shot 3.1 will be removed.')
+  })
 
   it.each([
     ['Station 3.0', 'Insert station'],
