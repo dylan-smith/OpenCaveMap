@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import type { PointerEvent } from 'react'
+import type { MouseEvent, PointerEvent } from 'react'
 import {
   drawingPoint,
   hovers,
@@ -18,16 +18,21 @@ type Resting = { element: SVGSVGElement; at: Point }
 // touch reports nothing (see hovers). As the stations move under a pointer that rests on the drawing, as they do in a
 // zoom's transition, what is under it is found again each time they are drawn. With a drag (see useSegmentMapDrag) the
 // drawing passes its presses to it as well, and reports hover's end as a drag starts and nothing during it, until the
-// pointer next moves after it. With no callbacks and no drag the drawing gets no handlers.
+// pointer next moves after it. onShotClick reports a click or tap on a shot, found as hover finds it, with where on the
+// page the pointer was. A touch reports it too, though it doesn't hover, and a click on a station or on nothing, or
+// one that ends a drag, reports nothing. With no callbacks and no drag the drawing gets no handlers.
 export function useSegmentMapPointer(
   points: Point[],
   drawing: { width: number; height: number },
   onHover?: (target: SegmentMapHighlight) => void,
   onHoverEnd?: () => void,
   drag?: SegmentMapDrag | null,
+  onShotClick?: (shot: number, at: Point) => void,
 ) {
   const current = useRef<SegmentMapHighlight | undefined>(undefined)
   const resting = useRef<Resting | null>(null)
+  // Whether the press the next click ends has dragged the drawing.
+  const dragged = useRef(false)
 
   function report(target: SegmentMapHighlight | undefined) {
     if (sameTarget(target, current.current)) {
@@ -41,9 +46,13 @@ export function useSegmentMapPointer(
     }
   }
 
-  function reportAt({ element, at }: Resting) {
+  function targetAt({ element, at }: Resting) {
     const pointer = drawingPoint(at, element.getBoundingClientRect(), drawing)
-    report(pointer === null ? undefined : pointerTarget(pointer, points))
+    return pointer === null ? undefined : pointerTarget(pointer, points)
+  }
+
+  function reportAt(resting: Resting) {
+    report(targetAt(resting))
   }
 
   // After each drawing, as the points may have moved under the pointer. A target that hasn't changed reports nothing.
@@ -53,12 +62,18 @@ export function useSegmentMapPointer(
     }
   })
 
-  if (onHover === undefined && onHoverEnd === undefined && !drag) {
+  if (
+    onHover === undefined &&
+    onHoverEnd === undefined &&
+    !drag &&
+    onShotClick === undefined
+  ) {
     return {}
   }
   return {
     onPointerMove: (event: PointerEvent<SVGSVGElement>) => {
       if (drag?.move(event)) {
+        dragged.current = true
         resting.current = null
         report(undefined)
         return
@@ -76,8 +91,22 @@ export function useSegmentMapPointer(
       resting.current = null
       report(undefined)
     },
+    ...(onShotClick && {
+      onClick: (event: MouseEvent<SVGSVGElement>) => {
+        const at = { x: event.clientX, y: event.clientY }
+        const target = dragged.current
+          ? undefined
+          : targetAt({ element: event.currentTarget, at })
+        if (target !== undefined && 'shot' in target) {
+          onShotClick(target.shot, at)
+        }
+      },
+    }),
     ...(drag && {
-      onPointerDown: drag.down,
+      onPointerDown: (event: PointerEvent<SVGSVGElement>) => {
+        dragged.current = false
+        drag.down(event)
+      },
       onPointerUp: drag.up,
       onPointerCancel: drag.up,
       // Only the drawing's own loss: a touch is captured by the dot or line it lands on, which loses it to the drawing.

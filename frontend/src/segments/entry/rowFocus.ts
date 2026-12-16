@@ -31,25 +31,29 @@ export function mapTargetRow(
 }
 
 // The row to highlight, on the form and on the segment map: the one hovered, on either, wins over the one with focus,
-// so pointing doesn't lose the focused row's place, which returns when the pointer leaves.
+// so pointing doesn't lose the focused row's place, which returns when the pointer leaves. The row of a shot whose
+// shot type menu is open wins over both, so the shot a choice applies to stays picked out once the pointer is on the
+// menu.
 export function highlightedRow(
   focusedRow: string | null,
   hoveredRow: string | null,
+  menuRow: string | null,
 ): string | null {
-  return hoveredRow ?? focusedRow
+  return menuRow ?? hoveredRow ?? focusedRow
 }
 
-// Which station or shot row is highlighted, on the form and on the segment map. It has two sources: the row with
-// focus, and the row hovered, itself or by its station or shot on the map. It records focus, and never moves it: a
+// Which station or shot row is highlighted, on the form and on the segment map. It has three sources: the row with
+// focus, the row hovered, itself or by its station or shot on the map, and menuRow, the row of the shot whose shot
+// type menu is open (see useShotTypeMenu), or null. While that menu is open the segment map shows no tooltip. It records focus, and never moves it: a
 // row reports focus coming into it and leaving it, and moving between rows leaves one before coming into the next.
 // Hover is reported the same way, by the rows and by the segment map. mapHoveredRow is the row hovered by its station or
 // shot on the map, which a list of rows can scroll to: one hovered itself is under the pointer already.
-export function useRowFocus(draft: Draft | null) {
+export function useRowFocus(draft: Draft | null, menuRow: string | null) {
   const [focusedRow, setFocusedRow] = useState<string | null>(null)
   const [hover, setHover] = useState<{ row: string; onMap: boolean } | null>(
     null,
   )
-  const row = highlightedRow(focusedRow, hover?.row ?? null)
+  const row = highlightedRow(focusedRow, hover?.row ?? null, menuRow)
   const mapHoveredRow = hover?.onMap ? hover.row : null
 
   return {
@@ -57,7 +61,10 @@ export function useRowFocus(draft: Draft | null) {
     highlightedRow: row,
     mapHoveredRow,
     // The segment map's tooltip, for a station or shot hovered on it.
-    mapTooltip: draft === null ? undefined : rowText(draft, mapHoveredRow),
+    mapTooltip:
+      draft === null || menuRow !== null
+        ? undefined
+        : rowText(draft, mapHoveredRow),
     rowFocused: setFocusedRow,
     rowBlurred: () => setFocusedRow(null),
     // A touch leaves the focused row's highlight as it is (see hovers).

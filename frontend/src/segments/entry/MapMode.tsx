@@ -5,17 +5,21 @@ import type { RowFocus } from './rowFocus'
 import SegmentButtons from './SegmentButtons'
 import { draftReadings } from './segmentDraft'
 import type { Draft } from './segmentDraft'
+import ShotTypeMenu from './ShotTypeMenu'
+import type { ShotTypeMenuState } from './shotTypeMenuState'
 
 // Map mode: the dense list in a column on the left, which scrolls on its own with the buttons under it, and the
-// segment map filling the rest of the width and about the height of the window. A click on the segment map does
-// nothing, and the buttons are outside the dense list, so a click on them doesn't switch to edit mode either. onDelete
-// is null for a segment that isn't saved yet. Pointing at a station or shot on the dense list or the segment map
-// highlights it on both (see useRowFocus), and one pointed at on the segment map is worded beside the pointer. The
-// segment map zooms with its buttons, and is fitted again each time map mode opens. The dense list and the segment map
-// are named for the switch from edit mode, which moves each from its place there (see switchWithTransition).
+// segment map filling the rest of the width and about the height of the window. A click or tap on a shot of the segment
+// map opens its shot type menu at the pointer (see useShotTypeMenu), and one elsewhere on it does nothing. The buttons
+// are outside the dense list, so a click on them doesn't switch to edit mode. onDelete is null for a segment that isn't
+// saved yet. Pointing at a station or shot on the dense list or the segment map highlights it on both (see
+// useRowFocus), and one pointed at on the segment map is worded beside the pointer. The segment map zooms with its
+// buttons, and is fitted again each time map mode opens. The dense list and the segment map are named for the switch
+// from edit mode, which moves each from its place there (see switchWithTransition).
 function MapMode({
   draft,
   rowFocus,
+  shotTypeMenu,
   saving,
   deleting,
   saveError,
@@ -26,6 +30,7 @@ function MapMode({
 }: {
   draft: Draft
   rowFocus: RowFocus
+  shotTypeMenu: ShotTypeMenuState
   saving: boolean
   deleting: boolean
   saveError: string
@@ -88,7 +93,13 @@ function MapMode({
           onHover={rowFocus.mapHovered}
           onHoverEnd={rowFocus.hoverEnded}
           tooltip={rowFocus.mapTooltip}
+          onShotClick={shotTypeMenu.opened}
           zoomable
+        />
+        <ShotTypeMenu
+          menu={shotTypeMenu.menu}
+          onChoose={shotTypeMenu.chosen}
+          onClose={shotTypeMenu.closed}
         />
       </Box>
     </Box>

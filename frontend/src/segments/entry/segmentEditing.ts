@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ShotType } from '../api'
 import {
   clearMessages,
   fieldsChangedAtStation,
@@ -9,6 +10,7 @@ import { useReadingKeys } from './readingKeys'
 import {
   appendShotAndStation,
   changeShot,
+  changeShotType,
   changeStation,
   focusAfterRemoving,
   insertStationAfter,
@@ -58,6 +60,14 @@ export function useSegmentEditing() {
     clearFieldMessages(
       Object.keys(changes).map((field) => rowField(key, field)),
     )
+  }
+
+  // The change the Type dropdown makes, made only where the shot hasn't got the type already, so choosing the one it has
+  // is no edit (see changeShotType).
+  function updateShotType(key: string, type: ShotType) {
+    if (draft !== null && changeShotType(draft, key, type) !== draft) {
+      updateShot(key, { type })
+    }
   }
 
   function message(field: string) {
@@ -114,6 +124,7 @@ export function useSegmentEditing() {
     update,
     updateStation,
     updateShot,
+    updateShotType,
     addShotAndStation,
     stationChange,
     inputRef,

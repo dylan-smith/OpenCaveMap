@@ -8,7 +8,7 @@ import { useSegmentMapPointer } from './segmentMapPointer'
 import { useSegmentViewport } from './segmentViewport'
 import { shotDashes } from './shotStroke'
 import { stationPositions } from './stationPositions'
-import type { SegmentReadings } from './stationPositions'
+import type { Point, SegmentReadings } from './stationPositions'
 
 const stationRadius = 5
 const shotWidth = 2
@@ -30,10 +30,12 @@ const highlightedShotWidth = 5
 // same width as its own. onHover and onHoverEnd report the station or shot the pointer comes over and leaves, each
 // with a hover area wider than what is drawn (see useSegmentMapPointer). A segment map that reports hover shows
 // tooltip, while there is one, beside the pointer, which it follows. The tooltip is hidden from assistive technology:
-// it repeats what the screen around the segment map says in full. With zoomable it can be zoomed, with buttons in its
-// corner outside the drawing and with the wheel over it (see useSegmentViewport): the stations spread apart while what
-// is drawn, and the hover areas, keep their size. Zoomed, it pans with a drag (see useSegmentMapDrag), under a grab
-// cursor. A touch on it is its own and never scrolls the page: one finger pans it and two pan and zoom it.
+// it repeats what the screen around the segment map says in full. onShotClick reports a click or tap on a shot, found
+// as hover finds it, with where on the page the pointer was, and nothing for a station or empty space. With zoomable it
+// can be zoomed, with buttons in its corner outside the drawing and with the wheel over it (see useSegmentViewport):
+// the stations spread apart while what is drawn, and the hover areas, keep their size. Zoomed, it pans with a drag (see
+// useSegmentMapDrag), under a grab cursor. A touch on it is its own and never scrolls the page: one finger pans it and
+// two pan and zoom it.
 function SegmentMap({
   readings,
   label,
@@ -45,6 +47,7 @@ function SegmentMap({
   onHover,
   onHoverEnd,
   tooltip,
+  onShotClick,
   zoomable = false,
 }: {
   readings: SegmentReadings
@@ -57,6 +60,7 @@ function SegmentMap({
   onHover?: (target: SegmentMapHighlight) => void
   onHoverEnd?: () => void
   tooltip?: string
+  onShotClick?: (shot: number, at: Point) => void
   zoomable?: boolean
 }) {
   const { ref: boxRef, size: boxSize } = useBoxSize<HTMLDivElement>(fill)
@@ -86,6 +90,7 @@ function SegmentMap({
     onHover,
     onHoverEnd,
     drag,
+    onShotClick,
   )
 
   const drawing = (

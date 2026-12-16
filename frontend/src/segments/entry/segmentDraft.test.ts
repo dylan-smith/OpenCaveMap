@@ -4,6 +4,7 @@ import type { Segment } from '../api'
 import {
   appendShotAndStation,
   changeShot,
+  changeShotType,
   changeStation,
   focusAfterRemoving,
   insertStationAfter,
@@ -366,6 +367,34 @@ describe('changing a row', () => {
       expect(changed.shots[0]).toMatchObject(changes)
     },
   )
+})
+
+// Shot 3.1 is a jump shot and shot 3.2 a permanent shot.
+describe('changeShotType', () => {
+  it.each([
+    [
+      'shot 3.1 to permanent',
+      0,
+      'permanent' as const,
+      ['permanent', 'permanent'],
+    ],
+    ['shot 3.2 to jump', 1, 'jump' as const, ['jump', 'jump']],
+  ])('changes %s, and no other shot', (_, index, type, types) => {
+    const draft = toDraft(savedSegment())
+
+    const changed = changeShotType(draft, draft.shots[index].key, type)
+
+    expect(changed.shots.map((shot) => shot.type)).toEqual(types)
+  })
+
+  it.each([
+    ['shot 3.1, already a jump shot', 0, 'jump' as const],
+    ['shot 3.2, already a permanent shot', 1, 'permanent' as const],
+  ])('leaves the draft as it was for %s', (_, index, type) => {
+    const draft = toDraft(savedSegment())
+
+    expect(changeShotType(draft, draft.shots[index].key, type)).toBe(draft)
+  })
 })
 
 describe('readingOrder', () => {
