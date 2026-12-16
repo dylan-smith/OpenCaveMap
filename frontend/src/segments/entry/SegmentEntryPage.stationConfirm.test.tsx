@@ -8,7 +8,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
 import { renderAt } from '../../test/renderAt'
-import { chooseRowAction, mockApi, openNewSegment } from '../fixtures'
+import { chooseRowAction, mockApi } from '../fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -190,9 +190,15 @@ describe('asking before inserting or removing a station', () => {
     )
   })
 
-  // Tab skips the rows' ellipsis buttons, so Alt+I and Alt+R in a station's depth do what their items do.
+  // Tab skips the rows' ellipsis buttons, so Alt+M in a station's depth opens its menu, where the arrows and Enter
+  // choose an item.
   function focus(name: string) {
     act(() => screen.getByLabelText(name).focus())
+  }
+
+  const fromMenu = {
+    insert: '{Alt>}m{/Alt}{Enter}',
+    remove: '{Alt>}m{/Alt}{ArrowDown}{Enter}',
   }
 
   async function confirmFromKeyboard(button: string) {
@@ -204,28 +210,17 @@ describe('asking before inserting or removing a station', () => {
     await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
   }
 
-  it('names the keys that insert and remove a station', async () => {
-    mockApi()
-    await openSavedSegment()
-
-    expect(
-      screen.getByText(
-        /Alt\+I inserts a station after it and Alt\+R removes the station/,
-      ),
-    ).toBeInTheDocument()
-  })
-
   it.each([
-    ['Alt+I', 'i', 'Insert a station after Station 3.1?'],
-    ['Alt+R', 'r', 'Remove Station 3.1?'],
-  ])(
-    "asks with %s in a station's depth, as the row's menu item does",
-    async (_keys, key, title) => {
+    ['insert', 'Insert a station after Station 3.1?'],
+    ['remove', 'Remove Station 3.1?'],
+  ] as const)(
+    "asks to %s from the menu Alt+M opens in a station's depth",
+    async (action, title) => {
       mockApi()
       await openSavedSegment()
       focus('Station 3.1 depth (m)')
 
-      await user.keyboard(`{Alt>}${key}{/Alt}`)
+      await user.keyboard(fromMenu[action])
 
       const dialog = screen.getByRole('dialog', { name: title })
       expect(
@@ -243,7 +238,7 @@ describe('asking before inserting or removing a station', () => {
     await openSavedSegment()
     focus('Station 3.0 depth (m)')
 
-    await user.keyboard('{Alt>}i{/Alt}')
+    await user.keyboard(fromMenu.insert)
     await confirmFromKeyboard('Insert station')
 
     expect(stationCount()).toBe(4)
@@ -257,19 +252,19 @@ describe('asking before inserting or removing a station', () => {
     await openSavedSegment()
     focus('Station 3.1 depth (m)')
 
-    await user.keyboard('{Alt>}r{/Alt}')
+    await user.keyboard(fromMenu.remove)
     await confirmFromKeyboard('Remove station')
 
     expect(stationCount()).toBe(2)
     expect(screen.getByLabelText('Station 3.0 depth (m)')).toHaveFocus()
   })
 
-  it('goes back to the depth the keys were pressed in on Escape', async () => {
+  it('goes back to the depth Alt+M was pressed in on Escape', async () => {
     mockApi()
     await openSavedSegment()
     focus('Station 3.1 depth (m)')
 
-    await user.keyboard('{Alt>}r{/Alt}{Escape}')
+    await user.keyboard(`${fromMenu.remove}{Escape}`)
     await waitForElementToBeRemoved(() => screen.queryByRole('dialog'))
 
     expect(stationCount()).toBe(3)
@@ -281,39 +276,12 @@ describe('asking before inserting or removing a station', () => {
     await openSavedSegment()
     focus('Station 3.1 depth (m)')
 
-    await user.keyboard('{Alt>}r{/Alt}{Escape}{Alt>}r{/Alt}')
+    await user.keyboard(`${fromMenu.remove}{Escape}${fromMenu.remove}`)
 
     expect(
       within(screen.getByRole('dialog')).getByRole('button', {
         name: 'Cancel',
       }),
     ).toHaveFocus()
-  })
-
-  it('does nothing for Alt+R while only two stations remain', async () => {
-    mockApi()
-    await openNewSegment()
-    focus('Station 4.0 depth (m)')
-
-    await user.keyboard('{Alt>}r{/Alt}')
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(stationCount()).toBe(2)
-  })
-
-  // A note keeps Alt with a letter, which can type an accented one, and a shot's row has no buttons to press.
-  it.each([
-    ['Station 3.1 note'],
-    ['Shot 3.2 distance (m)'],
-    ['Shot 3.2 azimuth (°)'],
-  ])('leaves Alt+I and Alt+R alone in %s', async (name) => {
-    mockApi()
-    await openSavedSegment()
-    focus(name)
-
-    await user.keyboard('{Alt>}i{/Alt}{Alt>}r{/Alt}')
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.getByLabelText(name)).toHaveFocus()
   })
 })

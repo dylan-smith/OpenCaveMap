@@ -1,10 +1,9 @@
 import { memo } from 'react'
-import type { KeyboardEvent } from 'react'
 import Box from '@mui/material/Box'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { stationKeyAction } from './readingKeys'
 import RowMenu from './RowMenu'
+import { useRowMenu } from './rowMenuState'
 import type { RowHandlers } from './rowHandlers'
 import { rowHighlightSx } from './rowHighlight'
 import { dotSize, labelWidth } from './rowLayout'
@@ -34,22 +33,7 @@ export const StationRow = memo(function StationRow({
   handlers: RowHandlers
 }) {
   const { key } = station
-  const onInsertAfter = () => handlers.askToInsertAfter(key)
-  const onRemove = () => handlers.askToRemove(key)
-
-  // Alt+I and Alt+R in the depth do what the row menu's items do (see stationKeyAction).
-  function handleDepthKeyDown(event: KeyboardEvent) {
-    handlers.readingKeyDown(key, 'depth', event)
-    const action = stationKeyAction(event)
-    if (action !== null) {
-      event.preventDefault()
-    }
-    if (action === 'insert') {
-      onInsertAfter()
-    } else if (action === 'remove' && canRemove) {
-      onRemove()
-    }
-  }
+  const { buttonRef, menu } = useRowMenu()
 
   return (
     <Box
@@ -94,7 +78,10 @@ export const StationRow = memo(function StationRow({
         label={`Depth (${unit})`}
         value={station.depth}
         inputRef={handlers.inputRef(rowField(key, 'depth'))}
-        onKeyDown={handleDepthKeyDown}
+        onKeyDown={(event) => {
+          handlers.readingKeyDown(key, 'depth', event)
+          menu.openOnMenuKey(event)
+        }}
         onChange={(event) =>
           handlers.changeStation(key, { depth: event.target.value })
         }
@@ -130,11 +117,16 @@ export const StationRow = memo(function StationRow({
       />
       <RowMenu
         name={`${label} actions`}
+        menu={menu}
+        buttonRef={buttonRef}
         items={[
-          { text: 'Insert station', onChoose: onInsertAfter },
+          {
+            text: 'Insert station',
+            onChoose: () => handlers.askToInsertAfter(key),
+          },
           {
             text: 'Remove station',
-            onChoose: onRemove,
+            onChoose: () => handlers.askToRemove(key),
             disabled: !canRemove,
             destructive: true,
           },

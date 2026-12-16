@@ -1,8 +1,10 @@
-import { useId, useState } from 'react'
+import { useId } from 'react'
+import type { Ref } from 'react'
 import MoreVert from '@mui/icons-material/MoreVert'
 import IconButton from '@mui/material/IconButton'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
+import type { RowMenuState } from './rowMenuState'
 
 type RowMenuItem = {
   text: string
@@ -13,16 +15,27 @@ type RowMenuItem = {
 }
 
 // The ellipsis button at the end of a row in edit mode, and the menu of the row's occasional actions it opens. The
-// row gives the items and the button's name, which says which row it acts on, since every row has one. The menu has
-// no heading, and is named by its button. Like the notes, the button is out of the Tab order, so Tab keeps to the
-// readings. Choosing an item closes the menu, then does the item's action.
-function RowMenu({ name, items }: { name: string; items: RowMenuItem[] }) {
+// row gives the items, the button's name, which says which row it acts on, since every row has one, and the menu's
+// state, which the row keeps so its readings can open it with Alt+M (see useRowMenu). The menu has no heading, and is
+// named by its button. Like the notes, the button is out of the Tab order, so Tab keeps to the readings. Choosing an
+// item closes the menu, then does the item's action.
+function RowMenu({
+  name,
+  items,
+  menu,
+  buttonRef,
+}: {
+  name: string
+  items: RowMenuItem[]
+  menu: RowMenuState
+  buttonRef: Ref<HTMLButtonElement>
+}) {
   const id = useId()
-  const [anchor, setAnchor] = useState<HTMLElement | null>(null)
-  const open = anchor !== null
+  const open = menu.anchor !== null
   return (
     <>
       <IconButton
+        ref={buttonRef}
         id={`${id}-button`}
         size="small"
         tabIndex={-1}
@@ -30,16 +43,16 @@ function RowMenu({ name, items }: { name: string; items: RowMenuItem[] }) {
         aria-haspopup="true"
         aria-expanded={open || undefined}
         aria-controls={open ? `${id}-menu` : undefined}
-        onClick={(event) => setAnchor(event.currentTarget)}
+        onClick={menu.openFromButton}
         sx={{ mt: 0.5 }}
       >
         <MoreVert fontSize="small" />
       </IconButton>
       <Menu
         id={`${id}-menu`}
-        anchorEl={anchor}
+        anchorEl={menu.anchor}
         open={open}
-        onClose={() => setAnchor(null)}
+        onClose={menu.close}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
         // A popup outside the page's landmarks, named like its menu, as the shot type menu's is.
@@ -52,10 +65,7 @@ function RowMenu({ name, items }: { name: string; items: RowMenuItem[] }) {
           <MenuItem
             key={text}
             disabled={disabled}
-            onClick={() => {
-              setAnchor(null)
-              onChoose()
-            }}
+            onClick={() => menu.choose(onChoose)}
             sx={destructive ? { color: 'error.main' } : undefined}
           >
             {text}

@@ -30,7 +30,7 @@ test.describe('Segment stations', () => {
     }) => {
       await page.goto(`/projects/${projectId}/segments/new`)
       await expect(page.getByLabel('Station 1.0 depth (m)')).toBeVisible()
-      await expect(page.getByText(/Alt\+I inserts a station/)).toBeHidden()
+      await expect(page.getByText(/Alt\+M opens its menu/)).toBeHidden()
 
       await page.getByRole('button', { name: 'Station 1.0 actions' }).tap()
       await page.getByRole('menuitem', { name: 'Insert station' }).tap()

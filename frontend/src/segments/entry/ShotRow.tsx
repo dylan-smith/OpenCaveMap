@@ -5,6 +5,7 @@ import Chip from '@mui/material/Chip'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import RowMenu from './RowMenu'
+import { useRowMenu } from './rowMenuState'
 import type { RowHandlers } from './rowHandlers'
 import { rowGap, rowHighlightSx } from './rowHighlight'
 import { dotSize, labelWidth, shotIndent } from './rowLayout'
@@ -44,6 +45,7 @@ export const ShotRow = memo(function ShotRow({
   const line = shotLine(shot)
   const lineWidth = line.width
   const typeToggle = shotTypeToggle(shot.type)
+  const { buttonRef, menu } = useRowMenu()
 
   // MUI describes a field by its message, and this replaces that, so the message's id is included here.
   function describedBy(field: 'distance' | 'azimuth', message?: string) {
@@ -120,7 +122,10 @@ export const ShotRow = memo(function ShotRow({
         label={`Distance (${unit})`}
         value={shot.distance}
         inputRef={handlers.inputRef(rowField(key, 'distance'))}
-        onKeyDown={(event) => handlers.readingKeyDown(key, 'distance', event)}
+        onKeyDown={(event) => {
+          handlers.readingKeyDown(key, 'distance', event)
+          menu.openOnMenuKey(event)
+        }}
         onChange={(event) =>
           handlers.changeShot(key, { distance: event.target.value })
         }
@@ -142,7 +147,10 @@ export const ShotRow = memo(function ShotRow({
         label="Azimuth (°)"
         value={shot.azimuth}
         inputRef={handlers.inputRef(rowField(key, 'azimuth'))}
-        onKeyDown={(event) => handlers.readingKeyDown(key, 'azimuth', event)}
+        onKeyDown={(event) => {
+          handlers.readingKeyDown(key, 'azimuth', event)
+          menu.openOnMenuKey(event)
+        }}
         onChange={(event) =>
           handlers.changeShot(key, { azimuth: event.target.value })
         }
@@ -179,6 +187,8 @@ export const ShotRow = memo(function ShotRow({
       />
       <RowMenu
         name={`${label} actions`}
+        menu={menu}
+        buttonRef={buttonRef}
         items={[
           {
             text: typeToggle.text,
