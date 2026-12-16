@@ -28,11 +28,11 @@ public static class SampleProject
             "Visibility about 12 m, light flow against us. Started at the T where the main line meets the upstream tunnel.",
             [Station(16, "Tie-off at the T"), Station(16.5m), Station(17.5m), Station(18.5m, "line arrow"), Station(19),
                 Station(18.5m, "jump left"), Station(19)],
-            [Shot(12, 45, arrows: [Arrow(0.4, LineMarkerDirection.TowardsFrom, LineMarkerColour.Red, "Exit via the T")]),
+            [Shot(12, 45, arrows: [Arrow(0.4, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red, "Exit via the T")]),
                 Shot(9, 62),
-                Shot(15, 78, arrows: [Arrow(1, LineMarkerDirection.TowardsFrom, LineMarkerColour.Yellow)]),
+                Shot(15, 78, arrows: [Arrow(1, LineMarkerDirection.TowardsFrom, LineMarkerColor.Yellow)]),
                 Shot(11.5m, 110, "restriction"),
-                Shot(12, 95, arrows: [Arrow(0.5, LineMarkerDirection.TowardsTo, LineMarkerColour.Blue)]),
+                Shot(12, 95, arrows: [Arrow(0.5, LineMarkerDirection.TowardsTo, LineMarkerColor.Blue)]),
                 Shot(6, 70)]),
         new(
             new DateOnly(2026, 3, 14),
@@ -46,7 +46,7 @@ public static class SampleProject
             "Downstream to the sump",
             "Second dive of the resurvey. Silted out on the way back, so the last shot was checked on the next dive.",
             [Station(16), Station(14.5m), Station(13.5m, "cookie"), Station(12.5m), Station(11.5m, "Sump pool, surface above")],
-            [Shot(15, 225), Shot(12, 210, arrows: [Arrow(0.6, LineMarkerDirection.TowardsFrom, LineMarkerColour.Red)]),
+            [Shot(15, 225), Shot(12, 210, arrows: [Arrow(0.6, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red)]),
                 Shot(18, 238), Shot(10, 190, "restriction")]),
     ];
 
@@ -79,9 +79,9 @@ public static class SampleProject
     }
 
     private static ValidLineMarker Arrow(
-        double position, LineMarkerDirection direction, LineMarkerColour colour, string? note = null)
+        double position, LineMarkerDirection direction, LineMarkerColor color, string? note = null)
     {
-        return new ValidLineMarker(Id: null, position, direction, colour, note);
+        return new ValidLineMarker(Id: null, position, direction, color, note);
     }
 
     private static ValidShot JumpShot(decimal distance, decimal azimuth)

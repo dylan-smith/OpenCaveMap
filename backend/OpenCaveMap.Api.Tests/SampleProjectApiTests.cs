@@ -59,11 +59,11 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         AssertJson(
             """
             [
-              [{ "position": 0.4, "direction": "towardsFrom", "colour": "red", "note": "Exit via the T" }],
+              [{ "position": 0.4, "direction": "towardsFrom", "color": "red", "note": "Exit via the T" }],
               [],
-              [{ "position": 1, "direction": "towardsFrom", "colour": "yellow", "note": null }],
+              [{ "position": 1, "direction": "towardsFrom", "color": "yellow", "note": null }],
               [],
-              [{ "position": 0.5, "direction": "towardsTo", "colour": "blue", "note": null }],
+              [{ "position": 0.5, "direction": "towardsTo", "color": "blue", "note": null }],
               []
             ]
             """,
@@ -91,7 +91,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([null, null, null, "restriction"], Notes(downstream["shots"]));
         Assert.Equal(["permanent", "permanent", "permanent", "permanent"], Types(downstream));
         AssertJson(
-            """[[], [{ "position": 0.6, "direction": "towardsFrom", "colour": "red", "note": null }], [], []]""",
+            """[[], [{ "position": 0.6, "direction": "towardsFrom", "color": "red", "note": null }], [], []]""",
             LineMarkersWithoutIds(downstream));
     }
 

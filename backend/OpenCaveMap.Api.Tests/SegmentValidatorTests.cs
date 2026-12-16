@@ -52,7 +52,7 @@ public class SegmentValidatorTests
                     {
                         Position = marker.Position,
                         Direction = marker.Direction,
-                        Colour = marker.Colour,
+                        Color = marker.Color,
                         Note = marker.Note,
                     })],
                 })],
