@@ -71,7 +71,9 @@ describe('hover highlighting in map mode', () => {
     expect(highlightedRows()).toEqual(['Shot 3.2'])
     expect(highlighted(3)).toEqual({ stations: [], shots: [1], shotEnds: 2 })
     // The tooltip is the segment map's alone: the row is under the pointer already.
-    expect(screen.queryByText('Shot 3.2 · 8.13 m · 359.5°')).toBeNull()
+    expect(
+      screen.queryByText('Shot 3.2 · Jump shot · 8.13 m · 359.5°'),
+    ).toBeNull()
 
     await user.hover(row('Station 3.1'))
     expect(highlightedRows()).toEqual(['Station 3.1'])
