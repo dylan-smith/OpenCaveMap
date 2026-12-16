@@ -16,7 +16,7 @@ test.describe('Arrows', () => {
     await request.delete(`${projectsApiUrl}/${projectId}`)
   })
 
-  test('adds an arrow to a shot on the segment map, saves it, and shows it again after a reload', async ({
+  test('adds an arrow to a shot on the segment map, sets its colour and note in its panel, saves it, and shows it again after a reload', async ({
     page,
     request,
   }) => {
@@ -36,7 +36,9 @@ test.describe('Arrows', () => {
 
     await openSegmentEntry(page, entry, 'map')
     const map = page.getByRole('img', { name: 'Segment map of segment 1' })
-    const arrows = map.getByTestId('segment-map-arrow')
+    // While the arrow's panel is open the rest of the screen is hidden from assistive technology, so they are found by
+    // test id, on the only segment map map mode shows.
+    const arrows = page.getByTestId('segment-map-arrow')
     await expect(arrows).toHaveCount(0)
     const box = (await map
       .getByTestId('segment-map-shot')
@@ -50,6 +52,14 @@ test.describe('Arrows', () => {
 
     await expect(arrows).toHaveCount(1)
     await expect(arrows).toHaveAttribute('data-colour', 'red')
+    // Its panel opens at once.
+    const panel = page.getByRole('dialog', { name: 'Arrow on Shot 1.2' })
+    await panel.getByRole('combobox', { name: 'Colour' }).click()
+    await page.getByRole('option', { name: 'Blue' }).click()
+    await panel.getByLabel('Note').fill('Exit 200m')
+    await expect(arrows).toHaveAttribute('data-colour', 'blue')
+    await page.keyboard.press('Escape')
+    await expect(panel).toBeHidden()
     // Drawn a quarter along shot 1.2, where it was clicked.
     const centre = async () => {
       const placed = (await arrows.boundingBox())!
@@ -63,7 +73,13 @@ test.describe('Arrows', () => {
     await openSegmentEntry(page, entry, 'map')
 
     await expect(arrows).toHaveCount(1)
-    await expect(arrows).toHaveAttribute('data-colour', 'red')
+    await expect(arrows).toHaveAttribute('data-colour', 'blue')
     expect(await centre()).toBeCloseTo(box.x + box.width / 4, -1)
+    await arrows.hover()
+    await expect(
+      page.getByText(
+        'Blue arrow · Shot 1.2 · Points towards Station 1.1 · Exit 200m',
+      ),
+    ).toBeVisible()
   })
 })

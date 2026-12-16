@@ -2,9 +2,17 @@ import type { SegmentMapHighlight } from './SegmentMap'
 import { pointAlong, shotFraction } from './shotFraction'
 import type { Point } from './stationPositions'
 
-// How far from a station's centre, and from a shot's line, the pointer is over it, in the drawing's units. Both are
-// wider than what is drawn, so a small dot or a thin line is easy to point at.
+// What the pointer can be over on a segment map: a station or a shot, by its position along the segment, or an arrow,
+// by the key it was given with (see MapLineMarker).
+export type SegmentMapTarget = SegmentMapHighlight | { arrow: string }
+
+// An arrow, by its key, where it is drawn.
+export type ArrowAt = Point & { key: string }
+
+// How far from a station's or an arrow's centre, and from a shot's line, the pointer is over it, in the drawing's units.
+// Each is wider than what is drawn, so a small dot, arrowhead or thin line is easy to point at, or touch.
 export const stationReach = 12
+export const arrowReach = 12
 export const shotReach = 8
 
 function distance(a: Point, b: Point) {
@@ -27,13 +35,35 @@ function nearest(distances: number[], reach: number) {
   return found
 }
 
-// The station or shot the pointer is over, given where the pointer is and where each station is drawn, both in the
-// drawing's units. A station within reach wins over any shot, so a station at the end of a shot can be picked out, and
-// the nearest wins among several, so stacked stations can each be reached. Nothing within reach gives nothing.
+// The arrow nearest the pointer within reach, or null where none is. Of arrows as near as each other, as two at one
+// spot are, the last given wins, as it is drawn on top.
+function nearestArrow(pointer: Point, arrows: ArrowAt[]) {
+  let found: string | null = null
+  let foundDistance = arrowReach
+  for (const arrow of arrows) {
+    const away = distance(pointer, arrow)
+    if (away <= foundDistance) {
+      found = arrow.key
+      foundDistance = away
+    }
+  }
+  return found
+}
+
+// The arrow, station or shot the pointer is over, given where the pointer is, where each station is drawn and where
+// each arrow is, in the order they are drawn, all in the drawing's units. An arrow within reach wins over any station
+// or shot, as it is drawn over them. A station within reach wins over any shot, so a station at the end of a shot can
+// be picked out, and the nearest wins among several, so stacked stations can each be reached. Nothing within reach
+// gives nothing.
 export function pointerTarget(
   pointer: Point,
   points: Point[],
-): SegmentMapHighlight | undefined {
+  arrows: ArrowAt[] = [],
+): SegmentMapTarget | undefined {
+  const arrow = nearestArrow(pointer, arrows)
+  if (arrow !== null) {
+    return { arrow }
+  }
   const station = nearest(
     points.map((point) => distance(pointer, point)),
     stationReach,
@@ -56,29 +86,30 @@ export function hovers(pointerType: string) {
   return pointerType !== 'touch'
 }
 
-// The shot a click or tap on the drawing picks, by its position along the segment, given what it is over (see
-// pointerTarget) and whether it ends a drag of the drawing. A click that ends a drag picks nothing, wherever the drag
-// let go, and so does one on a station or on nothing.
-export function clickedShot(
-  target: SegmentMapHighlight | undefined,
+// The shot or arrow a click or tap on the drawing picks, given what it is over (see pointerTarget) and whether it ends a
+// drag of the drawing. A click that ends a drag picks nothing, wherever the drag let go, and so does one on a station or
+// on nothing.
+export function clickedTarget(
+  target: SegmentMapTarget | undefined,
   endsDrag: boolean,
-): number | null {
-  return !endsDrag && target !== undefined && 'shot' in target
-    ? target.shot
-    : null
+): { shot: number } | { arrow: string } | null {
+  return endsDrag || target === undefined || 'station' in target ? null : target
 }
 
-// Whether two targets are the same station or shot, or both nothing.
+// Whether two targets are the same station, shot or arrow, or both nothing.
 export function sameTarget(
-  a: SegmentMapHighlight | undefined,
-  b: SegmentMapHighlight | undefined,
+  a: SegmentMapTarget | undefined,
+  b: SegmentMapTarget | undefined,
 ) {
   if (a === undefined || b === undefined) {
     return a === b
   }
-  return 'station' in a
-    ? 'station' in b && a.station === b.station
-    : 'shot' in b && a.shot === b.shot
+  if ('station' in a) {
+    return 'station' in b && a.station === b.station
+  }
+  return 'shot' in a
+    ? 'shot' in b && a.shot === b.shot
+    : 'arrow' in b && a.arrow === b.arrow
 }
 
 // Where on the page a drawing is shown, as an element's bounding rectangle gives it.

@@ -108,6 +108,29 @@ export function savedSegment(unitSystem = 'metric') {
   }
 }
 
+// Saved segment 3, with shot 3.2 holding a white arrow halfway along it, pointing towards station 3.2.
+export function segmentWithArrow() {
+  const segment = savedSegment()
+  return {
+    ...segment,
+    shots: [
+      segment.shots[0],
+      {
+        ...segment.shots[1],
+        lineMarkers: [
+          {
+            id: 301,
+            position: 0.5,
+            direction: 'towardsTo',
+            colour: 'white',
+            note: 'Exit',
+          },
+        ],
+      },
+    ],
+  }
+}
+
 // A fake segments API for project 7. A POST, PUT or DELETE gets the handler's response, by default a saved segment
 // or, for a DELETE, no content. A PUT to the project itself goes to onUpdateProject.
 export function mockApi({

@@ -3,8 +3,10 @@ import { pointAlong } from './shotFraction'
 import type { Point } from './stationPositions'
 
 // A line marker as a segment map draws it: the shot it is on, by its position along the segment counting from 0, and
-// a fraction along that shot (see shotFraction). Every line marker is an arrow for now.
+// a fraction along that shot (see shotFraction). Every line marker is an arrow for now. key names it in what the
+// segment map reports of it.
 export type MapLineMarker = {
+  key: string
   shot: number
   position: number
   direction: LineMarkerDirection
@@ -52,6 +54,7 @@ export function placedArrows(
     return marker.shot + 1 < points.length && typeof azimuth === 'number'
       ? [
           {
+            key: marker.key,
             colour: marker.colour,
             ...arrowPlace(
               points[marker.shot],

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  clickedShot,
+  arrowReach,
+  clickedTarget,
   drawingPoint,
   hovers,
   pointerTarget,
@@ -81,16 +82,57 @@ describe('pointerTarget', () => {
   it('finds nothing on a segment map with nothing drawn', () => {
     expect(pointerTarget({ x: 100, y: 100 }, [])).toBeUndefined()
   })
+
+  // Arrows in the order drawn: one halfway along the first shot, one on the station between the shots, one on the
+  // second shot drawn first, and two on top of each other just before it, of which the last is drawn on top.
+  const arrows = [
+    { key: 'middle', x: 150, y: 100 },
+    { key: 'station', x: 200, y: 100 },
+    { key: 'beside', x: 200, y: 160 },
+    { key: 'under', x: 200, y: 150 },
+    { key: 'over', x: 200, y: 150 },
+  ]
+
+  it.each([
+    ['on an arrow over a shot', { x: 150, y: 100 }, { arrow: 'middle' }],
+    [
+      'just within reach of an arrow, beyond what is drawn',
+      { x: 150, y: 100 + arrowReach },
+      { arrow: 'middle' },
+    ],
+    [
+      'just out of reach of an arrow, but on its shot',
+      { x: 150 + arrowReach + 1, y: 100 },
+      { shot: 0 },
+    ],
+    ['on an arrow over a station', { x: 200, y: 100 }, { arrow: 'station' }],
+    [
+      'nearer an arrow drawn under others within reach',
+      { x: 200, y: 157 },
+      { arrow: 'beside' },
+    ],
+    ['on two arrows at one spot', { x: 200, y: 150 }, { arrow: 'over' }],
+    ['out of reach of every arrow', { x: 100, y: 100 }, { station: 0 }],
+  ])('finds what is %s', (_, pointer, expected) => {
+    expect(pointerTarget(pointer, points, arrows)).toEqual(expected)
+  })
 })
 
-describe('clickedShot', () => {
+describe('clickedTarget', () => {
   it.each([
-    ['a shot for a click on it', { shot: 1 }, false, 1],
+    ['a shot for a click on it', { shot: 1 }, false, { shot: 1 }],
+    ['an arrow for a click on it', { arrow: 'a' }, false, { arrow: 'a' }],
     ['nothing for a click on a shot that ends a drag', { shot: 1 }, true, null],
+    [
+      'nothing for a click on an arrow that ends a drag',
+      { arrow: 'a' },
+      true,
+      null,
+    ],
     ['nothing for a click on a station', { station: 1 }, false, null],
     ['nothing for a click on nothing', undefined, false, null],
   ])('picks %s', (_, target, endsDrag, expected) => {
-    expect(clickedShot(target, endsDrag)).toBe(expected)
+    expect(clickedTarget(target, endsDrag)).toEqual(expected)
   })
 })
 
@@ -105,6 +147,9 @@ describe('sameTarget', () => {
       { shot: 0 },
       false,
     ],
+    ['the same arrow', { arrow: 'a' }, { arrow: 'a' }, true],
+    ['two arrows', { arrow: 'a' }, { arrow: 'b' }, false],
+    ['an arrow and a shot', { arrow: 'a' }, { shot: 0 }, false],
     ['nothing and nothing', undefined, undefined, true],
     ['a station and nothing', { station: 0 }, undefined, false],
   ])('finds %s', (_, a, b, expected) => {
