@@ -16,7 +16,7 @@ test.describe('Arrows', () => {
     await request.delete(`${projectsApiUrl}/${projectId}`)
   })
 
-  test('adds an arrow to a shot on the segment map, sets its colour and note in its panel, saves it, and shows it again after a reload', async ({
+  test('adds an arrow to a shot on the segment map, sets its color and note in its panel, saves it, and shows it again after a reload', async ({
     page,
     request,
   }) => {
@@ -51,13 +51,13 @@ test.describe('Arrows', () => {
       .click()
 
     await expect(arrows).toHaveCount(1)
-    await expect(arrows).toHaveAttribute('data-colour', 'red')
+    await expect(arrows).toHaveAttribute('data-color', 'red')
     // Its panel opens at once.
     const panel = page.getByRole('dialog', { name: 'Arrow on Shot 1.2' })
-    await panel.getByRole('combobox', { name: 'Colour' }).click()
+    await panel.getByRole('combobox', { name: 'Color' }).click()
     await page.getByRole('option', { name: 'Blue' }).click()
     await panel.getByLabel('Note').fill('Exit 200m')
-    await expect(arrows).toHaveAttribute('data-colour', 'blue')
+    await expect(arrows).toHaveAttribute('data-color', 'blue')
     await page.keyboard.press('Escape')
     await expect(panel).toBeHidden()
     // Drawn a quarter along shot 1.2, where it was clicked.
@@ -73,7 +73,7 @@ test.describe('Arrows', () => {
     await openSegmentEntry(page, entry, 'map')
 
     await expect(arrows).toHaveCount(1)
-    await expect(arrows).toHaveAttribute('data-colour', 'blue')
+    await expect(arrows).toHaveAttribute('data-color', 'blue')
     expect(await centre()).toBeCloseTo(box.x + box.width / 4, -1)
     await arrows.hover()
     await expect(

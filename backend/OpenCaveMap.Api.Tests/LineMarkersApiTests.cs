@@ -31,8 +31,8 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         var expected =
             $$"""
             [
-              { "id": {{ids[0]}}, "position": 0.25, "direction": "towardsFrom", "colour": "red", "note": "Exit 300 m" },
-              { "id": {{ids[1]}}, "position": 1, "direction": "towardsTo", "colour": "white", "note": null }
+              { "id": {{ids[0]}}, "position": 0.25, "direction": "towardsFrom", "color": "red", "note": "Exit 300 m" },
+              { "id": {{ids[1]}}, "position": 1, "direction": "towardsTo", "color": "white", "note": null }
             ]
             """;
         AssertJson(expected, created["shots"]![0]!["lineMarkers"]);
@@ -76,11 +76,11 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
             $$"""
             [
               [
-                { "id": {{first}}, "position": 0.75, "direction": "towardsTo", "colour": "yellow", "note": "Team B" },
-                { "id": {{added}}, "position": 0, "direction": "towardsFrom", "colour": "black", "note": null }
+                { "id": {{first}}, "position": 0.75, "direction": "towardsTo", "color": "yellow", "note": "Team B" },
+                { "id": {{added}}, "position": 0, "direction": "towardsFrom", "color": "black", "note": null }
               ],
               [],
-              [{ "id": {{moved}}, "position": 0.9, "direction": "towardsTo", "colour": "blue", "note": null }]
+              [{ "id": {{moved}}, "position": 0.9, "direction": "towardsTo", "color": "blue", "note": null }]
             ]
             """,
             LineMarkers(saved));
@@ -107,7 +107,7 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         var saved = await PutJsonAsync(client, url, body);
 
         AssertJson(
-            $$"""[[{ "id": {{moved}}, "position": 0.5, "direction": "towardsFrom", "colour": "green", "note": null }]]""",
+            $$"""[[{ "id": {{moved}}, "position": 0.5, "direction": "towardsFrom", "color": "green", "note": null }]]""",
             LineMarkers(saved));
         AssertJson(LineMarkers(saved).ToJsonString(), LineMarkers(await GetJsonAsync(client, url)));
     }
@@ -184,14 +184,14 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         return (await response.Content.ReadFromJsonAsync<JsonNode>())!;
     }
 
-    private static JsonObject LineMarker(int? id, double position, string direction, string colour, string? note)
+    private static JsonObject LineMarker(int? id, double position, string direction, string color, string? note)
     {
         return new JsonObject
         {
             ["id"] = id,
             ["position"] = position,
             ["direction"] = direction,
-            ["colour"] = colour,
+            ["color"] = color,
             ["note"] = note,
         };
     }

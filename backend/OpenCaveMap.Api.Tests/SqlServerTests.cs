@@ -171,7 +171,7 @@ public class SqlServerTests(SqlServerFixture sql)
             ["id"] = null,
             ["position"] = 0.12345678901234568,
             ["direction"] = "towardsTo",
-            ["colour"] = "pink",
+            ["color"] = "pink",
             ["note"] = new string('ß', 500),
         });
 
@@ -204,7 +204,7 @@ public class SqlServerTests(SqlServerFixture sql)
             ["id"] = null,
             ["position"] = 0.5,
             ["direction"] = "towardsFrom",
-            ["colour"] = "red",
+            ["color"] = "red",
             ["note"] = null,
         });
         var withLineMarker = await PutJsonAsync(client, url, body);

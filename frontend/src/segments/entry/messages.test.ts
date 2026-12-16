@@ -87,7 +87,7 @@ describe('placeMessages', () => {
 
   it.each([
     ['shots[1].lineMarkers[0].note', 'Arrow on Shot 3.2'],
-    ['shots[0].lineMarkers[3].colour', 'Arrow on Shot 3.1'],
+    ['shots[0].lineMarkers[3].color', 'Arrow on Shot 3.1'],
     ['shots[1].lineMarkers', 'Shot 3.2'],
   ])(
     'keeps the messages for %s as general, naming what they belong to',

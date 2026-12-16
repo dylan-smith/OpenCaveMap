@@ -2,7 +2,7 @@ namespace OpenCaveMap.Api.Models;
 
 /// <summary>
 /// Something a diver has fixed to the line at a point along a shot. It belongs to one shot and is removed with it. For
-/// now every line marker is an arrow, so it has a direction and a colour.
+/// now every line marker is an arrow, so it has a direction and a color.
 /// </summary>
 public class LineMarker
 {
@@ -26,7 +26,7 @@ public class LineMarker
 
     public LineMarkerDirection Direction { get; set; }
 
-    public LineMarkerColour Colour { get; set; }
+    public LineMarkerColor Color { get; set; }
 
     public string? Note { get; set; }
 }

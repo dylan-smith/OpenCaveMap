@@ -122,7 +122,7 @@ export function segmentWithArrow() {
             id: 301,
             position: 0.5,
             direction: 'towardsTo',
-            colour: 'white',
+            color: 'white',
             note: 'Exit',
           },
         ],

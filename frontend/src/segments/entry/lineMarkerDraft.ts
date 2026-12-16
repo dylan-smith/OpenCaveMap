@@ -1,6 +1,6 @@
 import type {
   LineMarker,
-  LineMarkerColour,
+  LineMarkerColor,
   LineMarkerDirection,
   LineMarkerRequest,
 } from '../api'
@@ -16,7 +16,7 @@ export type DraftLineMarker = {
   id: number | null
   position: number
   direction: LineMarkerDirection
-  colour: LineMarkerColour
+  color: LineMarkerColor
   note: string
 }
 
@@ -35,7 +35,7 @@ export function toDraftLineMarkers(
     id: lineMarker.id,
     position: lineMarker.position,
     direction: lineMarker.direction,
-    colour: lineMarker.colour,
+    color: lineMarker.color,
     note: lineMarker.note ?? '',
   }))
 }
@@ -43,11 +43,11 @@ export function toDraftLineMarkers(
 export function lineMarkersToSend(
   lineMarkers: DraftLineMarker[],
 ): LineMarkerRequest[] {
-  return lineMarkers.map(({ id, position, direction, colour, note }) => ({
+  return lineMarkers.map(({ id, position, direction, color, note }) => ({
     id,
     position,
     direction,
-    colour,
+    color,
     note,
   }))
 }
@@ -59,7 +59,7 @@ export function newArrow(position: number): DraftLineMarker {
     id: null,
     position,
     direction: 'towardsFrom',
-    colour: 'red',
+    color: 'red',
     note: '',
   }
 }
@@ -96,7 +96,7 @@ export function findLineMarker(draft: Draft, key: string) {
 
 // What an arrow's panel changes of it.
 export type LineMarkerChange = Partial<
-  Pick<DraftLineMarker, 'direction' | 'colour' | 'note'>
+  Pick<DraftLineMarker, 'direction' | 'color' | 'note'>
 >
 
 // Changes the line marker with this key, keeping its place among the others on its shot. A change to what it already
@@ -217,12 +217,12 @@ function withShotLineMarkers(
 // The line markers the segment map draws, each with its shot's position along the segment, shot by shot.
 export function draftLineMarkers(draft: Draft): MapLineMarker[] {
   return draft.shots.flatMap((shot, index) =>
-    shot.lineMarkers.map(({ key, position, direction, colour }) => ({
+    shot.lineMarkers.map(({ key, position, direction, color }) => ({
       key,
       shot: index,
       position,
       direction,
-      colour,
+      color,
     })),
   )
 }

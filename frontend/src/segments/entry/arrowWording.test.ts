@@ -41,18 +41,18 @@ function draft(lineMarkers: LineMarker[]) {
 describe('arrowText', () => {
   it.each([
     [
-      'its colour, shot, the station it points towards and its note',
-      { colour: 'white', direction: 'towardsTo', note: 'Exit 200m' },
+      'its color, shot, the station it points towards and its note',
+      { color: 'white', direction: 'towardsTo', note: 'Exit 200m' },
       'White arrow · Shot 3.2 · Points towards Station 3.2 · Exit 200m',
     ],
     [
       'no note where it has none',
-      { colour: 'red', direction: 'towardsFrom', note: null },
+      { color: 'red', direction: 'towardsFrom', note: null },
       'Red arrow · Shot 3.2 · Points towards Station 3.1',
     ],
     [
       'no note where it is blank',
-      { colour: 'black', direction: 'towardsFrom', note: '  ' },
+      { color: 'black', direction: 'towardsFrom', note: '  ' },
       'Black arrow · Shot 3.2 · Points towards Station 3.1',
     ],
   ] as const)('words an arrow with %s', (_, lineMarker, expected) => {

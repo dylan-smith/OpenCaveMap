@@ -25,7 +25,7 @@ public sealed record ValidShot(
 /// One of the saved segment's line markers, on this shot or another of its shots, or null for a new one.
 /// </param>
 public sealed record ValidLineMarker(
-    int? Id, double Position, LineMarkerDirection Direction, LineMarkerColour Colour, string? Note);
+    int? Id, double Position, LineMarkerDirection Direction, LineMarkerColor Color, string? Note);
 
 /// <summary>
 /// Validates a segment request and turns it into a <see cref="ValidSegment"/>: the rules the contract can't express,
@@ -134,7 +134,7 @@ public static class SegmentValidator
         var note = lineMarker.Note?.Trim();
 
         return new ValidLineMarker(
-            lineMarker.Id, lineMarker.Position!.Value, lineMarker.Direction!.Value, lineMarker.Colour!.Value, string.IsNullOrEmpty(note) ? null : note);
+            lineMarker.Id, lineMarker.Position!.Value, lineMarker.Direction!.Value, lineMarker.Color!.Value, string.IsNullOrEmpty(note) ? null : note);
     }
 
     // A shot can't be shorter than the depth change between its stations, compared as stored. A shot is checked only

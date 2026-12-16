@@ -37,7 +37,7 @@ public static class SegmentFactory
                     Ordinal = ordinal,
                     Position = lineMarker.Position,
                     Direction = lineMarker.Direction,
-                    Colour = lineMarker.Colour,
+                    Color = lineMarker.Color,
                     Note = lineMarker.Note,
                 })],
             })],

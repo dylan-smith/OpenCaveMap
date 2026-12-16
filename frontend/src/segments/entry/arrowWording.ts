@@ -1,10 +1,10 @@
-import type { LineMarkerColour, LineMarkerDirection } from '../api'
+import type { LineMarkerColor, LineMarkerDirection } from '../api'
 import { findLineMarker } from './lineMarkerDraft'
 import { shotLabel, stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
-// Each colour an arrow can be, by its name, in the order an arrow's panel offers them.
-const colourNames: Record<LineMarkerColour, string> = {
+// Each color an arrow can be, by its name, in the order an arrow's panel offers them.
+const colorNames: Record<LineMarkerColor, string> = {
   white: 'White',
   yellow: 'Yellow',
   orange: 'Orange',
@@ -15,9 +15,9 @@ const colourNames: Record<LineMarkerColour, string> = {
   black: 'Black',
 }
 
-export const colourChoices = (
-  Object.keys(colourNames) as LineMarkerColour[]
-).map((colour) => ({ value: colour, label: colourNames[colour] }))
+export const colorChoices = (Object.keys(colorNames) as LineMarkerColor[]).map(
+  (color) => ({ value: color, label: colorNames[color] }),
+)
 
 // Which way an arrow on the shot at this position along the segment points, by the station it points towards, as in
 // "Points towards Station 3.1". The shot runs from the station at its own position to the one after it.
@@ -43,7 +43,7 @@ export function arrowHeading(draft: Draft, shot: number) {
   return `Arrow on ${shotLabel(draft, shot)}`
 }
 
-// What the arrow with this key says on one line, as the segment map's tooltip shows it: its colour, its shot's label,
+// What the arrow with this key says on one line, as the segment map's tooltip shows it: its color, its shot's label,
 // the station it points towards, then its note, if it has one, such as "White arrow · Shot 3.2 · Points towards
 // Station 3.2 · Exit". An arrow that has gone says nothing.
 export function arrowText(draft: Draft, key: string) {
@@ -53,7 +53,7 @@ export function arrowText(draft: Draft, key: string) {
   }
   const { shot, lineMarker } = found
   return [
-    `${colourNames[lineMarker.colour]} arrow`,
+    `${colorNames[lineMarker.color]} arrow`,
     shotLabel(draft, shot),
     directionText(draft, shot, lineMarker.direction),
     lineMarker.note.trim(),
