@@ -5,7 +5,7 @@ import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 
 type RowMenuItem = {
-  label: string
+  text: string
   onChoose: () => void
   disabled?: boolean
   // Shown in the error colour, as an action that takes something away.
@@ -48,9 +48,9 @@ function RowMenu({ name, items }: { name: string; items: RowMenuItem[] }) {
           list: { 'aria-labelledby': `${id}-button`, dense: true },
         }}
       >
-        {items.map(({ label, onChoose, disabled, destructive }) => (
+        {items.map(({ text, onChoose, disabled, destructive }) => (
           <MenuItem
-            key={label}
+            key={text}
             disabled={disabled}
             onClick={() => {
               setAnchor(null)
@@ -58,7 +58,7 @@ function RowMenu({ name, items }: { name: string; items: RowMenuItem[] }) {
             }}
             sx={destructive ? { color: 'error.main' } : undefined}
           >
-            {label}
+            {text}
           </MenuItem>
         ))}
       </Menu>

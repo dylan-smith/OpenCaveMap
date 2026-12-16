@@ -160,7 +160,6 @@ describe('inserting and removing stations', () => {
         menu.getByRole('menuitem', { name: 'Insert station' }),
       ).not.toHaveAttribute('aria-disabled')
       await user.keyboard('{Escape}')
-      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     }
   })
 

@@ -131,9 +131,9 @@ export const StationRow = memo(function StationRow({
       <RowMenu
         name={`${label} actions`}
         items={[
-          { label: 'Insert station', onChoose: onInsertAfter },
+          { text: 'Insert station', onChoose: onInsertAfter },
           {
-            label: 'Remove station',
+            text: 'Remove station',
             onChoose: onRemove,
             disabled: !canRemove,
             destructive: true,
