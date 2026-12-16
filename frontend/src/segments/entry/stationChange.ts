@@ -15,6 +15,32 @@ export type StationChange = {
 
 const flagged = 'It will be flagged so you can check its distance and azimuth.'
 
+// Arrows stay on their shot's row (see DraftShot), so they go with a shot that is removed, and stay on one that is
+// re-routed, at the same fraction along its new course. A shot with none adds no words.
+function arrowsOn(draft: Draft, index: number) {
+  const count = draft.shots[index].lineMarkers.length
+  return count === 1
+    ? `The arrow on ${shotLabel(draft, index)}`
+    : `The ${count} arrows on ${shotLabel(draft, index)}`
+}
+
+function arrowsRemoved(draft: Draft, index: number) {
+  return draft.shots[index].lineMarkers.length === 0
+    ? []
+    : [`${arrowsOn(draft, index)} will be removed.`]
+}
+
+function arrowsRerouted(draft: Draft, index: number) {
+  const count = draft.shots[index].lineMarkers.length
+  if (count === 0) {
+    return []
+  }
+  const them = count === 1 ? 'it' : 'them'
+  return [
+    `${arrowsOn(draft, index)} will stay on it, the same fraction of the way along, so check ${them} too.`,
+  ]
+}
+
 function insertion(draft: Draft, index: number) {
   const station = stationLabel(draft, index)
   const effects = [
@@ -25,6 +51,7 @@ function insertion(draft: Draft, index: number) {
     const next = stationLabel(draft, index + 1)
     effects.push(
       `${shotLabel(draft, index)}, which runs from ${station} to ${next}, will run from the new station to ${next} instead. ${flagged}`,
+      ...arrowsRerouted(draft, index),
       'The stations and shots after the new ones will be renumbered.',
     )
   }
@@ -42,25 +69,39 @@ function removal(draft: Draft, index: number) {
       title,
       effects: [
         `${station} will be removed, and so will ${shotLabel(draft, 0)}, the shot from it to ${next}.`,
+        ...arrowsRemoved(draft, 0),
         renumbered,
       ],
     }
   }
   const previous = stationLabel(draft, index - 1)
-  const removed = `${station} will be removed, and so will ${shotLabel(draft, index - 1)}, the shot from ${previous} to it.`
+  const removed = [
+    `${station} will be removed, and so will ${shotLabel(draft, index - 1)}, the shot from ${previous} to it.`,
+    ...arrowsRemoved(draft, index - 1),
+  ]
   // The last station has no shot leaving it to join other stations, and nothing after it to renumber.
   if (index === draft.stations.length - 1) {
-    return { title, effects: [removed] }
+    return { title, effects: removed }
   }
   const next = stationLabel(draft, index + 1)
   return {
     title,
     effects: [
-      removed,
+      ...removed,
       `${shotLabel(draft, index)}, which runs from ${station} to ${next}, will run from ${previous} to ${next} instead. ${flagged}`,
+      ...arrowsRerouted(draft, index),
       renumbered,
     ],
   }
+}
+
+// The title and the lines the dialog shows before inserting a station after the one at this index, or removing it.
+export function stationChangeWords(
+  draft: Draft,
+  action: StationChange['action'],
+  index: number,
+) {
+  return action === 'insert' ? insertion(draft, index) : removal(draft, index)
 }
 
 // Asks before inserting a station after a row, or removing one. A row's menu items call askToInsertAfter and
@@ -80,8 +121,7 @@ export function useStationChange(
       return
     }
     const index = draft.stations.findIndex((row) => row.key === stationKey)
-    const words =
-      action === 'insert' ? insertion(draft, index) : removal(draft, index)
+    const words = stationChangeWords(draft, action, index)
     setChange({ action, stationKey, ...words })
     setOpen(true)
   }

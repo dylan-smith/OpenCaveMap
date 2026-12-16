@@ -8,7 +8,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
 import { renderAt } from '../../test/renderAt'
-import { chooseRowAction, mockApi } from '../fixtures'
+import { chooseRowAction, mockApi, savedSegment } from '../fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -109,6 +109,40 @@ describe('asking before inserting or removing a station', () => {
       expect(stationCount()).toBe(3)
     },
   )
+
+  it('says which arrows will be removed with a shot', async () => {
+    const segment = savedSegment()
+    const arrow = {
+      position: 0.5,
+      direction: 'towardsTo',
+      colour: 'red',
+      note: null,
+    }
+    mockApi({
+      saved: {
+        ...segment,
+        shots: [
+          {
+            ...segment.shots[0],
+            lineMarkers: [
+              { id: 301, ...arrow },
+              { id: 302, ...arrow },
+            ],
+          },
+          segment.shots[1],
+        ],
+      },
+    })
+    await openSavedSegment()
+
+    await chooseRowAction('Station 3.1', 'Remove station')
+
+    expect(
+      within(screen.getByRole('dialog', { name: 'Remove Station 3.1?' }))
+        .getAllByRole('paragraph')
+        .map((paragraph) => paragraph.textContent),
+    ).toContain('The 2 arrows on Shot 3.1 will be removed.')
+  })
 
   it.each([
     ['Station 3.0', 'Insert station'],
