@@ -233,7 +233,7 @@ export function changeShot(
   }
 }
 
-// Sets a shot's type, with the change its Type dropdown makes. The type the shot has already leaves the draft as it
+// Sets a shot's type, as map mode's shot type menu does. The type the shot has already leaves the draft as it
 // was, the same object, so choosing it is no change.
 export function changeShotType(
   draft: Draft,
