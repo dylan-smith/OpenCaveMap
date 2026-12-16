@@ -5,6 +5,7 @@ import { placedArrows } from './arrowPlace'
 import type { MapLineMarker } from './arrowPlace'
 import { useBoxSize } from './boxSize'
 import { fitToBox } from './fitToBox'
+import type { SegmentMapTarget } from './pointerTarget'
 import ViewportButtons from './ViewportButtons'
 import { useSegmentMapDrag } from './segmentMapDrag'
 import { useSegmentMapPointer } from './segmentMapPointer'
@@ -39,11 +40,13 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // segment map that reports hover shows tooltip, while there is one, beside the pointer, which it follows. The tooltip
 // is hidden from assistive technology: it repeats what the screen around the segment map says in full. onShotClick
 // reports a click or tap on a shot, found as hover finds it, with where on the page the pointer was and the fraction
-// along the shot nearest it, and nothing for a station or empty space. With zoomable it can be zoomed, with buttons in
-// its corner outside the drawing and with the wheel over it (see useSegmentViewport): the stations spread apart while
-// what is drawn, arrows included, and the hover areas, keep their size. Zoomed, it pans with a drag (see
-// useSegmentMapDrag), under a grab cursor. A touch on it is its own and never scrolls the page: one finger pans it and
-// two pan and zoom it.
+// along the shot nearest it, and nothing for a station or empty space. Only with onArrowClick are the arrows reported:
+// a click or tap on one, by its key, with where on the page the pointer was, and hover over one, which wins over the
+// station or shot under it. Without it the pointer finds the stations and shots under them. With zoomable it can be
+// zoomed, with buttons in its corner outside the drawing and with the wheel over it (see useSegmentViewport): the
+// stations spread apart while what is drawn, arrows included, and the hover areas, keep their size. Zoomed, it pans
+// with a drag (see useSegmentMapDrag), under a grab cursor. A touch on it is its own and never scrolls the page: one
+// finger pans it and two pan and zoom it.
 function SegmentMap({
   readings,
   lineMarkers = [],
@@ -57,6 +60,7 @@ function SegmentMap({
   onHoverEnd,
   tooltip,
   onShotClick,
+  onArrowClick,
   zoomable = false,
 }: {
   readings: SegmentReadings
@@ -67,10 +71,11 @@ function SegmentMap({
   fill?: boolean
   highlight?: SegmentMapHighlight
   bordered?: boolean
-  onHover?: (target: SegmentMapHighlight) => void
+  onHover?: (target: SegmentMapTarget) => void
   onHoverEnd?: () => void
   tooltip?: string
   onShotClick?: (shot: number, at: Point, fraction: number) => void
+  onArrowClick?: (arrow: string, at: Point) => void
   zoomable?: boolean
 }) {
   const { ref: boxRef, size: boxSize } = useBoxSize<HTMLDivElement>(fill)
@@ -93,14 +98,14 @@ function SegmentMap({
     highlightedShot !== null && highlightedShot + 1 < points.length
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
+  const arrows = placedArrows(points, readings.shots, lineMarkers)
   const drag = useSegmentMapDrag(gestures, { width, height })
   const pointer = useSegmentMapPointer(
     points,
+    onArrowClick === undefined ? [] : arrows,
     { width, height },
-    onHover,
-    onHoverEnd,
     drag,
-    onShotClick,
+    { onHover, onHoverEnd, onShotClick, onArrowClick },
   )
 
   const drawing = (
@@ -154,21 +159,19 @@ function SegmentMap({
           data-highlighted={index === highlightedStation || undefined}
         />
       ))}
-      {placedArrows(points, readings.shots, lineMarkers).map(
-        ({ x, y, rotation, color }, index) => (
-          <path
-            key={index}
-            data-testid="segment-map-arrow"
-            data-color={color}
-            d={arrowhead}
-            transform={`translate(${x} ${y}) rotate(${rotation})`}
-            fill={arrowColors[color].fill}
-            stroke={arrowColors[color].outline}
-            strokeWidth={1}
-            strokeLinejoin="round"
-          />
-        ),
-      )}
+      {arrows.map(({ key, x, y, rotation, color }) => (
+        <path
+          key={key}
+          data-testid="segment-map-arrow"
+          data-color={color}
+          d={arrowhead}
+          transform={`translate(${x} ${y}) rotate(${rotation})`}
+          fill={arrowColors[color].fill}
+          stroke={arrowColors[color].outline}
+          strokeWidth={1}
+          strokeLinejoin="round"
+        />
+      ))}
       {shotEnds.map((point, index) => (
         <circle
           key={index}

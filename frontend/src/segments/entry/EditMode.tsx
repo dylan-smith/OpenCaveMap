@@ -2,6 +2,7 @@ import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
 import SegmentMap from '../map/SegmentMap'
+import type { SegmentMapTarget } from '../map/pointerTarget'
 import type { SegmentMapHighlight } from '../map/SegmentMap'
 import { activateOnKey } from './activateOnKey'
 import { controlBox } from './controlBox'
@@ -26,7 +27,7 @@ function EditMode({
 }: {
   draft: Draft
   highlight: SegmentMapHighlight | undefined
-  onHover: (target: SegmentMapHighlight) => void
+  onHover: (target: SegmentMapTarget) => void
   onHoverEnd: () => void
   tooltip: string | undefined
   onEnlarge: (() => void) | null

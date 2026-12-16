@@ -59,13 +59,22 @@ export function spacing() {
 }
 
 export function shotMiddle(index: number) {
+  return alongShot(index, 0.5)
+}
+
+// The point a fraction along a shot the segment map draws, in the form the pointer takes.
+export function alongShot(index: number, fraction: number) {
   const shot = screen.getAllByTestId('segment-map-shot')[index]
   const at = (name: string) => Number(shot.getAttribute(name))
   return {
-    clientX: (at('x1') + at('x2')) / 2,
-    clientY: (at('y1') + at('y2')) / 2,
+    clientX: at('x1') + fraction * (at('x2') - at('x1')),
+    clientY: at('y1') + fraction * (at('y2') - at('y1')),
   }
 }
+
+// The arrows the segment map draws. While a menu or panel is open the rest of the screen is hidden from assistive
+// technology, so they are found by test id.
+export const arrows = () => screen.queryAllByTestId('segment-map-arrow')
 
 // The segment map's drawing as mapDrawing gives it, able to capture the pointer for a drag. The test environment has no
 // pointer capture, and with nothing laid out there is nowhere outside the drawing for it to matter.

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { postProject, postSegment } from './api'
-import { test, expect } from './fixtures'
+import { test, expect, openSegmentEntry } from './fixtures'
 import { importFromMnemo } from './mnemoExcerpt'
 import { projectsApiUrl } from './urls'
 
@@ -235,6 +235,59 @@ test.describe('Accessibility', () => {
       expect(results.violations).toEqual([])
     } finally {
       await request.delete(`${projectsApiUrl}/${id}`)
+    }
+  })
+
+  test("map mode with an arrow's panel open has no detectable accessibility violations", async ({
+    page,
+    request,
+  }) => {
+    const { id: projectId } = await postProject(request, {
+      name: `A11y arrow panel project ${Date.now()}`,
+    })
+
+    try {
+      const { id } = await postSegment(request, projectId, {
+        surveyDate: '2026-11-21',
+        unitSystem: 'metric',
+        name: 'Main line',
+        stations: [{ depth: 3 }, { depth: 7 }],
+        shots: [
+          {
+            distance: 12.5,
+            azimuth: 90,
+            type: 'permanent',
+            lineMarkers: [
+              {
+                id: null,
+                position: 0.5,
+                direction: 'towardsFrom',
+                color: 'yellow',
+                note: 'Exit',
+              },
+            ],
+          },
+        ],
+      })
+      await openSegmentEntry(
+        page,
+        `/projects/${projectId}/segments/${id}`,
+        'map',
+      )
+      await page
+        .getByRole('img', { name: 'Segment map of segment 1' })
+        .getByTestId('segment-map-arrow')
+        .click()
+      await expect(
+        page.getByRole('dialog', { name: 'Arrow on Shot 1.1' }),
+      ).toBeVisible()
+      // The panel fades in, and colors measured part-way through fail the contrast check.
+      await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
+      const results = await new AxeBuilder({ page }).analyze()
+
+      expect(results.violations).toEqual([])
+    } finally {
+      await request.delete(`${projectsApiUrl}/${projectId}`)
     }
   })
 

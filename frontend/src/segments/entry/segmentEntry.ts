@@ -11,6 +11,7 @@ import {
 } from '../api'
 import { trackEvent, trackException } from '../../telemetry'
 import { useLeaveWarning } from '../unsaved/leaveWarning'
+import { useArrowPanel } from './arrowPanelState'
 import { useEntryMode } from './entryMode'
 import { placeMessages, unreadableEntries } from './messages'
 import { useHoverEndsWithMode } from './modeHover'
@@ -21,7 +22,8 @@ import { useShotMenu } from './shotMenuState'
 
 // Enters a new segment when segmentId is null, and otherwise corrects that saved segment. This loads, saves and
 // deletes the segment, and gives the screen the row with focus (see useRowFocus) for the segment map to highlight, its
-// mode (see useEntryMode), and map mode's shot menu (see useShotMenu).
+// mode (see useEntryMode), and map mode's shot menu (see useShotMenu) and arrow's panel (see useArrowPanel), which
+// opens on an arrow as soon as the menu adds it.
 // The changes made in between are useSegmentEditing's, and the fields are SegmentForm's. remove is null for a segment
 // that isn't saved yet, which has nothing to delete.
 export function useSegmentEntry(projectId: number, segmentId: number | null) {
@@ -29,13 +31,23 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
   const editing = useSegmentEditing()
   const { draft, open, showMessages, refuseUntilReviewed } = editing
   const mode = useEntryMode(segmentId !== null, editing.focusOnceShown)
+  const arrowPanel = useArrowPanel(
+    draft,
+    mode.mode,
+    editing.changeArrow,
+    editing.removeArrow,
+  )
   const shotMenu = useShotMenu(
     draft,
     mode.mode,
     editing.updateShotType,
-    editing.addArrow,
+    (row, position, at) =>
+      arrowPanel.opened(editing.addArrow(row, position), at),
   )
-  const rowFocus = useRowFocus(draft, shotMenu.menu?.row ?? null)
+  const rowFocus = useRowFocus(
+    draft,
+    shotMenu.menu?.row ?? arrowPanel.panel?.shotRow ?? null,
+  )
   useHoverEndsWithMode(mode.mode, rowFocus.hoverEnded)
   // The entries as the screen opened with them, to tell whether there are unsaved changes.
   const [openedEntries, setOpenedEntries] = useState<string | null>(null)
@@ -167,6 +179,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
     editing,
     rowFocus,
     shotMenu,
+    arrowPanel,
     mode,
     notFound,
     loading,
