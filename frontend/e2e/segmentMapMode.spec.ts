@@ -292,7 +292,7 @@ test.describe('Map mode', () => {
       'Mark as jump shot',
       'Add arrow here',
     ])
-    // The menu fades in, and colours measured part-way through fail the contrast check.
+    // The menu fades in, and colors measured part-way through fail the contrast check.
     await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
     const results = await new AxeBuilder({ page }).analyze()
     expect(results.violations).toEqual([])

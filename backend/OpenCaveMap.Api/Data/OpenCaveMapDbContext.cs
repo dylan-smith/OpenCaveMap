@@ -202,7 +202,7 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
                 .HasConversion<string>()
                 .HasMaxLength(20);
 
-            lineMarker.Property(item => item.Colour)
+            lineMarker.Property(item => item.Color)
                 .HasConversion<string>()
                 .HasMaxLength(10);
 

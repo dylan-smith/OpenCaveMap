@@ -3,10 +3,10 @@ using System.Text.Json.Serialization;
 namespace OpenCaveMap.Api.Models;
 
 /// <summary>
-/// The colours a line marker can have. In JSON each is its name in lower case.
+/// The colors a line marker can have. In JSON each is its name in lower case.
 /// </summary>
-[JsonConverter(typeof(LineMarkerColourJsonConverter))]
-public enum LineMarkerColour
+[JsonConverter(typeof(LineMarkerColorJsonConverter))]
+public enum LineMarkerColor
 {
     [JsonStringEnumMemberName("white")]
     White,
@@ -34,7 +34,7 @@ public enum LineMarkerColour
 }
 
 /// <summary>
-/// Reads and writes a colour by its name only, as a shot type is (see <see cref="ShotTypeJsonConverter"/>).
+/// Reads and writes a color by its name only, as a shot type is (see <see cref="ShotTypeJsonConverter"/>).
 /// </summary>
-public sealed class LineMarkerColourJsonConverter()
-    : JsonStringEnumConverter<LineMarkerColour>(namingPolicy: null, allowIntegerValues: false);
+public sealed class LineMarkerColorJsonConverter()
+    : JsonStringEnumConverter<LineMarkerColor>(namingPolicy: null, allowIntegerValues: false);

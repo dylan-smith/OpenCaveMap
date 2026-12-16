@@ -56,7 +56,7 @@ function segmentWithArrow() {
             id: 301,
             position: 0.5,
             direction: 'towardsTo',
-            colour: 'white',
+            color: 'white',
             note: 'Exit',
           },
         ],
@@ -95,7 +95,7 @@ describe('arrows on the segment entry screen', () => {
     expect(screen.queryByRole('menu')).toBeNull()
     const [arrow] = arrows()
     expect(arrows()).toHaveLength(1)
-    expect(arrow).toHaveAttribute('data-colour', 'red')
+    expect(arrow).toHaveAttribute('data-color', 'red')
     const [, x, y] = /translate\(([\d.-]+) ([\d.-]+)\)/.exec(
       arrow.getAttribute('transform') ?? '',
     ) ?? [null, 'NaN', 'NaN']
@@ -114,7 +114,7 @@ describe('arrows on the segment entry screen', () => {
               id: null,
               position: expect.closeTo(0.25) as number,
               direction: 'towardsFrom',
-              colour: 'red',
+              color: 'red',
               note: '',
             },
           ],
@@ -136,7 +136,7 @@ describe('arrows on the segment entry screen', () => {
     })
     await openSavedSegment()
     expect(arrows()).toHaveLength(1)
-    expect(arrows()[0]).toHaveAttribute('data-colour', 'white')
+    expect(arrows()[0]).toHaveAttribute('data-color', 'white')
 
     await fill(user, screen.getByLabelText('Shot 3.2 distance (m)'), '')
 
@@ -153,7 +153,7 @@ describe('arrows on the segment entry screen', () => {
               id: 301,
               position: 0.5,
               direction: 'towardsTo',
-              colour: 'white',
+              color: 'white',
               note: 'Exit',
             },
           ],
