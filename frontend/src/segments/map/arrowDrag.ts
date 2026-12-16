@@ -13,12 +13,11 @@ export type ArrowDrop = { shot: number; position: number }
 // counting from 0.
 export type ArrowStart = ArrowDrop & { order: number }
 
-// What a drag of an arrow reports: moved for each move, onto a shot, and putBack for a drag cancelled after the arrow
-// has moved, with where it was as the drag took it, so it goes back there. A drag that ends as its pointer is lifted
-// keeps the last move.
+// What a drag of an arrow reports: moved for each move, onto a shot, with where the drag took it from. A drag
+// cancelled after the arrow has moved reports a move back to where it started. A drag that ends as its pointer is
+// lifted keeps the last move.
 export type ArrowMoves = {
-  moved: (arrow: string, drop: ArrowDrop) => void
-  putBack: (arrow: string, start: ArrowStart) => void
+  moved: (arrow: string, drop: ArrowDrop, start: ArrowStart) => void
 }
 
 // An arrow a drag can take: its key, where it is drawn, and where it is on the segment.
@@ -119,18 +118,18 @@ export function pressMove(
   points: Point[],
 ):
   | { gesture: NonNullable<DragGesture> }
-  | { arrow: string; drop: ArrowDrop }
+  | { arrow: string; drop: ArrowDrop; start: ArrowStart }
   | null {
   if (press.grab === null) {
     const gesture = dragGesture(press, inDrawing)
     return gesture && { gesture }
   }
   const pointer = inDrawing(press.pointers[0].at)
-  const { arrow, offset } = press.grab
+  const { arrow, start, offset } = press.grab
   const drop =
     pointer &&
     arrowDrop({ x: pointer.x + offset.x, y: pointer.y + offset.y }, points)
-  return drop && { arrow, drop }
+  return drop && { arrow, drop, start }
 }
 
 // What a pointer cancelled, or that loses the drawing's capture, puts back: the arrow its press drags and where it was,

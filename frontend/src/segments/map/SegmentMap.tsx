@@ -45,7 +45,7 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // a click or tap on one, by its key, with where on the page the pointer was, and hover over one, which wins over the
 // station or shot under it. Without it the pointer finds the stations and shots under them. With it and zoomable,
 // arrowMoves reports a drag that starts on an arrow, at any zoom, as it moves the arrow onto the nearest shot (see
-// arrowDrop), and where it was, to put it back, when the drag is cancelled (see ArrowMoves). With zoomable it can be
+// arrowDrop), and a move back to where it was when the drag is cancelled (see ArrowMoves). With zoomable it can be
 // zoomed, with buttons in its corner outside the drawing and with the wheel over it (see useSegmentViewport): the
 // stations spread apart while what is drawn, arrows included, and the hover areas, keep their size. Zoomed, it pans
 // with a drag that doesn't start on an arrow (see useSegmentMapDrag), under a grab cursor. A touch on it is its own and

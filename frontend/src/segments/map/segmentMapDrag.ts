@@ -33,7 +33,7 @@ export type SegmentMapDrag = {
 // threshold (see viewport), and two fingers pan and zoom it together (see twoFingerView). With arrowMoves, a press that
 // takes an arrow drags the arrow instead, at any zoom (see pressDown): past the threshold, each move reports it onto the
 // shot nearest it among points, where the stations are drawn (see pressMove). A drag of an arrow that is cancelled, or
-// loses the drawing's capture, reports where the arrow was, to put it back. The drawing captures each pointer, so a
+// loses the drawing's capture, reports a move back to where the arrow was. The drawing captures each pointer, so a
 // drag carries on outside it until the pointer is lifted or the capture lost. Null where nothing pans.
 export function useSegmentMapDrag(
   gestures: ViewportGestures | null,
@@ -104,7 +104,7 @@ export function useSegmentMapDrag(
       if (step && 'gesture' in step) {
         gestures.show(gestureChange(step.gesture))
       } else if (step) {
-        arrowMoves?.moved(step.arrow, step.drop)
+        arrowMoves?.moved(step.arrow, step.drop, step.start)
       }
       press.current = dragFollowed(moved)
       return true
@@ -113,7 +113,7 @@ export function useSegmentMapDrag(
     cancel: (event) => {
       const putBack = pressPutBack(press.current, event.pointerId)
       if (putBack) {
-        arrowMoves?.putBack(putBack.arrow, putBack.start)
+        arrowMoves?.moved(putBack.arrow, putBack.start, putBack.start)
       }
       lift(event.pointerId)
     },

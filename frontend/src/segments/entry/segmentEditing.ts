@@ -6,7 +6,6 @@ import {
   changeLineMarker,
   moveLineMarker,
   newArrow,
-  putBackLineMarker,
   removeLineMarker,
 } from './lineMarkerDraft'
 import type { LineMarkerChange } from './lineMarkerDraft'
@@ -97,14 +96,11 @@ export function useSegmentEditing() {
     setDraft((previous) => previous && changeLineMarker(previous, key, changes))
   }
 
-  // The changes a drag of an arrow on map mode's segment map makes: each move (see moveLineMarker), and putting it back
-  // where it was when the drag is cancelled (see putBackLineMarker).
+  // The changes a drag of an arrow on map mode's segment map makes (see moveLineMarker).
   const arrowMoves: ArrowMoves = {
-    moved: (key, drop) =>
-      setDraft((previous) => previous && moveLineMarker(previous, key, drop)),
-    putBack: (key, start) =>
+    moved: (key, drop, start) =>
       setDraft(
-        (previous) => previous && putBackLineMarker(previous, key, start),
+        (previous) => previous && moveLineMarker(previous, key, drop, start),
       ),
   }
 

@@ -250,7 +250,7 @@ describe('pressMove', () => {
       'drops the arrow as far from the pointer as it was when taken',
       press(grab, true, false, { x: 140, y: 102 }, { x: 122, y: 98 }),
       shown,
-      { arrow: 'a', drop: { shot: 0, position: 0.25 } },
+      { arrow: 'a', drop: { shot: 0, position: 0.25 }, start },
     ],
     [
       'does nothing on a drawing that isn’t shown',

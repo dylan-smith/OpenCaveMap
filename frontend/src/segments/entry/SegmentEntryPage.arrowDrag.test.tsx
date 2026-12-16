@@ -144,6 +144,20 @@ describe('dragging an arrow on the segment map in map mode', () => {
     expect(rounded(arrowAt())).toEqual(before)
   })
 
+  it('leaves the segment saved when dragged onto another shot and back to where it was', async () => {
+    const user = userEvent.setup()
+    const drawing = await openWithArrow({ user })
+
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: drawing, coords: arrowAt() },
+      { coords: alongShot(0, 0.5) },
+      { coords: shotMiddle(1) },
+      { keys: '[/MouseLeft]' },
+    ])
+
+    expect(wouldPrompt()).toBe(false)
+  })
+
   it('puts it back where it was when the drag is cancelled', async () => {
     const drawing = await openWithArrow()
     const before = rounded(arrowAt())

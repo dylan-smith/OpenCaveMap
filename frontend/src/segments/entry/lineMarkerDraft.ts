@@ -133,14 +133,17 @@ export function removeLineMarker(draft: Draft, key: string): Draft {
       )
 }
 
-// Moves the line marker with this key to where a drag dropped it, which may be another shot, and after the others on
-// that shot, so the one moved last is drawn over them. It keeps its id, so a saved one moved to another shot is saved
-// there. A move to where it already is, of a line marker that has gone, or to a shot the draft doesn't have, leaves the
-// draft as it was.
+// Moves the line marker with this key to where a drag dropped it, given where the drag took it from. Along its own
+// shot only its position changes, and it keeps its place among the others there. Onto another shot it is added after
+// the others there, except on the shot the drag took it from, where it goes back to its place among them, so a drag
+// away and back leaves the draft as it was. It keeps its id, so a saved one moved to another shot is saved there. A
+// move to where it already is, of a line marker that has gone, or to a shot the draft doesn't have, leaves the draft as
+// it was. A cancelled drag is put back by a move to where it started.
 export function moveLineMarker(
   draft: Draft,
   key: string,
   { shot, position }: ArrowDrop,
+  start: ArrowStart,
 ): Draft {
   const found = findLineMarker(draft, key)
   if (
@@ -150,54 +153,25 @@ export function moveLineMarker(
   ) {
     return draft
   }
-  return placeLineMarker(draft, found, shot, position, (lineMarkers, moved) => [
-    ...lineMarkers,
-    moved,
-  ])
-}
-
-// Puts the line marker with this key back where a drag took it from: on its shot, at its position, and in its place
-// among the others there. One already there, one that has gone, or a shot the draft doesn't have, leaves the draft as
-// it was.
-export function putBackLineMarker(
-  draft: Draft,
-  key: string,
-  { shot, position, order }: ArrowStart,
-): Draft {
-  const found = findLineMarker(draft, key)
-  if (
-    found === null ||
-    draft.shots[shot] === undefined ||
-    (found.shot === shot &&
-      found.lineMarker.position === position &&
-      draft.shots[shot].lineMarkers[order]?.key === key)
-  ) {
-    return draft
+  const moved = { ...found.lineMarker, position }
+  if (found.shot === shot) {
+    return withShotLineMarkers(draft, shot, (lineMarkers) =>
+      lineMarkers.map((lineMarker) =>
+        lineMarker.key === key ? moved : lineMarker,
+      ),
+    )
   }
-  return placeLineMarker(draft, found, shot, position, (lineMarkers, put) => [
-    ...lineMarkers.slice(0, order),
-    put,
-    ...lineMarkers.slice(order),
-  ])
-}
-
-// Takes a line marker found in the draft from its shot, and puts it at a position on the shot at this index, among the
-// others there as place says.
-function placeLineMarker(
-  draft: Draft,
-  found: { shot: number; lineMarker: DraftLineMarker },
-  shot: number,
-  position: number,
-  place: (
-    lineMarkers: DraftLineMarker[],
-    placed: DraftLineMarker,
-  ) => DraftLineMarker[],
-): Draft {
   const taken = withShotLineMarkers(draft, found.shot, (lineMarkers) =>
-    lineMarkers.filter((lineMarker) => lineMarker.key !== found.lineMarker.key),
+    lineMarkers.filter((lineMarker) => lineMarker.key !== key),
   )
   return withShotLineMarkers(taken, shot, (lineMarkers) =>
-    place(lineMarkers, { ...found.lineMarker, position }),
+    shot === start.shot
+      ? [
+          ...lineMarkers.slice(0, start.order),
+          moved,
+          ...lineMarkers.slice(start.order),
+        ]
+      : [...lineMarkers, moved],
   )
 }
 
