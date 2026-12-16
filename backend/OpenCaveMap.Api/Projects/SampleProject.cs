@@ -28,7 +28,12 @@ public static class SampleProject
             "Visibility about 12 m, light flow against us. Started at the T where the main line meets the upstream tunnel.",
             [Station(16, "Tie-off at the T"), Station(16.5m), Station(17.5m), Station(18.5m, "line arrow"), Station(19),
                 Station(18.5m, "jump left"), Station(19)],
-            [Shot(12, 45), Shot(9, 62), Shot(15, 78), Shot(11.5m, 110, "restriction"), Shot(12, 95), Shot(6, 70)]),
+            [Shot(12, 45, arrows: [Arrow(0.4, LineMarkerDirection.TowardsFrom, LineMarkerColour.Red, "Exit via the T")]),
+                Shot(9, 62),
+                Shot(15, 78, arrows: [Arrow(1, LineMarkerDirection.TowardsFrom, LineMarkerColour.Yellow)]),
+                Shot(11.5m, 110, "restriction"),
+                Shot(12, 95, arrows: [Arrow(0.5, LineMarkerDirection.TowardsTo, LineMarkerColour.Blue)]),
+                Shot(6, 70)]),
         new(
             new DateOnly(2026, 3, 14),
             null,
@@ -41,7 +46,8 @@ public static class SampleProject
             "Downstream to the sump",
             "Second dive of the resurvey. Silted out on the way back, so the last shot was checked on the next dive.",
             [Station(16), Station(14.5m), Station(13.5m, "cookie"), Station(12.5m), Station(11.5m, "Sump pool, surface above")],
-            [Shot(15, 225), Shot(12, 210), Shot(18, 238), Shot(10, 190, "restriction")]),
+            [Shot(15, 225), Shot(12, 210, arrows: [Arrow(0.6, LineMarkerDirection.TowardsFrom, LineMarkerColour.Red)]),
+                Shot(18, 238), Shot(10, 190, "restriction")]),
     ];
 
     /// <summary>
@@ -66,9 +72,16 @@ public static class SampleProject
         return new ValidStation(Id: null, depth, note);
     }
 
-    private static ValidShot Shot(decimal distance, decimal azimuth, string? note = null)
+    private static ValidShot Shot(
+        decimal distance, decimal azimuth, string? note = null, IReadOnlyList<ValidLineMarker>? arrows = null)
     {
-        return new ValidShot(Id: null, distance, azimuth, ShotType.Permanent, note, LineMarkers: []);
+        return new ValidShot(Id: null, distance, azimuth, ShotType.Permanent, note, LineMarkers: arrows ?? []);
+    }
+
+    private static ValidLineMarker Arrow(
+        double position, LineMarkerDirection direction, LineMarkerColour colour, string? note = null)
+    {
+        return new ValidLineMarker(Id: null, position, direction, colour, note);
     }
 
     private static ValidShot JumpShot(decimal distance, decimal azimuth)

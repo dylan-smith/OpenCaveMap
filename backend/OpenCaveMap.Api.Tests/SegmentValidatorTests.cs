@@ -42,8 +42,20 @@ public class SegmentValidatorTests
                 Name = sample.Name,
                 Note = sample.Note,
                 Stations = [.. sample.Stations.Select(row => new StationRequest { Depth = row.Depth, Note = row.Note })],
-                Shots = [.. sample.Shots.Select(row =>
-                    new ShotRequest { Distance = row.Distance, Azimuth = row.Azimuth, Type = row.Type, Note = row.Note })],
+                Shots = [.. sample.Shots.Select(row => new ShotRequest
+                {
+                    Distance = row.Distance,
+                    Azimuth = row.Azimuth,
+                    Type = row.Type,
+                    Note = row.Note,
+                    LineMarkers = [.. row.LineMarkers.Select(marker => new LineMarkerRequest
+                    {
+                        Position = marker.Position,
+                        Direction = marker.Direction,
+                        Colour = marker.Colour,
+                        Note = marker.Note,
+                    })],
+                })],
             });
 
             Assert.Empty(errors);

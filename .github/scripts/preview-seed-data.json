@@ -17,11 +17,26 @@
           { "depth": 62 }
         ],
         "shots": [
-          { "distance": 40, "azimuth": 45, "type": "permanent" },
+          {
+            "distance": 40,
+            "azimuth": 45,
+            "type": "permanent",
+            "lineMarkers": [{ "position": 0.4, "direction": "towardsFrom", "colour": "red", "note": "Exit via the T" }]
+          },
           { "distance": 30, "azimuth": 62, "type": "permanent" },
-          { "distance": 50, "azimuth": 78, "type": "permanent" },
+          {
+            "distance": 50,
+            "azimuth": 78,
+            "type": "permanent",
+            "lineMarkers": [{ "position": 1, "direction": "towardsFrom", "colour": "yellow" }]
+          },
           { "distance": 37, "azimuth": 110, "type": "permanent", "note": "restriction" },
-          { "distance": 40, "azimuth": 95, "type": "permanent" },
+          {
+            "distance": 40,
+            "azimuth": 95,
+            "type": "permanent",
+            "lineMarkers": [{ "position": 0.5, "direction": "towardsTo", "colour": "blue" }]
+          },
           { "distance": 20, "azimuth": 70, "type": "permanent" }
         ]
       },
@@ -80,7 +95,16 @@
         "shots": [
           { "distance": 12, "azimuth": 160, "type": "permanent" },
           { "distance": 15, "azimuth": 172, "type": "permanent" },
-          { "distance": 9, "azimuth": 148, "type": "permanent", "note": "restriction" },
+          {
+            "distance": 9,
+            "azimuth": 148,
+            "type": "permanent",
+            "note": "restriction",
+            "lineMarkers": [
+              { "position": 1, "direction": "towardsFrom", "colour": "orange" },
+              { "position": 1, "direction": "towardsFrom", "colour": "white", "note": "Team B" }
+            ]
+          },
           { "distance": 18, "azimuth": 135, "type": "permanent" },
           { "distance": 12, "azimuth": 141, "type": "permanent" }
         ]
