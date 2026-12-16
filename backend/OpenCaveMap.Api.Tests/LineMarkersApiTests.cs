@@ -112,26 +112,6 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         AssertJson(LineMarkers(saved).ToJsonString(), LineMarkers(await GetJsonAsync(client, url)));
     }
 
-    // Shot 2 holds the newest line marker. Shot 1's first, which is older, is sent after it under shot 2, as a drag onto
-    // shot 2 would leave it, and stays after it.
-    [Fact]
-    public async Task Replace_KeepsEachShotsLineMarkersInTheOrderSent()
-    {
-        using var client = TestApi.SignInAsNewUser(webFactory);
-        var projectId = await CreateProjectAsync(client);
-        var segment = await CreateWithLineMarkersAsync(client, projectId);
-        var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
-        var (older, newer) = (LineMarkerId(segment, 0, 0), LineMarkerId(segment, 1, 0));
-        var body = segment.DeepClone();
-        var moved = body["shots"]![0]!["lineMarkers"]![0]!.DeepClone();
-        body["shots"]![0]!["lineMarkers"]!.AsArray().RemoveAt(0);
-        body["shots"]![1]!["lineMarkers"]!.AsArray().Add(moved);
-
-        await PutJsonAsync(client, url, body);
-
-        Assert.Equal([newer, older], Ids((await GetJsonAsync(client, url))["shots"]![1]!["lineMarkers"]));
-    }
-
     // A line marker of another segment, the user's own or another user's, can't be moved into this one.
     [Fact]
     public async Task Replace_RejectsLineMarkersOfAnotherSegment_AndChangesNothing()

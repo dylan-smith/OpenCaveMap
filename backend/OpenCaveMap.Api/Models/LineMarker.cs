@@ -14,11 +14,6 @@ public class LineMarker
     public Shot Shot { get; set; } = null!;
 
     /// <summary>
-    /// Counts from 0 among its shot's line markers, in the order they were last sent.
-    /// </summary>
-    public int Ordinal { get; set; }
-
-    /// <summary>
     /// A fraction along the shot, from 0 at the station it runs from to 1 at the one it runs to (ADR 0004). Not a
     /// distance, so it has no unit.
     /// </summary>
