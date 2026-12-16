@@ -1,4 +1,4 @@
-import type { LineMarkerColour, LineMarkerDirection } from '../api'
+import type { LineMarkerColor, LineMarkerDirection } from '../api'
 import { pointAlong } from './shotFraction'
 import type { Point } from './stationPositions'
 
@@ -8,7 +8,7 @@ export type MapLineMarker = {
   shot: number
   position: number
   direction: LineMarkerDirection
-  colour: LineMarkerColour
+  color: LineMarkerColor
 }
 
 // Where an arrow is drawn, in the drawing's units, and its rotation in degrees from pointing east, clockwise as the
@@ -52,7 +52,7 @@ export function placedArrows(
     return lineMarker.shot + 1 < points.length && typeof azimuth === 'number'
       ? [
           {
-            colour: lineMarker.colour,
+            color: lineMarker.color,
             ...arrowPlace(
               points[lineMarker.shot],
               points[lineMarker.shot + 1],

@@ -10,7 +10,7 @@ type RowMenuItem = {
   text: string
   onChoose: () => void
   disabled?: boolean
-  // Shown in the error colour, as an action that takes something away.
+  // Shown in the error color, as an action that takes something away.
   destructive?: boolean
 }
 

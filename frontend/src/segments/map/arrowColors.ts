@@ -1,9 +1,9 @@
-import type { LineMarkerColour } from '../api'
+import type { LineMarkerColor } from '../api'
 
-// How a segment map paints an arrow of each colour: filled with the colour, and outlined in black or white, whichever
+// How a segment map paints an arrow of each color: filled with the color, and outlined in black or white, whichever
 // stands out against it, so a white or black arrow shows on any background.
-export const arrowColours: Record<
-  LineMarkerColour,
+export const arrowColors: Record<
+  LineMarkerColor,
   { fill: string; outline: string }
 > = {
   white: { fill: '#ffffff', outline: '#000000' },

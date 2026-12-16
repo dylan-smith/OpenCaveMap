@@ -56,7 +56,7 @@ public static class SegmentReplacement
                 lineMarker.Ordinal = ordinal;
                 lineMarker.Position = lineMarkerRow.Position;
                 lineMarker.Direction = lineMarkerRow.Direction;
-                lineMarker.Colour = lineMarkerRow.Colour;
+                lineMarker.Color = lineMarkerRow.Color;
                 lineMarker.Note = lineMarkerRow.Note;
             }
         }

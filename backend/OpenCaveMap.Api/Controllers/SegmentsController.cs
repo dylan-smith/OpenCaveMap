@@ -237,6 +237,6 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
                     [.. shot.LineMarkers
                         .OrderBy(lineMarker => lineMarker.Ordinal)
                         .Select(lineMarker => new LineMarkerResponse(
-                            lineMarker.Id, lineMarker.Position, lineMarker.Direction, lineMarker.Colour, lineMarker.Note))]))]);
+                            lineMarker.Id, lineMarker.Position, lineMarker.Direction, lineMarker.Color, lineMarker.Note))]))]);
     }
 }

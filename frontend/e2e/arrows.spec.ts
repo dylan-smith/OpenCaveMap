@@ -49,7 +49,7 @@ test.describe('Arrows', () => {
       .click()
 
     await expect(arrows).toHaveCount(1)
-    await expect(arrows).toHaveAttribute('data-colour', 'red')
+    await expect(arrows).toHaveAttribute('data-color', 'red')
     // Drawn a quarter along shot 1.2, where it was clicked.
     const centre = async () => {
       const placed = (await arrows.boundingBox())!
@@ -63,7 +63,7 @@ test.describe('Arrows', () => {
     await openSegmentEntry(page, entry, 'map')
 
     await expect(arrows).toHaveCount(1)
-    await expect(arrows).toHaveAttribute('data-colour', 'red')
+    await expect(arrows).toHaveAttribute('data-color', 'red')
     expect(await centre()).toBeCloseTo(box.x + box.width / 4, -1)
   })
 })
