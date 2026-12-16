@@ -8,6 +8,7 @@ import {
   inMapMode,
   mockApi,
   savedSegment,
+  smallMap,
   wideScreen,
   wouldPrompt,
 } from '../fixtures'
@@ -36,12 +37,13 @@ afterEach(() => {
 })
 
 // Saved segment 3, with stations 3.0 to 3.2 joined by shots 3.1, a permanent shot, and 3.2, a jump shot, opens in map
-// mode on a wide screen.
+// mode on a wide screen, whose width this returns.
 async function openInMapMode(api: Parameters<typeof mockApi>[0] = {}) {
-  wideScreen()
+  const width = wideScreen()
   mockApi(api)
   renderAt('/projects/7/segments/12')
   await screen.findByRole('heading', { name: 'Segment 3' })
+  return width
 }
 
 // The segment map's shot lines. While a menu is open the rest of the screen is hidden from assistive technology, so
@@ -144,6 +146,26 @@ describe('marking a shot’s type from the segment map in map mode', () => {
     await user.pointer({ target: drawing, coords: stationAt(1) })
     expect(highlightedRows()).toEqual(['Station 3.1'])
     expect(screen.getByText('Station 3.1 · 12.35 m')).toBeVisible()
+  })
+
+  it('closes the menu when a narrowed screen drops to edit mode, and doesn’t open it again back in map mode', async () => {
+    const user = userEvent.setup()
+    const width = await openInMapMode()
+    await clickOn(shotMiddle(1))
+    expect(screen.getByRole('menu', { name: 'Shot 3.2' })).toBeInTheDocument()
+
+    width.resize(1000)
+
+    expect(inEditMode()).toBe(true)
+    expect(screen.queryByRole('menu')).toBeNull()
+    await user.pointer({ target: mapDrawing(3), coords: stationAt(1) })
+    expect(highlightedRows()).toEqual(['Station 3.1'])
+    expect(screen.getByText('Station 3.1 · 12.35 m')).toBeVisible()
+
+    width.resize(1280)
+    await user.click(smallMap())
+    await waitFor(() => expect(inMapMode()).toBe(true))
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 
   it('leaves the segment unchanged when the shot’s own type is chosen', async () => {

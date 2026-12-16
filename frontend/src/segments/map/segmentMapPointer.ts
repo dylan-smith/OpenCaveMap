@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { MouseEvent, PointerEvent } from 'react'
 import {
+  clickedShot,
   drawingPoint,
   hovers,
   pointerTarget,
@@ -18,9 +19,9 @@ type Resting = { element: SVGSVGElement; at: Point }
 // touch reports nothing (see hovers). As the stations move under a pointer that rests on the drawing, as they do in a
 // zoom's transition, what is under it is found again each time they are drawn. With a drag (see useSegmentMapDrag) the
 // drawing passes its presses to it as well, and reports hover's end as a drag starts and nothing during it, until the
-// pointer next moves after it. onShotClick reports a click or tap on a shot, found as hover finds it, with where on the
-// page the pointer was. A touch reports it too, though it doesn't hover, and a click on a station or on nothing, or
-// one that ends a drag, reports nothing. With no callbacks and no drag the drawing gets no handlers.
+// pointer next moves after it. onShotClick reports the shot a click or tap picks (see clickedShot), found as hover finds
+// it, with where on the page the pointer was. A touch reports it too, though it doesn't hover. With no callbacks and no
+// drag the drawing gets no handlers.
 export function useSegmentMapPointer(
   points: Point[],
   drawing: { width: number; height: number },
@@ -94,11 +95,12 @@ export function useSegmentMapPointer(
     ...(onShotClick && {
       onClick: (event: MouseEvent<SVGSVGElement>) => {
         const at = { x: event.clientX, y: event.clientY }
-        const target = dragged.current
-          ? undefined
-          : targetAt({ element: event.currentTarget, at })
-        if (target !== undefined && 'shot' in target) {
-          onShotClick(target.shot, at)
+        const shot = clickedShot(
+          targetAt({ element: event.currentTarget, at }),
+          dragged.current,
+        )
+        if (shot !== null) {
+          onShotClick(shot, at)
         }
       },
     }),

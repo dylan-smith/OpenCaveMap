@@ -55,18 +55,22 @@ export function useSegmentEditing() {
     }
   }
 
-  function updateShot(key: string, changes: Partial<DraftShot>) {
-    setDraft((previous) => previous && changeShot(previous, key, changes))
-    clearFieldMessages(
-      Object.keys(changes).map((field) => rowField(key, field)),
-    )
+  function clearShotMessages(key: string, fields: string[]) {
+    clearFieldMessages(fields.map((field) => rowField(key, field)))
   }
 
-  // The change the Type dropdown makes, made only where the shot hasn't got the type already, so choosing the one it has
-  // is no edit (see changeShotType).
+  function updateShot(key: string, changes: Partial<DraftShot>) {
+    setDraft((previous) => previous && changeShot(previous, key, changes))
+    clearShotMessages(key, Object.keys(changes))
+  }
+
+  // The change the shot type menu makes, which clears the type's message, as the Type dropdown's does, only where it
+  // changes the draft.
   function updateShotType(key: string, type: ShotType) {
-    if (draft !== null && changeShotType(draft, key, type) !== draft) {
-      updateShot(key, { type })
+    const changed = draft && changeShotType(draft, key, type)
+    if (changed !== draft) {
+      setDraft(changed)
+      clearShotMessages(key, ['type'])
     }
   }
 

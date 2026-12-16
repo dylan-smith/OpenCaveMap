@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest'
+import { toDraft } from './segmentDraft'
+import { shotTypeMenu } from './shotTypeMenuState'
+
+// Two stations and the jump shot between them. Row keys come from a counter, so the table names the shot by position.
+const draft = toDraft({
+  id: 12,
+  number: 3,
+  surveyDate: '2026-11-21',
+  name: 'Side passage',
+  note: null,
+  unitSystem: 'metric',
+  stations: [
+    { id: 101, depth: 3, note: null },
+    { id: 102, depth: 12, note: null },
+  ],
+  shots: [{ id: 201, distance: 30, azimuth: 45, type: 'jump', note: null }],
+})
+const shot = draft.shots[0].key
+const at = { x: 120, y: 80 }
+
+describe('shotTypeMenu', () => {
+  it.each([
+    ['nothing with no draft', null, { row: shot, at }, null],
+    ['nothing with no menu opened', draft, null, null],
+    [
+      'the opened shot’s label and type, where it was opened',
+      draft,
+      { row: shot, at },
+      { row: shot, label: 'Shot 3.1', type: 'jump', at },
+    ],
+    [
+      'nothing for a shot gone from the draft',
+      draft,
+      { row: 'row-removed', at },
+      null,
+    ],
+  ])('shows %s', (_, from, place, expected) => {
+    expect(shotTypeMenu(from, place)).toEqual(expected)
+  })
+})

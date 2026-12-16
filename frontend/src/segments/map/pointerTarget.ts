@@ -63,6 +63,18 @@ export function hovers(pointerType: string) {
   return pointerType !== 'touch'
 }
 
+// The shot a click or tap on the drawing picks, by its position along the segment, given what it is over (see
+// pointerTarget) and whether it ends a drag of the drawing. A click that ends a drag picks nothing, wherever the drag
+// let go, and so does one on a station or on nothing.
+export function clickedShot(
+  target: SegmentMapHighlight | undefined,
+  endsDrag: boolean,
+): number | null {
+  return !endsDrag && target !== undefined && 'shot' in target
+    ? target.shot
+    : null
+}
+
 // Whether two targets are the same station or shot, or both nothing.
 export function sameTarget(
   a: SegmentMapHighlight | undefined,

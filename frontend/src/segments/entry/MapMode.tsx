@@ -93,7 +93,7 @@ function MapMode({
           onHover={rowFocus.mapHovered}
           onHoverEnd={rowFocus.hoverEnded}
           tooltip={rowFocus.mapTooltip}
-          onShotClick={shotTypeMenu.opened}
+          onShotClick={shotTypeMenu.shotClicked}
           zoomable
         />
         <ShotTypeMenu

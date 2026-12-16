@@ -7,7 +7,7 @@ import Typography from '@mui/material/Typography'
 import { useId } from 'react'
 import type { ShotType } from '../api'
 import { shotTypes } from './segmentDraft'
-import type { OpenMenu } from './shotTypeMenuState'
+import type { MenuContents } from './shotTypeMenuState'
 
 // The shot type menu, open at the pointer on a shot of the segment map: headed with the shot's label, which names the
 // menu, and listing the shot types the Type dropdown offers, with the shot's own ticked and focused. Escape or a click
@@ -17,7 +17,7 @@ function ShotTypeMenu({
   onChoose,
   onClose,
 }: {
-  menu: OpenMenu | null
+  menu: MenuContents | null
   onChoose: (type: ShotType) => void
   onClose: () => void
 }) {
