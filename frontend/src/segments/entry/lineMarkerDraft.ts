@@ -132,6 +132,34 @@ export function removeLineMarker(draft: Draft, key: string): Draft {
       )
 }
 
+// Moves the line marker with this key to a fraction along the shot at this position along the segment, which may be
+// another shot, and after the others on that shot, so the one moved last is drawn over them. It keeps its id, so a
+// saved one moved to another shot is saved there. A move to where it already is, of a line marker that has gone, or to
+// a shot the draft doesn't have, leaves the draft as it was.
+export function moveLineMarker(
+  draft: Draft,
+  key: string,
+  shot: number,
+  position: number,
+): Draft {
+  const found = findLineMarker(draft, key)
+  if (
+    found === null ||
+    draft.shots[shot] === undefined ||
+    (found.shot === shot && found.lineMarker.position === position)
+  ) {
+    return draft
+  }
+  const moved = { ...found.lineMarker, position }
+  const taken = withShotLineMarkers(draft, found.shot, (lineMarkers) =>
+    lineMarkers.filter((lineMarker) => lineMarker.key !== key),
+  )
+  return withShotLineMarkers(taken, shot, (lineMarkers) => [
+    ...lineMarkers,
+    moved,
+  ])
+}
+
 function withShotLineMarkers(
   draft: Draft,
   index: number,

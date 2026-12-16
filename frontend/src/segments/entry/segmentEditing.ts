@@ -3,6 +3,7 @@ import type { ShotType } from '../api'
 import {
   addLineMarker,
   changeLineMarker,
+  moveLineMarker,
   newArrow,
   removeLineMarker,
 } from './lineMarkerDraft'
@@ -94,6 +95,14 @@ export function useSegmentEditing() {
     setDraft((previous) => previous && changeLineMarker(previous, key, changes))
   }
 
+  // The change a drag of an arrow on map mode's segment map makes, to a fraction along the shot at this position along
+  // the segment (see moveLineMarker).
+  function moveArrow(key: string, shot: number, position: number) {
+    setDraft(
+      (previous) => previous && moveLineMarker(previous, key, shot, position),
+    )
+  }
+
   function removeArrow(key: string) {
     setDraft((previous) => previous && removeLineMarker(previous, key))
   }
@@ -155,6 +164,7 @@ export function useSegmentEditing() {
     updateShotType,
     addArrow,
     changeArrow,
+    moveArrow,
     removeArrow,
     addShotAndStation,
     stationChange,

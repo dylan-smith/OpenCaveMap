@@ -28,8 +28,9 @@ export type SegmentMapPointerCallbacks = {
 // drawing. arrows are those the pointer can be over, in the order drawn, and none leaves the pointer to the stations and
 // shots under them. A touch reports nothing (see hovers). As the stations move under a pointer that rests on the
 // drawing, as they do in a zoom's transition, what is under it is found again each time they are drawn. With a drag
-// (see useSegmentMapDrag) the drawing passes its presses to it as well, and reports hover's end as a drag starts and
-// nothing during it, until the pointer next moves after it. A click or tap is found as hover finds it (see
+// (see useSegmentMapDrag) the drawing passes its presses to it as well, each with the arrow it lands on, if any, and
+// reports hover's end as a drag starts and nothing during it, so no tooltip shows while an arrow is dragged, until the
+// pointer next moves after it. A click or tap is found as hover finds it (see
 // clickedTarget): onArrowClick reports one on an arrow, with where on the page the pointer was, and onShotClick one on a
 // shot, with where the pointer was and the fraction along the shot nearest it (see shotFraction). A touch reports
 // them too, though it doesn't hover. With no callbacks and no drag the drawing gets no handlers.
@@ -132,7 +133,11 @@ export function useSegmentMapPointer(
     ...(drag && {
       onPointerDown: (event: PointerEvent<SVGSVGElement>) => {
         dragged.current = false
-        drag.down(event)
+        const target = targetAt({
+          element: event.currentTarget,
+          at: { x: event.clientX, y: event.clientY },
+        })
+        drag.down(event, target && 'arrow' in target ? target.arrow : null)
       },
       onPointerUp: drag.up,
       onPointerCancel: drag.up,

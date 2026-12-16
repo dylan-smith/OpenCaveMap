@@ -8,6 +8,7 @@ import { fitToBox } from './fitToBox'
 import type { SegmentMapTarget } from './pointerTarget'
 import ViewportButtons from './ViewportButtons'
 import { useSegmentMapDrag } from './segmentMapDrag'
+import type { ArrowMove } from './segmentMapDrag'
 import { useSegmentMapPointer } from './segmentMapPointer'
 import { useSegmentViewport } from './segmentViewport'
 import { shotDashes } from './shotStroke'
@@ -42,11 +43,13 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // reports a click or tap on a shot, found as hover finds it, with where on the page the pointer was and the fraction
 // along the shot nearest it, and nothing for a station or empty space. Only with onArrowClick are the arrows reported:
 // a click or tap on one, by its key, with where on the page the pointer was, and hover over one, which wins over the
-// station or shot under it. Without it the pointer finds the stations and shots under them. With zoomable it can be
+// station or shot under it. Without it the pointer finds the stations and shots under them. With it and zoomable,
+// onArrowMove reports a drag that starts on an arrow, at any zoom, as it moves the arrow onto the nearest shot (see
+// arrowDrop), by its key, the shot's position along the segment and the fraction along it. With zoomable it can be
 // zoomed, with buttons in its corner outside the drawing and with the wheel over it (see useSegmentViewport): the
 // stations spread apart while what is drawn, arrows included, and the hover areas, keep their size. Zoomed, it pans
-// with a drag (see useSegmentMapDrag), under a grab cursor. A touch on it is its own and never scrolls the page: one
-// finger pans it and two pan and zoom it.
+// with a drag that doesn't start on an arrow (see useSegmentMapDrag), under a grab cursor. A touch on it is its own and
+// never scrolls the page: one finger pans it, or drags an arrow it lands on, and two pan and zoom it.
 function SegmentMap({
   readings,
   lineMarkers = [],
@@ -61,6 +64,7 @@ function SegmentMap({
   tooltip,
   onShotClick,
   onArrowClick,
+  onArrowMove,
   zoomable = false,
 }: {
   readings: SegmentReadings
@@ -76,6 +80,7 @@ function SegmentMap({
   tooltip?: string
   onShotClick?: (shot: number, at: Point, fraction: number) => void
   onArrowClick?: (arrow: string, at: Point) => void
+  onArrowMove?: ArrowMove
   zoomable?: boolean
 }) {
   const { ref: boxRef, size: boxSize } = useBoxSize<HTMLDivElement>(fill)
@@ -99,7 +104,12 @@ function SegmentMap({
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
   const arrows = placedArrows(points, readings.shots, lineMarkers)
-  const drag = useSegmentMapDrag(gestures, { width, height })
+  const drag = useSegmentMapDrag(
+    gestures,
+    { width, height },
+    points,
+    onArrowClick === undefined ? undefined : onArrowMove,
+  )
   const pointer = useSegmentMapPointer(
     points,
     onArrowClick === undefined ? [] : arrows,
