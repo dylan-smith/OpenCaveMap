@@ -1,7 +1,13 @@
 import { segmentRejectedMessage } from '../api'
 import type { SegmentErrors } from '../api'
 import { incompleteDateMessage } from '../surveyDate'
-import { readNumber, rowField, shotRemovedWith } from './segmentDraft'
+import { arrowHeading } from './arrowWording'
+import {
+  readNumber,
+  rowField,
+  shotLabel,
+  shotRemovedWith,
+} from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
 // The messages from a rejected save, placed on the screen. fields holds one message per field, keyed by surveyDate,
@@ -36,13 +42,33 @@ function fieldForPath(sent: Draft, path: string) {
   return row && fields.includes(field) ? rowField(row.key, field) : null
 }
 
+// What a message about a shot's line markers belongs to, as a general message names it, since they have no field on
+// the screen: the shot, as in "Shot 3.2", for a path such as shots[1].lineMarkers, and its arrow, as in "Arrow on Shot
+// 3.2", for one of a line marker's fields, such as shots[1].lineMarkers[0].note. Null for any other path, or a shot
+// the draft that was sent hasn't got.
+function lineMarkerOwner(sent: Draft, path: string) {
+  const match = /^shots\[(\d+)\]\.lineMarkers(\[\d+\]\.\w+)?$/.exec(path)
+  if (match === null || Number(match[1]) >= sent.shots.length) {
+    return null
+  }
+  const shot = Number(match[1])
+  return match[2] === undefined
+    ? shotLabel(sent, shot)
+    : arrowHeading(sent, shot)
+}
+
 export function placeMessages(sent: Draft, errors: SegmentErrors): Messages {
   const fields: Record<string, string> = {}
   const general: string[] = []
   for (const [path, messages] of Object.entries(errors)) {
     const field = fieldForPath(sent, path)
     if (field === null) {
-      general.push(...messages)
+      const owner = lineMarkerOwner(sent, path)
+      general.push(
+        ...messages.map((message) =>
+          owner === null ? message : `${owner}: ${message}`,
+        ),
+      )
     } else {
       fields[field] = messages.join(' ')
     }

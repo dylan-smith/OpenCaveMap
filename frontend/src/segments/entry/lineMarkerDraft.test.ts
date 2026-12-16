@@ -67,7 +67,7 @@ describe('newArrow', () => {
 })
 
 describe('toDraftLineMarkers', () => {
-  it('gives each line lineMarker a key of its own, and a missing note as blank', () => {
+  it('gives each line marker a key of its own, and a missing note as blank', () => {
     const [first, second] = toDraftLineMarkers([
       { id: 1, position: 0, direction: 'towardsTo', colour: 'red', note: null },
       { id: 2, position: 1, direction: 'towardsTo', colour: 'red', note: 'A' },
@@ -86,7 +86,7 @@ describe('addLineMarker', () => {
       1,
       [[], ['white', 'red']],
     ],
-  ])('adds the line lineMarker to %s only', (_, index, colours) => {
+  ])('adds the line marker to %s only', (_, index, colours) => {
     const from = draft()
 
     const added = addLineMarker(from, from.shots[index].key, newArrow(0.25))
@@ -104,7 +104,7 @@ describe('addLineMarker', () => {
 })
 
 describe('draftLineMarkers', () => {
-  it("gives the segment map each line lineMarker with its shot's position along the segment", () => {
+  it("gives the segment map each line marker with its shot's position along the segment", () => {
     const from = draft()
     const arrow = newArrow(0.25)
     const added = addLineMarker(from, from.shots[0].key, arrow)
@@ -129,7 +129,7 @@ describe('draftLineMarkers', () => {
 })
 
 // Each shot's line markers, by colour, direction and note.
-const markers = (changed: Draft) =>
+const lineMarkerSummaries = (changed: Draft) =>
   changed.shots.map((shot) =>
     shot.lineMarkers.map(({ colour, direction, note }) =>
       `${colour} ${direction} ${note}`.trim(),
@@ -146,7 +146,7 @@ function twoArrows() {
 }
 
 describe('findLineMarker', () => {
-  it('finds a line lineMarker with its shot’s position along the segment, and nothing for one that has gone', () => {
+  it('finds a line marker with its shot’s position along the segment, and nothing for one that has gone', () => {
     const { from, white } = twoArrows()
 
     expect(findLineMarker(from, white)).toEqual({
@@ -160,27 +160,26 @@ describe('findLineMarker', () => {
 describe('changeLineMarker', () => {
   it.each([
     [
-      'its direction, and moves it over the others on its shot',
+      'its direction, keeping its place on its shot',
       { direction: 'towardsFrom' as const },
-      ['red towardsFrom', 'white towardsFrom'],
+      ['white towardsFrom', 'red towardsFrom'],
     ],
     [
       'its colour',
       { colour: 'blue' as const },
-      ['red towardsFrom', 'blue towardsTo'],
+      ['blue towardsTo', 'red towardsFrom'],
     ],
     [
       'its note',
       { note: 'Exit 200m' },
-      ['red towardsFrom', 'white towardsTo Exit 200m'],
+      ['white towardsTo Exit 200m', 'red towardsFrom'],
     ],
   ])('changes %s', (_, changes, expected) => {
     const { from, white } = twoArrows()
 
-    expect(markers(changeLineMarker(from, white, changes))).toEqual([
-      [],
-      expected,
-    ])
+    expect(lineMarkerSummaries(changeLineMarker(from, white, changes))).toEqual(
+      [[], expected],
+    )
   })
 
   it.each([
@@ -192,7 +191,7 @@ describe('changeLineMarker', () => {
     expect(changeLineMarker(from, white, changes)).toBe(from)
   })
 
-  it('leaves the draft as it was for a line lineMarker that has gone', () => {
+  it('leaves the draft as it was for a line marker that has gone', () => {
     const { from } = twoArrows()
 
     expect(
@@ -202,16 +201,16 @@ describe('changeLineMarker', () => {
 })
 
 describe('removeLineMarker', () => {
-  it('removes the line lineMarker, keeping the others on its shot', () => {
+  it('removes the line marker, keeping the others on its shot', () => {
     const { from, white } = twoArrows()
 
-    expect(markers(removeLineMarker(from, white))).toEqual([
+    expect(lineMarkerSummaries(removeLineMarker(from, white))).toEqual([
       [],
       ['red towardsFrom'],
     ])
   })
 
-  it('leaves the draft as it was for a line lineMarker that has gone', () => {
+  it('leaves the draft as it was for a line marker that has gone', () => {
     const { from } = twoArrows()
 
     expect(removeLineMarker(from, 'line-marker-removed')).toBe(from)

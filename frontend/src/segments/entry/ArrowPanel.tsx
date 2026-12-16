@@ -108,7 +108,6 @@ function ArrowPanel({
           <TextField
             label="Note"
             size="small"
-            multiline
             value={panel.note}
             onChange={(event) => onChange({ note: event.target.value })}
           />

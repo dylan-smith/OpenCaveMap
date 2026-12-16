@@ -6,6 +6,7 @@ import { fill } from '../../test/fill'
 import {
   mockApi,
   openSavedSegment,
+  rejected,
   savedSegment,
   segmentWithArrow,
   wideScreen,
@@ -130,5 +131,25 @@ describe('arrows on the segment entry screen', () => {
         },
       ],
     })
+  })
+
+  it('names the arrow a rejected save’s message about it belongs to', async () => {
+    const user = userEvent.setup()
+    mockApi({
+      saved: segmentWithArrow(),
+      onReplace: () =>
+        rejected({
+          'shots[1].lineMarkers[0].note': [
+            'Note must be 500 characters or fewer.',
+          ],
+        }),
+    })
+    await openSavedSegment()
+
+    await user.click(screen.getByRole('button', { name: 'Save segment' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Arrow on Shot 3.2: Note must be 500 characters or fewer.',
+    )
   })
 })

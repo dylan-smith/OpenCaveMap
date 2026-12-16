@@ -82,7 +82,7 @@ export function addLineMarker(
     : draft
 }
 
-// The line lineMarker with this key, and its shot's position along the segment, or null where it has gone from the draft.
+// The line marker with this key, and its shot's position along the segment, or null where it has gone from the draft.
 export function findLineMarker(draft: Draft, key: string) {
   for (const [shot, row] of draft.shots.entries()) {
     const lineMarker = row.lineMarkers.find((found) => found.key === key)
@@ -98,8 +98,8 @@ export type LineMarkerChange = Partial<
   Pick<DraftLineMarker, 'direction' | 'colour' | 'note'>
 >
 
-// Changes the line lineMarker with this key, and moves it after the others on its shot, so the one changed last is drawn
-// over them. A change to what it already is, or to a line lineMarker that has gone, leaves the draft as it was.
+// Changes the line marker with this key, keeping its place among the others on its shot. A change to what it already
+// is, or to a line marker that has gone, leaves the draft as it was.
 export function changeLineMarker(
   draft: Draft,
   key: string,
@@ -115,14 +115,14 @@ export function changeLineMarker(
   ) {
     return draft
   }
-  const changed = { ...found.lineMarker, ...changes }
-  return withShotLineMarkers(draft, found.shot, (lineMarkers) => [
-    ...lineMarkers.filter((lineMarker) => lineMarker.key !== key),
-    changed,
-  ])
+  return withShotLineMarkers(draft, found.shot, (lineMarkers) =>
+    lineMarkers.map((lineMarker) =>
+      lineMarker.key === key ? { ...lineMarker, ...changes } : lineMarker,
+    ),
+  )
 }
 
-// Removes the line lineMarker with this key. One that has gone leaves the draft as it was.
+// Removes the line marker with this key. One that has gone leaves the draft as it was.
 export function removeLineMarker(draft: Draft, key: string): Draft {
   const found = findLineMarker(draft, key)
   return found === null
@@ -145,7 +145,7 @@ function withShotLineMarkers(
   }
 }
 
-// The line lineMarkers the segment map draws, each with its shot's position along the segment, shot by shot.
+// The line markers the segment map draws, each with its shot's position along the segment, shot by shot.
 export function draftLineMarkers(draft: Draft): MapLineMarker[] {
   return draft.shots.flatMap((shot, index) =>
     shot.lineMarkers.map(({ key, position, direction, colour }) => ({
