@@ -22,12 +22,6 @@ const points: Point[] = [
   { x: 200, y: 200 },
 ]
 
-// A shot drawn east 40 from the origin, short enough that a quarter of it, 10, is less than a station's reach.
-const shortShot: Point[] = [
-  { x: 0, y: 0 },
-  { x: 40, y: 0 },
-]
-
 describe('arrowDrop', () => {
   it.each<[string, Point, Point[], ArrowDrop | null]>([
     [
@@ -43,28 +37,10 @@ describe('arrowDrop', () => {
       { shot: 1, position: 0.6 },
     ],
     [
-      'snapped to the station a shot runs from, when close to it',
+      'where it is dropped close to a station, not at the station',
       { x: 108, y: 105 },
       points,
-      { shot: 0, position: 0 },
-    ],
-    [
-      'snapped to the station a shot runs to, when close to it',
-      { x: 190, y: 98 },
-      points,
-      { shot: 0, position: 1 },
-    ],
-    [
-      'snapped to a station of a short shot within a quarter of its length',
-      { x: 9, y: 0 },
-      shortShot,
-      { shot: 0, position: 0 },
-    ],
-    [
-      'along a short shot beyond a quarter of its length, though within a station’s reach',
-      { x: 11, y: 0 },
-      shortShot,
-      { shot: 0, position: 0.275 },
+      { shot: 0, position: 0.08 },
     ],
     [
       'beyond the end of the segment, at its first station',
@@ -73,16 +49,16 @@ describe('arrowDrop', () => {
       { shot: 0, position: 0 },
     ],
     [
-      'at a station two shots share, on the first shot, which the point is nearer',
+      'near a station two shots share, on the first shot, which the point is nearer',
       { x: 195, y: 103 },
       points,
-      { shot: 0, position: 1 },
+      { shot: 0, position: 0.95 },
     ],
     [
-      'at a station two shots share, on the second shot, which the point is nearer',
+      'near a station two shots share, on the second shot, which the point is nearer',
       { x: 197, y: 106 },
       points,
-      { shot: 1, position: 0 },
+      { shot: 1, position: 0.06 },
     ],
     [
       'beyond a station two shots end at, on the first of them',
