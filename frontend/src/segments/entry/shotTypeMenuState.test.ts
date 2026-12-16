@@ -24,10 +24,15 @@ describe('shotTypeMenu', () => {
     ['nothing with no draft', null, { row: shot, at }, null],
     ['nothing with no menu opened', draft, null, null],
     [
-      'the opened shot’s label and type, where it was opened',
+      'the opened shot’s label and its item for the shot’s type, where it was opened',
       draft,
       { row: shot, at },
-      { row: shot, label: 'Shot 3.1', type: 'jump', at },
+      {
+        row: shot,
+        label: 'Shot 3.1',
+        item: { text: 'Mark as permanent shot', type: 'permanent' },
+        at,
+      },
     ],
     [
       'nothing for a shot gone from the draft',

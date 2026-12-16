@@ -1,24 +1,21 @@
-import Check from '@mui/icons-material/Check'
-import ListItemIcon from '@mui/material/ListItemIcon'
 import MenuItem from '@mui/material/MenuItem'
 import MenuList from '@mui/material/MenuList'
 import Popover from '@mui/material/Popover'
 import Typography from '@mui/material/Typography'
 import { useId } from 'react'
-import type { ShotType } from '../api'
-import { shotTypes } from './segmentDraft'
 import type { MenuContents } from './shotTypeMenuState'
 
 // The shot type menu, open at the pointer on a shot of the segment map: headed with the shot's label, which names the
-// menu, and listing the shot types the Type dropdown offers, with the shot's own ticked and focused. Escape or a click
-// elsewhere closes it with no change. The heading is outside the menu's list, so the list holds only its items.
+// menu, and holding the one item edit mode's shot menu holds, focused, which marks the shot as the other type. Escape
+// or a click elsewhere closes it with no change. The heading is outside the menu's list, so the list holds only its
+// item.
 function ShotTypeMenu({
   menu,
   onChoose,
   onClose,
 }: {
   menu: MenuContents | null
-  onChoose: (type: ShotType) => void
+  onChoose: () => void
   onClose: () => void
 }) {
   const headingId = useId()
@@ -41,26 +38,8 @@ function ShotTypeMenu({
         >
           {menu.label}
         </Typography>
-        <MenuList
-          aria-labelledby={headingId}
-          autoFocusItem
-          variant="selectedMenu"
-          dense
-        >
-          {shotTypes.map(({ value, name }) => (
-            <MenuItem
-              key={value}
-              role="menuitemradio"
-              aria-checked={value === menu.type}
-              selected={value === menu.type}
-              onClick={() => onChoose(value)}
-            >
-              <ListItemIcon>
-                {value === menu.type && <Check fontSize="small" />}
-              </ListItemIcon>
-              {name}
-            </MenuItem>
-          ))}
+        <MenuList aria-labelledby={headingId} autoFocusItem dense>
+          <MenuItem onClick={onChoose}>{menu.item.text}</MenuItem>
         </MenuList>
       </Popover>
     )

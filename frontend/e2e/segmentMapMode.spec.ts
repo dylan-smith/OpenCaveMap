@@ -288,13 +288,12 @@ test.describe('Map mode', () => {
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
 
     const menu = page.getByRole('menu', { name: 'Shot 1.2' })
-    await expect(
-      menu.getByRole('menuitemradio', { name: 'Permanent' }),
-    ).toHaveAttribute('aria-checked', 'true')
+    await expect(menu.getByRole('menuitem')).toHaveText(['Mark as jump shot'])
+    // The menu fades in, and colours measured part-way through fail the contrast check.
+    await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
     const results = await new AxeBuilder({ page }).analyze()
     expect(results.violations).toEqual([])
-    // The open menu is the keyboard's, from the ticked type.
-    await page.keyboard.press('ArrowDown')
+    // The open menu is the keyboard's, from its one item.
     await page.keyboard.press('Enter')
     await expect(menu).toBeHidden()
     await expect(shot).toHaveAttribute('stroke-dasharray')

@@ -52,12 +52,6 @@ export function newStation(): DraftStation {
   return { key: nextRowKey(), id: null, depth: '', savedDepth: null, note: '' }
 }
 
-// The shot types map mode's shot type menu offers, in order, each with the name it's shown by.
-export const shotTypes: { value: ShotType; name: string }[] = [
-  { value: 'permanent', name: 'Permanent' },
-  { value: 'jump', name: 'Jump' },
-]
-
 // A new shot is a permanent shot, wherever it's added, until the surveyor marks it as another type.
 export function newShot(): DraftShot {
   return {
@@ -233,8 +227,8 @@ export function changeShot(
   }
 }
 
-// Sets a shot's type, with the change its Type dropdown makes. The type the shot has already leaves the draft as it
-// was, the same object, so choosing it is no change.
+// Sets a shot's type, with the change its shot type item makes (see shotTypeToggle). The type the shot has already
+// leaves the draft as it was, the same object, so setting it is no change.
 export function changeShotType(
   draft: Draft,
   key: string,
