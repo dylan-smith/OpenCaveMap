@@ -32,7 +32,7 @@ export function mapTargetRow(
 
 // The row to highlight, on the form and on the segment map: the one hovered, on either, wins over the one with focus,
 // so pointing doesn't lose the focused row's place, which returns when the pointer leaves. The row of a shot whose
-// shot type menu is open wins over both, so the shot a choice applies to stays picked out once the pointer is on the
+// shot menu is open wins over both, so the shot a choice applies to stays picked out once the pointer is on the
 // menu.
 export function highlightedRow(
   focusedRow: string | null,
@@ -44,7 +44,7 @@ export function highlightedRow(
 
 // Which station or shot row is highlighted, on the form and on the segment map. It has three sources: the row with
 // focus, the row hovered, itself or by its station or shot on the map, and menuRow, the row of the shot whose shot
-// type menu is open (see useShotTypeMenu), or null. While that menu is open the segment map shows no tooltip. It
+// type menu is open (see useShotMenu), or null. While that menu is open the segment map shows no tooltip. It
 // records focus, and never moves it: a row reports focus coming into it and leaving it, and moving between rows leaves
 // one before coming into the next. Hover is reported the same way, by the rows and by the segment map. mapHoveredRow
 // is the row hovered by its station or shot on the map, which a list of rows can scroll to: one hovered itself is

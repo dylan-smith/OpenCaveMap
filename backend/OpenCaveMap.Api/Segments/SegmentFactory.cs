@@ -8,8 +8,9 @@ namespace OpenCaveMap.Api.Segments;
 public static class SegmentFactory
 {
     /// <summary>
-    /// The segment with its stations and shots, in the order given. Identities in the input are ignored: every station
-    /// and shot of a new segment is new. It still needs its project and a number (<see cref="IssueNextNumber"/>).
+    /// The segment with its stations, shots and their line markers, in the order given. Identities in the input are
+    /// ignored: every station, shot and line marker of a new segment is new. It still needs its project and a number
+    /// (<see cref="IssueNextNumber"/>).
     /// </summary>
     public static Segment Create(ValidSegment input)
     {
@@ -31,6 +32,13 @@ public static class SegmentFactory
                 Azimuth = shot.Azimuth,
                 Type = shot.Type,
                 Note = shot.Note,
+                LineMarkers = [.. shot.LineMarkers.Select(lineMarker => new LineMarker
+                {
+                    Position = lineMarker.Position,
+                    Direction = lineMarker.Direction,
+                    Color = lineMarker.Color,
+                    Note = lineMarker.Note,
+                })],
             })],
         };
     }

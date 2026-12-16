@@ -66,6 +66,7 @@ export function blankSegment(unitSystem = 'metric') {
         azimuth: null,
         type: 'permanent',
         note: null,
+        lineMarkers: [],
       },
     ],
   }
@@ -87,13 +88,21 @@ export function savedSegment(unitSystem = 'metric') {
       { id: 103, depth: 7, note: null },
     ],
     shots: [
-      { id: 201, distance: 30, azimuth: 45, type: 'permanent', note: null },
+      {
+        id: 201,
+        distance: 30,
+        azimuth: 45,
+        type: 'permanent',
+        note: null,
+        lineMarkers: [],
+      },
       {
         id: 202,
         distance: 8.125,
         azimuth: 359.5,
         type: 'jump',
         note: 'Restriction',
+        lineMarkers: [],
       },
     ],
   }

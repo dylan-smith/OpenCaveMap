@@ -157,6 +157,69 @@ public class SqlServerTests(SqlServerFixture sql)
         Assert.Equal(0, await CountRowsAsync("Shots", first, second));
     }
 
+    // A position with every digit a double holds, and a note at its limit in characters that must be held as Unicode,
+    // are read back exactly. Deleting the project leaves the deletion of the shots' line markers to the database's
+    // cascade, since the API doesn't load them.
+    [Fact]
+    public async Task LineMarker_IsReadBackAsSent_AndIsDeletedWithItsShot()
+    {
+        using var client = TestApi.SignInAsNewUser(sql.Api);
+        var projectId = await CreateProjectAsync(client);
+        var body = SegmentBody("metric", "2026-11-21", ["3", "12.5"], ["30"], "45", "Main line", "Good visibility", "Tie-off");
+        body["shots"]![0]!["lineMarkers"] = new JsonArray(new JsonObject
+        {
+            ["id"] = null,
+            ["position"] = 0.12345678901234568,
+            ["direction"] = "towardsTo",
+            ["color"] = "pink",
+            ["note"] = new string('ß', 500),
+        });
+
+        var created = await PostCreatedAsync(client, $"/api/projects/{projectId}/segments", body);
+
+        var expected = Expected(body, created);
+        expected["shots"]![0]!["lineMarkers"]![0]!["id"] = created["shots"]![0]!["lineMarkers"]![0]!["id"]!.DeepClone();
+        AssertJson(expected.ToJsonString(), await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}"));
+        var shotId = new SqlParameter("shotId", (int)created["shots"]![0]!["id"]!);
+        Assert.Equal(1, await sql.QueryScalarAsync<int>("SELECT COUNT(*) FROM LineMarkers WHERE ShotId = @shotId", shotId));
+
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/projects/{projectId}")).StatusCode);
+
+        Assert.Equal(0, await sql.QueryScalarAsync<int>(
+            "SELECT COUNT(*) FROM LineMarkers WHERE ShotId = @shotId", new SqlParameter("shotId", shotId.Value)));
+    }
+
+    // Shot 1.2's line marker is sent under shot 1.3 in the same replacement that removes shot 1.2. The database deletes a
+    // removed shot's line markers by its cascade, so the line marker survives only if it is moved off the shot first.
+    [Fact]
+    public async Task LineMarker_MovedOffAShotRemovedInTheSameSave_IsKept()
+    {
+        using var client = TestApi.SignInAsNewUser(sql.Api);
+        var projectId = await CreateProjectAsync(client);
+        var segment = await CreateSegmentAsync(client, projectId, "2026-11-21", distances: [5, 6, 7]);
+        var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
+        var body = segment.DeepClone();
+        body["shots"]![1]!["lineMarkers"] = new JsonArray(new JsonObject
+        {
+            ["id"] = null,
+            ["position"] = 0.5,
+            ["direction"] = "towardsFrom",
+            ["color"] = "red",
+            ["note"] = null,
+        });
+        var withLineMarker = await PutJsonAsync(client, url, body);
+        var lineMarker = withLineMarker["shots"]![1]!["lineMarkers"]![0]!;
+        body = withLineMarker.DeepClone();
+        body["shots"]![2]!["lineMarkers"] = new JsonArray(lineMarker.DeepClone());
+        body["stations"]!.AsArray().RemoveAt(2);
+        body["shots"]!.AsArray().RemoveAt(1);
+
+        await PutJsonAsync(client, url, body);
+
+        var shots = (await GetJsonAsync(client, url))["shots"]!.AsArray();
+        AssertJson($"[[], [{lineMarker.ToJsonString()}]]", new JsonArray([.. shots.Select(shot => shot!["lineMarkers"]!.DeepClone())]));
+    }
+
     [Fact]
     public async Task RunningTheMigrationsAgain_ChangesNothing()
     {
@@ -201,6 +264,12 @@ public class SqlServerTests(SqlServerFixture sql)
             }
         }
 
+        // A shot sent without line markers has none.
+        foreach (var shot in expected["shots"]!.AsArray())
+        {
+            shot!["lineMarkers"] ??= new JsonArray();
+        }
+
         return expected;
     }
 
@@ -243,7 +312,7 @@ public class SqlServerTests(SqlServerFixture sql)
             "SELECT ScriptName, Applied FROM SchemaVersions ORDER BY ScriptName",
             """
             SELECT (SELECT COUNT(*) FROM Users), (SELECT COUNT(*) FROM Projects), (SELECT COUNT(*) FROM Segments),
-                (SELECT COUNT(*) FROM Stations), (SELECT COUNT(*) FROM Shots)
+                (SELECT COUNT(*) FROM Stations), (SELECT COUNT(*) FROM Shots), (SELECT COUNT(*) FROM LineMarkers)
             """,
         ];
 

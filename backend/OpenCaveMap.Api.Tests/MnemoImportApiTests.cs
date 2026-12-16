@@ -41,6 +41,7 @@ public class MnemoImportApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([0.49m, 5.1m, 6.99m], Depths(b03));
         Assert.Equal([9.21m, 6.63m], Distances(b03));
         Assert.Null((string?)b03["note"]);
+        Assert.All(b03["shots"]!.AsArray(), shot => Assert.Empty(shot!["lineMarkers"]!.AsArray()));
     }
 
     // B52 is chosen at a position the file has, and the second choice at one it hasn't, so neither is imported.

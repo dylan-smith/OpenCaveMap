@@ -25,7 +25,7 @@ public class SegmentValidatorTests
         Assert.Equal("Main line", segment.Name);
         Assert.Equal("Good visibility", segment.Note);
         Assert.Equal([new ValidStation(null, 3m, null), new ValidStation(null, 12.5m, null)], segment.Stations);
-        Assert.Equal([new ValidShot(null, 30m, 45m, ShotType.Permanent, null)], segment.Shots);
+        Assert.Equivalent(new[] { new ValidShot(null, 30m, 45m, ShotType.Permanent, null, []) }, segment.Shots, strict: true);
     }
 
     // The sample project is written as checked segments, without going through the validator. Sent as a user would
@@ -51,7 +51,7 @@ public class SegmentValidatorTests
             Assert.Equal(sample.Name, segment.Name);
             Assert.Equal(sample.Note, segment.Note);
             Assert.Equal(sample.Stations, segment.Stations);
-            Assert.Equal(sample.Shots, segment.Shots);
+            Assert.Equivalent(sample.Shots, segment.Shots, strict: true);
         }
     }
 

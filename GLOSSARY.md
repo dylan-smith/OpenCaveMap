@@ -57,8 +57,16 @@ _Avoid_: Bearing, heading
 A drawing of one segment seen from above: its stations joined by straight shots, with no walls or passage detail. It shows the segment on its own, not where it lies in the cave.
 _Avoid_: Stick map, map view, line plot, visualization
 
+**Line marker**:
+Something a diver has fixed to the line at a point along a shot. It belongs to exactly one shot. For now every line marker is an arrow.
+_Avoid_: Marker (alone), tag
+
+**Arrow**:
+A line marker that points along the line, one way or the other. It has a color, and may have a note.
+_Avoid_: Line arrow, directional marker
+
 **Note**:
-Free text the surveyor recorded about a segment, a station or a shot.
+Free text the surveyor recorded about a segment, a station, a shot or a line marker. An arrow's note is where text written on the arrow goes.
 _Avoid_: Comment, remark, annotation
 
 **Unit system**:

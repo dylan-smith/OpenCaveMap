@@ -280,13 +280,21 @@ describe('inserting and removing stations', () => {
         { id: 103, depth: 7, note: '' },
       ],
       shots: [
-        { id: null, distance: 2, azimuth: 90, type: 'permanent', note: 'New' },
+        {
+          id: null,
+          distance: 2,
+          azimuth: 90,
+          type: 'permanent',
+          note: 'New',
+          lineMarkers: [],
+        },
         {
           id: 202,
           distance: 8.125,
           azimuth: 359.5,
           type: 'jump',
           note: 'Restriction',
+          lineMarkers: [],
         },
       ],
     })

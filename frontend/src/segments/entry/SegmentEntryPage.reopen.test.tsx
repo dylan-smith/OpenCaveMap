@@ -155,13 +155,21 @@ describe('reopening a saved segment', () => {
         { id: 103, depth: 7, note: '' },
       ],
       shots: [
-        { id: 201, distance: 31, azimuth: 45, type: 'permanent', note: 'Low' },
+        {
+          id: 201,
+          distance: 31,
+          azimuth: 45,
+          type: 'permanent',
+          note: 'Low',
+          lineMarkers: [],
+        },
         {
           id: 202,
           distance: 8.125,
           azimuth: 359.5,
           type: 'jump',
           note: 'Restriction',
+          lineMarkers: [],
         },
       ],
     })
@@ -205,6 +213,7 @@ describe('reopening a saved segment', () => {
       azimuth: 180,
       type: 'permanent',
       note: '',
+      lineMarkers: [],
     })
   })
 

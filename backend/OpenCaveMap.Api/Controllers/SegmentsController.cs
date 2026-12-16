@@ -81,7 +81,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             Note: null,
             project.UnitSystem,
             [BlankStation(), BlankStation()],
-            [new ShotResponse(Id: null, Distance: null, Azimuth: null, ShotType.Permanent, Note: null)]));
+            [new ShotResponse(Id: null, Distance: null, Azimuth: null, ShotType.Permanent, Note: null, LineMarkers: [])]));
 
         static StationResponse BlankStation()
         {
@@ -138,8 +138,9 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
     }
 
     /// <summary>
-    /// Replaces the whole segment. Stations and shots sent with an identity keep it, ones without are new, and saved
-    /// ones left out are removed. The response is in the project's unit system, whichever one the request was in.
+    /// Replaces the whole segment. Stations, shots and line markers sent with an identity keep it, ones without are
+    /// new, and saved ones left out are removed. A line marker sent under a different shot of the segment moves to it.
+    /// The response is in the project's unit system, whichever one the request was in.
     /// </summary>
     [HttpPut("{segmentId:int}")]
     public async Task<ActionResult<SegmentResponse>> Replace(int projectId, int segmentId, [FromBody] SegmentRequest request)
@@ -174,7 +175,8 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
     [HttpDelete("{segmentId:int}")]
     public async Task<IActionResult> Delete(int projectId, int segmentId)
     {
-        // Loaded with its stations and shots, so they're removed with it even where the database doesn't cascade.
+        // Loaded with its stations, shots and line markers, so they're removed with it even where the database doesn't
+        // cascade.
         if (await FindSegmentAsync(projectId, segmentId, tracking: true) is not var (segment, _))
         {
             logger.LogWarning("Segment {SegmentId} not found in project {ProjectId} for deletion", segmentId, projectId);
@@ -189,8 +191,8 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
         return NoContent();
     }
 
-    // The segment with its stations and shots, and its project's unit system, or null unless both the project is the
-    // current user's and the segment belongs to it.
+    // The segment with its stations, shots and line markers, and its project's unit system, or null unless both the
+    // project is the current user's and the segment belongs to it.
     private async Task<(Segment Segment, UnitSystem UnitSystem)?> FindSegmentAsync(int projectId, int segmentId, bool tracking)
     {
         if (await dbContext.Projects.FindUnitSystemAsync(projectId) is not UnitSystem unitSystem)
@@ -203,6 +205,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
         var segment = await segments
             .Include(item => item.Stations)
             .Include(item => item.Shots)
+            .ThenInclude(shot => shot.LineMarkers)
             .AsSplitQuery()
             .FirstOrDefaultAsync(item => item.Id == segmentId && item.ProjectId == projectId);
 
@@ -226,6 +229,14 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             [.. segment.Shots
                 .OrderBy(shot => shot.Position)
                 .Select(shot => new ShotResponse(
-                    shot.Id, LengthUnits.FromMetres(shot.Distance, unitSystem), shot.Azimuth, shot.Type, shot.Note))]);
+                    shot.Id,
+                    LengthUnits.FromMetres(shot.Distance, unitSystem),
+                    shot.Azimuth,
+                    shot.Type,
+                    shot.Note,
+                    [.. shot.LineMarkers
+                        .OrderBy(lineMarker => lineMarker.Id)
+                        .Select(lineMarker => new LineMarkerResponse(
+                            lineMarker.Id, lineMarker.Position, lineMarker.Direction, lineMarker.Color, lineMarker.Note))]))]);
     }
 }

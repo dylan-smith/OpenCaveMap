@@ -1,25 +1,27 @@
 import Box from '@mui/material/Box'
 import SegmentMap from '../map/SegmentMap'
 import DenseReadings from './DenseReadings'
+import { draftLineMarkers } from './lineMarkerDraft'
 import type { RowFocus } from './rowFocus'
 import SegmentButtons from './SegmentButtons'
 import { draftReadings } from './segmentDraft'
 import type { Draft } from './segmentDraft'
-import ShotTypeMenu from './ShotTypeMenu'
-import type { ShotTypeMenuState } from './shotTypeMenuState'
+import ShotMenu from './ShotMenu'
+import type { ShotMenuState } from './shotMenuState'
 
 // Map mode: the dense list in a column on the left, which scrolls on its own with the buttons under it, and the
-// segment map filling the rest of the width and about the height of the window. A click or tap on a shot of the segment
-// map opens its shot type menu at the pointer (see useShotTypeMenu), and one elsewhere on it does nothing. The buttons
-// are outside the dense list, so a click on them doesn't switch to edit mode. onDelete is null for a segment that isn't
-// saved yet. Pointing at a station or shot on the dense list or the segment map highlights it on both (see
-// useRowFocus), and one pointed at on the segment map is worded beside the pointer. The segment map zooms with its
-// buttons, and is fitted again each time map mode opens. The dense list and the segment map are named for the switch
-// from edit mode, which moves each from its place there (see switchWithTransition).
+// segment map filling the rest of the width and about the height of the window, with the shots' arrows drawn on it. A
+// click or tap on a shot of the segment map opens its menu at the pointer (see useShotMenu), which can add an arrow
+// there, and one elsewhere on it does nothing. The buttons are outside the dense list, so a click on them doesn't
+// switch to edit mode. onDelete is null for a segment that isn't saved yet. Pointing at a station or shot on the dense
+// list or the segment map highlights it on both (see useRowFocus), and one pointed at on the segment map is worded
+// beside the pointer. The segment map zooms with its buttons, and is fitted again each time map mode opens. The dense
+// list and the segment map are named for the switch from edit mode, which moves each from its place there (see
+// switchWithTransition).
 function MapMode({
   draft,
   rowFocus,
-  shotTypeMenu,
+  shotMenu,
   saving,
   deleting,
   saveError,
@@ -30,7 +32,7 @@ function MapMode({
 }: {
   draft: Draft
   rowFocus: RowFocus
-  shotTypeMenu: ShotTypeMenuState
+  shotMenu: ShotMenuState
   saving: boolean
   deleting: boolean
   saveError: string
@@ -87,19 +89,21 @@ function MapMode({
       >
         <SegmentMap
           readings={draftReadings(draft)}
+          lineMarkers={draftLineMarkers(draft)}
           label={`Segment map of segment ${draft.number}`}
           fill
           highlight={rowFocus.highlight}
           onHover={rowFocus.mapHovered}
           onHoverEnd={rowFocus.hoverEnded}
           tooltip={rowFocus.mapTooltip}
-          onShotClick={shotTypeMenu.shotClicked}
+          onShotClick={shotMenu.shotClicked}
           zoomable
         />
-        <ShotTypeMenu
-          menu={shotTypeMenu.menu}
-          onChoose={shotTypeMenu.chosen}
-          onClose={shotTypeMenu.closed}
+        <ShotMenu
+          menu={shotMenu.menu}
+          onChoose={shotMenu.chosen}
+          onAddArrow={shotMenu.arrowChosen}
+          onClose={shotMenu.closed}
         />
       </Box>
     </Box>

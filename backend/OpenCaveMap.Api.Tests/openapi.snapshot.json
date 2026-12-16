@@ -5,6 +5,109 @@
         "format": "binary",
         "type": "string"
       },
+      "LineMarkerColor": {
+        "enum": [
+          "white",
+          "yellow",
+          "orange",
+          "red",
+          "pink",
+          "green",
+          "blue",
+          "black"
+        ]
+      },
+      "LineMarkerDirection": {
+        "enum": [
+          "towardsFrom",
+          "towardsTo"
+        ]
+      },
+      "LineMarkerRequest": {
+        "properties": {
+          "color": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LineMarkerColor"
+              }
+            ]
+          },
+          "direction": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LineMarkerDirection"
+              }
+            ]
+          },
+          "id": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "note": {
+            "maxLength": 500,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "position": {
+            "format": "double",
+            "maximum": 1,
+            "minimum": 0,
+            "type": [
+              "null",
+              "number"
+            ]
+          }
+        },
+        "required": [
+          "position",
+          "direction",
+          "color"
+        ],
+        "type": "object"
+      },
+      "LineMarkerResponse": {
+        "properties": {
+          "color": {
+            "$ref": "#/components/schemas/LineMarkerColor"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/LineMarkerDirection"
+          },
+          "id": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "position": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "direction",
+          "color",
+          "note"
+        ],
+        "type": "object"
+      },
       "MeResponse": {
         "properties": {
           "displayName": {
@@ -377,6 +480,16 @@
               "integer"
             ]
           },
+          "lineMarkers": {
+            "items": {
+              "$ref": "#/components/schemas/LineMarkerRequest"
+            },
+            "maxItems": 50,
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "note": {
             "type": [
               "null",
@@ -424,6 +537,12 @@
               "integer"
             ]
           },
+          "lineMarkers": {
+            "items": {
+              "$ref": "#/components/schemas/LineMarkerResponse"
+            },
+            "type": "array"
+          },
           "note": {
             "type": [
               "null",
@@ -439,7 +558,8 @@
           "distance",
           "azimuth",
           "type",
-          "note"
+          "note",
+          "lineMarkers"
         ],
         "type": "object"
       },

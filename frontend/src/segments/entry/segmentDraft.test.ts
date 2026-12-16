@@ -20,8 +20,8 @@ import {
 } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
-// A saved segment of three stations and the two shots between them. The notes name the rows, so a test can tell
-// them apart without their keys, which come from a counter and differ from test to test.
+// A saved segment of three stations and the two shots between them, the second with an arrow. The notes name the rows,
+// so a test can tell them apart without their keys, which come from a counter and differ from test to test.
 function savedSegment(unitSystem: UnitSystem = 'metric'): Segment {
   return {
     id: 12,
@@ -36,13 +36,29 @@ function savedSegment(unitSystem: UnitSystem = 'metric'): Segment {
       { id: 103, depth: 7, note: 'S2' },
     ],
     shots: [
-      { id: 201, distance: 30, azimuth: 45, type: 'jump', note: 'A' },
+      {
+        id: 201,
+        distance: 30,
+        azimuth: 45,
+        type: 'jump',
+        note: 'A',
+        lineMarkers: [],
+      },
       {
         id: 202,
         distance: 8.125,
         azimuth: 359.5,
         type: 'permanent',
         note: 'B',
+        lineMarkers: [
+          {
+            id: 301,
+            position: 0.4,
+            direction: 'towardsTo',
+            color: 'blue',
+            note: 'Exit',
+          },
+        ],
       },
     ],
   }
@@ -68,6 +84,7 @@ function blankSegment(): Segment {
         azimuth: null,
         type: 'permanent',
         note: null,
+        lineMarkers: [],
       },
     ],
   }
@@ -131,13 +148,29 @@ describe('toDraft and toRequest', () => {
         { id: 103, depth: 7, note: 'S2' },
       ],
       shots: [
-        { id: 201, distance: 30, azimuth: 45, type: 'jump', note: 'A' },
+        {
+          id: 201,
+          distance: 30,
+          azimuth: 45,
+          type: 'jump',
+          note: 'A',
+          lineMarkers: [],
+        },
         {
           id: 202,
           distance: 8.125,
           azimuth: 359.5,
           type: 'permanent',
           note: 'B',
+          lineMarkers: [
+            {
+              id: 301,
+              position: 0.4,
+              direction: 'towardsTo',
+              color: 'blue',
+              note: 'Exit',
+            },
+          ],
         },
       ],
     })
@@ -324,6 +357,44 @@ describe('inserting and removing stations', () => {
     const changed = change(toDraft(savedSegment()))
 
     expect(changed.shots.map((shot) => shot.type)).toEqual(types)
+  })
+
+  // Each shot's line markers by their notes. They are held on the shot's row, so they go where it goes, stay on it when
+  // it is flagged, and go only with it.
+  it.each([
+    [
+      'inserting after station 0',
+      (draft: Draft) => insertStationAfter(draft, 0, newStation(), newShot()),
+      [[], [], ['Exit']],
+    ],
+    [
+      'inserting after station 1',
+      (draft: Draft) => insertStationAfter(draft, 1, newStation(), newShot()),
+      [[], [], ['Exit']],
+    ],
+    [
+      'removing station 1',
+      (draft: Draft) => removeStationAt(draft, 1),
+      [['Exit']],
+    ],
+    ['removing station 2', (draft: Draft) => removeStationAt(draft, 2), [[]]],
+    [
+      'marking shot 3.2 as a jump shot',
+      (draft: Draft) => changeShotType(draft, draft.shots[1].key, 'jump'),
+      [[], ['Exit']],
+    ],
+    [
+      'clearing shot 3.2’s distance and azimuth',
+      (draft: Draft) =>
+        changeShot(draft, draft.shots[1].key, { distance: '', azimuth: '' }),
+      [[], ['Exit']],
+    ],
+  ])("keeps each shot's line markers on it after %s", (_, change, notes) => {
+    const changed = change(toDraft(savedSegment()))
+
+    expect(
+      changed.shots.map((shot) => shot.lineMarkers.map(({ note }) => note)),
+    ).toEqual(notes)
   })
 
   it('appends a shot and station at the end', () => {

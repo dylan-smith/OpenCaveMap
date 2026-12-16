@@ -16,8 +16,22 @@ const draft = toDraft({
     { id: 103, depth: 7, note: null },
   ],
   shots: [
-    { id: 201, distance: 30, azimuth: 45, type: 'permanent', note: null },
-    { id: 202, distance: 8, azimuth: 350, type: 'permanent', note: null },
+    {
+      id: 201,
+      distance: 30,
+      azimuth: 45,
+      type: 'permanent',
+      note: null,
+      lineMarkers: [],
+    },
+    {
+      id: 202,
+      distance: 8,
+      azimuth: 350,
+      type: 'permanent',
+      note: null,
+      lineMarkers: [],
+    },
   ],
 })
 

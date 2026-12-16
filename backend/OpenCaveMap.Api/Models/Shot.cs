@@ -9,6 +9,9 @@ public class Shot
 
     public int SegmentId { get; set; }
 
+    // Only there for the query filter that limits line markers to the current user's projects.
+    public Segment Segment { get; set; } = null!;
+
     /// <summary>
     /// Counts from 1 along the segment.
     /// </summary>
@@ -27,4 +30,6 @@ public class Shot
     public ShotType Type { get; set; }
 
     public string? Note { get; set; }
+
+    public List<LineMarker> LineMarkers { get; set; } = [];
 }

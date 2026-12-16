@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { ShotType } from '../api'
+import { addLineMarker, newArrow } from './lineMarkerDraft'
 import {
   clearMessages,
   fieldsChangedAtStation,
@@ -64,7 +65,7 @@ export function useSegmentEditing() {
     clearShotMessages(key, Object.keys(changes))
   }
 
-  // The change map mode's shot type menu makes, which clears the type's message, as a shot row's menu does, only where
+  // The change map mode's shot menu makes, which clears the type's message, as a shot row's menu does, only where
   // it changes the draft.
   function updateShotType(key: string, type: ShotType) {
     const changed = draft && changeShotType(draft, key, type)
@@ -72,6 +73,14 @@ export function useSegmentEditing() {
       setDraft(changed)
       clearShotMessages(key, ['type'])
     }
+  }
+
+  // The change map mode's shot menu makes to add an arrow, a fraction along the shot with this row key.
+  function addArrow(shotKey: string, position: number) {
+    setDraft(
+      (previous) =>
+        previous && addLineMarker(previous, shotKey, newArrow(position)),
+    )
   }
 
   function message(field: string) {
@@ -129,6 +138,7 @@ export function useSegmentEditing() {
     updateStation,
     updateShot,
     updateShotType,
+    addArrow,
     addShotAndStation,
     stationChange,
     inputRef,

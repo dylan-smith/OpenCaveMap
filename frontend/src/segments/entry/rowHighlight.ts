@@ -27,7 +27,7 @@ const divide = (rowGap - labelRise + labelInk) / 2
 // lies inside its box (gapBelow, as a shot row's padding does).
 export type RowArea = { inset?: number; gapAbove?: boolean; gapBelow?: boolean }
 
-// A station or shot row's highlight: a tinted background and a bar on its left edge, in the colour the segment map
+// A station or shot row's highlight: a tinted background and a bar on its left edge, in the color the segment map
 // highlights in, so it doesn't rely on the tint alone. It covers the row from where it divides from the row above,
 // with its floating labels, to where it divides from the row below, so neighbouring rows' highlights meet without
 // overlapping. It is drawn behind the row and takes no space, so the row's fields stay where they are.

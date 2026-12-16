@@ -30,7 +30,7 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
                 { "id": null, "depth": null, "note": null }
               ],
               "shots": [
-                { "id": null, "distance": null, "azimuth": null, "type": "permanent", "note": null }
+                { "id": null, "distance": null, "azimuth": null, "type": "permanent", "note": null, "lineMarkers": [] }
               ]
             }
             """,
@@ -78,8 +78,8 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
                 { "depth": 0, "note": null }
               ],
               "shots": [
-                { "distance": 30, "azimuth": 45, "type": "permanent", "note": "Restriction" },
-                { "distance": 18.125, "azimuth": 359.5, "type": "jump", "note": null }
+                { "distance": 30, "azimuth": 45, "type": "permanent", "note": "Restriction", "lineMarkers": [] },
+                { "distance": 18.125, "azimuth": 359.5, "type": "jump", "note": null, "lineMarkers": [] }
               ]
             }
             """,
@@ -215,8 +215,8 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
                 { "id": {{created["stations"]![2]!["id"]}}, "depth": 10, "note": null }
               ],
               "shots": [
-                { "id": {{created["shots"]![0]!["id"]}}, "distance": 8.125, "azimuth": 90, "type": "permanent", "note": null },
-                { "id": {{created["shots"]![1]!["id"]}}, "distance": 4, "azimuth": 90, "type": "permanent", "note": null }
+                { "id": {{created["shots"]![0]!["id"]}}, "distance": 8.125, "azimuth": 90, "type": "permanent", "note": null, "lineMarkers": [] },
+                { "id": {{created["shots"]![1]!["id"]}}, "distance": 4, "azimuth": 90, "type": "permanent", "note": null, "lineMarkers": [] }
               ]
             }
             """,

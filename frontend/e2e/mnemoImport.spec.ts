@@ -33,7 +33,7 @@ test.describe('Importing from Mnemo', () => {
     await expect(
       page.getByRole('checkbox', { name: 'Import B52' }),
     ).toBeChecked()
-    // The list alone: the Import button is still fading in from disabled, so its colours aren't yet its own.
+    // The list alone: the Import button is still fading in from disabled, so its colors aren't yet its own.
     const results = await new AxeBuilder({ page }).include('table').analyze()
     expect(results.violations).toEqual([])
 
