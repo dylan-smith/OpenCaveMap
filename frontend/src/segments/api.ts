@@ -53,6 +53,23 @@ type Shot = {
   azimuth: number | null
   type: ShotType
   note: string | null
+  lineMarkers: LineMarker[]
+}
+
+// Which of its shot's stations an arrow points towards: the one the shot runs from, or the one it runs to.
+export type LineMarkerDirection = 'towardsFrom' | 'towardsTo'
+
+export type LineMarkerColour =
+  'white' | 'yellow' | 'orange' | 'red' | 'pink' | 'green' | 'blue' | 'black'
+
+// Something fixed to the line along a shot, for now always an arrow. position is a fraction along the shot, from 0 at
+// the station it runs from to 1 at the one it runs to, unrounded.
+export type LineMarker = {
+  id: number
+  position: number
+  direction: LineMarkerDirection
+  colour: LineMarkerColour
+  note: string | null
 }
 
 // What the user entered. A reading is a number, or null when none was entered, and the survey date is YYYY-MM-DD, or
@@ -70,7 +87,17 @@ export type SegmentRequest = {
     azimuth: number | null
     type: ShotType
     note: string
+    lineMarkers: LineMarkerRequest[]
   }[]
+}
+
+// A line marker with an id that was on another shot of the segment moves to the shot it is sent under.
+export type LineMarkerRequest = {
+  id: number | null
+  position: number
+  direction: LineMarkerDirection
+  colour: LineMarkerColour
+  note: string
 }
 
 export const segmentRejectedMessage = "This segment couldn't be saved."
@@ -142,8 +169,8 @@ export function createSegment(
   return saveSegment(segmentsUrl(projectId), 'POST', segment)
 }
 
-// Replaces the whole saved segment. Rows with an id update that station or shot, rows without one are new, and saved
-// rows left out are removed.
+// Replaces the whole saved segment. Rows with an id update that station, shot or line marker, rows without one are
+// new, and saved rows left out are removed.
 export function replaceSegment(
   projectId: number,
   segmentId: number,

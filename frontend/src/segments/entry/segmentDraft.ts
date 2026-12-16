@@ -2,6 +2,8 @@ import type { UnitSystem } from '../../projects/api'
 import type { Segment, SegmentRequest, ShotType } from '../api'
 import type { SegmentReadings } from '../map/stationPositions'
 import { roundLength } from '../readings'
+import { lineMarkersToSend, toDraftLineMarkers } from './lineMarkerDraft'
+import type { DraftLineMarker } from './lineMarkerDraft'
 import { localDate } from './localDate'
 
 // What the user has typed. Readings are kept as text, and read as numbers when the segment is saved. key identifies a
@@ -27,6 +29,8 @@ export type DraftShot = {
   // Set when inserting or removing a station makes this shot join different stations, so its distance and azimuth
   // need checking. It belongs to this editing session and is never saved.
   review: boolean
+  // Held on the shot's row, so they stay with it as stations are inserted and removed, and go when it does.
+  lineMarkers: DraftLineMarker[]
 }
 
 // unitSystem is the one the API sent the readings in. It goes back with them unchanged, so the API converts what was
@@ -63,6 +67,7 @@ export function newShot(): DraftShot {
     type: 'permanent',
     note: '',
     review: false,
+    lineMarkers: [],
   }
 }
 
@@ -133,6 +138,7 @@ export function toDraft(
       type: shot.type,
       note: shot.note ?? '',
       review: false,
+      lineMarkers: toDraftLineMarkers(shot.lineMarkers),
     })),
   }
 }
@@ -253,12 +259,13 @@ export function toRequest(draft: Draft): SegmentRequest {
       note,
     })),
     shots: draft.shots.map(
-      ({ id, distance, savedDistance, azimuth, type, note }) => ({
+      ({ id, distance, savedDistance, azimuth, type, note, lineMarkers }) => ({
         id,
         distance: lengthToSend(distance, savedDistance, draft.unitSystem),
         azimuth: readNumber(azimuth),
         type,
         note,
+        lineMarkers: lineMarkersToSend(lineMarkers),
       }),
     ),
   }

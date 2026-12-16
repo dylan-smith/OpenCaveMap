@@ -14,30 +14,41 @@ const draft = toDraft({
     { id: 101, depth: 3, note: null },
     { id: 102, depth: 12, note: null },
   ],
-  shots: [{ id: 201, distance: 30, azimuth: 45, type: 'jump', note: null }],
+  shots: [
+    {
+      id: 201,
+      distance: 30,
+      azimuth: 45,
+      type: 'jump',
+      note: null,
+      lineMarkers: [],
+    },
+  ],
 })
 const shot = draft.shots[0].key
 const at = { x: 120, y: 80 }
+const fraction = 0.25
 
 describe('shotTypeMenu', () => {
   it.each([
-    ['nothing with no draft', null, { row: shot, at }, null],
+    ['nothing with no draft', null, { row: shot, at, fraction }, null],
     ['nothing with no menu opened', draft, null, null],
     [
       'the opened shot’s label and its item for the shot’s type, where it was opened',
       draft,
-      { row: shot, at },
+      { row: shot, at, fraction },
       {
         row: shot,
         label: 'Shot 3.1',
         item: { text: 'Mark as permanent shot', type: 'permanent' },
         at,
+        fraction,
       },
     ],
     [
       'nothing for a shot gone from the draft',
       draft,
-      { row: 'row-removed', at },
+      { row: 'row-removed', at, fraction },
       null,
     ],
   ])('shows %s', (_, from, place, expected) => {

@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box'
 import SegmentMap from '../map/SegmentMap'
 import DenseReadings from './DenseReadings'
+import { draftLineMarkers } from './lineMarkerDraft'
 import type { RowFocus } from './rowFocus'
 import SegmentButtons from './SegmentButtons'
 import { draftReadings } from './segmentDraft'
@@ -9,8 +10,9 @@ import ShotTypeMenu from './ShotTypeMenu'
 import type { ShotTypeMenuState } from './shotTypeMenuState'
 
 // Map mode: the dense list in a column on the left, which scrolls on its own with the buttons under it, and the
-// segment map filling the rest of the width and about the height of the window. A click or tap on a shot of the segment
-// map opens its shot type menu at the pointer (see useShotTypeMenu), and one elsewhere on it does nothing. The buttons
+// segment map filling the rest of the width and about the height of the window, with the shots' arrows drawn on it. A
+// click or tap on a shot of the segment map opens its menu at the pointer (see useShotTypeMenu), which can add an arrow
+// there, and one elsewhere on it does nothing. The buttons
 // are outside the dense list, so a click on them doesn't switch to edit mode. onDelete is null for a segment that isn't
 // saved yet. Pointing at a station or shot on the dense list or the segment map highlights it on both (see
 // useRowFocus), and one pointed at on the segment map is worded beside the pointer. The segment map zooms with its
@@ -87,6 +89,7 @@ function MapMode({
       >
         <SegmentMap
           readings={draftReadings(draft)}
+          lineMarkers={draftLineMarkers(draft)}
           label={`Segment map of segment ${draft.number}`}
           fill
           highlight={rowFocus.highlight}
@@ -99,6 +102,7 @@ function MapMode({
         <ShotTypeMenu
           menu={shotTypeMenu.menu}
           onChoose={shotTypeMenu.chosen}
+          onAddArrow={shotTypeMenu.arrowChosen}
           onClose={shotTypeMenu.closed}
         />
       </Box>

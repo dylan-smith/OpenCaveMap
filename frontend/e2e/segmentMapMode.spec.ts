@@ -288,7 +288,10 @@ test.describe('Map mode', () => {
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
 
     const menu = page.getByRole('menu', { name: 'Shot 1.2' })
-    await expect(menu.getByRole('menuitem')).toHaveText(['Mark as jump shot'])
+    await expect(menu.getByRole('menuitem')).toHaveText([
+      'Mark as jump shot',
+      'Add arrow here',
+    ])
     // The menu fades in, and colours measured part-way through fail the contrast check.
     await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
     const results = await new AxeBuilder({ page }).analyze()

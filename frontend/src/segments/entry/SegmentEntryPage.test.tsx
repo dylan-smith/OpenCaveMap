@@ -171,8 +171,16 @@ describe('segment entry screen', () => {
           azimuth: 45,
           type: 'jump',
           note: 'Restriction',
+          lineMarkers: [],
         },
-        { id: null, distance: 4, azimuth: 360, type: 'permanent', note: '' },
+        {
+          id: null,
+          distance: 4,
+          azimuth: 360,
+          type: 'permanent',
+          note: '',
+          lineMarkers: [],
+        },
       ],
     })
     expect(trackEvent).toHaveBeenCalledWith('SegmentCreated')

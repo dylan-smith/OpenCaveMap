@@ -27,13 +27,21 @@ function savedDraft(): Draft {
       { id: 103, depth: 7, note: 'S2' },
     ],
     shots: [
-      { id: 201, distance: 30, azimuth: 45, type: 'permanent', note: 'A' },
+      {
+        id: 201,
+        distance: 30,
+        azimuth: 45,
+        type: 'permanent',
+        note: 'A',
+        lineMarkers: [],
+      },
       {
         id: 202,
         distance: 8.125,
         azimuth: 359.5,
         type: 'permanent',
         note: 'B',
+        lineMarkers: [],
       },
     ],
   })

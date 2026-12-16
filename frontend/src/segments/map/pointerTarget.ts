@@ -1,4 +1,5 @@
 import type { SegmentMapHighlight } from './SegmentMap'
+import { pointAlong, shotFraction } from './shotFraction'
 import type { Point } from './stationPositions'
 
 // How far from a station's centre, and from a shot's line, the pointer is over it, in the drawing's units. Both are
@@ -12,15 +13,7 @@ function distance(a: Point, b: Point) {
 
 // How far a point is from the line between two others, or from the nearer end where it lies beyond one.
 function distanceToShot(point: Point, from: Point, to: Point) {
-  const dx = to.x - from.x
-  const dy = to.y - from.y
-  const lengthSquared = dx * dx + dy * dy
-  const along =
-    lengthSquared === 0
-      ? 0
-      : ((point.x - from.x) * dx + (point.y - from.y) * dy) / lengthSquared
-  const t = Math.min(1, Math.max(0, along))
-  return distance(point, { x: from.x + t * dx, y: from.y + t * dy })
+  return distance(point, pointAlong(from, to, shotFraction(point, from, to)))
 }
 
 // The index of the smallest distance within reach, the first of equals, or null where none is.

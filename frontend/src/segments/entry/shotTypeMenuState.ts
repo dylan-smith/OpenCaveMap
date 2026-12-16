@@ -7,12 +7,13 @@ import { shotLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 import { shotTypeToggle } from './shotTypeToggle'
 
-// Where a shot type menu was opened: the row of the shot clicked on the segment map, and the pointer's place on the
-// page.
-export type MenuPlace = { row: string; at: Point }
+// Where a shot's menu was opened: the row of the shot clicked on the segment map, the pointer's place on the page, and
+// the fraction along the shot nearest it, where an arrow added from the menu goes.
+export type MenuPlace = { row: string; at: Point; fraction: number }
 
-// What an open shot type menu shows: the shot's label, its one item for the shot's type (see shotTypeToggle), and where
-// it is anchored. Null when no menu is open, or its shot has gone from the draft.
+// What an open shot's menu shows: the shot's label, its item for the shot's type (see shotTypeToggle), and where it is
+// anchored. Its item that adds an arrow is always there. Null when no menu is open, or its shot has gone from the
+// draft.
 export function shotTypeMenu(draft: Draft | null, place: MenuPlace | null) {
   if (draft === null || place === null) {
     return null
@@ -25,21 +26,24 @@ export function shotTypeMenu(draft: Draft | null, place: MenuPlace | null) {
         label: shotLabel(draft, index),
         item: shotTypeToggle(draft.shots[index].type),
         at: place.at,
+        fraction: place.fraction,
       }
 }
 
 export type MenuContents = NonNullable<ReturnType<typeof shotTypeMenu>>
 
-// The shot type menu map mode opens on a shot clicked or tapped on the segment map. shotClicked opens it on the shot,
-// by its position along the segment, where the pointer was. chosen sets the menu's shot to the type its item sets,
-// through changeType (see updateShotType), and closes the menu. closed closes it with no change. The menu is map
-// mode's, so any change of mode closes it, by any route, as a narrowed screen does: the switch takes the menu away
-// before it can report closing. As with the hover (see useHoverEndsWithMode), the change is caught as the new mode
-// renders.
+// The menu map mode opens on a shot clicked or tapped on the segment map. shotClicked opens it on the shot, by its
+// position along the segment, where the pointer was, with the fraction along the shot nearest it. chosen sets the
+// menu's shot to the type its item sets, through changeType (see updateShotType), and closes the menu. arrowChosen
+// adds an arrow to the menu's shot at that fraction, through addArrow, and closes the menu. closed closes it with no
+// change. The menu is map mode's, so any change of mode closes it, by any route, as a narrowed screen does: the switch
+// takes the menu away before it can report closing. As with the hover (see useHoverEndsWithMode), the change is caught
+// as the new mode renders.
 export function useShotTypeMenu(
   draft: Draft | null,
   mode: EntryMode,
   changeType: (row: string, type: ShotType) => void,
+  addArrow: (row: string, position: number) => void,
 ) {
   const [place, setPlace] = useState<MenuPlace | null>(null)
   const [shownMode, setShownMode] = useState(mode)
@@ -51,15 +55,21 @@ export function useShotTypeMenu(
 
   return {
     menu,
-    shotClicked: (shot: number, at: Point) => {
+    shotClicked: (shot: number, at: Point, fraction: number) => {
       const row = draft === null ? null : mapTargetRow(draft, { shot })
       if (row !== null) {
-        setPlace({ row, at })
+        setPlace({ row, at, fraction })
       }
     },
     chosen: () => {
       if (menu !== null) {
         changeType(menu.row, menu.item.type)
+      }
+      setPlace(null)
+    },
+    arrowChosen: () => {
+      if (menu !== null) {
+        addArrow(menu.row, menu.fraction)
       }
       setPlace(null)
     },

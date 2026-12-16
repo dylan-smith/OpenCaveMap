@@ -1,5 +1,8 @@
 import Box from '@mui/material/Box'
 import Tooltip from '@mui/material/Tooltip'
+import { arrowColours } from './arrowColours'
+import { placedArrows } from './arrowPlace'
+import type { MapLineMarker } from './arrowPlace'
 import { useBoxSize } from './boxSize'
 import { fitToBox } from './fitToBox'
 import ViewportButtons from './ViewportButtons'
@@ -21,23 +24,29 @@ export type SegmentMapHighlight = { station: number } | { shot: number }
 const highlightedStationRadius = 9
 const highlightedShotWidth = 5
 
+// An arrowhead pointing east, centred on its place, in the drawing's units.
+const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
+
 // A segment map: the segment seen from above with north up, a dot for each station that can be placed and a line for
 // each shot between them, dashed for a jump shot, fitted to the box. With a label it is an image of that name. Without
 // one it is hidden from assistive technology, as a thumbnail beside text that already names the segment would be.
-// width and height are the drawing's own units, which set its shape: it fills the width it is given. With fill it
-// fills its container's width and height instead, and takes its shape from them. highlight is a station or shot to
-// pick out, and one that isn't drawn picks out nothing. Without bordered it leaves its border to the box it is in, the
-// same width as its own. onHover and onHoverEnd report the station or shot the pointer comes over and leaves, each
-// with a hover area wider than what is drawn (see useSegmentMapPointer). A segment map that reports hover shows
-// tooltip, while there is one, beside the pointer, which it follows. The tooltip is hidden from assistive technology:
-// it repeats what the screen around the segment map says in full. onShotClick reports a click or tap on a shot, found
-// as hover finds it, with where on the page the pointer was, and nothing for a station or empty space. With zoomable it
-// can be zoomed, with buttons in its corner outside the drawing and with the wheel over it (see useSegmentViewport):
-// the stations spread apart while what is drawn, and the hover areas, keep their size. Zoomed, it pans with a drag (see
+// lineMarkers are drawn over the stations, each as an arrowhead on its shot in its colour (see placedArrows), and one on
+// a shot that isn't drawn isn't drawn either. width and height are the drawing's own units, which set its shape: it
+// fills the width it is given. With fill it fills its container's width and height instead, and takes its shape from
+// them. highlight is a station or shot to pick out, and one that isn't drawn picks out nothing. Without bordered it
+// leaves its border to the box it is in, the same width as its own. onHover and onHoverEnd report the station or shot
+// the pointer comes over and leaves, each with a hover area wider than what is drawn (see useSegmentMapPointer). A
+// segment map that reports hover shows tooltip, while there is one, beside the pointer, which it follows. The tooltip
+// is hidden from assistive technology: it repeats what the screen around the segment map says in full. onShotClick
+// reports a click or tap on a shot, found as hover finds it, with where on the page the pointer was and the fraction
+// along the shot nearest it, and nothing for a station or empty space. With zoomable it can be zoomed, with buttons in
+// its corner outside the drawing and with the wheel over it (see useSegmentViewport): the stations spread apart while
+// what is drawn, arrows included, and the hover areas, keep their size. Zoomed, it pans with a drag (see
 // useSegmentMapDrag), under a grab cursor. A touch on it is its own and never scrolls the page: one finger pans it and
 // two pan and zoom it.
 function SegmentMap({
   readings,
+  lineMarkers = [],
   label,
   width: givenWidth = 400,
   height: givenHeight = 300,
@@ -51,6 +60,7 @@ function SegmentMap({
   zoomable = false,
 }: {
   readings: SegmentReadings
+  lineMarkers?: MapLineMarker[]
   label?: string
   width?: number
   height?: number
@@ -60,7 +70,7 @@ function SegmentMap({
   onHover?: (target: SegmentMapHighlight) => void
   onHoverEnd?: () => void
   tooltip?: string
-  onShotClick?: (shot: number, at: Point) => void
+  onShotClick?: (shot: number, at: Point, fraction: number) => void
   zoomable?: boolean
 }) {
   const { ref: boxRef, size: boxSize } = useBoxSize<HTMLDivElement>(fill)
@@ -144,6 +154,21 @@ function SegmentMap({
           data-highlighted={index === highlightedStation || undefined}
         />
       ))}
+      {placedArrows(points, readings.shots, lineMarkers).map(
+        ({ x, y, rotation, colour }, index) => (
+          <path
+            key={index}
+            data-testid="segment-map-arrow"
+            data-colour={colour}
+            d={arrowhead}
+            transform={`translate(${x} ${y}) rotate(${rotation})`}
+            fill={arrowColours[colour].fill}
+            stroke={arrowColours[colour].outline}
+            strokeWidth={1}
+            strokeLinejoin="round"
+          />
+        ),
+      )}
       {shotEnds.map((point, index) => (
         <circle
           key={index}

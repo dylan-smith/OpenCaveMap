@@ -9,6 +9,7 @@ import {
 } from './pointerTarget'
 import type { SegmentMapDrag } from './segmentMapDrag'
 import type { SegmentMapHighlight } from './SegmentMap'
+import { shotFraction } from './shotFraction'
 import type { Point } from './stationPositions'
 
 // Where a pointer that hovers rests on the drawing, in pixels on the page, while it is over it and not dragging.
@@ -20,15 +21,15 @@ type Resting = { element: SVGSVGElement; at: Point }
 // zoom's transition, what is under it is found again each time they are drawn. With a drag (see useSegmentMapDrag) the
 // drawing passes its presses to it as well, and reports hover's end as a drag starts and nothing during it, until the
 // pointer next moves after it. onShotClick reports the shot a click or tap picks (see clickedShot), found as hover finds
-// it, with where on the page the pointer was. A touch reports it too, though it doesn't hover. With no callbacks and no
-// drag the drawing gets no handlers.
+// it, with where on the page the pointer was and the fraction along the shot nearest it (see shotFraction). A touch
+// reports it too, though it doesn't hover. With no callbacks and no drag the drawing gets no handlers.
 export function useSegmentMapPointer(
   points: Point[],
   drawing: { width: number; height: number },
   onHover?: (target: SegmentMapHighlight) => void,
   onHoverEnd?: () => void,
   drag?: SegmentMapDrag | null,
-  onShotClick?: (shot: number, at: Point) => void,
+  onShotClick?: (shot: number, at: Point, fraction: number) => void,
 ) {
   const current = useRef<SegmentMapHighlight | undefined>(undefined)
   const resting = useRef<Resting | null>(null)
@@ -47,8 +48,12 @@ export function useSegmentMapPointer(
     }
   }
 
-  function targetAt({ element, at }: Resting) {
-    const pointer = drawingPoint(at, element.getBoundingClientRect(), drawing)
+  function pointerAt({ element, at }: Resting) {
+    return drawingPoint(at, element.getBoundingClientRect(), drawing)
+  }
+
+  function targetAt(resting: Resting) {
+    const pointer = pointerAt(resting)
     return pointer === null ? undefined : pointerTarget(pointer, points)
   }
 
@@ -95,12 +100,17 @@ export function useSegmentMapPointer(
     ...(onShotClick && {
       onClick: (event: MouseEvent<SVGSVGElement>) => {
         const at = { x: event.clientX, y: event.clientY }
+        const pointer = pointerAt({ element: event.currentTarget, at })
         const shot = clickedShot(
-          targetAt({ element: event.currentTarget, at }),
+          pointer === null ? undefined : pointerTarget(pointer, points),
           dragged.current,
         )
-        if (shot !== null) {
-          onShotClick(shot, at)
+        if (pointer !== null && shot !== null) {
+          onShotClick(
+            shot,
+            at,
+            shotFraction(pointer, points[shot], points[shot + 1]),
+          )
         }
       },
     }),

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { ShotType } from '../api'
+import { addLineMarker, newArrow } from './lineMarkerDraft'
 import {
   clearMessages,
   fieldsChangedAtStation,
@@ -74,6 +75,14 @@ export function useSegmentEditing() {
     }
   }
 
+  // The change map mode's shot menu makes to add an arrow, a fraction along the shot with this row key.
+  function addArrow(shotKey: string, position: number) {
+    setDraft(
+      (previous) =>
+        previous && addLineMarker(previous, shotKey, newArrow(position)),
+    )
+  }
+
   function message(field: string) {
     return messages?.fields[field]
   }
@@ -129,6 +138,7 @@ export function useSegmentEditing() {
     updateStation,
     updateShot,
     updateShotType,
+    addArrow,
     addShotAndStation,
     stationChange,
     inputRef,

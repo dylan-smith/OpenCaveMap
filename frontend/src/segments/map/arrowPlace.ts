@@ -1,0 +1,67 @@
+import type { LineMarkerColour, LineMarkerDirection } from '../api'
+import { pointAlong } from './shotFraction'
+import type { Point } from './stationPositions'
+
+// A line marker as a segment map draws it: the shot it is on, by its position along the segment counting from 0, and
+// a fraction along that shot (see shotFraction). Every line marker is an arrow for now.
+export type MapLineMarker = {
+  shot: number
+  position: number
+  direction: LineMarkerDirection
+  colour: LineMarkerColour
+}
+
+// Where an arrow is drawn, in the drawing's units, and its rotation in degrees from pointing east, clockwise as the
+// drawing's y runs down, from 0 up to but not including 360.
+export type ArrowPlace = Point & { rotation: number }
+
+function degrees(radians: number) {
+  const turned = (radians * 180) / Math.PI
+  return ((turned % 360) + 360) % 360
+}
+
+// The place of an arrow a fraction along the shot drawn from one point to another, turned to point along it towards
+// the station its direction names. A shot of no length has its stations in one place, so the arrow is there, turned to
+// the shot's azimuth, in degrees, as the drawing has north up.
+export function arrowPlace(
+  from: Point,
+  to: Point,
+  position: number,
+  direction: LineMarkerDirection,
+  azimuth: number,
+): ArrowPlace {
+  const along =
+    from.x === to.x && from.y === to.y
+      ? degrees(((azimuth - 90) * Math.PI) / 180)
+      : degrees(Math.atan2(to.y - from.y, to.x - from.x))
+  return {
+    ...pointAlong(from, to, position),
+    rotation: direction === 'towardsTo' ? along : (along + 180) % 360,
+  }
+}
+
+// The arrows a segment map draws, in the order given, each with its place: those on a shot it draws, which runs from
+// points[shot] to points[shot + 1]. shots gives each shot's azimuth in degrees.
+export function placedArrows(
+  points: Point[],
+  shots: { azimuth: number | null }[],
+  markers: MapLineMarker[],
+) {
+  return markers.flatMap((marker) => {
+    const azimuth = shots[marker.shot]?.azimuth
+    return marker.shot + 1 < points.length && typeof azimuth === 'number'
+      ? [
+          {
+            colour: marker.colour,
+            ...arrowPlace(
+              points[marker.shot],
+              points[marker.shot + 1],
+              marker.position,
+              marker.direction,
+              azimuth,
+            ),
+          },
+        ]
+      : []
+  })
+}
