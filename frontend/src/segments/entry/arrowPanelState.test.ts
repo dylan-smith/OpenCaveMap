@@ -37,18 +37,14 @@ const arrow = draft.shots[0].lineMarkers[0].key
 const at = { x: 40, y: 60 }
 
 describe('arrowPanel', () => {
+  // Its heading and directions are worded by arrowWording.
   it('shows the arrow, its shot’s row and where it is anchored', () => {
-    expect(arrowPanel(draft, { arrow, at })).toEqual({
+    expect(arrowPanel(draft, { arrow, at })).toMatchObject({
       arrow,
       shotRow: draft.shots[0].key,
-      heading: 'Arrow on Shot 3.1',
       direction: 'towardsTo',
       colour: 'white',
       note: 'Exit',
-      directions: [
-        { value: 'towardsFrom', label: 'Points towards Station 3.0' },
-        { value: 'towardsTo', label: 'Points towards Station 3.1' },
-      ],
       at,
     })
   })

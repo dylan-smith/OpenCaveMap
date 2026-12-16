@@ -116,6 +116,19 @@ describe('pointerTarget', () => {
   ])('finds what is %s', (_, pointer, expected) => {
     expect(pointerTarget(pointer, points, arrows)).toEqual(expected)
   })
+
+  it.each([
+    ['nearer the station', { x: 102, y: 100 }, { station: 0 }],
+    ['as near the arrow as the station', { x: 106.5, y: 100 }, { arrow: 'a' }],
+    ['nearer the arrow', { x: 107, y: 100 }, { arrow: 'a' }],
+  ])(
+    'finds a station or an arrow 13 units from it, both within reach, for a pointer %s',
+    (_, pointer, expected) => {
+      expect(
+        pointerTarget(pointer, points, [{ key: 'a', x: 113, y: 100 }]),
+      ).toEqual(expected)
+    },
+  )
 })
 
 describe('clickedTarget', () => {

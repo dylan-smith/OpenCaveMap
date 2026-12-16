@@ -84,6 +84,31 @@ describe('placeMessages', () => {
       general: ['First.', 'Second.'],
     })
   })
+
+  it.each([
+    ['shots[1].lineMarkers[0].note', 'Arrow on Shot 3.2'],
+    ['shots[0].lineMarkers[3].colour', 'Arrow on Shot 3.1'],
+    ['shots[1].lineMarkers', 'Shot 3.2'],
+  ])(
+    'keeps the messages for %s as general, naming what they belong to',
+    (path, owner) => {
+      expect(
+        placeMessages(savedDraft(), { [path]: ['First.', 'Second.'] }),
+      ).toEqual({
+        fields: {},
+        general: [`${owner}: First.`, `${owner}: Second.`],
+      })
+    },
+  )
+
+  it.each([['shots[2].lineMarkers[0].note'], ['shots[1].lineMarkers[0]']])(
+    'keeps the messages for %s as general as they are',
+    (path) => {
+      expect(
+        placeMessages(savedDraft(), { [path]: ['First.'] }).general,
+      ).toEqual(['First.'])
+    },
+  )
 })
 
 describe('clearMessages', () => {

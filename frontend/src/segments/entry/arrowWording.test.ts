@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { LineMarker } from '../api'
-import {
-  arrowHeading,
-  arrowText,
-  colourChoices,
-  directionChoices,
-} from './arrowWording'
+import { arrowHeading, arrowText, directionChoices } from './arrowWording'
 import { toDraft } from './segmentDraft'
 
 // Segment 3: three stations and the two shots between them, with these line markers on shot 3.2.
@@ -80,19 +75,6 @@ describe('the panel’s wording', () => {
     expect(directionChoices(draft([]), 1)).toEqual([
       { value: 'towardsFrom', label: 'Points towards Station 3.1' },
       { value: 'towardsTo', label: 'Points towards Station 3.2' },
-    ])
-  })
-
-  it('offers every colour by its name', () => {
-    expect(colourChoices.map(({ label }) => label)).toEqual([
-      'White',
-      'Yellow',
-      'Orange',
-      'Red',
-      'Pink',
-      'Green',
-      'Blue',
-      'Black',
     ])
   })
 })

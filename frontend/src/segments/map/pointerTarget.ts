@@ -26,39 +26,39 @@ function nearest(distances: number[], reach: number) {
   return found
 }
 
-// The arrow nearest the pointer within reach, or null where none is. Of arrows as near as each other, as two at one
-// spot are, the last given wins, as it is drawn on top.
+// The arrow nearest the pointer within reach, with how far it is, or null where none is. Of arrows as near as each
+// other, as two at one spot are, the last given wins, as it is drawn on top.
 function nearestArrow(pointer: Point, arrows: ArrowAt[]) {
-  let found: string | null = null
-  let foundDistance = arrowReach
+  let found: { key: string; away: number } | null = null
   for (const arrow of arrows) {
     const away = distance(pointer, arrow)
-    if (away <= foundDistance) {
-      found = arrow.key
-      foundDistance = away
+    if (away <= (found?.away ?? arrowReach)) {
+      found = { key: arrow.key, away }
     }
   }
   return found
 }
 
 // The arrow, station or shot the pointer is over, given where the pointer is, where each station is drawn and where
-// each arrow is, in the order they are drawn, all in the drawing's units. An arrow within reach wins over any station
-// or shot, as it is drawn over them. A station within reach wins over any shot, so a station at the end of a shot can
-// be picked out, and the nearest wins among several, so stacked stations can each be reached. Nothing within reach
-// gives nothing.
+// each arrow is, in the order they are drawn, all in the drawing's units. An arrow within reach wins over a station
+// within reach where the pointer is at least as near the arrow, so an arrow on a station wins and a station beside an
+// arrow can still be reached, and over any shot, as it is drawn over them. A station within reach wins over any shot,
+// so a station at the end of a shot can be picked out, and the nearest wins among several, so stacked stations can
+// each be reached. Nothing within reach gives nothing.
 export function pointerTarget(
   pointer: Point,
   points: Point[],
   arrows: ArrowAt[] = [],
 ): SegmentMapTarget | undefined {
   const arrow = nearestArrow(pointer, arrows)
-  if (arrow !== null) {
-    return { arrow }
+  const stationDistances = points.map((point) => distance(pointer, point))
+  const station = nearest(stationDistances, stationReach)
+  if (
+    arrow !== null &&
+    (station === null || arrow.away <= stationDistances[station])
+  ) {
+    return { arrow: arrow.key }
   }
-  const station = nearest(
-    points.map((point) => distance(pointer, point)),
-    stationReach,
-  )
   if (station !== null) {
     return { station }
   }

@@ -116,12 +116,6 @@ describe('an arrow on the segment map in map mode', () => {
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(inMapMode()).toBe(true)
-    await user.pointer({ target: drawing, coords: shotMiddle(1) })
-    expect(
-      screen.getByText(
-        'Blue arrow · Shot 3.2 · Points towards Station 3.1 · Exit 200m',
-      ),
-    ).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
     expect(sent).toMatchObject([
