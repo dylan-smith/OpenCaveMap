@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
@@ -6,11 +6,13 @@ import { fill } from '../../test/fill'
 import {
   mockApi,
   openSavedSegment,
+  rejected,
   savedSegment,
+  segmentWithArrow,
   wideScreen,
   wouldPrompt,
 } from '../fixtures'
-import { mapDrawing } from '../map/fixtures'
+import { alongShot, arrows, mapDrawing } from '../map/fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -27,43 +29,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.clearAllMocks()
 })
-
-// The arrows the segment map draws. While a menu is open the rest of the screen is hidden from assistive technology,
-// so they are found by test id.
-const arrows = () => screen.queryAllByTestId('segment-map-arrow')
-
-// The point a fraction along a shot the segment map draws, in the form the pointer takes.
-function alongShot(index: number, fraction: number) {
-  const shot = screen.getAllByTestId('segment-map-shot')[index]
-  const at = (name: string) => Number(shot.getAttribute(name))
-  return {
-    clientX: at('x1') + fraction * (at('x2') - at('x1')),
-    clientY: at('y1') + fraction * (at('y2') - at('y1')),
-  }
-}
-
-// Saved segment 3, with shot 3.2 holding a white arrow halfway along it, pointing towards station 3.2.
-function segmentWithArrow() {
-  const segment = savedSegment()
-  return {
-    ...segment,
-    shots: [
-      segment.shots[0],
-      {
-        ...segment.shots[1],
-        lineMarkers: [
-          {
-            id: 301,
-            position: 0.5,
-            direction: 'towardsTo',
-            color: 'white',
-            note: 'Exit',
-          },
-        ],
-      },
-    ],
-  }
-}
 
 describe('arrows on the segment entry screen', () => {
   it('adds an arrow where a shot was clicked in map mode, draws it there, and saves it with the segment', async () => {
@@ -93,6 +58,12 @@ describe('arrows on the segment entry screen', () => {
     )
 
     expect(screen.queryByRole('menu')).toBeNull()
+    // Its panel opens at once.
+    expect(
+      screen.getByRole('dialog', { name: 'Arrow on Shot 3.1' }),
+    ).toBeVisible()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     const [arrow] = arrows()
     expect(arrows()).toHaveLength(1)
     expect(arrow).toHaveAttribute('data-color', 'red')
@@ -160,5 +131,25 @@ describe('arrows on the segment entry screen', () => {
         },
       ],
     })
+  })
+
+  it('names the arrow a rejected save’s message about it belongs to', async () => {
+    const user = userEvent.setup()
+    mockApi({
+      saved: segmentWithArrow(),
+      onReplace: () =>
+        rejected({
+          'shots[1].lineMarkers[0].note': [
+            'Note must be 500 characters or fewer.',
+          ],
+        }),
+    })
+    await openSavedSegment()
+
+    await user.click(screen.getByRole('button', { name: 'Save segment' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Arrow on Shot 3.2: Note must be 500 characters or fewer.',
+    )
   })
 })

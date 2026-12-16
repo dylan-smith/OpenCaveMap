@@ -1,6 +1,12 @@
 import { useState } from 'react'
 import type { ShotType } from '../api'
-import { addLineMarker, newArrow } from './lineMarkerDraft'
+import {
+  addLineMarker,
+  changeLineMarker,
+  newArrow,
+  removeLineMarker,
+} from './lineMarkerDraft'
+import type { LineMarkerChange } from './lineMarkerDraft'
 import {
   clearMessages,
   fieldsChangedAtStation,
@@ -75,12 +81,21 @@ export function useSegmentEditing() {
     }
   }
 
-  // The change map mode's shot menu makes to add an arrow, a fraction along the shot with this row key.
+  // The change map mode's shot menu makes to add an arrow, a fraction along the shot with this row key. Returns the new
+  // arrow's key, so its panel can open on it.
   function addArrow(shotKey: string, position: number) {
-    setDraft(
-      (previous) =>
-        previous && addLineMarker(previous, shotKey, newArrow(position)),
-    )
+    const arrow = newArrow(position)
+    setDraft((previous) => previous && addLineMarker(previous, shotKey, arrow))
+    return arrow.key
+  }
+
+  // The changes an arrow's panel makes (see useArrowPanel).
+  function changeArrow(key: string, changes: LineMarkerChange) {
+    setDraft((previous) => previous && changeLineMarker(previous, key, changes))
+  }
+
+  function removeArrow(key: string) {
+    setDraft((previous) => previous && removeLineMarker(previous, key))
   }
 
   function message(field: string) {
@@ -139,6 +154,8 @@ export function useSegmentEditing() {
     updateShot,
     updateShotType,
     addArrow,
+    changeArrow,
+    removeArrow,
     addShotAndStation,
     stationChange,
     inputRef,

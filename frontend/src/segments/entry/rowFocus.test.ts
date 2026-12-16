@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { highlightedRow, mapHighlight, mapTargetRow } from './rowFocus'
 import { toDraft } from './segmentDraft'
 
-// Three stations and the two shots between them. Row keys come from a counter, so the table names rows by position.
+// Three stations and the two shots between them, the second with an arrow. Row keys come from a counter, so the table
+// names rows by position.
 const draft = toDraft({
   id: 12,
   number: 3,
@@ -30,7 +31,15 @@ const draft = toDraft({
       azimuth: 350,
       type: 'permanent',
       note: null,
-      lineMarkers: [],
+      lineMarkers: [
+        {
+          id: 301,
+          position: 0.5,
+          direction: 'towardsTo',
+          color: 'white',
+          note: null,
+        },
+      ],
     },
   ],
 })
@@ -55,6 +64,12 @@ describe('mapTargetRow', () => {
     ['the second shot', { shot: 1 }, draft.shots[1].key],
     ['a station the draft hasn’t got', { station: 3 }, null],
     ['a shot the draft hasn’t got', { shot: 2 }, null],
+    [
+      'the shot an arrow is on',
+      { arrow: draft.shots[1].lineMarkers[0].key },
+      draft.shots[1].key,
+    ],
+    ['an arrow the draft hasn’t got', { arrow: 'line-marker-removed' }, null],
   ])('finds the row of %s', (_, target, expected) => {
     expect(mapTargetRow(draft, target)).toBe(expected)
   })
