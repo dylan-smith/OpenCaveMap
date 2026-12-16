@@ -32,9 +32,8 @@ public static class SegmentFactory
                 Azimuth = shot.Azimuth,
                 Type = shot.Type,
                 Note = shot.Note,
-                LineMarkers = [.. shot.LineMarkers.Select((lineMarker, ordinal) => new LineMarker
+                LineMarkers = [.. shot.LineMarkers.Select(lineMarker => new LineMarker
                 {
-                    Ordinal = ordinal,
                     Position = lineMarker.Position,
                     Direction = lineMarker.Direction,
                     Color = lineMarker.Color,

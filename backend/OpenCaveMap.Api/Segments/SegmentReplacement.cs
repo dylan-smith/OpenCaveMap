@@ -14,9 +14,8 @@ public static class SegmentReplacement
     /// </summary>
     /// <remarks>
     /// A row sent with an identity updates that row, one without is new, and a saved row missing from the input is
-    /// removed. Positions, and line markers' ordinals, are rewritten from the order the rows arrive in. The segment's
-    /// number never changes. A line marker is matched among all the segment's shots, so one sent under a different
-    /// shot moves to it.
+    /// removed. Positions are rewritten from the order the rows arrive in. The segment's number never changes. A line
+    /// marker is matched among all the segment's shots, so one sent under a different shot moves to it.
     /// </remarks>
     public static void Apply(Segment segment, ValidSegment input)
     {
@@ -50,10 +49,9 @@ public static class SegmentReplacement
             shot.Type = row.Type;
             shot.Note = row.Note;
 
-            foreach (var (lineMarkerRow, ordinal) in row.LineMarkers.Select((lineMarkerRow, ordinal) => (lineMarkerRow, ordinal)))
+            foreach (var lineMarkerRow in row.LineMarkers)
             {
                 var lineMarker = Match(shot.LineMarkers, lineMarkers, lineMarkerRow.Id);
-                lineMarker.Ordinal = ordinal;
                 lineMarker.Position = lineMarkerRow.Position;
                 lineMarker.Direction = lineMarkerRow.Direction;
                 lineMarker.Color = lineMarkerRow.Color;
