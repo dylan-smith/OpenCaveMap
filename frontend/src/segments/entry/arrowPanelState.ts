@@ -9,7 +9,7 @@ import type { Draft } from './segmentDraft'
 // Where an arrow's panel was opened: the arrow's key, and the place on the page it is anchored at.
 export type PanelPlace = { arrow: string; at: Point }
 
-// What an open arrow's panel shows: its heading, the arrow's direction, colour and note, the two directions it offers
+// What an open arrow's panel shows: its heading, the arrow's direction, color and note, the two directions it offers
 // (see directionChoices), the row of the arrow's shot, and where it is anchored. Null when no panel is open, or its
 // arrow has gone from the draft.
 export function arrowPanel(draft: Draft | null, place: PanelPlace | null) {
@@ -23,7 +23,7 @@ export function arrowPanel(draft: Draft | null, place: PanelPlace | null) {
     shotRow: draft.shots[shot].key,
     heading: arrowHeading(draft, shot),
     direction: lineMarker.direction,
-    colour: lineMarker.colour,
+    color: lineMarker.color,
     note: lineMarker.note,
     directions: directionChoices(draft, shot),
     at: place.at,

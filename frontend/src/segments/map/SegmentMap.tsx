@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Tooltip from '@mui/material/Tooltip'
-import { arrowColours } from './arrowColours'
+import { arrowColors } from './arrowColors'
 import { placedArrows } from './arrowPlace'
 import type { MapLineMarker } from './arrowPlace'
 import { useBoxSize } from './boxSize'
@@ -20,7 +20,7 @@ const shotWidth = 2
 // A station or a shot to highlight, by its position along the segment, counting each from 0.
 export type SegmentMapHighlight = { station: number } | { shot: number }
 
-// A highlighted station or shot is drawn larger or wider as well as in another colour, so it doesn't rely on colour. A
+// A highlighted station or shot is drawn larger or wider as well as in another color, so it doesn't rely on color. A
 // highlighted shot also rings the stations at its ends, so one of no length, hidden under their dots, still shows.
 const highlightedStationRadius = 9
 const highlightedShotWidth = 5
@@ -31,7 +31,7 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // A segment map: the segment seen from above with north up, a dot for each station that can be placed and a line for
 // each shot between them, dashed for a jump shot, fitted to the box. With a label it is an image of that name. Without
 // one it is hidden from assistive technology, as a thumbnail beside text that already names the segment would be.
-// lineMarkers are drawn over the stations, each as an arrowhead on its shot in its colour (see placedArrows), and one on
+// lineMarkers are drawn over the stations, each as an arrowhead on its shot in its color (see placedArrows), and one on
 // a shot that isn't drawn isn't drawn either. width and height are the drawing's own units, which set its shape: it
 // fills the width it is given. With fill it fills its container's width and height instead, and takes its shape from
 // them. highlight is a station or shot to pick out, and one that isn't drawn picks out nothing. Without bordered it
@@ -159,15 +159,15 @@ function SegmentMap({
           data-highlighted={index === highlightedStation || undefined}
         />
       ))}
-      {arrows.map(({ key, x, y, rotation, colour }) => (
+      {arrows.map(({ key, x, y, rotation, color }) => (
         <path
           key={key}
           data-testid="segment-map-arrow"
-          data-colour={colour}
+          data-color={color}
           d={arrowhead}
           transform={`translate(${x} ${y}) rotate(${rotation})`}
-          fill={arrowColours[colour].fill}
-          stroke={arrowColours[colour].outline}
+          fill={arrowColors[color].fill}
+          stroke={arrowColors[color].outline}
           strokeWidth={1}
           strokeLinejoin="round"
         />

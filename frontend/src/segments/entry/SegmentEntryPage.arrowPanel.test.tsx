@@ -108,9 +108,9 @@ describe('an arrow on the segment map in map mode', () => {
     )
     expect(rotation()).toBeCloseTo((pointingTowardsTo + 180) % 360)
     expect(wouldPrompt()).toBe(true)
-    await user.click(within(panel()).getByRole('combobox', { name: 'Colour' }))
+    await user.click(within(panel()).getByRole('combobox', { name: 'Color' }))
     await user.click(screen.getByRole('option', { name: 'Blue' }))
-    expect(arrows()[0]).toHaveAttribute('data-colour', 'blue')
+    expect(arrows()[0]).toHaveAttribute('data-color', 'blue')
     await fill(user, within(panel()).getByLabelText('Note'), 'Exit 200m')
 
     await user.keyboard('{Escape}')
@@ -129,7 +129,7 @@ describe('an arrow on the segment map in map mode', () => {
                 id: 301,
                 position: 0.5,
                 direction: 'towardsFrom',
-                colour: 'blue',
+                color: 'blue',
                 note: 'Exit 200m',
               },
             ],

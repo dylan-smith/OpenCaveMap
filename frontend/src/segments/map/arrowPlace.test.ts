@@ -75,26 +75,26 @@ describe('placedArrows', () => {
           shot: 1,
           position: 0.5,
           direction: 'towardsTo',
-          colour: 'blue',
+          color: 'blue',
         },
         {
           key: 'b',
           shot: 2,
           position: 0.5,
           direction: 'towardsTo',
-          colour: 'red',
+          color: 'red',
         },
         {
           key: 'c',
           shot: 0,
           position: 0,
           direction: 'towardsFrom',
-          colour: 'white',
+          color: 'white',
         },
       ]),
     ).toEqual([
-      { key: 'a', colour: 'blue', x: 200, y: 150, rotation: 90 },
-      { key: 'c', colour: 'white', x: 100, y: 100, rotation: 180 },
+      { key: 'a', color: 'blue', x: 200, y: 150, rotation: 90 },
+      { key: 'c', color: 'white', x: 100, y: 100, rotation: 180 },
     ])
   })
 })

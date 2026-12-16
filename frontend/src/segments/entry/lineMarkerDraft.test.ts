@@ -45,7 +45,7 @@ function draft() {
             id: 301,
             position: 0.5,
             direction: 'towardsTo',
-            colour: 'white',
+            color: 'white',
             note: null,
           },
         ],
@@ -60,7 +60,7 @@ describe('newArrow', () => {
       id: null,
       position: 0.3,
       direction: 'towardsFrom',
-      colour: 'red',
+      color: 'red',
       note: '',
     })
   })
@@ -69,8 +69,8 @@ describe('newArrow', () => {
 describe('toDraftLineMarkers', () => {
   it('gives each line marker a key of its own, and a missing note as blank', () => {
     const [first, second] = toDraftLineMarkers([
-      { id: 1, position: 0, direction: 'towardsTo', colour: 'red', note: null },
-      { id: 2, position: 1, direction: 'towardsTo', colour: 'red', note: 'A' },
+      { id: 1, position: 0, direction: 'towardsTo', color: 'red', note: null },
+      { id: 2, position: 1, direction: 'towardsTo', color: 'red', note: 'A' },
     ])
 
     expect(first.key).not.toBe(second.key)
@@ -86,14 +86,14 @@ describe('addLineMarker', () => {
       1,
       [[], ['white', 'red']],
     ],
-  ])('adds the line marker to %s only', (_, index, colours) => {
+  ])('adds the line marker to %s only', (_, index, colors) => {
     const from = draft()
 
     const added = addLineMarker(from, from.shots[index].key, newArrow(0.25))
 
     expect(
-      added.shots.map((shot) => shot.lineMarkers.map(({ colour }) => colour)),
-    ).toEqual(colours)
+      added.shots.map((shot) => shot.lineMarkers.map(({ color }) => color)),
+    ).toEqual(colors)
   })
 
   it('leaves the draft as it was for a shot that has gone from it', () => {
@@ -115,24 +115,24 @@ describe('draftLineMarkers', () => {
         shot: 0,
         position: 0.25,
         direction: 'towardsFrom',
-        colour: 'red',
+        color: 'red',
       },
       {
         key: from.shots[1].lineMarkers[0].key,
         shot: 1,
         position: 0.5,
         direction: 'towardsTo',
-        colour: 'white',
+        color: 'white',
       },
     ])
   })
 })
 
-// Each shot's line markers, by colour, direction and note.
+// Each shot's line markers, by color, direction and note.
 const lineMarkerSummaries = (changed: Draft) =>
   changed.shots.map((shot) =>
-    shot.lineMarkers.map(({ colour, direction, note }) =>
-      `${colour} ${direction} ${note}`.trim(),
+    shot.lineMarkers.map(({ color, direction, note }) =>
+      `${color} ${direction} ${note}`.trim(),
     ),
   )
 
@@ -165,8 +165,8 @@ describe('changeLineMarker', () => {
       ['white towardsFrom', 'red towardsFrom'],
     ],
     [
-      'its colour',
-      { colour: 'blue' as const },
+      'its color',
+      { color: 'blue' as const },
       ['blue towardsTo', 'red towardsFrom'],
     ],
     [
@@ -183,7 +183,7 @@ describe('changeLineMarker', () => {
   })
 
   it.each([
-    ['a change to what it already is', { colour: 'white' as const }],
+    ['a change to what it already is', { color: 'white' as const }],
     ['a change to no field', {}],
   ])('leaves the draft as it was for %s', (_, changes) => {
     const { from, white } = twoArrows()
@@ -195,7 +195,7 @@ describe('changeLineMarker', () => {
     const { from } = twoArrows()
 
     expect(
-      changeLineMarker(from, 'line-marker-removed', { colour: 'red' }),
+      changeLineMarker(from, 'line-marker-removed', { color: 'red' }),
     ).toBe(from)
   })
 })

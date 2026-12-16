@@ -5,7 +5,7 @@
         "format": "binary",
         "type": "string"
       },
-      "LineMarkerColour": {
+      "LineMarkerColor": {
         "enum": [
           "white",
           "yellow",
@@ -25,13 +25,13 @@
       },
       "LineMarkerRequest": {
         "properties": {
-          "colour": {
+          "color": {
             "oneOf": [
               {
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/LineMarkerColour"
+                "$ref": "#/components/schemas/LineMarkerColor"
               }
             ]
           },
@@ -72,14 +72,14 @@
         "required": [
           "position",
           "direction",
-          "colour"
+          "color"
         ],
         "type": "object"
       },
       "LineMarkerResponse": {
         "properties": {
-          "colour": {
-            "$ref": "#/components/schemas/LineMarkerColour"
+          "color": {
+            "$ref": "#/components/schemas/LineMarkerColor"
           },
           "direction": {
             "$ref": "#/components/schemas/LineMarkerDirection"
@@ -103,7 +103,7 @@
           "id",
           "position",
           "direction",
-          "colour",
+          "color",
           "note"
         ],
         "type": "object"

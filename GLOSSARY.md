@@ -62,7 +62,7 @@ Something a diver has fixed to the line at a point along a shot. It belongs to e
 _Avoid_: Marker (alone), tag
 
 **Arrow**:
-A line marker that points along the line, one way or the other. It has a colour, and may have a note.
+A line marker that points along the line, one way or the other. It has a color, and may have a note.
 _Avoid_: Line arrow, directional marker
 
 **Note**:

@@ -108,8 +108,8 @@ public class LineMarkerRequest
     [Required(ErrorMessage = "Direction is required.")]
     public LineMarkerDirection? Direction { get; set; }
 
-    [Required(ErrorMessage = "Colour is required.")]
-    public LineMarkerColour? Colour { get; set; }
+    [Required(ErrorMessage = "Color is required.")]
+    public LineMarkerColor? Color { get; set; }
 
     /// <summary>
     /// Trimmed, and absent when blank.

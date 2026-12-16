@@ -140,7 +140,7 @@ test.describe('Accessibility', () => {
       await expect(
         page.getByRole('dialog', { name: 'Leave without saving?' }),
       ).toBeVisible()
-      // The dialog fades in, and colours measured part-way through fail the contrast check.
+      // The dialog fades in, and colors measured part-way through fail the contrast check.
       await expect(page.locator('.MuiDialog-container')).toHaveCSS(
         'opacity',
         '1',
@@ -198,7 +198,7 @@ test.describe('Accessibility', () => {
       await expect(
         page.getByRole('menu', { name: 'Station 1.0 actions' }),
       ).toBeVisible()
-      // The menu fades in, and colours measured part-way through fail the contrast check.
+      // The menu fades in, and colors measured part-way through fail the contrast check.
       await expect(page.locator('.MuiMenu-paper')).toHaveCSS('opacity', '1')
       const results = await new AxeBuilder({ page }).analyze()
 
@@ -225,7 +225,7 @@ test.describe('Accessibility', () => {
           name: 'Insert a station after Station 1.0?',
         }),
       ).toBeVisible()
-      // The dialog fades in, and colours measured part-way through fail the contrast check.
+      // The dialog fades in, and colors measured part-way through fail the contrast check.
       await expect(page.locator('.MuiDialog-container')).toHaveCSS(
         'opacity',
         '1',
@@ -262,7 +262,7 @@ test.describe('Accessibility', () => {
                 id: null,
                 position: 0.5,
                 direction: 'towardsFrom',
-                colour: 'yellow',
+                color: 'yellow',
                 note: 'Exit',
               },
             ],
@@ -281,7 +281,7 @@ test.describe('Accessibility', () => {
       await expect(
         page.getByRole('dialog', { name: 'Arrow on Shot 1.1' }),
       ).toBeVisible()
-      // The panel fades in, and colours measured part-way through fail the contrast check.
+      // The panel fades in, and colors measured part-way through fail the contrast check.
       await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
       const results = await new AxeBuilder({ page }).analyze()
 

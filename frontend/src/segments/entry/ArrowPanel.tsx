@@ -11,14 +11,14 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useId } from 'react'
-import type { LineMarkerColour, LineMarkerDirection } from '../api'
-import { arrowColours } from '../map/arrowColours'
+import type { LineMarkerColor, LineMarkerDirection } from '../api'
+import { arrowColors } from '../map/arrowColors'
 import type { PanelContents } from './arrowPanelState'
-import { colourChoices } from './arrowWording'
+import { colorChoices } from './arrowWording'
 import type { LineMarkerChange } from './lineMarkerDraft'
 
 // An arrow's panel, open at the arrow on the segment map: headed with the shot it is on, which names the panel, and
-// holding its direction, as the two stations it can point towards, its colour, from the fixed list, each shown with a
+// holding its direction, as the two stations it can point towards, its color, from the fixed list, each shown with a
 // swatch, and its note. Each change is reported as it is made. Remove removes the arrow, asking nothing. Escape or a
 // click elsewhere closes it.
 function ArrowPanel({
@@ -77,14 +77,14 @@ function ArrowPanel({
           </FormControl>
           <TextField
             select
-            label="Colour"
+            label="Color"
             size="small"
-            value={panel.colour}
+            value={panel.color}
             onChange={(event) =>
-              onChange({ colour: event.target.value as LineMarkerColour })
+              onChange({ color: event.target.value as LineMarkerColor })
             }
           >
-            {colourChoices.map((choice) => (
+            {colorChoices.map((choice) => (
               <MenuItem key={choice.value} value={choice.value}>
                 <Box
                   component="span"
@@ -97,8 +97,8 @@ function ArrowPanel({
                     verticalAlign: 'middle',
                     borderRadius: 0.5,
                     border: 1,
-                    bgcolor: arrowColours[choice.value].fill,
-                    borderColor: arrowColours[choice.value].outline,
+                    bgcolor: arrowColors[choice.value].fill,
+                    borderColor: arrowColors[choice.value].outline,
                   }}
                 />
                 {choice.label}

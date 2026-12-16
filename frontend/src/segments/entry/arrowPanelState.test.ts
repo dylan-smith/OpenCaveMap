@@ -26,7 +26,7 @@ const draft = toDraft({
           id: 301,
           position: 0.5,
           direction: 'towardsTo',
-          colour: 'white',
+          color: 'white',
           note: 'Exit',
         },
       ],
@@ -43,7 +43,7 @@ describe('arrowPanel', () => {
       arrow,
       shotRow: draft.shots[0].key,
       direction: 'towardsTo',
-      colour: 'white',
+      color: 'white',
       note: 'Exit',
       at,
     })
