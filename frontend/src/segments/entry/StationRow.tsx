@@ -1,10 +1,10 @@
 import { memo } from 'react'
 import type { KeyboardEvent } from 'react'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { stationKeyAction } from './readingKeys'
+import RowMenu from './RowMenu'
 import type { RowHandlers } from './rowHandlers'
 import { rowHighlightSx } from './rowHighlight'
 import { dotSize, labelWidth } from './rowLayout'
@@ -37,7 +37,7 @@ export const StationRow = memo(function StationRow({
   const onInsertAfter = () => handlers.askToInsertAfter(key)
   const onRemove = () => handlers.askToRemove(key)
 
-  // Alt+I and Alt+R in the depth press the row's buttons (see stationKeyAction).
+  // Alt+I and Alt+R in the depth do what the row menu's items do (see stationKeyAction).
   function handleDepthKeyDown(event: KeyboardEvent) {
     handlers.readingKeyDown(key, 'depth', event)
     const action = stationKeyAction(event)
@@ -128,29 +128,18 @@ export const StationRow = memo(function StationRow({
           htmlInput: { 'aria-label': `${label} note`, tabIndex: -1 },
         }}
       />
-      {/* Out of the Tab order, like the notes, so Tab keeps to the readings. Alt+I and Alt+R in the depth press them
-          from the keyboard. Each name says which station it acts on, since every station has a pair. */}
-      <Box sx={{ display: 'flex', mt: 0.5 }}>
-        <Button
-          size="small"
-          tabIndex={-1}
-          aria-label={`Insert station after ${label}`}
-          onClick={onInsertAfter}
-          sx={{ whiteSpace: 'nowrap' }}
-        >
-          Insert station
-        </Button>
-        <Button
-          size="small"
-          color="error"
-          tabIndex={-1}
-          aria-label={`Remove ${label}`}
-          disabled={!canRemove}
-          onClick={onRemove}
-        >
-          Remove
-        </Button>
-      </Box>
+      <RowMenu
+        name={`${label} actions`}
+        items={[
+          { label: 'Insert station', onChoose: onInsertAfter },
+          {
+            label: 'Remove station',
+            onChoose: onRemove,
+            disabled: !canRemove,
+            destructive: true,
+          },
+        ]}
+      />
     </Box>
   )
 })

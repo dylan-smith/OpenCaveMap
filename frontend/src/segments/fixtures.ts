@@ -250,19 +250,22 @@ export const smallMap = () =>
 export const denseList = () =>
   screen.getByRole('group', { name: 'Edit readings' })
 
-// Inserting or removing a station asks first. Each of these presses the row's button and confirms in the dialog,
-// then waits for the dialog to go, since the screen behind it is hidden from the queries until it has.
-export async function insertStationAfter(station: string) {
+// Opens a row's menu with its ellipsis button, named for the row, and chooses one of its items.
+export async function chooseRowAction(row: string, item: string) {
   const user = userEvent.setup()
-  await user.click(
-    screen.getByRole('button', { name: `Insert station after ${station}` }),
-  )
+  await user.click(screen.getByRole('button', { name: `${row} actions` }))
+  await user.click(screen.getByRole('menuitem', { name: item }))
+}
+
+// Inserting or removing a station asks first. Each of these chooses the item from the row's menu and confirms in the
+// dialog, then waits for the dialog to go, since the screen behind it is hidden from the queries until it has.
+export async function insertStationAfter(station: string) {
+  await chooseRowAction(station, 'Insert station')
   await confirmStationChange('Insert station')
 }
 
 export async function removeStation(station: string) {
-  const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: `Remove ${station}` }))
+  await chooseRowAction(station, 'Remove station')
   await confirmStationChange('Remove station')
 }
 

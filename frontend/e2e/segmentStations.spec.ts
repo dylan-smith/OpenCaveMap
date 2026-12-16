@@ -25,16 +25,15 @@ test.describe('Segment stations', () => {
       viewport: { width: 390, height: 844 },
     })
 
-    test('leaves out the note naming the keys, and still inserts with the button', async ({
+    test('leaves out the note naming the keys, and still inserts from the row’s menu', async ({
       page,
     }) => {
       await page.goto(`/projects/${projectId}/segments/new`)
       await expect(page.getByLabel('Station 1.0 depth (m)')).toBeVisible()
       await expect(page.getByText(/Alt\+I inserts a station/)).toBeHidden()
 
-      await page
-        .getByRole('button', { name: 'Insert station after Station 1.0' })
-        .tap()
+      await page.getByRole('button', { name: 'Station 1.0 actions' }).tap()
+      await page.getByRole('menuitem', { name: 'Insert station' }).tap()
       await page
         .getByRole('dialog')
         .getByRole('button', { name: 'Insert station' })
@@ -72,9 +71,8 @@ test.describe('Segment stations', () => {
       `/projects/${projectId}/segments/${before.id}`,
       'edit',
     )
-    await page
-      .getByRole('button', { name: 'Insert station after Station 1.1' })
-      .click()
+    await page.getByRole('button', { name: 'Station 1.1 actions' }).click()
+    await page.getByRole('menuitem', { name: 'Insert station' }).click()
     // The screen says what will happen, and waits to be told to go ahead.
     const dialog = page.getByRole('dialog', {
       name: 'Insert a station after Station 1.1?',

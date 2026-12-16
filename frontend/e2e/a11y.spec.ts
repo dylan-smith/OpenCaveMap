@@ -163,9 +163,8 @@ test.describe('Accessibility', () => {
       await expect(
         page.getByRole('heading', { name: 'Segment 1', exact: true }),
       ).toBeVisible()
-      await page
-        .getByRole('button', { name: 'Insert station after Station 1.0' })
-        .click()
+      await page.getByRole('button', { name: 'Station 1.0 actions' }).click()
+      await page.getByRole('menuitem', { name: 'Insert station' }).click()
       await page
         .getByRole('dialog')
         .getByRole('button', { name: 'Insert station' })
@@ -174,6 +173,30 @@ test.describe('Accessibility', () => {
       await expect(page.getByRole('alert')).toContainText(
         '1 shot needs checking.',
       )
+      const results = await new AxeBuilder({ page }).analyze()
+
+      expect(results.violations).toEqual([])
+    } finally {
+      await request.delete(`${projectsApiUrl}/${id}`)
+    }
+  })
+
+  test("a station row's open menu has no detectable accessibility violations", async ({
+    page,
+    request,
+  }) => {
+    const { id } = await postProject(request, {
+      name: `A11y row menu project ${Date.now()}`,
+    })
+
+    try {
+      await page.goto(`/projects/${id}/segments/new`)
+      await page.getByRole('button', { name: 'Station 1.0 actions' }).click()
+      await expect(
+        page.getByRole('menu', { name: 'Station 1.0 actions' }),
+      ).toBeVisible()
+      // The menu fades in, and colours measured part-way through fail the contrast check.
+      await expect(page.locator('.MuiMenu-paper')).toHaveCSS('opacity', '1')
       const results = await new AxeBuilder({ page }).analyze()
 
       expect(results.violations).toEqual([])
@@ -192,9 +215,8 @@ test.describe('Accessibility', () => {
 
     try {
       await page.goto(`/projects/${id}/segments/new`)
-      await page
-        .getByRole('button', { name: 'Insert station after Station 1.0' })
-        .click()
+      await page.getByRole('button', { name: 'Station 1.0 actions' }).click()
+      await page.getByRole('menuitem', { name: 'Insert station' }).click()
       await expect(
         page.getByRole('dialog', {
           name: 'Insert a station after Station 1.0?',
