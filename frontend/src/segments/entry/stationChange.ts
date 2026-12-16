@@ -63,7 +63,7 @@ function removal(draft: Draft, index: number) {
   }
 }
 
-// Asks before inserting a station after a row, or removing one. A row's buttons call askToInsertAfter and
+// Asks before inserting a station after a row, or removing one. A row's menu items call askToInsertAfter and
 // askToRemove, which open StationChangeDialog with the props this returns as dialog, and insertAfter or removeStation
 // runs once the user confirms.
 export function useStationChange(

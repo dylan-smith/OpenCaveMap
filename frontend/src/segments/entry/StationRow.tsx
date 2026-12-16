@@ -80,7 +80,7 @@ export const StationRow = memo(function StationRow({
         inputRef={handlers.inputRef(rowField(key, 'depth'))}
         onKeyDown={(event) => {
           handlers.readingKeyDown(key, 'depth', event)
-          menu.readingKeyDown(event)
+          menu.openOnMenuKey(event)
         }}
         onChange={(event) =>
           handlers.changeStation(key, { depth: event.target.value })

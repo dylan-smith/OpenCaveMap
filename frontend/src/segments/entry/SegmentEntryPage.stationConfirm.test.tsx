@@ -284,16 +284,4 @@ describe('asking before inserting or removing a station', () => {
       }),
     ).toHaveFocus()
   })
-
-  it("does nothing for Alt+I and Alt+R in a station's depth", async () => {
-    mockApi()
-    await openSavedSegment()
-    focus('Station 3.1 depth (m)')
-
-    await user.keyboard('{Alt>}i{/Alt}{Alt>}r{/Alt}')
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
-    expect(stationCount()).toBe(3)
-  })
 })

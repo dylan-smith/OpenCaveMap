@@ -124,7 +124,7 @@ export const ShotRow = memo(function ShotRow({
         inputRef={handlers.inputRef(rowField(key, 'distance'))}
         onKeyDown={(event) => {
           handlers.readingKeyDown(key, 'distance', event)
-          menu.readingKeyDown(event)
+          menu.openOnMenuKey(event)
         }}
         onChange={(event) =>
           handlers.changeShot(key, { distance: event.target.value })
@@ -149,7 +149,7 @@ export const ShotRow = memo(function ShotRow({
         inputRef={handlers.inputRef(rowField(key, 'azimuth'))}
         onKeyDown={(event) => {
           handlers.readingKeyDown(key, 'azimuth', event)
-          menu.readingKeyDown(event)
+          menu.openOnMenuKey(event)
         }}
         onChange={(event) =>
           handlers.changeShot(key, { azimuth: event.target.value })

@@ -14,7 +14,7 @@ export function useRowMenu() {
     anchor,
     openFromButton: (event: MouseEvent<HTMLElement>) =>
       setAnchor(event.currentTarget),
-    readingKeyDown: (event: KeyboardEvent) => {
+    openOnMenuKey: (event: KeyboardEvent) => {
       if (isMenuKey(event)) {
         event.preventDefault()
         setAnchor(buttonRef.current)
@@ -23,6 +23,8 @@ export function useRowMenu() {
     close: () => setAnchor(null),
     // Closes the menu, and gives focus back, before the item's action, so focus is where the action finds it. A
     // dialog the action opens then goes back there when it closes, and a field the action moves to keeps focus.
+    // Without flushSync, the closing menu gives focus back after a confirmation dialog has put it on Cancel, and takes
+    // it from Cancel to the reading.
     choose: (action: () => void) => {
       flushSync(() => setAnchor(null))
       action()
