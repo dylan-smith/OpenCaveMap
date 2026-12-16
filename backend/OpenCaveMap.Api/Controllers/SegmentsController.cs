@@ -139,7 +139,8 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
 
     /// <summary>
     /// Replaces the whole segment. Stations, shots and line markers sent with an identity keep it, ones without are
-    /// new, and saved ones left out are removed. A line marker sent under a different shot of the segment moves to it. The response is in the project's unit system, whichever one the request was in.
+    /// new, and saved ones left out are removed. A line marker sent under a different shot of the segment moves to it.
+    /// The response is in the project's unit system, whichever one the request was in.
     /// </summary>
     [HttpPut("{segmentId:int}")]
     public async Task<ActionResult<SegmentResponse>> Replace(int projectId, int segmentId, [FromBody] SegmentRequest request)
@@ -190,8 +191,8 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
         return NoContent();
     }
 
-    // The segment with its stations, shots and line markers, and its project's unit system, or null unless both the project is the
-    // current user's and the segment belongs to it.
+    // The segment with its stations, shots and line markers, and its project's unit system, or null unless both the
+    // project is the current user's and the segment belongs to it.
     private async Task<(Segment Segment, UnitSystem UnitSystem)?> FindSegmentAsync(int projectId, int segmentId, bool tracking)
     {
         if (await dbContext.Projects.FindUnitSystemAsync(projectId) is not UnitSystem unitSystem)
@@ -234,8 +235,8 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
                     shot.Type,
                     shot.Note,
                     [.. shot.LineMarkers
-                        .OrderBy(marker => marker.Id)
-                        .Select(marker => new LineMarkerResponse(
-                            marker.Id, marker.Position, marker.Direction, marker.Colour, marker.Note))]))]);
+                        .OrderBy(lineMarker => lineMarker.Ordinal)
+                        .Select(lineMarker => new LineMarkerResponse(
+                            lineMarker.Id, lineMarker.Position, lineMarker.Direction, lineMarker.Colour, lineMarker.Note))]))]);
     }
 }
