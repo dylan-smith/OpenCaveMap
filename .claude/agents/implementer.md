@@ -13,10 +13,11 @@ as well: install its dependencies if they are missing, and give E2E runs their o
 Sign your commits with your own model's name in the `Co-Authored-By` trailer, whatever name the brief gives, and keep
 the session link the brief gives.
 
-After opening your pull request, wait for its checks to finish (`gh pr checks <number> --watch`). When one fails, fix
-it on your branch, push, and wait again, until they all pass.
+When you open a pull request, wait until every check on its latest commit has finished and passed, for example with
+`gh pr checks <number> --watch`. Wait again when no checks are listed yet, or when a new commit, your own fix or `main`
+merged in by the update workflow, starts a new run. When a check fails, pull the branch, fix it, push and wait again.
 
-Report what you changed, each check you ran with its result and whether it ran on the pushed commit, the pull
-request's checks' final result, and anything you left undone or could not verify. Report a check you could not run
-again after your last change as not run on the final commit, and a pull request check you could not fix as failing,
-each with the reason.
+Report what you changed, each check you ran with its result and whether it ran on the pushed commit, the final result
+of the pull request's checks, and anything you left undone or could not verify. Report a check you could not run again
+after your last change as not run on the final commit, with the reason, and name each pull request check still failing
+when you stop, with why you could not fix it.
