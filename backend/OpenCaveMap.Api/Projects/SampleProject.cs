@@ -30,7 +30,7 @@ public static class SampleProject
                 Station(18.5m, "jump left"), Station(19)],
             [Shot(12, 45, arrows: [Arrow(0.4, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red, "Exit via the T")]),
                 Shot(9, 62),
-                Shot(15, 78, arrows: [Arrow(1, LineMarkerDirection.TowardsFrom, LineMarkerColor.Yellow)]),
+                Shot(15, 78, arrows: [Arrow(0.75, LineMarkerDirection.TowardsFrom, LineMarkerColor.Yellow)]),
                 Shot(11.5m, 110, "restriction"),
                 Shot(12, 95, arrows: [Arrow(0.5, LineMarkerDirection.TowardsTo, LineMarkerColor.Blue)]),
                 Shot(6, 70)]),

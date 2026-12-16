@@ -28,7 +28,7 @@
             "distance": 50,
             "azimuth": 78,
             "type": "permanent",
-            "lineMarkers": [{ "position": 1, "direction": "towardsFrom", "color": "yellow" }]
+            "lineMarkers": [{ "position": 0.75, "direction": "towardsFrom", "color": "yellow" }]
           },
           { "distance": 37, "azimuth": 110, "type": "permanent", "note": "restriction" },
           {
@@ -101,8 +101,8 @@
             "type": "permanent",
             "note": "restriction",
             "lineMarkers": [
-              { "position": 1, "direction": "towardsFrom", "color": "orange" },
-              { "position": 1, "direction": "towardsFrom", "color": "white", "note": "Team B" }
+              { "position": 0.8, "direction": "towardsFrom", "color": "orange" },
+              { "position": 0.8, "direction": "towardsFrom", "color": "white", "note": "Team B" }
             ]
           },
           { "distance": 18, "azimuth": 135, "type": "permanent" },

@@ -61,7 +61,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
             [
               [{ "position": 0.4, "direction": "towardsFrom", "color": "red", "note": "Exit via the T" }],
               [],
-              [{ "position": 1, "direction": "towardsFrom", "color": "yellow", "note": null }],
+              [{ "position": 0.75, "direction": "towardsFrom", "color": "yellow", "note": null }],
               [],
               [{ "position": 0.5, "direction": "towardsTo", "color": "blue", "note": null }],
               []
