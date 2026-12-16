@@ -178,7 +178,7 @@ export const ShotRow = memo(function ShotRow({
         name={`${label} actions`}
         items={[
           {
-            label: typeToggle.label,
+            text: typeToggle.text,
             onChoose: () => handlers.changeShot(key, { type: typeToggle.type }),
           },
         ]}

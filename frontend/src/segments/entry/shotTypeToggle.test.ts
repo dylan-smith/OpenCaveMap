@@ -5,7 +5,7 @@ describe('shotTypeToggle', () => {
   it.each([
     ['permanent', 'Mark as jump shot', 'jump'],
     ['jump', 'Mark as permanent shot', 'permanent'],
-  ] as const)('offers a %s shot "%s", which sets %s', (from, label, type) => {
-    expect(shotTypeToggle(from)).toEqual({ label, type })
+  ] as const)('offers a %s shot "%s", which sets %s', (from, text, type) => {
+    expect(shotTypeToggle(from)).toEqual({ text, type })
   })
 })
