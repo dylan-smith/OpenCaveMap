@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
+import { postProject } from './api'
 import { expect, test } from './fixtures'
 import { importFromMnemo } from './mnemoExcerpt'
 import { projectsApiUrl } from './urls'
@@ -7,11 +8,9 @@ test.describe('Importing from Mnemo', () => {
   let projectId: number
 
   test.beforeEach(async ({ request }) => {
-    const response = await request.post(projectsApiUrl, {
-      data: { name: `Mnemo import project ${Date.now()}` },
-    })
-    expect(response.ok()).toBe(true)
-    projectId = ((await response.json()) as { id: number }).id
+    projectId = (
+      await postProject(request, { name: `Mnemo import project ${Date.now()}` })
+    ).id
   })
 
   test.afterEach(async ({ request }) => {

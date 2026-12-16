@@ -1,3 +1,4 @@
+import { postProject, postSegment } from './api'
 import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
@@ -6,11 +7,11 @@ test.describe('Segment map', () => {
   let projectId: number
 
   test.beforeEach(async ({ request }) => {
-    const response = await request.post(projectsApiUrl, {
-      data: { name: `Segment map test project ${Date.now()}` },
-    })
-    expect(response.ok()).toBe(true)
-    projectId = ((await response.json()) as { id: number }).id
+    projectId = (
+      await postProject(request, {
+        name: `Segment map test project ${Date.now()}`,
+      })
+    ).id
   })
 
   test.afterEach(async ({ request }) => {
@@ -59,22 +60,15 @@ test.describe('Segment map', () => {
     page,
     request,
   }) => {
-    const created = await request.post(
-      `${projectsApiUrl}/${projectId}/segments`,
-      {
-        data: {
-          surveyDate: '2026-11-21',
-          unitSystem: 'metric',
-          stations: [{ depth: 3 }, { depth: 7 }, { depth: 9 }],
-          shots: [
-            { distance: 12.5, azimuth: 45, type: 'permanent' },
-            { distance: 8, azimuth: 300, type: 'permanent' },
-          ],
-        },
-      },
-    )
-    expect(created.ok()).toBe(true)
-    const { id } = (await created.json()) as { id: number }
+    const { id } = await postSegment(request, projectId, {
+      surveyDate: '2026-11-21',
+      unitSystem: 'metric',
+      stations: [{ depth: 3 }, { depth: 7 }, { depth: 9 }],
+      shots: [
+        { distance: 12.5, azimuth: 45, type: 'permanent' },
+        { distance: 8, azimuth: 300, type: 'permanent' },
+      ],
+    })
     const url = `/projects/${projectId}/segments/${id}`
     await openSegmentEntry(page, url, 'edit')
     const shots = page
@@ -98,22 +92,15 @@ test.describe('Segment map', () => {
     page,
     request,
   }) => {
-    const created = await request.post(
-      `${projectsApiUrl}/${projectId}/segments`,
-      {
-        data: {
-          surveyDate: '2026-11-21',
-          unitSystem: 'imperial',
-          stations: [{ depth: 10 }, { depth: 14.7 }, { depth: 12 }],
-          shots: [
-            { distance: 19, azimuth: 213, type: 'permanent' },
-            { distance: 8, azimuth: 300, type: 'permanent' },
-          ],
-        },
-      },
-    )
-    expect(created.ok()).toBe(true)
-    const { id } = (await created.json()) as { id: number }
+    const { id } = await postSegment(request, projectId, {
+      surveyDate: '2026-11-21',
+      unitSystem: 'imperial',
+      stations: [{ depth: 10 }, { depth: 14.7 }, { depth: 12 }],
+      shots: [
+        { distance: 19, azimuth: 213, type: 'permanent' },
+        { distance: 8, azimuth: 300, type: 'permanent' },
+      ],
+    })
     // The form's rows are in edit mode.
     await openSegmentEntry(
       page,

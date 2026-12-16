@@ -1,3 +1,4 @@
+import { postProject } from './api'
 import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
@@ -5,11 +6,11 @@ test.describe('Segments', () => {
   let projectId: number
 
   test.beforeEach(async ({ request }) => {
-    const response = await request.post(projectsApiUrl, {
-      data: { name: `Segments test project ${Date.now()}` },
-    })
-    expect(response.ok()).toBe(true)
-    projectId = ((await response.json()) as { id: number }).id
+    projectId = (
+      await postProject(request, {
+        name: `Segments test project ${Date.now()}`,
+      })
+    ).id
   })
 
   test.afterEach(async ({ request }) => {

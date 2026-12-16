@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
+import { postProject, postSegment } from './api'
 import { test, expect } from './fixtures'
 import { importFromMnemo } from './mnemoExcerpt'
 import { projectsApiUrl } from './urls'
@@ -24,11 +25,9 @@ test.describe('Accessibility', () => {
     page,
     request,
   }) => {
-    const response = await request.post(projectsApiUrl, {
-      data: { name: `A11y test project ${Date.now()}` },
+    const { id, name } = await postProject(request, {
+      name: `A11y test project ${Date.now()}`,
     })
-    expect(response.ok()).toBe(true)
-    const { id, name } = (await response.json()) as { id: number; name: string }
 
     try {
       await page.goto(`/projects/${id}`)
@@ -45,23 +44,18 @@ test.describe('Accessibility', () => {
     page,
     request,
   }) => {
-    const response = await request.post(projectsApiUrl, {
-      data: { name: `A11y segments project ${Date.now()}` },
+    const { id, name } = await postProject(request, {
+      name: `A11y segments project ${Date.now()}`,
     })
-    expect(response.ok()).toBe(true)
-    const { id, name } = (await response.json()) as { id: number; name: string }
 
     try {
-      const segment = await request.post(`${projectsApiUrl}/${id}/segments`, {
-        data: {
-          surveyDate: '2026-11-21',
-          unitSystem: 'metric',
-          name: 'Main line',
-          stations: [{ depth: 3 }, { depth: 7 }],
-          shots: [{ distance: 12.5, azimuth: 45, type: 'permanent' }],
-        },
+      await postSegment(request, id, {
+        surveyDate: '2026-11-21',
+        unitSystem: 'metric',
+        name: 'Main line',
+        stations: [{ depth: 3 }, { depth: 7 }],
+        shots: [{ distance: 12.5, azimuth: 45, type: 'permanent' }],
       })
-      expect(segment.ok()).toBe(true)
 
       await page.goto(`/projects/${id}`)
       await expect(page.getByRole('heading', { name })).toBeVisible()
@@ -78,11 +72,9 @@ test.describe('Accessibility', () => {
     page,
     request,
   }) => {
-    const response = await request.post(projectsApiUrl, {
-      data: { name: `A11y entry project ${Date.now()}` },
+    const { id } = await postProject(request, {
+      name: `A11y entry project ${Date.now()}`,
     })
-    expect(response.ok()).toBe(true)
-    const { id } = (await response.json()) as { id: number }
 
     try {
       await page.goto(`/projects/${id}/segments/new`)
@@ -108,11 +100,9 @@ test.describe('Accessibility', () => {
     page,
     request,
   }) => {
-    const response = await request.post(projectsApiUrl, {
-      data: { name: `A11y messages project ${Date.now()}` },
+    const { id } = await postProject(request, {
+      name: `A11y messages project ${Date.now()}`,
     })
-    expect(response.ok()).toBe(true)
-    const { id } = (await response.json()) as { id: number }
 
     try {
       await page.goto(`/projects/${id}/segments/new`)
@@ -136,11 +126,9 @@ test.describe('Accessibility', () => {
     page,
     request,
   }) => {
-    const response = await request.post(projectsApiUrl, {
-      data: { name: `A11y leave project ${Date.now()}` },
+    const { id } = await postProject(request, {
+      name: `A11y leave project ${Date.now()}`,
     })
-    expect(response.ok()).toBe(true)
-    const { id } = (await response.json()) as { id: number }
 
     try {
       await page.goto(`/projects/${id}/segments/new`)
@@ -166,11 +154,9 @@ test.describe('Accessibility', () => {
     page,
     request,
   }) => {
-    const response = await request.post(projectsApiUrl, {
-      data: { name: `A11y flagged project ${Date.now()}` },
+    const { id } = await postProject(request, {
+      name: `A11y flagged project ${Date.now()}`,
     })
-    expect(response.ok()).toBe(true)
-    const { id } = (await response.json()) as { id: number }
 
     try {
       await page.goto(`/projects/${id}/segments/new`)
@@ -200,11 +186,9 @@ test.describe('Accessibility', () => {
     page,
     request,
   }) => {
-    const response = await request.post(projectsApiUrl, {
-      data: { name: `A11y station change project ${Date.now()}` },
+    const { id } = await postProject(request, {
+      name: `A11y station change project ${Date.now()}`,
     })
-    expect(response.ok()).toBe(true)
-    const { id } = (await response.json()) as { id: number }
 
     try {
       await page.goto(`/projects/${id}/segments/new`)
@@ -233,11 +217,9 @@ test.describe('Accessibility', () => {
     page,
     request,
   }) => {
-    const response = await request.post(projectsApiUrl, {
-      data: { name: `A11y import refused project ${Date.now()}` },
+    const { id, name } = await postProject(request, {
+      name: `A11y import refused project ${Date.now()}`,
     })
-    expect(response.ok()).toBe(true)
-    const { id, name } = (await response.json()) as { id: number; name: string }
 
     try {
       await page.goto(`/projects/${id}`)

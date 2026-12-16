@@ -12,6 +12,12 @@ export type Project = {
   unitSystem: UnitSystem
 }
 
+// Without a unit system, a new project is metric and an existing one keeps its own.
+export type ProjectRequest = {
+  name: string
+  unitSystem?: UnitSystem
+}
+
 type ErrorResponse = {
   message?: string
 }
@@ -38,7 +44,6 @@ export async function getProject(id: number): Promise<Project | null> {
   return (await response.json()) as Project
 }
 
-// Without a unit system, a new project is metric and an existing one keeps its own.
 async function saveProject(
   url: string,
   method: 'POST' | 'PUT',
@@ -50,7 +55,9 @@ async function saveProject(
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(unitSystem ? { name, unitSystem } : { name }),
+    body: JSON.stringify(
+      (unitSystem ? { name, unitSystem } : { name }) satisfies ProjectRequest,
+    ),
   })
 
   if (response.status === 409) {
