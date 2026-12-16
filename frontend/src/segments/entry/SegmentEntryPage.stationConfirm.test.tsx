@@ -72,7 +72,7 @@ describe('asking before inserting or removing a station', () => {
     const arrow = {
       position: 0.5,
       direction: 'towardsTo',
-      colour: 'red',
+      color: 'red',
       note: null,
     }
     mockApi({

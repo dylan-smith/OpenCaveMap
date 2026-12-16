@@ -8,7 +8,7 @@ function arrows(count: number): LineMarker[] {
     id: 300 + index,
     position: 0.5,
     direction: 'towardsTo',
-    colour: 'red',
+    color: 'red',
     note: null,
   }))
 }
