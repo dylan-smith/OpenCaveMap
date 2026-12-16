@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright'
+import { postProject, postSegment } from './api'
 import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
@@ -8,11 +9,11 @@ test.describe('Map mode', () => {
   let projectId: number
 
   test.beforeEach(async ({ request }) => {
-    const response = await request.post(projectsApiUrl, {
-      data: { name: `Map mode test project ${Date.now()}` },
-    })
-    expect(response.ok()).toBe(true)
-    projectId = ((await response.json()) as { id: number }).id
+    projectId = (
+      await postProject(request, {
+        name: `Map mode test project ${Date.now()}`,
+      })
+    ).id
   })
 
   test.afterEach(async ({ request }) => {
@@ -23,35 +24,28 @@ test.describe('Map mode', () => {
     page,
     request,
   }) => {
-    const created = await request.post(
-      `${projectsApiUrl}/${projectId}/segments`,
-      {
-        data: {
-          surveyDate: '2026-11-21',
-          name: 'Main line',
-          note: 'Second dive, past the restriction',
-          unitSystem: 'metric',
-          // Long enough that the last station's row in the form is below the fold.
-          stations: [
-            { depth: 3 },
-            { depth: 7, note: 'Jump left' },
-            { depth: 9 },
-            { depth: 10 },
-            { depth: 12 },
-            { depth: 14 },
-          ],
-          shots: [
-            { distance: 10, azimuth: 45, type: 'permanent' },
-            { distance: 20, azimuth: 90, type: 'permanent' },
-            { distance: 15, azimuth: 120, type: 'permanent' },
-            { distance: 12, azimuth: 135, type: 'permanent' },
-            { distance: 18, azimuth: 180, type: 'permanent' },
-          ],
-        },
-      },
-    )
-    expect(created.ok()).toBe(true)
-    const { id } = (await created.json()) as { id: number }
+    const { id } = await postSegment(request, projectId, {
+      surveyDate: '2026-11-21',
+      name: 'Main line',
+      note: 'Second dive, past the restriction',
+      unitSystem: 'metric',
+      // Long enough that the last station's row in the form is below the fold.
+      stations: [
+        { depth: 3 },
+        { depth: 7, note: 'Jump left' },
+        { depth: 9 },
+        { depth: 10 },
+        { depth: 12 },
+        { depth: 14 },
+      ],
+      shots: [
+        { distance: 10, azimuth: 45, type: 'permanent' },
+        { distance: 20, azimuth: 90, type: 'permanent' },
+        { distance: 15, azimuth: 120, type: 'permanent' },
+        { distance: 12, azimuth: 135, type: 'permanent' },
+        { distance: 18, azimuth: 180, type: 'permanent' },
+      ],
+    })
 
     // The mode a saved segment opens in is what this test checks, so it goes to the page itself, and not through
     // openSegmentEntry, which would switch to the mode it is given.
@@ -118,25 +112,18 @@ test.describe('Map mode', () => {
     page,
     request,
   }) => {
-    const created = await request.post(
-      `${projectsApiUrl}/${projectId}/segments`,
-      {
-        data: {
-          surveyDate: '2026-11-21',
-          name: 'Straight',
-          unitSystem: 'metric',
-          // A straight line east, whose middle station stays in the middle of the segment map as it zooms.
-          stations: Array.from({ length: 5 }, () => ({ depth: 5 })),
-          shots: Array.from({ length: 4 }, () => ({
-            distance: 10,
-            azimuth: 90,
-            type: 'permanent',
-          })),
-        },
-      },
-    )
-    expect(created.ok()).toBe(true)
-    const { id } = (await created.json()) as { id: number }
+    const { id } = await postSegment(request, projectId, {
+      surveyDate: '2026-11-21',
+      name: 'Straight',
+      unitSystem: 'metric',
+      // A straight line east, whose middle station stays in the middle of the segment map as it zooms.
+      stations: Array.from({ length: 5 }, () => ({ depth: 5 })),
+      shots: Array.from({ length: 4 }, () => ({
+        distance: 10,
+        azimuth: 90,
+        type: 'permanent',
+      })),
+    })
 
     await openSegmentEntry(page, `/projects/${projectId}/segments/${id}`, 'map')
     const map = page.getByRole('img', { name: 'Segment map of segment 1' })
@@ -275,24 +262,17 @@ test.describe('Map mode', () => {
     request,
   }) => {
     // A straight line of 40 stations, too many rows for the dense list's column to show at once.
-    const created = await request.post(
-      `${projectsApiUrl}/${projectId}/segments`,
-      {
-        data: {
-          surveyDate: '2026-11-21',
-          name: 'Long line',
-          unitSystem: 'metric',
-          stations: Array.from({ length: 40 }, () => ({ depth: 5 })),
-          shots: Array.from({ length: 39 }, () => ({
-            distance: 10,
-            azimuth: 90,
-            type: 'permanent',
-          })),
-        },
-      },
-    )
-    expect(created.ok()).toBe(true)
-    const { id } = (await created.json()) as { id: number }
+    const { id } = await postSegment(request, projectId, {
+      surveyDate: '2026-11-21',
+      name: 'Long line',
+      unitSystem: 'metric',
+      stations: Array.from({ length: 40 }, () => ({ depth: 5 })),
+      shots: Array.from({ length: 39 }, () => ({
+        distance: 10,
+        azimuth: 90,
+        type: 'permanent',
+      })),
+    })
 
     await openSegmentEntry(page, `/projects/${projectId}/segments/${id}`, 'map')
     const map = page.getByRole('img', { name: 'Segment map of segment 1' })

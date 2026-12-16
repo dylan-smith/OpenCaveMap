@@ -1,3 +1,4 @@
+import { postProject, postSegment } from './api'
 import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
@@ -6,11 +7,11 @@ test.describe('Segment stations', () => {
   let projectId: number
 
   test.beforeEach(async ({ request }) => {
-    const response = await request.post(projectsApiUrl, {
-      data: { name: `Segments test project ${Date.now()}` },
-    })
-    expect(response.ok()).toBe(true)
-    projectId = ((await response.json()) as { id: number }).id
+    projectId = (
+      await postProject(request, {
+        name: `Segments test project ${Date.now()}`,
+      })
+    ).id
   })
 
   test.afterEach(async ({ request }) => {
@@ -52,23 +53,19 @@ test.describe('Segment stations', () => {
       stations: { id: number }[]
       shots: { id: number }[]
     }
-    const created = await request.post(segmentsUrl, {
-      data: {
-        surveyDate: '2026-11-21',
-        unitSystem: 'metric',
-        stations: [
-          { depth: 3, note: 'Line arrow' },
-          { depth: 7 },
-          { depth: 9, note: 'Jump left' },
-        ],
-        shots: [
-          { distance: 10, azimuth: 45, type: 'permanent' },
-          { distance: 20, azimuth: 90, type: 'permanent', note: 'Restriction' },
-        ],
-      },
+    const before = await postSegment(request, projectId, {
+      surveyDate: '2026-11-21',
+      unitSystem: 'metric',
+      stations: [
+        { depth: 3, note: 'Line arrow' },
+        { depth: 7 },
+        { depth: 9, note: 'Jump left' },
+      ],
+      shots: [
+        { distance: 10, azimuth: 45, type: 'permanent' },
+        { distance: 20, azimuth: 90, type: 'permanent', note: 'Restriction' },
+      ],
     })
-    expect(created.ok()).toBe(true)
-    const before = (await created.json()) as SavedSegment
 
     await openSegmentEntry(
       page,

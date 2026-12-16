@@ -1,4 +1,5 @@
 import type { CDPSession, Locator, Page } from '@playwright/test'
+import { postProject, postSegment } from './api'
 import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
@@ -73,30 +74,25 @@ test.describe('Map mode by touch', () => {
   let segmentId: number
 
   test.beforeEach(async ({ request }) => {
-    const response = await request.post(projectsApiUrl, {
-      data: { name: `Map mode touch test project ${Date.now()}` },
-    })
-    expect(response.ok()).toBe(true)
-    projectId = ((await response.json()) as { id: number }).id
+    projectId = (
+      await postProject(request, {
+        name: `Map mode touch test project ${Date.now()}`,
+      })
+    ).id
     // A straight line east, whose middle station stays in the middle of the segment map as it zooms.
-    const created = await request.post(
-      `${projectsApiUrl}/${projectId}/segments`,
-      {
-        data: {
-          surveyDate: '2026-11-21',
-          name: 'Straight',
-          unitSystem: 'metric',
-          stations: Array.from({ length: 5 }, () => ({ depth: 5 })),
-          shots: Array.from({ length: 4 }, () => ({
-            distance: 10,
-            azimuth: 90,
-            type: 'permanent',
-          })),
-        },
-      },
-    )
-    expect(created.ok()).toBe(true)
-    segmentId = ((await created.json()) as { id: number }).id
+    segmentId = (
+      await postSegment(request, projectId, {
+        surveyDate: '2026-11-21',
+        name: 'Straight',
+        unitSystem: 'metric',
+        stations: Array.from({ length: 5 }, () => ({ depth: 5 })),
+        shots: Array.from({ length: 4 }, () => ({
+          distance: 10,
+          azimuth: 90,
+          type: 'permanent',
+        })),
+      })
+    ).id
   })
 
   test.afterEach(async ({ request }) => {
