@@ -165,7 +165,7 @@ public class SqlServerTests(SqlServerFixture sql)
     {
         using var client = TestApi.SignInAsNewUser(sql.Api);
         var projectId = await CreateProjectAsync(client);
-        var body = SegmentBody("metric", "2026-11-21", ["3", "12.5"], ["30"], "45", "Main line", "Good visibility", "Line arrow");
+        var body = SegmentBody("metric", "2026-11-21", ["3", "12.5"], ["30"], "45", "Main line", "Good visibility", "Tie-off");
         body["shots"]![0]!["lineMarkers"] = new JsonArray(new JsonObject
         {
             ["id"] = null,
@@ -187,6 +187,37 @@ public class SqlServerTests(SqlServerFixture sql)
 
         Assert.Equal(0, await sql.QueryScalarAsync<int>(
             "SELECT COUNT(*) FROM LineMarkers WHERE ShotId = @shotId", new SqlParameter("shotId", shotId.Value)));
+    }
+
+    // Shot 1.2's line marker is sent under shot 1.3 in the same replacement that removes shot 1.2. The database deletes a
+    // removed shot's line markers by its cascade, so the line marker survives only if it is moved off the shot first.
+    [Fact]
+    public async Task LineMarker_MovedOffAShotRemovedInTheSameSave_IsKept()
+    {
+        using var client = TestApi.SignInAsNewUser(sql.Api);
+        var projectId = await CreateProjectAsync(client);
+        var segment = await CreateSegmentAsync(client, projectId, "2026-11-21", distances: [5, 6, 7]);
+        var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
+        var body = segment.DeepClone();
+        body["shots"]![1]!["lineMarkers"] = new JsonArray(new JsonObject
+        {
+            ["id"] = null,
+            ["position"] = 0.5,
+            ["direction"] = "towardsFrom",
+            ["colour"] = "red",
+            ["note"] = null,
+        });
+        var withLineMarker = await PutJsonAsync(client, url, body);
+        var lineMarker = withLineMarker["shots"]![1]!["lineMarkers"]![0]!;
+        body = withLineMarker.DeepClone();
+        body["shots"]![2]!["lineMarkers"] = new JsonArray(lineMarker.DeepClone());
+        body["stations"]!.AsArray().RemoveAt(2);
+        body["shots"]!.AsArray().RemoveAt(1);
+
+        await PutJsonAsync(client, url, body);
+
+        var shots = (await GetJsonAsync(client, url))["shots"]!.AsArray();
+        AssertJson($"[[], [{lineMarker.ToJsonString()}]]", new JsonArray([.. shots.Select(shot => shot!["lineMarkers"]!.DeepClone())]));
     }
 
     [Fact]

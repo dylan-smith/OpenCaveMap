@@ -19,21 +19,7 @@ public sealed record ValidSegment(
 public sealed record ValidStation(int? Id, decimal Depth, string? Note);
 
 public sealed record ValidShot(
-    int? Id, decimal Distance, decimal Azimuth, ShotType Type, string? Note, IReadOnlyList<ValidLineMarker> LineMarkers)
-{
-    // Compares the line markers item by item, as the record compares its other fields by value.
-    public bool Equals(ValidShot? other)
-    {
-        return other is not null
-            && (Id, Distance, Azimuth, Type, Note) == (other.Id, other.Distance, other.Azimuth, other.Type, other.Note)
-            && LineMarkers.SequenceEqual(other.LineMarkers);
-    }
-
-    public override int GetHashCode()
-    {
-        return HashCode.Combine(Id, Distance, Azimuth, Type, Note, LineMarkers.Count);
-    }
-}
+    int? Id, decimal Distance, decimal Azimuth, ShotType Type, string? Note, IReadOnlyList<ValidLineMarker> LineMarkers);
 
 /// <param name="Id">
 /// One of the saved segment's line markers, on this shot or another of its shots, or null for a new one.
@@ -108,9 +94,9 @@ public static class SegmentValidator
                 errors);
             // A line marker may be sent under any shot of the segment, which is how one moves to another shot.
             CheckIdentities(
-                shotRequests.SelectMany((shot, shotIndex) => (shot.LineMarkers ?? []).Select((marker, index) =>
-                    (marker.Id, FieldRules.ItemKey($"{FieldRules.ItemKey("shots", shotIndex)}.lineMarkers", index)))),
-                replacing.Shots.SelectMany(shot => shot.LineMarkers).Select(marker => marker.Id),
+                shotRequests.SelectMany((shot, shotIndex) => (shot.LineMarkers ?? []).Select((lineMarker, index) =>
+                    (lineMarker.Id, FieldRules.ItemKey($"{FieldRules.ItemKey("shots", shotIndex)}.lineMarkers", index)))),
+                replacing.Shots.SelectMany(shot => shot.LineMarkers).Select(lineMarker => lineMarker.Id),
                 "line marker",
                 errors);
         }
@@ -143,12 +129,12 @@ public static class SegmentValidator
     }
 
     // Every rule a line marker has is the contract's, so it only needs its note trimmed.
-    private static ValidLineMarker ToLineMarker(LineMarkerRequest marker)
+    private static ValidLineMarker ToLineMarker(LineMarkerRequest lineMarker)
     {
-        var note = marker.Note?.Trim();
+        var note = lineMarker.Note?.Trim();
 
         return new ValidLineMarker(
-            marker.Id, marker.Position!.Value, marker.Direction!.Value, marker.Colour!.Value, string.IsNullOrEmpty(note) ? null : note);
+            lineMarker.Id, lineMarker.Position!.Value, lineMarker.Direction!.Value, lineMarker.Colour!.Value, string.IsNullOrEmpty(note) ? null : note);
     }
 
     // A shot can't be shorter than the depth change between its stations, compared as stored. A shot is checked only

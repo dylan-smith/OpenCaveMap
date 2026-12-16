@@ -182,29 +182,31 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
                 .HasMaxLength(500);
 
             shot.HasMany(item => item.LineMarkers)
-                .WithOne(marker => marker.Shot)
-                .HasForeignKey(marker => marker.ShotId)
+                .WithOne(lineMarker => lineMarker.Shot)
+                .HasForeignKey(lineMarker => lineMarker.ShotId)
                 .OnDelete(DeleteBehavior.Cascade);
         });
 
-        modelBuilder.Entity<LineMarker>(marker =>
+        modelBuilder.Entity<LineMarker>(lineMarker =>
         {
-            marker.ToTable("LineMarkers");
+            lineMarker.ToTable("LineMarkers");
 
             // Reached only through its segment, so the guard is the segments' own: only line markers in the current
             // user's projects are found.
-            marker.HasQueryFilter(item => item.Shot.Segment.Project.UserId == CurrentUserId);
+            lineMarker.HasQueryFilter(item => item.Shot.Segment.Project.UserId == CurrentUserId);
+
+            lineMarker.HasIndex(item => new { item.ShotId, item.Ordinal });
 
             // Stored by name, as a shot's type is.
-            marker.Property(item => item.Direction)
+            lineMarker.Property(item => item.Direction)
                 .HasConversion<string>()
                 .HasMaxLength(20);
 
-            marker.Property(item => item.Colour)
+            lineMarker.Property(item => item.Colour)
                 .HasConversion<string>()
                 .HasMaxLength(10);
 
-            marker.Property(item => item.Note)
+            lineMarker.Property(item => item.Note)
                 .HasMaxLength(500);
         });
     }
