@@ -199,6 +199,69 @@ describe('typing a slate from the keyboard', () => {
     expect(field('Station 4.1 note')).toHaveValue('Jump left')
   })
 
+  it('names the keys that reach the notes and the menus', async () => {
+    mockApi()
+    await openNewSegment()
+
+    expect(
+      screen.getByText(
+        "Keyboard: from a depth, distance or azimuth, Alt+N moves to that row's note and Alt+M opens its menu.",
+      ),
+    ).toBeInTheDocument()
+  })
+
+  // Tab skips the rows' ellipsis buttons, so Alt+M in a reading opens its row's menu.
+  it.each([
+    ['Station 4.1 depth (m)', 'Station 4.1 actions', 'Insert station'],
+    ['Shot 4.1 distance (m)', 'Shot 4.1 actions', 'Mark as jump shot'],
+    ['Shot 4.1 azimuth (°)', 'Shot 4.1 actions', 'Mark as jump shot'],
+  ])(
+    'opens the menu from %s with Alt+M, on its first item, and goes back on Escape with nothing changed',
+    async (name, menu, firstItem) => {
+      const user = userEvent.setup()
+      mockApi()
+      await openNewSegment()
+      focus(name)
+
+      await user.keyboard('5{Alt>}m{/Alt}')
+
+      expect(screen.getByRole('menu', { name: menu })).toBeInTheDocument()
+      expect(screen.getByRole('menuitem', { name: firstItem })).toHaveFocus()
+
+      await user.keyboard('{Escape}')
+
+      expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+      expect(field(name)).toHaveFocus()
+      expect(field(name)).toHaveValue('5')
+      expect(screen.queryByText('Jump shot')).not.toBeInTheDocument()
+    },
+  )
+
+  it('goes back to the reading after marking the shot from its menu with the keyboard', async () => {
+    const user = userEvent.setup()
+    mockApi()
+    await openNewSegment()
+    focus('Shot 4.1 azimuth (°)')
+
+    await user.keyboard('{Alt>}m{/Alt}{Enter}')
+
+    expect(screen.getByText('Jump shot')).toBeInTheDocument()
+    expect(field('Shot 4.1 azimuth (°)')).toHaveFocus()
+  })
+
+  // A note keeps Alt with a letter, which can type an accented one.
+  it('opens no menu with Alt+M in a note', async () => {
+    const user = userEvent.setup()
+    mockApi()
+    await openNewSegment()
+    focus('Shot 4.1 note')
+
+    await user.keyboard('{Alt>}m{/Alt}')
+
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    expect(field('Shot 4.1 note')).toHaveFocus()
+  })
+
   it('still lets a note be reached and edited with the mouse', async () => {
     const user = userEvent.setup()
     mockApi()
