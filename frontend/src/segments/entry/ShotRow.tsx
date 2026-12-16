@@ -82,18 +82,20 @@ export const ShotRow = memo(function ShotRow({
         gap: 1,
       }}
     >
-      {/* The label and then the shot's chips, which line up after it. Together they line the shot's fields up with
-          the stations'. */}
+      {/* The label and then the shot's chips, which line up after it and wrap onto lines beneath it. The box is the
+          label column's width, so together they line the shot's fields up with the stations'. */}
       <Box
         sx={{
-          minWidth: labelWidth + dotSize - shotIndent,
-          minHeight: 40,
+          width: labelWidth + dotSize - shotIndent,
+          flexShrink: 0,
           display: 'flex',
-          alignItems: 'center',
-          gap: 1,
+          flexWrap: 'wrap',
+          alignItems: 'flex-start',
+          columnGap: 1,
+          rowGap: 0.5,
         }}
       >
-        <Typography color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+        <Typography color="text.secondary" sx={{ pt: 1, whiteSpace: 'nowrap' }}>
           {label}
         </Typography>
         {/* Beside the label, not in it, so the label's text stays the row's name. It reads "Jump shot", in the
@@ -101,6 +103,7 @@ export const ShotRow = memo(function ShotRow({
         {shot.type === 'jump' && (
           <Chip
             size="small"
+            // Positioned, to contain its visually hidden text.
             sx={{ position: 'relative' }}
             label={
               <>
