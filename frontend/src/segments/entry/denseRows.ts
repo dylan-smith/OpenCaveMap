@@ -40,16 +40,17 @@ const readingNames = {
 
 const blank = '–'
 
-// The glossary's term, which names a jump shot wherever the screen says what type a shot is.
-const jumpShot = 'Jump shot'
+// What the screen says of a row's type wherever it says what type a shot is: the glossary's term for a jump shot, and
+// nothing for a permanent shot or a station (null).
+function typeWords(type: ShotType | null) {
+  return type === 'jump' ? ['Jump shot'] : []
+}
 
 // What a row's info icon shows, for a shot of this type or a station (null): "Jump shot" for a jump shot, then the
 // row's note on the lines beneath. A permanent shot or a station shows only its note, and a row with neither shows no
 // icon, which this says with ''.
 export function infoText(type: ShotType | null, note: string) {
-  return [type === 'jump' ? jumpShot : '', note]
-    .filter((part) => part !== '')
-    .join('\n')
+  return [...typeWords(type), note].filter((part) => part !== '').join('\n')
 }
 
 // A reading as typed, with its unit, judging nothing: what isn't a number yet is shown as it is.
@@ -107,7 +108,7 @@ export function rowText(draft: Draft, rowKey: string | null) {
     found &&
     [
       found.label,
-      ...(found.type === 'jump' ? [jumpShot] : []),
+      ...typeWords(found.type),
       ...found.readings.map((reading) => reading.text),
     ].join(' · ')
   )
