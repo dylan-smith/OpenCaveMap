@@ -43,6 +43,24 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
         AssertJson("[]", await GetJsonAsync(client, $"/api/projects/{projectId}/segments"));
     }
 
+    // Rows of the table below that are too long to write in an attribute: one line marker more than a shot can hold, and
+    // a note one character over its limit.
+    public static TheoryData<string, string, string, string> LineMarkerLimits => new()
+    {
+        {
+            "shots[0].lineMarkers",
+            $"[{string.Join(", ", Enumerable.Repeat("""{ "position": 0.5, "direction": "towardsFrom", "colour": "red" }""", 51))}]",
+            "shots[0].lineMarkers",
+            "A shot can have at most 50 line markers."
+        },
+        {
+            "shots[0].lineMarkers",
+            $$"""[{ "position": 0.5, "direction": "towardsFrom", "colour": "red", "note": "{{new string('a', 501)}}" }]""",
+            "shots[0].lineMarkers[0].note",
+            "Note must be 500 characters or fewer."
+        },
+    };
+
     // Each rule of the contract, with its message keyed by the field's path in the request.
     [Theory]
     [InlineData("unitSystem", "null", "unitSystem", "Unit system is required.")]
@@ -83,6 +101,7 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
         """[{ "position": 0.5, "direction": "towardsTo" }]""",
         "shots[0].lineMarkers[0].colour",
         "Colour is required.")]
+    [MemberData(nameof(LineMarkerLimits))]
     public async Task Create_RejectsARequestThatBreaksTheContract(string path, string json, string key, string message)
     {
         using var client = TestApi.SignInAsNewUser(webFactory);

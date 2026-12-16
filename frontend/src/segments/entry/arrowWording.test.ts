@@ -60,14 +60,14 @@ describe('arrowText', () => {
       { colour: 'black', direction: 'towardsFrom', note: '  ' },
       'Black arrow · Shot 3.2 · Points towards Station 3.1',
     ],
-  ] as const)('words an arrow with %s', (_, marker, expected) => {
-    const from = draft([{ id: 301, position: 0.5, ...marker }])
+  ] as const)('words an arrow with %s', (_, lineMarker, expected) => {
+    const from = draft([{ id: 301, position: 0.5, ...lineMarker }])
 
     expect(arrowText(from, from.shots[1].lineMarkers[0].key)).toBe(expected)
   })
 
   it('words nothing for an arrow that has gone', () => {
-    expect(arrowText(draft([]), 'marker-removed')).toBeUndefined()
+    expect(arrowText(draft([]), 'line-marker-removed')).toBeUndefined()
   })
 })
 

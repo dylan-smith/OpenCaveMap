@@ -17,14 +17,14 @@ export function arrowPanel(draft: Draft | null, place: PanelPlace | null) {
   if (!draft || !place || !found) {
     return null
   }
-  const { shot, marker } = found
+  const { shot, lineMarker } = found
   return {
-    arrow: marker.key,
+    arrow: lineMarker.key,
     shotRow: draft.shots[shot].key,
     heading: arrowHeading(draft, shot),
-    direction: marker.direction,
-    colour: marker.colour,
-    note: marker.note,
+    direction: lineMarker.direction,
+    colour: lineMarker.colour,
+    note: lineMarker.note,
     directions: directionChoices(draft, shot),
     at: place.at,
   }
@@ -36,7 +36,7 @@ export type PanelContents = NonNullable<ReturnType<typeof arrowPanel>>
 // a place on the page: where an arrow was clicked or tapped, or where one was added. changed applies a change to the
 // panel's arrow as it is made, through changeArrow (see changeLineMarker), and leaves the panel open. removed removes
 // the arrow, through removeArrow, asking nothing, and closes the panel. closed closes it. The panel is map mode's, so
-// any change of mode closes it, as it does the shot type menu (see useShotTypeMenu).
+// any change of mode closes it, as it does the shot menu (see useShotMenu).
 export function useArrowPanel(
   draft: Draft | null,
   mode: EntryMode,

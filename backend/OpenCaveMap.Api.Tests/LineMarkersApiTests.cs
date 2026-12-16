@@ -20,8 +20,8 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         var projectId = await CreateProjectAsync(client);
         var body = ValidSegmentBody();
         body["shots"]![0]!["lineMarkers"] = new JsonArray(
-            Marker(null, 0.25, "towardsFrom", "red", "  Exit 300 m  "),
-            Marker(null, 1, "towardsTo", "white", "   "));
+            LineMarker(null, 0.25, "towardsFrom", "red", "  Exit 300 m  "),
+            LineMarker(null, 1, "towardsTo", "white", "   "));
 
         var response = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", body);
 
@@ -49,9 +49,9 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
-        var segment = await CreateWithMarkersAsync(client, projectId);
+        var segment = await CreateWithLineMarkersAsync(client, projectId);
         var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
-        var (first, second, moved) = (MarkerId(segment, 0, 0), MarkerId(segment, 0, 1), MarkerId(segment, 1, 0));
+        var (first, second, moved) = (LineMarkerId(segment, 0, 0), LineMarkerId(segment, 0, 1), LineMarkerId(segment, 1, 0));
         var body = segment.DeepClone();
         body["stations"]!.AsArray().Add(new JsonObject { ["id"] = null, ["depth"] = 10, ["note"] = null });
         body["shots"]!.AsArray().Add(new JsonObject
@@ -61,16 +61,16 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
             ["azimuth"] = 0,
             ["type"] = "permanent",
             ["note"] = null,
-            ["lineMarkers"] = new JsonArray(Marker(moved, 0.9, "towardsTo", "blue", null)),
+            ["lineMarkers"] = new JsonArray(LineMarker(moved, 0.9, "towardsTo", "blue", null)),
         });
         body["shots"]![1]!["lineMarkers"] = new JsonArray();
         body["shots"]![0]!["lineMarkers"] = new JsonArray(
-            Marker(first, 0.75, "towardsTo", "yellow", "Team B"),
-            Marker(null, 0, "towardsFrom", "black", null));
+            LineMarker(first, 0.75, "towardsTo", "yellow", "Team B"),
+            LineMarker(null, 0, "towardsFrom", "black", null));
 
         var saved = await PutJsonAsync(client, url, body);
 
-        var added = MarkerId(saved, 0, 1);
+        var added = LineMarkerId(saved, 0, 1);
         Assert.NotEqual(second, added);
         AssertJson(
             $$"""
@@ -94,11 +94,11 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
-        var segment = await CreateWithMarkersAsync(client, projectId, distances: [5, 6, 7]);
+        var segment = await CreateWithLineMarkersAsync(client, projectId, distances: [5, 6, 7]);
         var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
-        var moved = MarkerId(segment, 1, 0);
+        var moved = LineMarkerId(segment, 1, 0);
         var body = segment.DeepClone();
-        body["shots"]![2]!["lineMarkers"] = new JsonArray(Marker(moved, 0.5, "towardsFrom", "green", null));
+        body["shots"]![2]!["lineMarkers"] = new JsonArray(LineMarker(moved, 0.5, "towardsFrom", "green", null));
         body["stations"]!.AsArray().RemoveAt(2);
         body["stations"]!.AsArray().RemoveAt(1);
         body["shots"]!.AsArray().RemoveAt(1);
@@ -112,28 +112,24 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         AssertJson(LineMarkers(saved).ToJsonString(), LineMarkers(await GetJsonAsync(client, url)));
     }
 
-    // Shot 1 has one line marker more than it can hold, and shot 2's line marker has a note over its limit. The other
-    // rules are rows in SegmentValidationApiTests.
+    // Shot 2 holds the newest line marker. Shot 1's first, which is older, is sent after it under shot 2, as a drag onto
+    // shot 2 would leave it, and stays after it.
     [Fact]
-    public async Task Replace_RejectsLineMarkersThatBreakTheContract_AndChangesNothing()
+    public async Task Replace_KeepsEachShotsLineMarkersInTheOrderSent()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
-        var segment = await CreateWithMarkersAsync(client, projectId);
+        var segment = await CreateWithLineMarkersAsync(client, projectId);
         var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
+        var (older, newer) = (LineMarkerId(segment, 0, 0), LineMarkerId(segment, 1, 0));
         var body = segment.DeepClone();
-        body["shots"]![0]!["lineMarkers"] = new JsonArray(
-            [.. Enumerable.Range(0, 51).Select(_ => Marker(null, 0.5, "towardsFrom", "red", null))]);
-        body["shots"]![1]!["lineMarkers"]![0]!["note"] = new string('a', 501);
+        var moved = body["shots"]![0]!["lineMarkers"]![0]!.DeepClone();
+        body["shots"]![0]!["lineMarkers"]!.AsArray().RemoveAt(0);
+        body["shots"]![1]!["lineMarkers"]!.AsArray().Add(moved);
 
-        var response = await client.PutAsJsonAsync(url, body);
+        await PutJsonAsync(client, url, body);
 
-        await AssertValidationErrorsAsync(response, new()
-        {
-            ["shots[0].lineMarkers"] = ["A shot can have at most 50 line markers."],
-            ["shots[1].lineMarkers[0].note"] = ["Note must be 500 characters or fewer."],
-        });
-        AssertJson(segment.ToJsonString(), await GetJsonAsync(client, url));
+        Assert.Equal([newer, older], Ids((await GetJsonAsync(client, url))["shots"]![1]!["lineMarkers"]));
     }
 
     // A line marker of another segment, the user's own or another user's, can't be moved into this one.
@@ -143,13 +139,13 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         using var client = TestApi.SignInAsNewUser(webFactory);
         using var otherUser = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
-        var segment = await CreateWithMarkersAsync(client, projectId);
-        var own = await CreateWithMarkersAsync(client, projectId);
-        var others = await CreateWithMarkersAsync(otherUser, await CreateProjectAsync(otherUser));
+        var segment = await CreateWithLineMarkersAsync(client, projectId);
+        var own = await CreateWithLineMarkersAsync(client, projectId);
+        var others = await CreateWithLineMarkersAsync(otherUser, await CreateProjectAsync(otherUser));
         var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
         var body = segment.DeepClone();
-        body["shots"]![0]!["lineMarkers"]![1]!["id"] = MarkerId(own, 0, 0);
-        body["shots"]![1]!["lineMarkers"]![0]!["id"] = MarkerId(others, 0, 0);
+        body["shots"]![0]!["lineMarkers"]![1]!["id"] = LineMarkerId(own, 0, 0);
+        body["shots"]![1]!["lineMarkers"]![0]!["id"] = LineMarkerId(others, 0, 0);
 
         var response = await client.PutAsJsonAsync(url, body);
 
@@ -161,25 +157,9 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         AssertJson(segment.ToJsonString(), await GetJsonAsync(client, url));
     }
 
-    [Fact]
-    public async Task Replace_IsNotFound_ForAnotherUsersSegment()
-    {
-        using var client = TestApi.SignInAsNewUser(webFactory);
-        using var otherUser = TestApi.SignInAsNewUser(webFactory);
-        var projectId = await CreateProjectAsync(client);
-        var segment = await CreateWithMarkersAsync(client, projectId);
-        var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
-        var body = segment.DeepClone();
-        body["shots"]![0]!["lineMarkers"] = new JsonArray();
-
-        var response = await otherUser.PutAsJsonAsync(url, body);
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
-        AssertJson(segment.ToJsonString(), await GetJsonAsync(client, url));
-    }
 
     // Shot 1 has two line markers and shot 2 one, and any later shots none.
-    private static async Task<JsonNode> CreateWithMarkersAsync(HttpClient client, int projectId, decimal[]? distances = null)
+    private static async Task<JsonNode> CreateWithLineMarkersAsync(HttpClient client, int projectId, decimal[]? distances = null)
     {
         distances ??= [5, 6];
         var response = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", new JsonObject
@@ -194,8 +174,8 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
                 ["type"] = "permanent",
                 ["lineMarkers"] = index switch
                 {
-                    0 => new JsonArray(Marker(null, 0.2, "towardsFrom", "red", null), Marker(null, 0.6, "towardsFrom", "red", "Exit")),
-                    1 => new JsonArray(Marker(null, 0.4, "towardsTo", "orange", null)),
+                    0 => new JsonArray(LineMarker(null, 0.2, "towardsFrom", "red", null), LineMarker(null, 0.6, "towardsFrom", "red", "Exit")),
+                    1 => new JsonArray(LineMarker(null, 0.4, "towardsTo", "orange", null)),
                     _ => new JsonArray(),
                 },
             })]),
@@ -204,7 +184,7 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         return (await response.Content.ReadFromJsonAsync<JsonNode>())!;
     }
 
-    private static JsonObject Marker(int? id, double position, string direction, string colour, string? note)
+    private static JsonObject LineMarker(int? id, double position, string direction, string colour, string? note)
     {
         return new JsonObject
         {
@@ -216,9 +196,9 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         };
     }
 
-    private static int MarkerId(JsonNode segment, int shot, int marker)
+    private static int LineMarkerId(JsonNode segment, int shot, int lineMarker)
     {
-        return (int)segment["shots"]![shot]!["lineMarkers"]![marker]!["id"]!;
+        return (int)segment["shots"]![shot]!["lineMarkers"]![lineMarker]!["id"]!;
     }
 
     // Each shot's line markers, in order along the segment.

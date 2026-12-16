@@ -51,12 +51,12 @@ export function arrowText(draft: Draft, key: string) {
   if (found === null) {
     return undefined
   }
-  const { shot, marker } = found
+  const { shot, lineMarker } = found
   return [
-    `${colourNames[marker.colour]} arrow`,
+    `${colourNames[lineMarker.colour]} arrow`,
     shotLabel(draft, shot),
-    directionText(draft, shot, marker.direction),
-    marker.note.trim(),
+    directionText(draft, shot, lineMarker.direction),
+    lineMarker.note.trim(),
   ]
     .filter((part) => part !== '')
     .join(' · ')

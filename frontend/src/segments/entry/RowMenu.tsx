@@ -55,7 +55,7 @@ function RowMenu({
         onClose={menu.close}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         transformOrigin={{ vertical: 'top', horizontal: 'right' }}
-        // A popup outside the page's landmarks, named like its menu, as the shot type menu's is.
+        // A popup outside the page's landmarks, named like its menu, as the shot menu's is.
         slotProps={{
           paper: { role: 'dialog', 'aria-labelledby': `${id}-button` },
           list: { 'aria-labelledby': `${id}-button`, dense: true },

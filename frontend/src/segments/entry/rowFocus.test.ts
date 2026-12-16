@@ -69,7 +69,7 @@ describe('mapTargetRow', () => {
       { arrow: draft.shots[1].lineMarkers[0].key },
       draft.shots[1].key,
     ],
-    ['an arrow the draft hasn’t got', { arrow: 'marker-removed' }, null],
+    ['an arrow the draft hasn’t got', { arrow: 'line-marker-removed' }, null],
   ])('finds the row of %s', (_, target, expected) => {
     expect(mapTargetRow(draft, target)).toBe(expected)
   })

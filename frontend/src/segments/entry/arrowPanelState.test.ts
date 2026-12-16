@@ -55,7 +55,7 @@ describe('arrowPanel', () => {
 
   it.each([
     ['no panel is open', draft, null],
-    ['its arrow has gone', draft, { arrow: 'marker-removed', at }],
+    ['its arrow has gone', draft, { arrow: 'line-marker-removed', at }],
     ['no segment is loaded', null, { arrow, at }],
   ])('shows nothing when %s', (_, from, place) => {
     expect(arrowPanel(from, place)).toBeNull()

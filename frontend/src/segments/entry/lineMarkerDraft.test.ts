@@ -67,7 +67,7 @@ describe('newArrow', () => {
 })
 
 describe('toDraftLineMarkers', () => {
-  it('gives each line marker a key of its own, and a missing note as blank', () => {
+  it('gives each line lineMarker a key of its own, and a missing note as blank', () => {
     const [first, second] = toDraftLineMarkers([
       { id: 1, position: 0, direction: 'towardsTo', colour: 'red', note: null },
       { id: 2, position: 1, direction: 'towardsTo', colour: 'red', note: 'A' },
@@ -86,7 +86,7 @@ describe('addLineMarker', () => {
       1,
       [[], ['white', 'red']],
     ],
-  ])('adds the line marker to %s only', (_, index, colours) => {
+  ])('adds the line lineMarker to %s only', (_, index, colours) => {
     const from = draft()
 
     const added = addLineMarker(from, from.shots[index].key, newArrow(0.25))
@@ -104,7 +104,7 @@ describe('addLineMarker', () => {
 })
 
 describe('draftLineMarkers', () => {
-  it("gives the segment map each line marker with its shot's position along the segment", () => {
+  it("gives the segment map each line lineMarker with its shot's position along the segment", () => {
     const from = draft()
     const arrow = newArrow(0.25)
     const added = addLineMarker(from, from.shots[0].key, arrow)
@@ -146,14 +146,14 @@ function twoArrows() {
 }
 
 describe('findLineMarker', () => {
-  it('finds a line marker with its shot’s position along the segment, and nothing for one that has gone', () => {
+  it('finds a line lineMarker with its shot’s position along the segment, and nothing for one that has gone', () => {
     const { from, white } = twoArrows()
 
     expect(findLineMarker(from, white)).toEqual({
       shot: 1,
-      marker: from.shots[1].lineMarkers[0],
+      lineMarker: from.shots[1].lineMarkers[0],
     })
-    expect(findLineMarker(from, 'marker-removed')).toBeNull()
+    expect(findLineMarker(from, 'line-marker-removed')).toBeNull()
   })
 })
 
@@ -192,17 +192,17 @@ describe('changeLineMarker', () => {
     expect(changeLineMarker(from, white, changes)).toBe(from)
   })
 
-  it('leaves the draft as it was for a line marker that has gone', () => {
+  it('leaves the draft as it was for a line lineMarker that has gone', () => {
     const { from } = twoArrows()
 
-    expect(changeLineMarker(from, 'marker-removed', { colour: 'red' })).toBe(
-      from,
-    )
+    expect(
+      changeLineMarker(from, 'line-marker-removed', { colour: 'red' }),
+    ).toBe(from)
   })
 })
 
 describe('removeLineMarker', () => {
-  it('removes the line marker, keeping the others on its shot', () => {
+  it('removes the line lineMarker, keeping the others on its shot', () => {
     const { from, white } = twoArrows()
 
     expect(markers(removeLineMarker(from, white))).toEqual([
@@ -211,9 +211,9 @@ describe('removeLineMarker', () => {
     ])
   })
 
-  it('leaves the draft as it was for a line marker that has gone', () => {
+  it('leaves the draft as it was for a line lineMarker that has gone', () => {
     const { from } = twoArrows()
 
-    expect(removeLineMarker(from, 'marker-removed')).toBe(from)
+    expect(removeLineMarker(from, 'line-marker-removed')).toBe(from)
   })
 })

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { toDraft } from './segmentDraft'
-import { shotTypeMenu } from './shotTypeMenuState'
+import { shotMenu } from './shotMenuState'
 
 // Two stations and the jump shot between them. Row keys come from a counter, so the table names the shot by position.
 const draft = toDraft({
@@ -29,7 +29,7 @@ const shot = draft.shots[0].key
 const at = { x: 120, y: 80 }
 const fraction = 0.25
 
-describe('shotTypeMenu', () => {
+describe('shotMenu', () => {
   it.each([
     ['nothing with no draft', null, { row: shot, at, fraction }, null],
     ['nothing with no menu opened', draft, null, null],
@@ -52,6 +52,6 @@ describe('shotTypeMenu', () => {
       null,
     ],
   ])('shows %s', (_, from, place, expected) => {
-    expect(shotTypeMenu(from, place)).toEqual(expected)
+    expect(shotMenu(from, place)).toEqual(expected)
   })
 })
