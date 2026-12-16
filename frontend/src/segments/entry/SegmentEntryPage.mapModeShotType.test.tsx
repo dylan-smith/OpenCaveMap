@@ -10,7 +10,6 @@ import {
   savedSegment,
   smallMap,
   wideScreen,
-  wouldPrompt,
 } from '../fixtures'
 import {
   draggableDrawing,
@@ -50,6 +49,12 @@ async function openInMapMode(api: Parameters<typeof mockApi>[0] = {}) {
 // they are found by test id.
 const shotLines = () => screen.getAllByTestId('segment-map-shot')
 
+// The wording of each item an open menu holds, in order.
+const menuItems = (menu: HTMLElement) =>
+  within(menu)
+    .getAllByRole('menuitem')
+    .map((item) => item.textContent)
+
 async function clickOn(at: { clientX: number; clientY: number }) {
   const user = userEvent.setup()
   await user.pointer({ keys: '[MouseLeft]', target: mapDrawing(3), coords: at })
@@ -71,15 +76,10 @@ describe('marking a shot’s type from the segment map in map mode', () => {
     await clickOn(shotMiddle(0))
 
     const menu = screen.getByRole('menu', { name: 'Shot 3.1' })
-    expect(
-      within(menu)
-        .getAllByRole('menuitemradio')
-        .map((item) => [item.textContent, item.getAttribute('aria-checked')]),
-    ).toEqual([
-      ['Permanent', 'true'],
-      ['Jump', 'false'],
-    ])
-    await user.click(within(menu).getByRole('menuitemradio', { name: 'Jump' }))
+    expect(menuItems(menu)).toEqual(['Mark as jump shot'])
+    await user.click(
+      within(menu).getByRole('menuitem', { name: 'Mark as jump shot' }),
+    )
 
     expect(screen.queryByRole('menu')).toBeNull()
     expect(shotLines()[0]).toHaveAttribute('stroke-dasharray')
@@ -102,7 +102,7 @@ describe('marking a shot’s type from the segment map in map mode', () => {
     expect(inMapMode()).toBe(true)
   })
 
-  it('closes a menu opened with a tap on Escape, staying in map mode, and switches to edit mode on a second', async () => {
+  it('offers to mark a tapped jump shot as a permanent shot, closes on Escape, staying in map mode, and switches to edit mode on a second', async () => {
     const user = userEvent.setup()
     await openInMapMode()
 
@@ -113,7 +113,9 @@ describe('marking a shot’s type from the segment map in map mode', () => {
       coords: shotMiddle(1),
     })
 
-    expect(screen.getByRole('menu', { name: 'Shot 3.2' })).toBeInTheDocument()
+    expect(menuItems(screen.getByRole('menu', { name: 'Shot 3.2' }))).toEqual([
+      'Mark as permanent shot',
+    ])
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
     expect(inMapMode()).toBe(true)
@@ -166,20 +168,5 @@ describe('marking a shot’s type from the segment map in map mode', () => {
     await user.click(smallMap())
     await waitFor(() => expect(inMapMode()).toBe(true))
     expect(screen.queryByRole('menu')).toBeNull()
-  })
-
-  it('leaves the segment unchanged when the shot’s own type is chosen', async () => {
-    const user = userEvent.setup()
-    await openInMapMode()
-
-    await clickOn(shotMiddle(1))
-    await user.click(screen.getByRole('menuitemradio', { name: 'Jump' }))
-
-    expect(screen.queryByRole('menu')).toBeNull()
-    expect(wouldPrompt()).toBe(false)
-    await user.click(screen.getByRole('link', { name: '← Back to project' }))
-    expect(
-      await screen.findByRole('heading', { name: 'Crystal Cave' }),
-    ).toBeInTheDocument()
   })
 })
