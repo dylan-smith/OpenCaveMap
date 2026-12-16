@@ -121,8 +121,10 @@ correct.
 ## Scheduling
 
 Who implements a spec's tickets, and when, is in `AGENTS.md` ("Parallel work"). The session that starts the subagents
-schedules them by the rules below and reviews each pull request. It reviews each ticket's work against the base that
-"Working in an isolated worktree" names.
+schedules them by the rules below and reviews each pull request. When an implementer reports, the session runs the
+`code-review` skill on that ticket's pull request, against the base that "Working in an isolated worktree" names, has
+the findings worth acting on fixed on the branch, and only then reports the ticket as done. The skill is the review:
+the session's own read of the diff doesn't stand in for it.
 
 Every ticket that can start is implemented at the same time, one worktree and one pull request each. Which branch a
 ticket starts from is `AGENTS.md`'s rule ("Pull requests"):
