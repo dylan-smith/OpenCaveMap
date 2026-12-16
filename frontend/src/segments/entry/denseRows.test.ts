@@ -133,11 +133,11 @@ describe('denseRows', () => {
 
   it('gives each row its kind, its number without the word, and what its info icon shows', () => {
     const rows = denseRows(
-      draft({ depths: ['', ''], distance: '', azimuth: '' }, 'metric', 'jump'),
+      draft({ depths: ['', ''], distance: '', azimuth: '' }),
     )
     expect(rows.map(({ kind, number, info }) => [kind, number, info])).toEqual([
       ['station', '3.0', 'Line arrow'],
-      ['shot', '3.1', 'Jump shot\nRestriction'],
+      ['shot', '3.1', 'Restriction'],
       ['station', '3.1', ''],
     ])
   })

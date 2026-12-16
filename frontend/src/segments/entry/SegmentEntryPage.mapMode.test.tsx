@@ -147,12 +147,12 @@ describe('map mode on the segment entry screen', () => {
     mockApi()
     await openSavedSegment()
     const reading = screen.getByText('8.13 m')
-    const noteIcon = within(
+    const infoIcon = within(
       screen.getByRole('row', { name: /^Shot 3\.2/ }),
     ).getByTestId('info-icon')
 
-    // Once ending on the reading itself, and once on the note icon beside it, which pins no note.
-    for (const end of [reading, noteIcon]) {
+    // Once ending on the reading itself, and once on the info icon beside it, whose tooltip such a click doesn't pin.
+    for (const end of [reading, infoIcon]) {
       await user.pointer([
         { keys: '[MouseLeft>]', target: reading, offset: 0 },
         { target: reading, offset: 4 },
@@ -162,7 +162,7 @@ describe('map mode on the segment entry screen', () => {
       expect(inMapMode()).toBe(true)
       expect(document.getSelection()?.toString()).toBe('8.13')
     }
-    await user.unhover(noteIcon)
+    await user.unhover(infoIcon)
     expect(
       screen.queryByRole('tooltip', { hidden: true }),
     ).not.toBeInTheDocument()
@@ -344,7 +344,7 @@ describe('map mode on the segment entry screen', () => {
       ['Shot 4.1', '10 m', '090°', ''],
       ['Station 4.1', '5 m', '', ''],
     ])
-    // No note on the segment or its rows, so no icon.
+    // No note on the segment or its rows, and no jump shot, so no info icon.
     expect(screen.queryAllByTestId('info-icon')).toHaveLength(0)
     expect(
       within(

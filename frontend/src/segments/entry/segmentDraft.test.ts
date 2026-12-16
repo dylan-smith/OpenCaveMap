@@ -5,6 +5,7 @@ import {
   appendShotAndStation,
   changeShot,
   changeStation,
+  draftReadings,
   focusAfterRemoving,
   insertStationAfter,
   newShot,
@@ -227,6 +228,14 @@ describe('toDraft and toRequest', () => {
       expect(request.shots[0].distance).toBe(sent)
     },
   )
+})
+
+describe('draftReadings', () => {
+  it("carries each shot's type to the readings the segment map is drawn from", () => {
+    expect(
+      draftReadings(toDraft(savedSegment())).shots.map((shot) => shot.type),
+    ).toEqual(['jump', 'permanent'])
+  })
 })
 
 describe('inserting and removing stations', () => {
