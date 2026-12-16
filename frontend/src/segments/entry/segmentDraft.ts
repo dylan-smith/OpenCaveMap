@@ -227,8 +227,8 @@ export function changeShot(
   }
 }
 
-// Sets a shot's type, with the change its shot type item makes (see shotTypeToggle). The type the shot has already
-// leaves the draft as it was, the same object, so setting it is no change.
+// Sets a shot's type, as the shot type item of a shot's menu does in either mode (see shotTypeToggle). The type the
+// shot has already leaves the draft as it was, the same object, so setting it is no change.
 export function changeShotType(
   draft: Draft,
   key: string,

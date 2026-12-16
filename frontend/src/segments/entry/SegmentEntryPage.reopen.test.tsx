@@ -78,16 +78,20 @@ describe('reopening a saved segment', () => {
       expect(screen.getByLabelText(name)).toHaveValue(value)
     }
     // A shot's type is marked from its row's menu, not chosen in a field.
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    for (const shot of ['Shot 3.1', 'Shot 3.2']) {
+      expect(within(row(shot)).queryByRole('combobox')).toBeNull()
+    }
   })
 
-  // A jump shot's chip shows "Jump" and is read as "Jump shot".
+  // A jump shot's chip shows "Jump", hidden from a screen reader, which reads "Jump shot" instead.
   it("marks a shot's type from its row's menu, and shows a jump shot's chip as soon as its type changes", async () => {
     const user = userEvent.setup()
     mockApi()
     await openSavedSegment()
 
-    expect(within(row('Shot 3.2')).getByText('Jump')).toBeVisible()
+    const shown = within(row('Shot 3.2')).getByText('Jump')
+    expect(shown).toBeVisible()
+    expect(shown).toHaveAttribute('aria-hidden', 'true')
     expect(within(row('Shot 3.2')).getByText('Jump shot')).toBeInTheDocument()
     expect(within(row('Shot 3.1')).queryByText('Jump shot')).toBeNull()
 
