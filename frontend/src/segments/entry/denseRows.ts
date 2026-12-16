@@ -1,3 +1,4 @@
+import type { ShotType } from '../api'
 import { lengthUnit } from '../readings'
 import {
   rowField,
@@ -16,14 +17,16 @@ export type DenseReading = {
 
 // A line of the dense list in map mode: a station with its depth, or a shot with its distance and azimuth, in the
 // order the list shows them from its first reading column. label is the row's full label ("Station 3.2"), and number
-// the label without its word ("3.2"), which the list shows beside a mark for its kind.
+// the label without its word ("3.2"), which the list shows beside a mark for its kind. type is a shot's type, and null
+// for a station. info is what the row's info icon shows (see infoText), and '' for a row with no icon.
 export type DenseRow = {
   key: string
   kind: 'station' | 'shot'
   label: string
   number: string
+  type: ShotType | null
   readings: DenseReading[]
-  note: string
+  info: string
   // The form's field a click anywhere on the row lands on (see rowField): its first reading's, which is a station's
   // depth or a shot's distance.
   landsOn: string
@@ -36,6 +39,18 @@ const readingNames = {
 } as const
 
 const blank = '–'
+
+// The glossary's term, which names a jump shot wherever the screen says what type a shot is.
+const jumpShot = 'Jump shot'
+
+// What a row's info icon shows, for a shot of this type or a station (null): "Jump shot" for a jump shot, then the
+// row's note on the lines beneath. A permanent shot or a station shows only its note, and a row with neither shows no
+// icon, which this says with ''.
+export function infoText(type: ShotType | null, note: string) {
+  return [type === 'jump' ? jumpShot : '', note]
+    .filter((part) => part !== '')
+    .join('\n')
+}
 
 // A reading as typed, with its unit, judging nothing: what isn't a number yet is shown as it is.
 function readingText(typed: string, unit: string) {
@@ -52,8 +67,9 @@ export function denseRows(draft: Draft): DenseRow[] {
       kind: 'station',
       label: stationLabel(draft, index),
       number: stationNumber(draft, index),
+      type: null,
       readings: [{ field: 'depth', text: readingText(station.depth, length) }],
-      note: station.note,
+      info: infoText(null, station.note),
     })
     const shot = draft.shots.at(index)
     if (!shot) {
@@ -66,11 +82,12 @@ export function denseRows(draft: Draft): DenseRow[] {
         kind: 'shot',
         label: shotLabel(draft, index),
         number: shotNumber(draft, index),
+        type: shot.type,
         readings: [
           { field: 'distance', text: readingText(shot.distance, length) },
           { field: 'azimuth', text: readingText(shot.azimuth, '°') },
         ],
-        note: shot.note,
+        info: infoText(shot.type, shot.note),
       }),
     ]
   })
@@ -81,13 +98,18 @@ function row(line: Omit<DenseRow, 'landsOn'>): DenseRow {
   return { ...line, landsOn: rowField(line.key, line.readings[0].field) }
 }
 
-// What the row with this key says on one line, as the segment map's tooltip shows it: its label and its readings, as
-// the dense list words them, such as "Shot 3.2 · 12.4 m · 087°". No row, or a row that has gone, says nothing.
+// What the row with this key says on one line, as the segment map's tooltip shows it: its label, "Jump shot" for a
+// jump shot, and its readings, as the dense list words them, such as "Shot 3.2 · Jump shot · 12.4 m · 087°". No row,
+// or a row that has gone, says nothing.
 export function rowText(draft: Draft, rowKey: string | null) {
   const found = denseRows(draft).find((dense) => dense.key === rowKey)
   return (
     found &&
-    [found.label, ...found.readings.map((reading) => reading.text)].join(' · ')
+    [
+      found.label,
+      ...(found.type === 'jump' ? [jumpShot] : []),
+      ...found.readings.map((reading) => reading.text),
+    ].join(' · ')
   )
 }
 

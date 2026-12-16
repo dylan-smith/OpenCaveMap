@@ -41,7 +41,8 @@ test.describe('Map mode', () => {
       shots: [
         { distance: 10, azimuth: 45, type: 'permanent' },
         { distance: 20, azimuth: 90, type: 'permanent' },
-        { distance: 15, azimuth: 120, type: 'permanent' },
+        // A jump shot, with no note, so the scan below covers the info icon that marks it.
+        { distance: 15, azimuth: 120, type: 'jump' },
         { distance: 12, azimuth: 135, type: 'permanent' },
         { distance: 18, azimuth: 180, type: 'permanent' },
       ],
@@ -72,6 +73,11 @@ test.describe('Map mode', () => {
     expect(
       await page.evaluate(() => document.documentElement.scrollHeight),
     ).toBeLessThanOrEqual(windowHeight)
+    await expect(
+      readings
+        .getByRole('row', { name: /^Shot 1\.3/ })
+        .getByTestId('info-icon'),
+    ).toBeVisible()
     const results = await new AxeBuilder({ page }).analyze()
     expect(results.violations).toEqual([])
 

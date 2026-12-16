@@ -106,6 +106,20 @@ describe('segment map on the segment entry screen', () => {
     expect(dashed()).toEqual([true, false])
   })
 
+  // The wording for each kind of row is rowText's to test.
+  it('names a jump shot in the tooltip of the small segment map in edit mode', async () => {
+    const user = userEvent.setup()
+    mockApi()
+    renderAt('/projects/7/segments/12')
+    await screen.findByRole('heading', { name: 'Segment 3' })
+
+    await user.pointer({ target: mapDrawing(3), coords: shotMiddle(1) })
+
+    expect(
+      screen.getByText('Shot 3.2 · Jump shot · 8.13 m · 359.5°'),
+    ).toBeVisible()
+  })
+
   it('redraws when a station is inserted or removed', async () => {
     mockApi()
     renderAt('/projects/7/segments/12')

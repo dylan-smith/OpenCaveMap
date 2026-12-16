@@ -43,7 +43,7 @@ function expectDenseLines(expected: string[][]) {
   const table = within(screen.getByRole('table', { name: 'Readings' }))
   expect(
     table.getAllByRole('columnheader').map((heading) => heading.textContent),
-  ).toEqual(['Station or shot', 'Depth or distance', 'Azimuth', 'Note'])
+  ).toEqual(['Station or shot', 'Depth or distance', 'Azimuth', 'Info'])
   const rows = table.getAllByRole('row').slice(1)
   expect(rows).toHaveLength(expected.length)
   rows.forEach((row, index) => {
@@ -149,7 +149,7 @@ describe('map mode on the segment entry screen', () => {
     const reading = screen.getByText('8.13 m')
     const noteIcon = within(
       screen.getByRole('row', { name: /^Shot 3\.2/ }),
-    ).getByTestId('note-icon')
+    ).getByTestId('info-icon')
 
     // Once ending on the reading itself, and once on the note icon beside it, which pins no note.
     for (const end of [reading, noteIcon]) {
@@ -220,7 +220,7 @@ describe('map mode on the segment entry screen', () => {
       ['Station 3.0', '3 m', '', 'Line arrow'],
       ['Shot 3.1', '30 m', '45°', ''],
       ['Station 3.1', '12.35 m', '', ''],
-      ['Shot 3.2', '8.13 m', '359.5°', 'Restriction'],
+      ['Shot 3.2', '8.13 m', '359.5°', 'Jump shot\nRestriction'],
       ['Station 3.2', '7 m', '', ''],
     ])
     // Cut to fit their lines, with the full text shown under the pointer, which names a reading.
@@ -234,10 +234,10 @@ describe('map mode on the segment entry screen', () => {
     const line = within(denseList()).getAllByRole('paragraph')[1]
     expect(line).toContainElement(dateAndName)
     expect(line).toContainElement(screen.getByText('Segment note: Silty'))
-    expect(within(line).getByTestId('note-icon')).toBeInTheDocument()
+    expect(within(line).getByTestId('info-icon')).toBeInTheDocument()
   })
 
-  it('marks a row with a note by an icon that shows the note on hover, and on a click that stays in map mode', async () => {
+  it('marks a row with a note, or a jump shot, by an icon that shows its text on hover, and on a click that stays in map mode', async () => {
     const user = userEvent.setup()
     wideScreen()
     mockApi()
@@ -245,18 +245,18 @@ describe('map mode on the segment entry screen', () => {
     const rows = within(screen.getByRole('table', { name: 'Readings' }))
       .getAllByRole('row')
       .slice(1)
-    // Only Station 3.0 and Shot 3.2 have notes.
+    // Only Station 3.0 and Shot 3.2 have notes, and Shot 3.2 is the only jump shot.
     expect(
-      rows.map((row) => within(row).queryAllByTestId('note-icon').length),
+      rows.map((row) => within(row).queryAllByTestId('info-icon').length),
     ).toEqual([1, 0, 0, 1, 0])
-    const icon = within(rows[3]).getByTestId('note-icon')
+    const icon = within(rows[3]).getByTestId('info-icon')
     // The tooltip is hidden from screen readers, which read the note in its cell.
     const tooltip = () => screen.queryByRole('tooltip', { hidden: true })
 
     await user.hover(icon)
     expect(
       await screen.findByRole('tooltip', { hidden: true }),
-    ).toHaveTextContent('Restriction')
+    ).toHaveTextContent('Jump shot Restriction')
     await user.unhover(icon)
     await waitForElementToBeRemoved(tooltip)
 
@@ -280,7 +280,7 @@ describe('map mode on the segment entry screen', () => {
     await openSavedSegment()
     const icon = within(
       within(denseList()).getAllByRole('paragraph')[1],
-    ).getByTestId('note-icon')
+    ).getByTestId('info-icon')
 
     // The click pins the note, so it stays once the pointer leaves.
     await user.click(icon)
@@ -345,7 +345,7 @@ describe('map mode on the segment entry screen', () => {
       ['Station 4.1', '5 m', '', ''],
     ])
     // No note on the segment or its rows, so no icon.
-    expect(screen.queryAllByTestId('note-icon')).toHaveLength(0)
+    expect(screen.queryAllByTestId('info-icon')).toHaveLength(0)
     expect(
       within(
         screen.getByRole('img', { name: 'Segment map of segment 4' }),

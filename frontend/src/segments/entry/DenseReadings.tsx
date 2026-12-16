@@ -14,7 +14,7 @@ import { useScrollToRow } from './denseScroll'
 import type { RowFocus } from './rowFocus'
 import { tableRowBarSpace, tableRowHighlight } from './rowHighlight'
 import RowMarker from './RowMarker'
-import NoteIcon from './NoteIcon'
+import InfoIcon from './InfoIcon'
 import { visuallyHidden } from './visuallyHidden'
 
 // Text that is cut to fit its line shows in full under the pointer.
@@ -24,11 +24,11 @@ const cutToFit = {
   whiteSpace: 'nowrap',
 } as const
 
-const headings = ['Station or shot', 'Depth or distance', 'Azimuth', 'Note']
+const headings = ['Station or shot', 'Depth or distance', 'Azimuth', 'Info']
 const readingColumns = [0, 1]
 // Each column is sized to its content, with the cells' padding, as no heading is shown. The first holds a shot's
 // mark, its indent and "12.345". Each reading's holds "123.45 m", wider than "405.02 ft" and "359.99°", with room to
-// spare between the columns. The note's icon has what is left, even beside a vertical scroll bar, and map mode's
+// spare between the columns. The info icon has what is left, even beside a vertical scroll bar, and map mode's
 // column for the list is as wide as these need (see MapMode). A longer reading is cut to fit, and shows in full under
 // the pointer. The first also has room for a highlighted row's bar, which each reading's gives half of.
 const markWidth = 78 + tableRowBarSpace
@@ -93,7 +93,7 @@ function DenseReadings({
         <Box component="span" title={line.text} sx={cutToFit}>
           {line.text}
         </Box>
-        {line.note && <NoteIcon note={line.note} name="Segment note" />}
+        {line.note && <InfoIcon text={line.note} name="Segment note" />}
       </Typography>
       <Table
         size="small"
@@ -166,7 +166,7 @@ function DenseReadings({
                   </TableCell>
                 )
               })}
-              <TableCell>{row.note && <NoteIcon note={row.note} />}</TableCell>
+              <TableCell>{row.info && <InfoIcon text={row.info} />}</TableCell>
             </TableRow>
           ))}
         </TableBody>

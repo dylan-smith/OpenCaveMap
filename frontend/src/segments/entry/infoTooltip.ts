@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import type { MouseEvent } from 'react'
 
-// Whether a row's note shows in its tooltip. Pointing at the icon shows it while the pointer is there. A click or tap
-// shows it at once and keeps it until a click or tap elsewhere, or another on the icon. The click goes no further, so
-// it doesn't switch the list to edit mode.
-export function useNoteTooltip() {
+// Whether an info icon's text shows in its tooltip. Pointing at the icon shows it while the pointer is there. A click
+// or tap shows it at once and keeps it until a click or tap elsewhere, or another on the icon. The click goes no
+// further, so it doesn't switch the list to edit mode.
+export function useInfoTooltip() {
   const [pointedAt, setPointedAt] = useState(false)
   const [pinned, setPinned] = useState(false)
 

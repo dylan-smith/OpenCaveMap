@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest'
-import { denseRows, readingTitle, rowText, segmentLine } from './denseRows'
+import type { ShotType } from '../api'
+import {
+  denseRows,
+  infoText,
+  readingTitle,
+  rowText,
+  segmentLine,
+} from './denseRows'
 import { toDraft } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
-// Two stations and the shot between them, with the readings typed as text.
+// Two stations and the shot between them, of the given type, with the readings typed as text.
 function draft(
   typed: { depths: string[]; distance: string; azimuth: string },
   unitSystem: Draft['unitSystem'] = 'metric',
+  type: ShotType = 'permanent',
 ): Draft {
   const opened = toDraft({
     id: 12,
@@ -24,7 +32,7 @@ function draft(
         id: 201,
         distance: null,
         azimuth: null,
-        type: 'permanent',
+        type,
         note: 'Restriction',
       },
     ],
@@ -95,6 +103,24 @@ const cases: [string, Draft, string[], string[]][] = [
     ],
     ['Station 3.0 · 3. m', 'Shot 3.1 · 1O m · -°', 'Station 3.1 · 12 m'],
   ],
+  [
+    'a jump shot, named as one after its label',
+    draft(
+      { depths: ['3', '12.4'], distance: '30', azimuth: '087' },
+      'metric',
+      'jump',
+    ),
+    [
+      'Station 3.0 | depth 3 m',
+      'Shot 3.1 | distance 30 m | azimuth 087°',
+      'Station 3.1 | depth 12.4 m',
+    ],
+    [
+      'Station 3.0 · 3 m',
+      'Shot 3.1 · Jump shot · 30 m · 087°',
+      'Station 3.1 · 12.4 m',
+    ],
+  ],
 ]
 
 describe('denseRows', () => {
@@ -105,13 +131,13 @@ describe('denseRows', () => {
     },
   )
 
-  it('gives each row its kind, its number without the word, and its note', () => {
+  it('gives each row its kind, its number without the word, and what its info icon shows', () => {
     const rows = denseRows(
-      draft({ depths: ['', ''], distance: '', azimuth: '' }),
+      draft({ depths: ['', ''], distance: '', azimuth: '' }, 'metric', 'jump'),
     )
-    expect(rows.map(({ kind, number, note }) => [kind, number, note])).toEqual([
+    expect(rows.map(({ kind, number, info }) => [kind, number, info])).toEqual([
       ['station', '3.0', 'Line arrow'],
-      ['shot', '3.1', 'Restriction'],
+      ['shot', '3.1', 'Jump shot\nRestriction'],
       ['station', '3.1', ''],
     ])
   })
@@ -141,6 +167,24 @@ describe('rowText', () => {
     const typed = draft({ depths: ['', ''], distance: '', azimuth: '' })
     expect(rowText(typed, null)).toBeUndefined()
     expect(rowText(typed, 'gone')).toBeUndefined()
+  })
+})
+
+describe('infoText', () => {
+  it.each<[string, ShotType | null, string, string]>([
+    ['a jump shot without a note', 'jump', '', 'Jump shot'],
+    [
+      'a jump shot with a note',
+      'jump',
+      'Restriction',
+      'Jump shot\nRestriction',
+    ],
+    ['a permanent shot with a note', 'permanent', 'Restriction', 'Restriction'],
+    ['a permanent shot without a note', 'permanent', '', ''],
+    ['a station with a note', null, 'Line arrow', 'Line arrow'],
+    ['a station without a note', null, '', ''],
+  ])('says for %s', (_, type, note, expected) => {
+    expect(infoText(type, note)).toBe(expected)
   })
 })
 
