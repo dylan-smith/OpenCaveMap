@@ -76,6 +76,12 @@ checks:
   it with `sh <path>`.
 - **Stay in your own worktree.** Reading another worktree's files works, but a write there is refused, and so is
   pointing git at another checkout with `git -C <path>`.
+- **Review a ticket's work against its pull request's base, as the remote has it.** That is `origin/main` for a
+  ticket based on `main`, and `origin/issue-<blocker>` for a stacked ticket. Fetch it first (`git fetch origin main`
+  or `git fetch origin issue-<blocker>`), then diff against it (`git diff origin/main...HEAD`, or
+  `origin/issue-<blocker>...HEAD`). Never use the local `main`: the `SessionStart` hook moves the worktree's own
+  branch and never local `main`, so local `main` is stale and a diff against it takes in changes that have already
+  merged.
 
 To run another pull request's code, such as to retake its screenshots, check it out in your own worktree:
 
@@ -111,7 +117,8 @@ correct.
 ## Scheduling
 
 Who implements a spec's tickets, and when, is in `AGENTS.md` ("Parallel work"). The session that starts the subagents
-schedules them by the rules below and reviews each pull request.
+schedules them by the rules below and reviews each pull request. It reviews each ticket's work against the base that
+"Working in an isolated worktree" names.
 
 Every ticket that can start is implemented at the same time, one worktree and one pull request each. Which branch a
 ticket starts from is `AGENTS.md`'s rule ("Pull requests"):
