@@ -52,6 +52,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal(
             ["Tie-off at the T", null, null, "line arrow", null, "jump left", null],
             Notes(main["stations"]));
+        Assert.All(OpenWater(main), Assert.False);
         Assert.Equal([12, 9, 15, 11.5m, 12, 6], Distances(main));
         Assert.Equal([45, 62, 78, 110, 95, 70], Azimuths(main));
         Assert.Equal([null, null, null, "restriction", null, null], Notes(main["shots"]));
@@ -74,6 +75,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([18.5m, 19.5m, 20, 20], Depths(jump));
         Assert.Equal(
             ["Jump from the main line", null, null, "line ends, passage continues"], Notes(jump["stations"]));
+        Assert.All(OpenWater(jump), Assert.False);
         Assert.Equal([6, 9, 7.5m], Distances(jump));
         Assert.Equal([350, 5, 330], Azimuths(jump));
         Assert.Equal([null, "low bedding plane", null], Notes(jump["shots"]));
@@ -86,6 +88,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
             (string?)downstream["note"]);
         Assert.Equal([16, 14.5m, 13.5m, 12.5m, 11.5m], Depths(downstream));
         Assert.Equal([null, null, "cookie", null, "Sump pool, surface above"], Notes(downstream["stations"]));
+        Assert.Equal([false, false, false, false, true], OpenWater(downstream));
         Assert.Equal([15, 12, 18, 10], Distances(downstream));
         Assert.Equal([225, 210, 238, 190], Azimuths(downstream));
         Assert.Equal([null, null, null, "restriction"], Notes(downstream["shots"]));
@@ -139,6 +142,11 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
     private static IEnumerable<decimal> Azimuths(JsonNode segment)
     {
         return segment["shots"]!.AsArray().Select(row => (decimal)row!["azimuth"]!);
+    }
+
+    private static IEnumerable<bool> OpenWater(JsonNode segment)
+    {
+        return segment["stations"]!.AsArray().Select(row => (bool)row!["openWater"]!);
     }
 
     private static IEnumerable<string?> Types(JsonNode segment)
