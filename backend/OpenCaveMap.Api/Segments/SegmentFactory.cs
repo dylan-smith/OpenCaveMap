@@ -24,6 +24,7 @@ public static class SegmentFactory
                 Position = position,
                 Depth = station.Depth,
                 Note = station.Note,
+                OpenWater = station.OpenWater,
             })],
             Shots = [.. input.Shots.Select((shot, index) => new Shot
             {

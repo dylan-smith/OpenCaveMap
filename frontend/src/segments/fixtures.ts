@@ -23,6 +23,7 @@ export const savedSegments = [
     unitSystem: 'metric',
     readings: {
       depths: [3, 9, 7, 8],
+      openWater: [false, false, false, false],
       shots: [
         { distance: 10, azimuth: 45, type: 'permanent' },
         { distance: 4, azimuth: 359.5, type: 'permanent' },
@@ -40,6 +41,7 @@ export const savedSegments = [
     unitSystem: 'metric',
     readings: {
       depths: [0, 5],
+      openWater: [false, false],
       shots: [{ distance: 30, azimuth: 180, type: 'permanent' }],
     },
   },
@@ -56,8 +58,8 @@ export function blankSegment(unitSystem = 'metric') {
     note: null,
     unitSystem,
     stations: [
-      { id: null, depth: null, note: null },
-      { id: null, depth: null, note: null },
+      { id: null, depth: null, note: null, openWater: false },
+      { id: null, depth: null, note: null, openWater: false },
     ],
     shots: [
       {
@@ -83,9 +85,9 @@ export function savedSegment(unitSystem = 'metric') {
     note: 'Silty',
     unitSystem,
     stations: [
-      { id: 101, depth: 3, note: 'Line arrow' },
-      { id: 102, depth: 12.345, note: null },
-      { id: 103, depth: 7, note: null },
+      { id: 101, depth: 3, note: 'Line arrow', openWater: false },
+      { id: 102, depth: 12.345, note: null, openWater: false },
+      { id: 103, depth: 7, note: null, openWater: false },
     ],
     shots: [
       {

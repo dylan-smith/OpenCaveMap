@@ -254,6 +254,12 @@
             },
             "type": "array"
           },
+          "openWater": {
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array"
+          },
           "shots": {
             "items": {
               "$ref": "#/components/schemas/ShotReadings"
@@ -263,6 +269,7 @@
         },
         "required": [
           "depths",
+          "openWater",
           "shots"
         ],
         "type": "object"
@@ -590,10 +597,17 @@
               "null",
               "string"
             ]
+          },
+          "openWater": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "required": [
-          "depth"
+          "depth",
+          "openWater"
         ],
         "type": "object"
       },
@@ -618,12 +632,16 @@
               "null",
               "string"
             ]
+          },
+          "openWater": {
+            "type": "boolean"
           }
         },
         "required": [
           "id",
           "depth",
-          "note"
+          "note",
+          "openWater"
         ],
         "type": "object"
       },

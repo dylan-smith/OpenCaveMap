@@ -12,8 +12,10 @@ public sealed record SegmentInMetres(
     int Number,
     string? Name,
     DateOnly? SurveyDate,
-    IReadOnlyList<decimal> Depths,
+    IReadOnlyList<StationInMetres> Stations,
     IReadOnlyList<ShotInMetres> Shots);
+
+public sealed record StationInMetres(decimal Depth, bool OpenWater);
 
 public sealed record ShotInMetres(decimal Distance, decimal Azimuth, ShotType Type);
 
@@ -34,7 +36,9 @@ public static class SegmentSummaryMapping
                 segment.Number,
                 segment.Name,
                 segment.SurveyDate,
-                [.. segment.Stations.OrderBy(station => station.Position).Select(station => station.Depth)],
+                [.. segment.Stations
+                    .OrderBy(station => station.Position)
+                    .Select(station => new StationInMetres(station.Depth, station.OpenWater))],
                 [.. segment.Shots
                     .OrderBy(shot => shot.Position)
                     .Select(shot => new ShotInMetres(shot.Distance, shot.Azimuth, shot.Type))]),
@@ -51,10 +55,10 @@ public static class SegmentSummaryMapping
             segment.Number,
             segment.Name,
             segment.SurveyDate,
-            segment.Depths.Count,
+            segment.Stations.Count,
             LengthUnits.FromMetres(segment.Shots.Sum(shot => shot.Distance), unitSystem),
             unitSystem,
             SegmentReadingsMapping.FromMetres(
-                segment.Depths, segment.Shots.Select(shot => (shot.Distance, shot.Azimuth, shot.Type)), unitSystem));
+                segment.Stations, segment.Shots.Select(shot => (shot.Distance, shot.Azimuth, shot.Type)), unitSystem));
     }
 }

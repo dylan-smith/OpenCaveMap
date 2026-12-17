@@ -1,10 +1,12 @@
 import type { ShotType } from '../api'
 
-// A segment's readings, as a segment map is drawn from them: each station's depth in order, and each shot's distance,
-// azimuth and type, where shots[i] runs from station i to station i + 1. A reading is null when it is missing, and NaN
+// A segment's readings, as a segment map is drawn from them: each station's depth in order, whether each station is in
+// open water, beside its depth, and each shot's distance, azimuth and type, where shots[i] runs from station i to
+// station i + 1. A reading is null when it is missing, and NaN
 // when what was typed isn't a number. Depths and distances only need to be in the same unit, whichever it is.
 export type SegmentReadings = {
   depths: (number | null)[]
+  openWater: boolean[]
   shots: { distance: number | null; azimuth: number | null; type: ShotType }[]
 }
 

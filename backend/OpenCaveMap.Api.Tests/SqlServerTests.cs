@@ -39,6 +39,7 @@ public class SqlServerTests(SqlServerFixture sql)
         // The list's query, which loads only the readings, translates to SQL.
         var listed = Assert.Single((await GetJsonAsync(client, $"/api/projects/{projectId}/segments")).AsArray())!;
         Assert.Equal(Depths(created), listed["readings"]!["depths"]!.AsArray().Select(depth => (decimal)depth!));
+        Assert.Equal([true, false], listed["readings"]!["openWater"]!.AsArray().Select(openWater => (bool)openWater!));
     }
 
     // The largest readings the validator lets through, the smallest step it keeps, and text at each length limit,
@@ -62,10 +63,11 @@ public class SqlServerTests(SqlServerFixture sql)
             await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}"));
     }
 
-    // The script that added shot types gave every shot already saved the column's default, which must be a permanent
-    // shot. A jump shot set back to that default shows it.
+    // The scripts that added shot types and open water gave every shot and station already saved the column's default,
+    // which must be a permanent shot and a station not in open water. A jump shot and an open water station set back to
+    // those defaults show it.
     [Fact]
-    public async Task AShotGivenTheColumnsDefaultType_IsAPermanentShot()
+    public async Task AShotAndAStationGivenTheirColumnsDefaults_AreAPermanentShotAndNotInOpenWater()
     {
         using var client = TestApi.SignInAsNewUser(sql.Api);
         var projectId = await CreateProjectAsync(client);
@@ -74,13 +76,18 @@ public class SqlServerTests(SqlServerFixture sql)
             $"/api/projects/{projectId}/segments",
             SegmentBody("metric", "2026-11-21", ["3", "12.5"], ["30"], "45", "Main line", "Good visibility", "Line arrow"));
         Assert.Equal("jump", (string?)segment["shots"]![0]!["type"]);
+        Assert.True((bool)segment["stations"]![0]!["openWater"]!);
         Assert.Equal(1, await sql.QueryScalarAsync<int>(
             "UPDATE Shots SET Type = DEFAULT WHERE Id = @id; SELECT @@ROWCOUNT;",
             new SqlParameter("id", (int)segment["shots"]![0]!["id"]!)));
+        Assert.Equal(1, await sql.QueryScalarAsync<int>(
+            "UPDATE Stations SET OpenWater = DEFAULT WHERE Id = @id; SELECT @@ROWCOUNT;",
+            new SqlParameter("id", (int)segment["stations"]![0]!["id"]!)));
 
         var saved = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}");
 
         Assert.Equal("permanent", (string?)saved["shots"]![0]!["type"]);
+        Assert.False((bool)saved["stations"]![0]!["openWater"]!);
     }
 
     // The fingerprint an import stores is read back whole, so the recording is listed as already imported. The
@@ -232,7 +239,7 @@ public class SqlServerTests(SqlServerFixture sql)
         Assert.Equal(before, await SnapshotAsync());
     }
 
-    // Two stations or more, joined by shots, with every name and note given.
+    // Two stations or more, joined by shots, with every name and note given. The first station is in open water.
     private static JsonObject SegmentBody(
         string unitSystem, string? surveyDate, string[] depths, string[] distances, string azimuth, string name, string note, string rowNote)
     {
@@ -242,8 +249,8 @@ public class SqlServerTests(SqlServerFixture sql)
             ["unitSystem"] = unitSystem,
             ["name"] = name,
             ["note"] = note,
-            ["stations"] = new JsonArray([.. depths.Select(depth =>
-                new JsonObject { ["id"] = null, ["depth"] = Number(depth), ["note"] = rowNote })]),
+            ["stations"] = new JsonArray([.. depths.Select((depth, index) =>
+                new JsonObject { ["id"] = null, ["depth"] = Number(depth), ["note"] = rowNote, ["openWater"] = index == 0 })]),
             ["shots"] = new JsonArray([.. distances.Select(distance =>
                 new JsonObject { ["id"] = null, ["distance"] = Number(distance), ["azimuth"] = Number(azimuth), ["type"] = "jump", ["note"] = rowNote })]),
         };

@@ -18,9 +18,11 @@ export type SegmentSummary = {
   readings: SavedReadings
 }
 
-// A saved segment's readings, in order along the line: every one is there. Azimuths are in degrees.
+// A saved segment's readings, in order along the line: every one is there. Azimuths are in degrees. openWater says,
+// for each station beside its depth, whether it is in open water.
 export type SavedReadings = {
   depths: number[]
+  openWater: boolean[]
   shots: { distance: number; azimuth: number; type: ShotType }[]
 }
 
@@ -38,10 +40,12 @@ export type Segment = {
   shots: Shot[]
 }
 
+// A station is in open water when the surveyor marked it so. A new one isn't.
 type Station = {
   id: number | null
   depth: number | null
   note: string | null
+  openWater: boolean
 }
 
 // A permanent shot was surveyed along line left in the cave, and a jump shot along a temporary line.
@@ -80,7 +84,12 @@ export type SegmentRequest = {
   name: string
   note: string
   unitSystem: UnitSystem
-  stations: { id: number | null; depth: number | null; note: string }[]
+  stations: {
+    id: number | null
+    depth: number | null
+    note: string
+    openWater: boolean
+  }[]
   shots: {
     id: number | null
     distance: number | null

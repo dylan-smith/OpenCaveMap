@@ -28,7 +28,11 @@ public static class RecordingConversion
             SurveyDate = surveyDate,
             Name = recording.Name,
             UnitSystem = UnitSystem.Metric,
-            Stations = [.. StationDepths(recording).Select(depth => new StationRequest { Depth = depth })],
+            Stations = [.. StationsInMetres(recording).Select(station => new StationRequest
+            {
+                Depth = station.Depth,
+                OpenWater = station.OpenWater,
+            })],
             Shots = [.. ShotsInMetres(recording).Select(shot => new ShotRequest
             {
                 Distance = shot.Distance,
@@ -47,7 +51,14 @@ public static class RecordingConversion
     /// </summary>
     public static SegmentReadings Readings(Recording recording, UnitSystem unitSystem)
     {
-        return SegmentReadingsMapping.FromMetres(StationDepths(recording), ShotsInMetres(recording), unitSystem);
+        return SegmentReadingsMapping.FromMetres([.. StationsInMetres(recording)], ShotsInMetres(recording), unitSystem);
+    }
+
+    // Each station's depth in metres. A recording doesn't say which stations are in open water, and one started above
+    // water says nothing about it either, so no station is until the surveyor marks it.
+    private static IEnumerable<StationInMetres> StationsInMetres(Recording recording)
+    {
+        return StationDepths(recording).Select(depth => new StationInMetres(depth, OpenWater: false));
     }
 
     // Each shot's distance in metres and its azimuth, the mean of the headings the device read at its two ends. A

@@ -44,6 +44,7 @@ export const recordings: RecordingSummary[] = [
     alreadyImported: false,
     readings: {
       depths: [0.02, 0],
+      openWater: [false, false],
       shots: [{ distance: 2.98, azimuth: 56.55, type: 'permanent' }],
     },
   },
@@ -58,6 +59,7 @@ export const recordings: RecordingSummary[] = [
     alreadyImported: false,
     readings: {
       depths: [0.49, 5.1, 6.99],
+      openWater: [false, false, false],
       shots: [
         { distance: 9.21, azimuth: 174.8, type: 'permanent' },
         { distance: 6.63, azimuth: 82.95, type: 'permanent' },
@@ -75,6 +77,7 @@ export const recordings: RecordingSummary[] = [
     alreadyImported: false,
     readings: {
       depths: [0, 0],
+      openWater: [false, false],
       shots: [{ distance: 2.29, azimuth: 329.05, type: 'permanent' }],
     },
   },

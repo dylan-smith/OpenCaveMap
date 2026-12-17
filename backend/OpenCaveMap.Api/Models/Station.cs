@@ -17,4 +17,10 @@ public class Station
     public decimal Depth { get; set; }
 
     public string? Note { get; set; }
+
+    /// <summary>
+    /// Whether the station is in open water, with no overhead above it. Marked by the surveyor, never worked out from
+    /// the depth.
+    /// </summary>
+    public bool OpenWater { get; set; }
 }

@@ -29,7 +29,7 @@ public class RecordingConversionTests
         Assert.Equal("B03", segment.Name);
         Assert.Null(segment.Note);
         Assert.Equal(
-            [new ValidStation(null, 0.49m, null), new ValidStation(null, 5.1m, null), new ValidStation(null, 6.99m, null)],
+            [new ValidStation(null, 0.49m, null, false), new ValidStation(null, 5.1m, null, false), new ValidStation(null, 6.99m, null, false)],
             segment.Stations);
         Assert.Equivalent(new[] { new ValidShot(null, 9.21m, 174.8m, ShotType.Permanent, null, []), new ValidShot(null, 6.63m, 82.95m, ShotType.Permanent, null, []) }, segment.Shots, strict: true);
     }

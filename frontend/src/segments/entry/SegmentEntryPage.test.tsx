@@ -160,9 +160,9 @@ describe('segment entry screen', () => {
       note: 'Clear water',
       unitSystem: 'metric',
       stations: [
-        { id: null, depth: 3, note: 'Line arrow' },
-        { id: null, depth: 7, note: '' },
-        { id: null, depth: 0, note: '' },
+        { id: null, depth: 3, note: 'Line arrow', openWater: false },
+        { id: null, depth: 7, note: '', openWater: false },
+        { id: null, depth: 0, note: '', openWater: false },
       ],
       shots: [
         {

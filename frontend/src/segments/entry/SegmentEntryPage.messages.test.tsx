@@ -134,8 +134,8 @@ describe('messages on the segment entry screen', () => {
     expect(onCreate).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({
         stations: [
-          { id: null, depth: 3, note: '' },
-          { id: null, depth: null, note: '' },
+          { id: null, depth: 3, note: '', openWater: false },
+          { id: null, depth: null, note: '', openWater: false },
         ],
       }),
     )

@@ -24,8 +24,8 @@ function draft(
     note: null,
     unitSystem,
     stations: [
-      { id: 101, depth: null, note: 'Line arrow' },
-      { id: 102, depth: null, note: null },
+      { id: 101, depth: null, note: 'Line arrow', openWater: false },
+      { id: 102, depth: null, note: null, openWater: false },
     ],
     shots: [
       {

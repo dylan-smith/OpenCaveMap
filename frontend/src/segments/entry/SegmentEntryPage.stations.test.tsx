@@ -275,9 +275,9 @@ describe('inserting and removing stations', () => {
       note: 'Silty',
       unitSystem: 'metric',
       stations: [
-        { id: 102, depth: 12.345, note: '' },
-        { id: null, depth: 10, note: '' },
-        { id: 103, depth: 7, note: '' },
+        { id: 102, depth: 12.345, note: '', openWater: false },
+        { id: null, depth: 10, note: '', openWater: false },
+        { id: 103, depth: 7, note: '', openWater: false },
       ],
       shots: [
         {

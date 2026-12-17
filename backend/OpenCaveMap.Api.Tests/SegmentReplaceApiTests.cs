@@ -13,7 +13,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
     private readonly WebApplicationFactory<Program> webFactory = TestApi.Configure(factory);
 
     [Fact]
-    public async Task Replace_StoresChangedReadingsNotesDateAndName_KeepingIdentitiesAndTheNumber()
+    public async Task Replace_StoresChangedReadingsNotesOpenWaterDateAndName_KeepingIdentitiesAndTheNumber()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
@@ -26,6 +26,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         body["note"] = "Silty";
         body["stations"]![1]!["depth"] = 15.5;
         body["stations"]![1]!["note"] = "Jump left";
+        body["stations"]![1]!["openWater"] = true;
         body["shots"]![0]!["distance"] = 7;
         body["shots"]![0]!["azimuth"] = 270;
         body["shots"]![0]!["note"] = "Restriction";
@@ -39,8 +40,8 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
             {
               "id": {{segment["id"]}}, "number": 2, "surveyDate": "2026-03-02", "name": "Upstream", "note": "Silty", "unitSystem": "metric",
               "stations": [
-                { "id": {{segment["stations"]![0]!["id"]}}, "depth": 10, "note": null },
-                { "id": {{segment["stations"]![1]!["id"]}}, "depth": 15.5, "note": "Jump left" }
+                { "id": {{segment["stations"]![0]!["id"]}}, "depth": 10, "note": null, "openWater": false },
+                { "id": {{segment["stations"]![1]!["id"]}}, "depth": 15.5, "note": "Jump left", "openWater": true }
               ],
               "shots": [
                 { "id": {{segment["shots"]![0]!["id"]}}, "distance": 7, "azimuth": 270, "type": "jump", "note": "Restriction", "lineMarkers": [] }
@@ -82,7 +83,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         var projectId = await CreateProjectAsync(client);
         var segment = await CreateSegmentAsync(client, projectId, "2026-11-21");
         var body = segment.DeepClone();
-        body["stations"]!.AsArray().Add(new JsonObject { ["id"] = null, ["depth"] = 4, ["note"] = "Sump" });
+        body["stations"]!.AsArray().Add(new JsonObject { ["id"] = null, ["openWater"] = false, ["depth"] = 4, ["note"] = "Sump" });
         body["shots"]!.AsArray().Add(new JsonObject { ["id"] = null, ["distance"] = 6, ["azimuth"] = 180, ["type"] = "permanent", ["note"] = null });
 
         var saved = await PutJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}", body);
@@ -129,7 +130,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         body["stations"]![1]!["note"] = "Jump left";
         body["shots"]![1]!["note"] = "Restriction";
         // Inserts a station after 1.0, with the shot arriving at it.
-        body["stations"]!.AsArray().Insert(1, new JsonObject { ["id"] = null, ["depth"] = 10.5, ["note"] = "Missed" });
+        body["stations"]!.AsArray().Insert(1, new JsonObject { ["id"] = null, ["openWater"] = false, ["depth"] = 10.5, ["note"] = "Missed" });
         body["shots"]!.AsArray().Insert(0, new JsonObject { ["id"] = null, ["distance"] = 0.5, ["azimuth"] = 10, ["type"] = "permanent", ["note"] = null });
 
         var saved = await PutJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}", body);
@@ -163,6 +164,26 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
             ["stations[1].id"] = ["This station isn't part of the segment."],
             ["shots[0].id"] = ["This shot isn't part of the segment."],
         });
+        AssertJson(segment.ToJsonString(), await GetJsonAsync(client, url));
+    }
+
+    // A save replaces the whole segment, so a station sent without its open water value would lose its mark.
+    [Fact]
+    public async Task Replace_RejectsAStationWithoutOpenWater_AndChangesNothing()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var created = await CreateSegmentAsync(client, projectId, "2026-11-21");
+        var url = $"/api/projects/{projectId}/segments/{created["id"]}";
+        var body = created.DeepClone();
+        body["stations"]![1]!["openWater"] = true;
+        var segment = await PutJsonAsync(client, url, body);
+        body["name"] = "Changed";
+        body["stations"]![1]!.AsObject().Remove("openWater");
+
+        var response = await client.PutAsJsonAsync(url, body);
+
+        await AssertValidationErrorsAsync(response, new() { ["stations[1].openWater"] = ["Open water is required."] });
         AssertJson(segment.ToJsonString(), await GetJsonAsync(client, url));
     }
 

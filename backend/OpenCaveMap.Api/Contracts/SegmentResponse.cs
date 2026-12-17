@@ -18,7 +18,8 @@ public record SegmentResponse(
     IReadOnlyList<ShotResponse> Shots);
 
 /// <param name="Depth">In the segment's unit system, or null when it hasn't been entered.</param>
-public record StationResponse(int? Id, decimal? Depth, string? Note);
+/// <param name="OpenWater">Whether the surveyor marked the station as in open water. A new station isn't.</param>
+public record StationResponse(int? Id, decimal? Depth, string? Note, bool OpenWater);
 
 /// <param name="Distance">In the segment's unit system, or null when it hasn't been entered.</param>
 /// <param name="Azimuth">In degrees, or null when it hasn't been entered.</param>
