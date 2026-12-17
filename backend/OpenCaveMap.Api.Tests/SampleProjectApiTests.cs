@@ -56,6 +56,18 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([45, 62, 78, 110, 95, 70], Azimuths(main));
         Assert.Equal([null, null, null, "restriction", null, null], Notes(main["shots"]));
         Assert.Equal(["permanent", "permanent", "permanent", "permanent", "permanent", "permanent"], Types(main));
+        AssertJson(
+            """
+            [
+              [{ "position": 0.4, "direction": "towardsFrom", "color": "red", "note": "Exit via the T" }],
+              [],
+              [{ "position": 0.75, "direction": "towardsFrom", "color": "yellow", "note": null }],
+              [],
+              [{ "position": 0.5, "direction": "towardsTo", "color": "blue", "note": null }],
+              []
+            ]
+            """,
+            LineMarkersWithoutIds(main));
 
         var jump = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segments[1]!["id"]}");
         Assert.Null((string?)jump["note"]);
@@ -66,6 +78,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([350, 5, 330], Azimuths(jump));
         Assert.Equal([null, "low bedding plane", null], Notes(jump["shots"]));
         Assert.Equal(["jump", "permanent", "permanent"], Types(jump));
+        AssertJson("[[], [], []]", LineMarkersWithoutIds(jump));
 
         var downstream = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segments[0]!["id"]}");
         Assert.Equal(
@@ -77,6 +90,9 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([225, 210, 238, 190], Azimuths(downstream));
         Assert.Equal([null, null, null, "restriction"], Notes(downstream["shots"]));
         Assert.Equal(["permanent", "permanent", "permanent", "permanent"], Types(downstream));
+        AssertJson(
+            """[[], [{ "position": 0.6, "direction": "towardsFrom", "color": "red", "note": null }], [], []]""",
+            LineMarkersWithoutIds(downstream));
     }
 
     [Fact]
@@ -128,6 +144,19 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
     private static IEnumerable<string?> Types(JsonNode segment)
     {
         return segment["shots"]!.AsArray().Select(row => (string?)row!["type"]);
+    }
+
+    // Each shot's line markers, without their identities, which differ from user to user.
+    private static JsonArray LineMarkersWithoutIds(JsonNode segment)
+    {
+        var shots = segment["shots"]!.AsArray().Select(shot => shot!["lineMarkers"]!.DeepClone().AsArray());
+        var result = new JsonArray([.. shots]);
+        foreach (var marker in result.SelectMany(shot => shot!.AsArray()))
+        {
+            marker!.AsObject().Remove("id");
+        }
+
+        return result;
     }
 
     private static IEnumerable<string?> Notes(JsonNode? rows)
