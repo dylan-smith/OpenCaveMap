@@ -1,8 +1,8 @@
 import { dragDown, dragGesture } from './drag'
 import type { DragGesture, DragPress } from './drag'
-import { pointerTarget, stationReach } from './pointerTarget'
+import { pointerTarget } from './pointerTarget'
 import type { ArrowAt } from './pointerTarget'
-import { distance, distanceToShot, shotFraction } from './shotFraction'
+import { distanceToShot, shotFraction } from './shotFraction'
 import type { Point } from './stationPositions'
 
 // Where a dragged arrow goes: shot, the shot's index along the segment counting from 0, and position, the fraction along
@@ -29,16 +29,9 @@ export type ArrowGrab = { arrow: string; start: ArrowStart; offset: Point }
 // A press on the drawing (see DragPress), with the arrow it drags, or null for one that pans and zooms.
 export type ArrowPress = DragPress & { grab: ArrowGrab | null }
 
-// The most a pointer can be from a station of a shot for the arrow to snap to it: a station's reach (see stationReach),
-// or a quarter of the shot's drawn length where that is less, so the middle of a short shot can still be reached.
-function snapReach(from: Point, to: Point) {
-  return Math.min(stationReach, distance(from, to) / 4)
-}
-
 // Where an arrow dragged to a point goes, given where each station is drawn, both in the drawing's units: onto the
-// drawn shot nearest the point, the first of equals, at the fraction of it nearest the point. A point close to one of
-// that shot's stations (see snapReach) snaps the arrow to that station, the nearer where both are that close. So at a
-// station two shots share, the arrow is on whichever of them the point is nearer. Null where no shot is drawn.
+// drawn shot nearest the point, the first of equals, at the fraction of it nearest the point. So near a station two
+// shots share, the arrow is on whichever of them the point is nearer. Null where no shot is drawn.
 export function arrowDrop(point: Point, points: Point[]): ArrowDrop | null {
   let shot: number | null = null
   let shotDistance = Infinity
@@ -52,14 +45,7 @@ export function arrowDrop(point: Point, points: Point[]): ArrowDrop | null {
   if (shot === null) {
     return null
   }
-  const from = points[shot]
-  const to = points[shot + 1]
-  const fromDistance = distance(point, from)
-  const toDistance = distance(point, to)
-  if (Math.min(fromDistance, toDistance) <= snapReach(from, to)) {
-    return { shot, position: fromDistance <= toDistance ? 0 : 1 }
-  }
-  return { shot, position: shotFraction(point, from, to) }
+  return { shot, position: shotFraction(point, points[shot], points[shot + 1]) }
 }
 
 // The arrow a press takes, given where the pointer is, in the drawing's units, or null for a drawing that isn't shown,
