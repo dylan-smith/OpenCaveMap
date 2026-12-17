@@ -4,17 +4,20 @@ import {
   denseRows,
   infoText,
   readingTitle,
+  rowMarks,
   rowText,
   segmentLine,
 } from './denseRows'
 import { toDraft } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
-// Two stations and the shot between them, of the given type, with the readings typed as text.
+// Two stations and the shot between them, of the given type, with the readings typed as text. With openWater, the first
+// station is in open water.
 function draft(
   typed: { depths: string[]; distance: string; azimuth: string },
   unitSystem: Draft['unitSystem'] = 'metric',
   type: ShotType = 'permanent',
+  openWater = false,
 ): Draft {
   const opened = toDraft({
     id: 12,
@@ -24,7 +27,7 @@ function draft(
     note: null,
     unitSystem,
     stations: [
-      { id: 101, depth: null, note: 'Line arrow', openWater: false },
+      { id: 101, depth: null, note: 'Line arrow', openWater },
       { id: 102, depth: null, note: null, openWater: false },
     ],
     shots: [
@@ -122,6 +125,25 @@ const cases: [string, Draft, string[], string[]][] = [
       'Station 3.1 · 12.4 m',
     ],
   ],
+  [
+    'a station in open water, named as one after its label',
+    draft(
+      { depths: ['0', '12.4'], distance: '30', azimuth: '087' },
+      'metric',
+      'permanent',
+      true,
+    ),
+    [
+      'Station 3.0 | depth 0 m',
+      'Shot 3.1 | distance 30 m | azimuth 087°',
+      'Station 3.1 | depth 12.4 m',
+    ],
+    [
+      'Station 3.0 · Open water · 0 m',
+      'Shot 3.1 · 30 m · 087°',
+      'Station 3.1 · 12.4 m',
+    ],
+  ],
 ]
 
 describe('denseRows', () => {
@@ -171,21 +193,25 @@ describe('rowText', () => {
   })
 })
 
+describe('rowMarks', () => {
+  it.each<[string, { type: ShotType } | { openWater: boolean }, string[]]>([
+    ['a jump shot', { type: 'jump' }, ['Jump shot']],
+    ['a permanent shot', { type: 'permanent' }, []],
+    ['a station in open water', { openWater: true }, ['Open water']],
+    ['a station not in open water', { openWater: false }, []],
+  ])('says %s', (_, row, expected) => {
+    expect(rowMarks(row)).toEqual(expected)
+  })
+})
+
 describe('infoText', () => {
-  it.each<[string, ShotType | null, string, string]>([
-    ['a jump shot without a note', 'jump', '', 'Jump shot'],
-    [
-      'a jump shot with a note',
-      'jump',
-      'Restriction',
-      'Jump shot\nRestriction',
-    ],
-    ['a permanent shot with a note', 'permanent', 'Restriction', 'Restriction'],
-    ['a permanent shot without a note', 'permanent', '', ''],
-    ['a station with a note', null, 'Line arrow', 'Line arrow'],
-    ['a station without a note', null, '', ''],
-  ])('says for %s', (_, type, note, expected) => {
-    expect(infoText(type, note)).toBe(expected)
+  it.each<[string, string[], string, string]>([
+    ['a mark without a note', ['Jump shot'], '', 'Jump shot'],
+    ['a mark and a note', ['Open water'], 'Cenote', 'Open water\nCenote'],
+    ['a note without a mark', [], 'Line arrow', 'Line arrow'],
+    ['neither', [], '', ''],
+  ])('says for %s', (_, marks, note, expected) => {
+    expect(infoText(marks, note)).toBe(expected)
   })
 })
 

@@ -33,6 +33,10 @@ _Avoid_: Dive, track, log, survey
 A fixed point along the cave line where the surveyor stops and records a depth.
 _Avoid_: Point, node, waypoint
 
+**Open water**:
+A station is in open water when there is no overhead above it, so a diver there can go straight up to the surface. The surveyor marks it. It is independent of the station's depth.
+_Avoid_: Cenote, entrance, exit, surface
+
 **Shot**:
 The measurement between two consecutive stations: a distance and an azimuth.
 _Avoid_: Leg, vector

@@ -212,7 +212,7 @@ describe('typing a slate from the keyboard', () => {
 
   // Tab skips the rows' ellipsis buttons, so Alt+M in a reading opens its row's menu.
   it.each([
-    ['Station 4.1 depth (m)', 'Station 4.1 actions', 'Insert station'],
+    ['Station 4.1 depth (m)', 'Station 4.1 actions', 'Mark as open water'],
     ['Shot 4.1 distance (m)', 'Shot 4.1 actions', 'Mark as jump shot'],
     ['Shot 4.1 azimuth (°)', 'Shot 4.1 actions', 'Mark as jump shot'],
   ])(

@@ -9,6 +9,7 @@ import {
   draftReadings,
   focusAfterRemoving,
   insertStationAfter,
+  markOpenWater,
   newShot,
   newStation,
   readingOrder,
@@ -20,8 +21,9 @@ import {
 } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
-// A saved segment of three stations and the two shots between them, the second with an arrow. The notes name the rows,
-// so a test can tell them apart without their keys, which come from a counter and differ from test to test.
+// A saved segment of three stations, the second in open water, and the two shots between them, the second with an
+// arrow. The notes name the rows, so a test can tell them apart without their keys, which come from a counter and
+// differ from test to test.
 function savedSegment(unitSystem: UnitSystem = 'metric'): Segment {
   return {
     id: 12,
@@ -32,7 +34,7 @@ function savedSegment(unitSystem: UnitSystem = 'metric'): Segment {
     unitSystem,
     stations: [
       { id: 101, depth: 3, note: 'S0', openWater: false },
-      { id: 102, depth: 12.345, note: 'S1', openWater: false },
+      { id: 102, depth: 12.345, note: 'S1', openWater: true },
       { id: 103, depth: 7, note: 'S2', openWater: false },
     ],
     shots: [
@@ -144,7 +146,7 @@ describe('toDraft and toRequest', () => {
       unitSystem: 'metric',
       stations: [
         { id: 101, depth: 3, note: 'S0', openWater: false },
-        { id: 102, depth: 12.345, note: 'S1', openWater: false },
+        { id: 102, depth: 12.345, note: 'S1', openWater: true },
         { id: 103, depth: 7, note: 'S2', openWater: false },
       ],
       shots: [
@@ -265,10 +267,14 @@ describe('toDraft and toRequest', () => {
 })
 
 describe('draftReadings', () => {
-  it("carries each shot's type to the readings the segment map is drawn from", () => {
-    expect(
-      draftReadings(toDraft(savedSegment())).shots.map((shot) => shot.type),
-    ).toEqual(['jump', 'permanent'])
+  it("carries each shot's type and each station's open water to the readings the segment map is drawn from", () => {
+    const readings = draftReadings(toDraft(savedSegment()))
+
+    expect(readings.shots.map((shot) => shot.type)).toEqual([
+      'jump',
+      'permanent',
+    ])
+    expect(readings.openWater).toEqual([false, true, false])
   })
 })
 
@@ -358,6 +364,40 @@ describe('inserting and removing stations', () => {
 
     expect(changed.shots.map((shot) => shot.type)).toEqual(types)
   })
+
+  // Saved station 3.1 is in open water. A new station isn't, wherever it goes, and a station removed takes its mark
+  // with it.
+  it.each([
+    [
+      'inserting after station 0',
+      (draft: Draft) => insertStationAfter(draft, 0, newStation(), newShot()),
+      [false, false, true, false],
+    ],
+    [
+      'inserting after station 1',
+      (draft: Draft) => insertStationAfter(draft, 1, newStation(), newShot()),
+      [false, true, false, false],
+    ],
+    [
+      'appending',
+      (draft: Draft) => appendShotAndStation(draft, newStation(), newShot()),
+      [false, true, false, false],
+    ],
+    [
+      'removing station 1',
+      (draft: Draft) => removeStationAt(draft, 1),
+      [false, false],
+    ],
+  ])(
+    'gives the stations these open water marks after %s',
+    (_, change, marks) => {
+      const changed = change(toDraft(savedSegment()))
+
+      expect(changed.stations.map((station) => station.openWater)).toEqual(
+        marks,
+      )
+    },
+  )
 
   // Each shot's line markers by their notes. They are held on the shot's row, so they go where it goes, stay on it when
   // it is flagged, and go only with it.
@@ -474,6 +514,31 @@ describe('changeShotType', () => {
     const draft = toDraft(savedSegment())
 
     expect(changeShotType(draft, draft.shots[index].key, type)).toBe(draft)
+  })
+})
+
+// Station 3.1 is in open water, and stations 3.0 and 3.2 aren't.
+describe('markOpenWater', () => {
+  it.each([
+    ['marks station 3.0', 0, true, [true, true, false]],
+    ['unmarks station 3.1', 1, false, [false, false, false]],
+  ])('%s, and no other station', (_, index, openWater, marks) => {
+    const draft = toDraft(savedSegment())
+
+    const changed = markOpenWater(draft, draft.stations[index].key, openWater)
+
+    expect(changed.stations.map((station) => station.openWater)).toEqual(marks)
+  })
+
+  it.each([
+    ['station 3.1, already in open water', 1, true],
+    ['station 3.2, already not in open water', 2, false],
+  ])('leaves the draft as it was for %s', (_, index, openWater) => {
+    const draft = toDraft(savedSegment())
+
+    expect(markOpenWater(draft, draft.stations[index].key, openWater)).toBe(
+      draft,
+    )
   })
 })
 

@@ -136,7 +136,7 @@ describe('inserting and removing stations', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Insert station', 'Remove station'])
+    ).toEqual(['Mark as open water', 'Insert station', 'Remove station'])
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })

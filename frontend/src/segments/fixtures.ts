@@ -21,9 +21,10 @@ export const savedSegments = [
     // Unrounded, as the API sends it.
     totalLength: 15.504,
     unitSystem: 'metric',
+    // The first station is in open water.
     readings: {
       depths: [3, 9, 7, 8],
-      openWater: [false, false, false, false],
+      openWater: [true, false, false, false],
       shots: [
         { distance: 10, azimuth: 45, type: 'permanent' },
         { distance: 4, azimuth: 359.5, type: 'permanent' },
