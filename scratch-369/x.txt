@@ -1,3 +1,3 @@
 line one
-shared line, changed by c
+shared line, changed by a, changed by c
 line three
