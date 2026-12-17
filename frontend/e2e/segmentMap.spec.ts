@@ -63,7 +63,11 @@ test.describe('Segment map', () => {
     const { id } = await postSegment(request, projectId, {
       surveyDate: '2026-11-21',
       unitSystem: 'metric',
-      stations: [{ depth: 3 }, { depth: 7 }, { depth: 9 }],
+      stations: [
+        { depth: 3, openWater: false },
+        { depth: 7, openWater: false },
+        { depth: 9, openWater: false },
+      ],
       shots: [
         { distance: 12.5, azimuth: 45, type: 'permanent' },
         { distance: 8, azimuth: 300, type: 'permanent' },
@@ -101,7 +105,11 @@ test.describe('Segment map', () => {
     const { id } = await postSegment(request, projectId, {
       surveyDate: '2026-11-21',
       unitSystem: 'imperial',
-      stations: [{ depth: 10 }, { depth: 14.7 }, { depth: 12 }],
+      stations: [
+        { depth: 10, openWater: false },
+        { depth: 14.7, openWater: false },
+        { depth: 12, openWater: false },
+      ],
       shots: [
         { distance: 19, azimuth: 213, type: 'permanent' },
         { distance: 8, azimuth: 300, type: 'permanent' },

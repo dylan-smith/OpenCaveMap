@@ -31,12 +31,12 @@ test.describe('Map mode', () => {
       unitSystem: 'metric',
       // Long enough that the last station's row in the form is below the fold.
       stations: [
-        { depth: 3 },
-        { depth: 7, note: 'Jump left' },
-        { depth: 9 },
-        { depth: 10 },
-        { depth: 12 },
-        { depth: 14 },
+        { depth: 3, openWater: false },
+        { depth: 7, note: 'Jump left', openWater: false },
+        { depth: 9, openWater: false },
+        { depth: 10, openWater: false },
+        { depth: 12, openWater: false },
+        { depth: 14, openWater: false },
       ],
       shots: [
         { distance: 10, azimuth: 45, type: 'permanent' },
@@ -123,7 +123,10 @@ test.describe('Map mode', () => {
       name: 'Straight',
       unitSystem: 'metric',
       // A straight line east, whose middle station stays in the middle of the segment map as it zooms.
-      stations: Array.from({ length: 5 }, () => ({ depth: 5 })),
+      stations: Array.from({ length: 5 }, () => ({
+        depth: 5,
+        openWater: false,
+      })),
       shots: Array.from({ length: 4 }, () => ({
         distance: 10,
         azimuth: 90,
@@ -272,7 +275,10 @@ test.describe('Map mode', () => {
       surveyDate: '2026-11-21',
       name: 'Straight',
       unitSystem: 'metric',
-      stations: Array.from({ length: 3 }, () => ({ depth: 5 })),
+      stations: Array.from({ length: 3 }, () => ({
+        depth: 5,
+        openWater: false,
+      })),
       shots: Array.from({ length: 2 }, () => ({
         distance: 10,
         azimuth: 90,
@@ -319,7 +325,10 @@ test.describe('Map mode', () => {
       surveyDate: '2026-11-21',
       name: 'Long line',
       unitSystem: 'metric',
-      stations: Array.from({ length: 40 }, () => ({ depth: 5 })),
+      stations: Array.from({ length: 40 }, () => ({
+        depth: 5,
+        openWater: false,
+      })),
       shots: Array.from({ length: 39 }, () => ({
         distance: 10,
         azimuth: 90,

@@ -36,7 +36,7 @@ export const StationRow = memo(function StationRow({
   handlers: RowHandlers
 }) {
   const { key } = station
-  const openWater = openWaterToggle(station.openWater)
+  const openWaterItem = openWaterToggle(station.openWater)
   const { buttonRef, menu } = useRowMenu()
 
   return (
@@ -134,8 +134,9 @@ export const StationRow = memo(function StationRow({
         buttonRef={buttonRef}
         items={[
           {
-            text: openWater.text,
-            onChoose: () => handlers.markOpenWater(key, openWater.openWater),
+            text: openWaterItem.text,
+            onChoose: () =>
+              handlers.markOpenWater(key, openWaterItem.openWater),
           },
           {
             text: 'Insert station',
