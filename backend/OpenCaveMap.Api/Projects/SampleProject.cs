@@ -45,7 +45,8 @@ public static class SampleProject
             new DateOnly(2026, 4, 2),
             "Downstream to the sump",
             "Second dive of the resurvey. Silted out on the way back, so the last shot was checked on the next dive.",
-            [Station(16), Station(14.5m), Station(13.5m, "cookie"), Station(12.5m), Station(11.5m, "Sump pool, surface above")],
+            [Station(16), Station(14.5m), Station(13.5m, "cookie"), Station(12.5m),
+                Station(11.5m, "Sump pool, surface above", openWater: true)],
             [Shot(15, 225), Shot(12, 210, arrows: [Arrow(0.6, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red)]),
                 Shot(18, 238), Shot(10, 190, "restriction")]),
     ];
@@ -67,9 +68,9 @@ public static class SampleProject
         }
     }
 
-    private static ValidStation Station(decimal depth, string? note = null)
+    private static ValidStation Station(decimal depth, string? note = null, bool openWater = false)
     {
-        return new ValidStation(Id: null, depth, note, OpenWater: false);
+        return new ValidStation(Id: null, depth, note, openWater);
     }
 
     private static ValidShot Shot(

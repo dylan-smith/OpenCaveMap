@@ -41,7 +41,7 @@ public class SegmentValidatorTests
                 UnitSystem = UnitSystem.Metric,
                 Name = sample.Name,
                 Note = sample.Note,
-                Stations = [.. sample.Stations.Select(row => new StationRequest { OpenWater = false, Depth = row.Depth, Note = row.Note })],
+                Stations = [.. sample.Stations.Select(row => new StationRequest { OpenWater = row.OpenWater, Depth = row.Depth, Note = row.Note })],
                 Shots = [.. sample.Shots.Select(row => new ShotRequest
                 {
                     Distance = row.Distance,
