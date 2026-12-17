@@ -38,8 +38,9 @@ public class SqlServerTests(SqlServerFixture sql)
             await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}"));
         // The list's query, which loads only the readings, translates to SQL.
         var listed = Assert.Single((await GetJsonAsync(client, $"/api/projects/{projectId}/segments")).AsArray())!;
-        Assert.Equal(Depths(created), listed["readings"]!["depths"]!.AsArray().Select(depth => (decimal)depth!));
-        Assert.Equal([true, false], listed["readings"]!["openWater"]!.AsArray().Select(openWater => (bool)openWater!));
+        var stations = listed["readings"]!["stations"]!.AsArray();
+        Assert.Equal(Depths(created), stations.Select(station => (decimal)station!["depth"]!));
+        Assert.Equal([true, false], stations.Select(station => (bool)station!["openWater"]!));
     }
 
     // The largest readings the validator lets through, the smallest step it keeps, and text at each length limit,

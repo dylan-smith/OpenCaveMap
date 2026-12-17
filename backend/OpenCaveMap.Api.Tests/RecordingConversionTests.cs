@@ -122,7 +122,7 @@ public class RecordingConversionTests
                 Shot(length: 1.524m, depthIn: 3.096m, depthOut: 6.096m, headingIn: 359m, headingOut: 1m)),
             UnitSystem.Imperial);
 
-        Assert.Equal([0m, 10m, 20m], readings.Depths);
+        Assert.Equal([new StationReadings(0m, false), new StationReadings(10m, false), new StationReadings(20m, false)], readings.Stations);
         Assert.Equal([new ShotReadings(10m, 90m, ShotType.Permanent), new ShotReadings(5m, 0m, ShotType.Permanent)], readings.Shots);
     }
 
@@ -132,7 +132,7 @@ public class RecordingConversionTests
     {
         var readings = RecordingConversion.Readings(Recording(Shot(), Shot(length: 0m)), UnitSystem.Metric);
 
-        Assert.Equal([1m, 1m, 1m], readings.Depths);
+        Assert.Equal([1m, 1m, 1m], readings.Stations.Select(station => station.Depth));
         Assert.Equal([new ShotReadings(10m, 90m, ShotType.Permanent), new ShotReadings(0m, 90m, ShotType.Permanent)], readings.Shots);
     }
 
