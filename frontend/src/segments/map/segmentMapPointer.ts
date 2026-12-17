@@ -22,6 +22,7 @@ type Resting = { element: SVGSVGElement; at: Point }
 export type SegmentMapPointerCallbacks = {
   onHover?: (target: SegmentMapTarget) => void
   onHoverEnd?: () => void
+  onStationClick?: (station: number, at: Point) => void
   onShotClick?: (shot: number, at: Point, fraction: number) => void
   onArrowClick?: (arrow: string, at: Point) => void
 }
@@ -34,9 +35,10 @@ export type SegmentMapPointerCallbacks = {
 // (see useSegmentMapDrag) the drawing passes its presses to it as well, each with the arrow it takes, if any, and
 // reports hover's end as a drag starts and nothing during it, so no tooltip shows while an arrow is dragged, until the
 // pointer next moves after it. A click or tap is found as hover finds it (see
-// clickedTarget): onArrowClick reports one on an arrow, with where on the page the pointer was, and onShotClick one on a
-// shot, with where the pointer was and the fraction along the shot nearest it (see shotFraction). A touch reports
-// them too, though it doesn't hover. With no callbacks and no drag the drawing gets no handlers.
+// clickedTarget): onArrowClick reports one on an arrow, and onStationClick one on a station, each with where on the page
+// the pointer was, and onShotClick one on a shot, with where the pointer was and the fraction along the shot nearest it
+// (see shotFraction). A touch reports them too, though it doesn't hover. With no callbacks and no drag the drawing gets
+// no handlers.
 export function useSegmentMapPointer(
   points: Point[],
   arrows: DraggableArrow[],
@@ -45,6 +47,7 @@ export function useSegmentMapPointer(
   {
     onHover,
     onHoverEnd,
+    onStationClick,
     onShotClick,
     onArrowClick,
   }: SegmentMapPointerCallbacks,
@@ -87,7 +90,10 @@ export function useSegmentMapPointer(
     }
   })
 
-  const clicks = onShotClick !== undefined || onArrowClick !== undefined
+  const clicks =
+    onStationClick !== undefined ||
+    onShotClick !== undefined ||
+    onArrowClick !== undefined
   if (onHover === undefined && onHoverEnd === undefined && !drag && !clicks) {
     return {}
   }
@@ -125,6 +131,8 @@ export function useSegmentMapPointer(
         }
         if ('arrow' in target) {
           onArrowClick?.(target.arrow, at)
+        } else if ('station' in target) {
+          onStationClick?.(target.station, at)
         } else {
           onShotClick?.(
             target.shot,

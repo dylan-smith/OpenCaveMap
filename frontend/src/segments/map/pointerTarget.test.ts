@@ -142,7 +142,13 @@ describe('clickedTarget', () => {
       true,
       null,
     ],
-    ['nothing for a click on a station', { station: 1 }, false, null],
+    ['a station for a click on it', { station: 1 }, false, { station: 1 }],
+    [
+      'nothing for a click on a station that ends a drag',
+      { station: 1 },
+      true,
+      null,
+    ],
     ['nothing for a click on nothing', undefined, false, null],
   ])('picks %s', (_, target, endsDrag, expected) => {
     expect(clickedTarget(target, endsDrag)).toEqual(expected)

@@ -46,9 +46,10 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // leaves its border to the box it is in, the same width as its own. onHover and onHoverEnd report the station or shot
 // the pointer comes over and leaves, each with a hover area wider than what is drawn (see useSegmentMapPointer). A
 // segment map that reports hover shows tooltip, while there is one, beside the pointer, which it follows. The tooltip
-// is hidden from assistive technology: it repeats what the screen around the segment map says in full. onShotClick
-// reports a click or tap on a shot, found as hover finds it, with where on the page the pointer was and the fraction
-// along the shot nearest it, and nothing for a station or empty space. Only with onArrowClick are the arrows reported:
+// is hidden from assistive technology: it repeats what the screen around the segment map says in full. onStationClick
+// reports a click or tap on a station, found as hover finds it, with where on the page the pointer was, and onShotClick
+// one on a shot, with where the pointer was and the fraction along the shot nearest it. A click on empty space reports
+// nothing. Only with onArrowClick are the arrows reported:
 // a click or tap on one, by its key, with where on the page the pointer was, and hover over one, which wins over the
 // station or shot under it. Without it the pointer finds the stations and shots under them. With it and zoomable,
 // arrowMoves reports a drag that starts on an arrow, at any zoom, as it moves the arrow onto the nearest shot (see
@@ -69,6 +70,7 @@ function SegmentMap({
   onHover,
   onHoverEnd,
   tooltip,
+  onStationClick,
   onShotClick,
   onArrowClick,
   arrowMoves,
@@ -85,6 +87,7 @@ function SegmentMap({
   onHover?: (target: SegmentMapTarget) => void
   onHoverEnd?: () => void
   tooltip?: string
+  onStationClick?: (station: number, at: Point) => void
   onShotClick?: (shot: number, at: Point, fraction: number) => void
   onArrowClick?: (arrow: string, at: Point) => void
   arrowMoves?: ArrowMoves
@@ -122,7 +125,7 @@ function SegmentMap({
     onArrowClick === undefined ? [] : arrows,
     { width, height },
     drag,
-    { onHover, onHoverEnd, onShotClick, onArrowClick },
+    { onHover, onHoverEnd, onStationClick, onShotClick, onArrowClick },
   )
 
   const drawing = (
