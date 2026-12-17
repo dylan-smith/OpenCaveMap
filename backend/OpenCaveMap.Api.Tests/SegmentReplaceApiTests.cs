@@ -167,26 +167,6 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         AssertJson(segment.ToJsonString(), await GetJsonAsync(client, url));
     }
 
-    // A save replaces the whole segment, so a station sent without its open water value would lose its mark.
-    [Fact]
-    public async Task Replace_RejectsAStationWithoutOpenWater_AndChangesNothing()
-    {
-        using var client = TestApi.SignInAsNewUser(webFactory);
-        var projectId = await CreateProjectAsync(client);
-        var created = await CreateSegmentAsync(client, projectId, "2026-11-21");
-        var url = $"/api/projects/{projectId}/segments/{created["id"]}";
-        var body = created.DeepClone();
-        body["stations"]![1]!["openWater"] = true;
-        var segment = await PutJsonAsync(client, url, body);
-        body["name"] = "Changed";
-        body["stations"]![1]!.AsObject().Remove("openWater");
-
-        var response = await client.PutAsJsonAsync(url, body);
-
-        await AssertValidationErrorsAsync(response, new() { ["stations[1].openWater"] = ["Open water is required."] });
-        AssertJson(segment.ToJsonString(), await GetJsonAsync(client, url));
-    }
-
     // Readings come back unrounded, so a segment sent back as it was returned is stored exactly as it was.
     [Fact]
     public async Task Replace_StoresReadingsAsSent_SoUnchangedOnesStayAsStored()

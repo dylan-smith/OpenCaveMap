@@ -84,13 +84,12 @@ export function useSegmentEditing() {
     }
   }
 
-  // Marks a station as in open water or unmarks it, as a station's menu does, which clears the value's message only
-  // where it changes the draft.
+  // Marks a station as in open water or unmarks it, as a station's menu does, changing the draft only where the value
+  // differs.
   function updateOpenWater(key: string, openWater: boolean) {
     const changed = draft && markOpenWater(draft, key, openWater)
     if (changed !== draft) {
       setDraft(changed)
-      clearFieldMessages([rowField(key, 'openWater')])
     }
   }
 

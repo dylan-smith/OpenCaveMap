@@ -53,7 +53,10 @@ test.describe('Accessibility', () => {
         surveyDate: '2026-11-21',
         unitSystem: 'metric',
         name: 'Main line',
-        stations: [{ depth: 3 }, { depth: 7 }],
+        stations: [
+          { depth: 3, openWater: false },
+          { depth: 7, openWater: false },
+        ],
         shots: [{ distance: 12.5, azimuth: 45, type: 'permanent' }],
       })
 
@@ -256,7 +259,10 @@ test.describe('Accessibility', () => {
         surveyDate: '2026-11-21',
         unitSystem: 'metric',
         name: 'Main line',
-        stations: [{ depth: 3 }, { depth: 7 }],
+        stations: [
+          { depth: 3, openWater: false },
+          { depth: 7, openWater: false },
+        ],
         shots: [
           {
             distance: 12.5,

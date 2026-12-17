@@ -8,8 +8,7 @@ import { projectsApiUrl } from './urls'
 // the typecheck fails on a body that lacks a field the API has come to require.
 
 // The frontend's segment request, but with the name, the notes, the row ids and the shots' line markers optional,
-// since the API lets a body leave them out, and the stations' open water, which postSegment sends as false when it's
-// left out. Every other field stays required.
+// since the API lets a body leave them out. Every other field stays required.
 type Row<T extends { id: unknown; note: unknown }> = Omit<T, 'id' | 'note'> &
   Partial<Pick<T, 'id' | 'note'>>
 
@@ -18,8 +17,7 @@ type SegmentBody = Omit<
   'name' | 'note' | 'stations' | 'shots'
 > &
   Partial<Pick<SegmentRequest, 'name' | 'note'>> & {
-    stations: (Omit<Row<SegmentRequest['stations'][number]>, 'openWater'> &
-      Partial<Pick<SegmentRequest['stations'][number], 'openWater'>>)[]
+    stations: Row<SegmentRequest['stations'][number]>[]
     shots: (Omit<Row<SegmentRequest['shots'][number]>, 'lineMarkers'> &
       Partial<Pick<SegmentRequest['shots'][number], 'lineMarkers'>>)[]
   }
@@ -40,15 +38,7 @@ export async function postSegment(
 ) {
   const response = await request.post(
     `${projectsApiUrl}/${projectId}/segments`,
-    {
-      data: {
-        ...body,
-        stations: body.stations.map((station) => ({
-          openWater: false,
-          ...station,
-        })),
-      },
-    },
+    { data: body },
   )
   expect(response.ok()).toBe(true)
   return (await response.json()) as Segment & { id: number }

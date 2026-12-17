@@ -25,7 +25,10 @@ test.describe('Arrows', () => {
       surveyDate: '2026-11-21',
       name: 'Straight',
       unitSystem: 'metric',
-      stations: Array.from({ length: 3 }, () => ({ depth: 5 })),
+      stations: Array.from({ length: 3 }, () => ({
+        depth: 5,
+        openWater: false,
+      })),
       shots: Array.from({ length: 2 }, () => ({
         distance: 10,
         azimuth: 90,
