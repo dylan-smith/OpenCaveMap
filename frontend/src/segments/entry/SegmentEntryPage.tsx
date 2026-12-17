@@ -28,6 +28,7 @@ function SegmentEntry({
     editing,
     rowFocus,
     shotMenu,
+    stationMenu,
     arrowPanel,
     mode,
     notFound,
@@ -80,6 +81,7 @@ function SegmentEntry({
                 draft={draft}
                 rowFocus={rowFocus}
                 shotMenu={shotMenu}
+                stationMenu={stationMenu}
                 arrowPanel={arrowPanel}
                 arrowMoves={editing.arrowMoves}
                 saving={saving}
