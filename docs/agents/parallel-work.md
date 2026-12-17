@@ -148,9 +148,14 @@ ticket starts from is `AGENTS.md`'s rule ("Pull requests"):
   and at once messages the session with the branch's name and what the waiting tickets can already build on (in
   Claude Code, `SendMessage` to `main`). It then carries on with its ticket. The session's brief to that implementer
   asks for this, and the session starts each waiting ticket when the message arrives.
-- When the blocker's branch gets new commits, merge them into the stacked branch before adding to it.
+- When the blocker's branch gets new commits, `update-pr-branches.yml` merges them into the stacked branch and pushes
+  the merge, and from there into whatever is stacked on that one. No implementer is resumed to merge them. An agent
+  still working on a stacked ticket pulls its own branch before adding to it: `git fetch origin issue-<number>`, then
+  `git merge origin/issue-<number>`. A merge the workflow couldn't resolve leaves a comment on the pull request
+  instead, and the ticket's implementer merges the blocker's branch and resolves the conflict.
 - When the blocker merges, GitHub deletes its branch and retargets the stacked pull request to `main`. From then it
-  is like any other pull request: `update-pr-branches.yml` merges `main` into it when `main` next changes. An agent
-  still working on the ticket merges `origin/main` into its branch itself, to build on the blocker as it merged.
+  is like any other pull request: `update-pr-branches.yml` merges `main` into it once it is retargeted, and again
+  whenever `main` changes. An agent still working on the ticket pulls its branch, as above, to build on the blocker
+  as it merged.
 - When two tickets in progress turn out to change the same file, the one that merges second merges `main` into its
   branch and resolves the conflict. That costs less than having run them in order.
