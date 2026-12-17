@@ -89,6 +89,8 @@ node .github/scripts/file-sizes.cjs
 - Give API requests and responses typed values: a number is a JSON number, a date is `YYYY-MM-DD` and a fixed set
   of choices is an enum, not text for the API to parse. The frontend turns what the user typed into those values, and
   that is the only check it makes.
+- Send the values of one item together, as one record in one list, as a shot's readings carry its distance, azimuth
+  and type (`ShotReadings` in `Contracts/SegmentReadings.cs`), never as parallel lists that must stay the same length.
 - How a value is shown is rendering, so it's the frontend's: rounding, number formatting, and labels made from data
   the API already returns. The API returns values unrounded and unformatted.
 - Validate contract first: put each rule in the contract when the contract can express it easily, and in a validator
