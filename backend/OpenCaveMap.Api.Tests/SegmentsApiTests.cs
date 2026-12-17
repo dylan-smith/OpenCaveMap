@@ -128,11 +128,11 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
             $$"""
             [
               { "id": {{addedLateSurveyedEarly["id"]}}, "number": 3, "name": "Side passage", "surveyDate": "2026-02-14", "stationCount": 4, "totalLength": 15, "unitSystem": "metric",
-                "readings": { "depths": [10, 10, 10, 10], "openWater": [false, false, false, false], "shots": [{ "distance": 4, "azimuth": 90, "type": "permanent" }, { "distance": 5, "azimuth": 90, "type": "permanent" }, { "distance": 6, "azimuth": 90, "type": "permanent" }] } },
+                "readings": { "stations": [{ "depth": 10, "openWater": false }, { "depth": 10, "openWater": false }, { "depth": 10, "openWater": false }, { "depth": 10, "openWater": false }], "shots": [{ "distance": 4, "azimuth": 90, "type": "permanent" }, { "distance": 5, "azimuth": 90, "type": "permanent" }, { "distance": 6, "azimuth": 90, "type": "permanent" }] } },
               { "id": {{second["id"]}}, "number": 2, "name": null, "surveyDate": null, "stationCount": 2, "totalLength": 30, "unitSystem": "metric",
-                "readings": { "depths": [10, 10], "openWater": [false, false], "shots": [{ "distance": 30, "azimuth": 90, "type": "permanent" }] } },
+                "readings": { "stations": [{ "depth": 10, "openWater": false }, { "depth": 10, "openWater": false }], "shots": [{ "distance": 30, "azimuth": 90, "type": "permanent" }] } },
               { "id": {{first["id"]}}, "number": 1, "name": "Downstream", "surveyDate": "2026-03-02", "stationCount": 3, "totalLength": 12.504, "unitSystem": "metric",
-                "readings": { "depths": [10, 10, 10], "openWater": [false, false, false], "shots": [{ "distance": 10.004, "azimuth": 90, "type": "permanent" }, { "distance": 2.5, "azimuth": 90, "type": "permanent" }] } }
+                "readings": { "stations": [{ "depth": 10, "openWater": false }, { "depth": 10, "openWater": false }, { "depth": 10, "openWater": false }], "shots": [{ "distance": 10.004, "azimuth": 90, "type": "permanent" }, { "distance": 2.5, "azimuth": 90, "type": "permanent" }] } }
             ]
             """,
             segments);
@@ -170,8 +170,7 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
         AssertJson(
             """
             {
-              "depths": [10, 25, 20],
-              "openWater": [false, true, false],
+              "stations": [{ "depth": 10, "openWater": false }, { "depth": 25, "openWater": true }, { "depth": 20, "openWater": false }],
               "shots": [
                 { "distance": 30, "azimuth": 359.5, "type": "permanent" },
                 { "distance": 5, "azimuth": 45, "type": "jump" }

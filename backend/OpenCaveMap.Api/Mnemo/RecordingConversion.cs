@@ -51,7 +51,7 @@ public static class RecordingConversion
     /// </summary>
     public static SegmentReadings Readings(Recording recording, UnitSystem unitSystem)
     {
-        return SegmentReadingsMapping.FromMetres([.. StationsInMetres(recording)], ShotsInMetres(recording), unitSystem);
+        return SegmentReadingsMapping.FromMetres(StationsInMetres(recording), ShotsInMetres(recording), unitSystem);
     }
 
     // Each station's depth in metres. A recording doesn't say which stations are in open water, and one started above

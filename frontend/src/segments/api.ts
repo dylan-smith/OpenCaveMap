@@ -18,11 +18,9 @@ export type SegmentSummary = {
   readings: SavedReadings
 }
 
-// A saved segment's readings, in order along the line: every one is there. Azimuths are in degrees. openWater says,
-// for each station beside its depth, whether it is in open water.
+// A saved segment's readings, in order along the line: every one is there. Azimuths are in degrees.
 export type SavedReadings = {
-  depths: number[]
-  openWater: boolean[]
+  stations: { depth: number; openWater: boolean }[]
   shots: { distance: number; azimuth: number; type: ShotType }[]
 }
 

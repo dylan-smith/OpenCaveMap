@@ -23,8 +23,12 @@ export const savedSegments = [
     unitSystem: 'metric',
     // The first station is in open water.
     readings: {
-      depths: [3, 9, 7, 8],
-      openWater: [true, false, false, false],
+      stations: [
+        { depth: 3, openWater: true },
+        { depth: 9, openWater: false },
+        { depth: 7, openWater: false },
+        { depth: 8, openWater: false },
+      ],
       shots: [
         { distance: 10, azimuth: 45, type: 'permanent' },
         { distance: 4, azimuth: 359.5, type: 'permanent' },
@@ -41,8 +45,10 @@ export const savedSegments = [
     totalLength: 30,
     unitSystem: 'metric',
     readings: {
-      depths: [0, 5],
-      openWater: [false, false],
+      stations: [
+        { depth: 0, openWater: false },
+        { depth: 5, openWater: false },
+      ],
       shots: [{ distance: 30, azimuth: 180, type: 'permanent' }],
     },
   },

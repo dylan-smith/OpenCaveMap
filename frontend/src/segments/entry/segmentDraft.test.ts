@@ -274,7 +274,11 @@ describe('draftReadings', () => {
       'jump',
       'permanent',
     ])
-    expect(readings.openWater).toEqual([false, true, false])
+    expect(readings.stations.map((station) => station.openWater)).toEqual([
+      false,
+      true,
+      false,
+    ])
   })
 })
 

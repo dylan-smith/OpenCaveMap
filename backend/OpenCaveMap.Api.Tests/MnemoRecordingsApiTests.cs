@@ -31,15 +31,15 @@ public class MnemoRecordingsApiTests(WebApplicationFactory<Program> factory)
             [
               {
                 "position": 0, "name": "B01", "date": null, "shotCount": 1, "totalLength": 2.98, "maxDepth": 0.02, "unitSystem": "metric", "alreadyImported": false,
-                "readings": { "depths": [0.02, 0], "openWater": [false, false], "shots": [{ "distance": 2.98, "azimuth": 56.55, "type": "permanent" }] }
+                "readings": { "stations": [{ "depth": 0.02, "openWater": false }, { "depth": 0, "openWater": false }], "shots": [{ "distance": 2.98, "azimuth": 56.55, "type": "permanent" }] }
               },
               {
                 "position": 1, "name": "B03", "date": "2026-03-06", "shotCount": 2, "totalLength": 15.84, "maxDepth": 6.99, "unitSystem": "metric", "alreadyImported": false,
-                "readings": { "depths": [0.49, 5.1, 6.99], "openWater": [false, false, false], "shots": [{ "distance": 9.21, "azimuth": 174.8, "type": "permanent" }, { "distance": 6.63, "azimuth": 82.95, "type": "permanent" }] }
+                "readings": { "stations": [{ "depth": 0.49, "openWater": false }, { "depth": 5.1, "openWater": false }, { "depth": 6.99, "openWater": false }], "shots": [{ "distance": 9.21, "azimuth": 174.8, "type": "permanent" }, { "distance": 6.63, "azimuth": 82.95, "type": "permanent" }] }
               },
               {
                 "position": 2, "name": "B52", "date": "2026-11-09", "shotCount": 1, "totalLength": 2.29, "maxDepth": 0, "unitSystem": "metric", "alreadyImported": false,
-                "readings": { "depths": [0, 0], "openWater": [false, false], "shots": [{ "distance": 2.29, "azimuth": 329.05, "type": "permanent" }] }
+                "readings": { "stations": [{ "depth": 0, "openWater": false }, { "depth": 0, "openWater": false }], "shots": [{ "distance": 2.29, "azimuth": 329.05, "type": "permanent" }] }
               }
             ]
             """,
@@ -60,7 +60,7 @@ public class MnemoRecordingsApiTests(WebApplicationFactory<Program> factory)
 
         var segments = await GetJsonAsync(client, $"/api/projects/{projectId}/segments");
         var stored = Assert.Single(segments.AsArray())!["readings"]!;
-        Assert.Equal(3, stored["depths"]!.AsArray().Count);
+        Assert.Equal(3, stored["stations"]!.AsArray().Count);
         AssertJson(stored.ToJsonString(), listed);
     }
 
