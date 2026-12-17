@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright'
 import { postProject, postSegment } from './api'
 import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
@@ -18,7 +19,7 @@ test.describe('Open water', () => {
     await request.delete(`${projectsApiUrl}/${projectId}`)
   })
 
-  test('marks a station as in open water on the segment map, saves it, and draws it again after a reload', async ({
+  test('marks a station as in open water from its menu on the segment map, which has no detectable accessibility violations, saves it, and draws it again after a reload', async ({
     page,
     request,
   }) => {
@@ -27,7 +28,10 @@ test.describe('Open water', () => {
       surveyDate: '2026-11-21',
       name: 'Straight',
       unitSystem: 'metric',
-      stations: Array.from({ length: 3 }, () => ({ depth: 5 })),
+      stations: Array.from({ length: 3 }, () => ({
+        depth: 5,
+        openWater: false,
+      })),
       shots: Array.from({ length: 2 }, () => ({
         distance: 10,
         azimuth: 90,
@@ -51,10 +55,13 @@ test.describe('Open water', () => {
       y: station.y + station.height / 2,
     }
     await page.mouse.click(centre.x, centre.y)
-    await page
-      .getByRole('menu', { name: 'Station 1.0' })
-      .getByRole('menuitem', { name: 'Mark as open water' })
-      .click()
+    const menu = page.getByRole('menu', { name: 'Station 1.0' })
+    await expect(menu.getByRole('menuitem')).toHaveText(['Mark as open water'])
+    // The menu fades in, and colors measured part-way through fail the contrast check.
+    await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
+    const results = await new AxeBuilder({ page }).analyze()
+    expect(results.violations).toEqual([])
+    await menu.getByRole('menuitem', { name: 'Mark as open water' }).click()
 
     await expect(discs).toHaveCount(1)
     // Drawn behind the station clicked.

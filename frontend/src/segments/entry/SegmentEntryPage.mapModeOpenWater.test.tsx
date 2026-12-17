@@ -1,20 +1,20 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
 import { jsonResponse } from '../../test/mockFetch'
 import {
+  inEditMode,
   inMapMode,
   mockApi,
   openSavedSegment,
   savedSegment,
   segmentInOpenWater,
-  segmentWithArrow,
+  smallMap,
   wideScreen,
   wouldPrompt,
 } from '../fixtures'
 import {
-  arrowAt,
   draggableDrawing,
   mapDrawing,
   moved,
@@ -54,7 +54,7 @@ async function clickOn(at: { clientX: number; clientY: number }) {
 }
 
 describe('marking a station as in open water from the segment map in map mode', () => {
-  it('opens a menu on a clicked station, marks it, drawing its disc at once, and saves it so', async () => {
+  it('opens a menu on a clicked station, marks it, drawing its disc at once, offers to unmark it then, and saves it so', async () => {
     const user = userEvent.setup()
     let replaced: unknown
     wideScreen()
@@ -78,6 +78,12 @@ describe('marking a station as in open water from the segment map in map mode', 
     expect(screen.queryByRole('menu')).toBeNull()
     expect(openWaterDiscs()).toEqual([stationAt(1)])
     expect(wouldPrompt()).toBe(true)
+    await clickOn(stationAt(1))
+    expect(
+      menuItems(screen.getByRole('menu', { name: 'Station 3.1' })),
+    ).toEqual(['Unmark as open water'])
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
     expect(replaced).toMatchObject({
       stations: [
@@ -112,31 +118,23 @@ describe('marking a station as in open water from the segment map in map mode', 
     expect(inMapMode()).toBe(true)
   })
 
-  it('opens the panel of an arrow drawn over a station, not the station’s menu', async () => {
-    const withArrow = segmentWithArrow()
-    const [first, second] = withArrow.shots
-    wideScreen()
-    // The arrow at the far end of shot 3.2, on station 3.2.
-    mockApi({
-      saved: {
-        ...withArrow,
-        shots: [
-          first,
-          {
-            ...second,
-            lineMarkers: [{ ...second.lineMarkers[0], position: 1 }],
-          },
-        ],
-      },
-    })
+  it('closes the menu when a narrowed screen drops to edit mode, and doesn’t open it again back in map mode', async () => {
+    const user = userEvent.setup()
+    const width = wideScreen()
+    mockApi()
     await openSavedSegment()
-    expect(arrowAt()).toEqual(stationAt(2))
-
-    await clickOn(arrowAt())
-
+    await clickOn(stationAt(1))
     expect(
-      screen.getByRole('dialog', { name: 'Arrow on Shot 3.2' }),
-    ).toBeVisible()
+      screen.getByRole('menu', { name: 'Station 3.1' }),
+    ).toBeInTheDocument()
+
+    width.resize(1000)
+
+    expect(inEditMode()).toBe(true)
+    expect(screen.queryByRole('menu')).toBeNull()
+    width.resize(1280)
+    await user.click(smallMap())
+    await waitFor(() => expect(inMapMode()).toBe(true))
     expect(screen.queryByRole('menu')).toBeNull()
   })
 
