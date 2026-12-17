@@ -1,16 +1,17 @@
 import type { ShotType } from '../api'
 
-// A segment's readings, as a segment map is drawn from them: each station's depth in order, and each shot's distance,
-// azimuth and type, where shots[i] runs from station i to station i + 1. A reading is null when it is missing, and NaN
-// when what was typed isn't a number. Depths and distances only need to be in the same unit, whichever it is.
+// A segment's readings, as a segment map is drawn from them: each station's depth and whether it is in open water, in
+// order, and each shot's distance, azimuth and type, where shots[i] runs from station i to station i + 1. A reading is
+// null when it is missing, and NaN when what was typed isn't a number. Depths and distances only need to be in the same
+// unit, whichever it is.
 export type SegmentReadings = {
-  depths: (number | null)[]
+  stations: { depth: number | null; openWater: boolean }[]
   shots: { distance: number | null; azimuth: number | null; type: ShotType }[]
 }
 
 // The readings that place the stations. A shot's type changes how it is drawn, never where its stations lie.
 export type PositionReadings = {
-  depths: SegmentReadings['depths']
+  stations: Pick<SegmentReadings['stations'][number], 'depth'>[]
   shots: Pick<SegmentReadings['shots'][number], 'distance' | 'azimuth'>[]
 }
 
@@ -26,13 +27,13 @@ function readable(reading: number | null | undefined): reading is number {
 // with no correction for declination. A shot's horizontal length is its distance shortened by the depth change
 // between its stations, and is zero when that change is more than the distance, which no real shot can have.
 export function stationPositions(readings: PositionReadings): Point[] {
-  if (readings.depths.length === 0) {
+  if (readings.stations.length === 0) {
     return []
   }
   const positions: Point[] = [{ x: 0, y: 0 }]
   for (const [index, { distance, azimuth }] of readings.shots.entries()) {
-    const from = readings.depths[index]
-    const to = readings.depths[index + 1]
+    const from = readings.stations.at(index)?.depth
+    const to = readings.stations.at(index + 1)?.depth
     if (
       !readable(distance) ||
       !readable(azimuth) ||

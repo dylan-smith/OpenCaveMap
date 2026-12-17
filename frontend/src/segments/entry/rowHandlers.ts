@@ -19,6 +19,8 @@ export function useRowHandlers(editing: SegmentEditing, rowFocus: RowFocus) {
       latest.current.editing.updateStation(key, changes),
     changeShot: (key: string, changes: Partial<DraftShot>) =>
       latest.current.editing.updateShot(key, changes),
+    markOpenWater: (key: string, openWater: boolean) =>
+      latest.current.editing.updateOpenWater(key, openWater),
     confirmShot: (key: string) =>
       latest.current.editing.updateShot(key, { review: false }),
     askToInsertAfter: (key: string) =>

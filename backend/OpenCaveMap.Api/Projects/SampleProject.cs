@@ -69,7 +69,7 @@ public static class SampleProject
 
     private static ValidStation Station(decimal depth, string? note = null)
     {
-        return new ValidStation(Id: null, depth, note);
+        return new ValidStation(Id: null, depth, note, OpenWater: false);
     }
 
     private static ValidShot Shot(

@@ -1,7 +1,9 @@
 import { memo } from 'react'
 import Box from '@mui/material/Box'
+import Chip from '@mui/material/Chip'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { openWaterToggle } from './openWaterToggle'
 import RowMenu from './RowMenu'
 import { useRowMenu } from './rowMenuState'
 import type { RowHandlers } from './rowHandlers'
@@ -11,7 +13,8 @@ import { readingMaxLength, rowField } from './segmentDraft'
 import type { DraftStation } from './segmentDraft'
 
 // Every field's accessible name includes the row's label, so a screen reader says which reading it's on, and the
-// unit, m or ft, the depth is in. A row is memoised and given only values and handlers that stay the same while its
+// unit, m or ft, the depth is in. A station in open water shows a chip saying so beside its label, and the row's menu
+// marks or unmarks it. A row is memoised and given only values and handlers that stay the same while its
 // own entries do, so typing in one row doesn't render the others (see useRowHandlers).
 export const StationRow = memo(function StationRow({
   label,
@@ -33,6 +36,7 @@ export const StationRow = memo(function StationRow({
   handlers: RowHandlers
 }) {
   const { key } = station
+  const openWaterItem = openWaterToggle(station.openWater)
   const { buttonRef, menu } = useRowMenu()
 
   return (
@@ -63,16 +67,25 @@ export const StationRow = memo(function StationRow({
           flexShrink: 0,
         }}
       />
-      <Typography
+      {/* The label and then the station's chip, which lines up after it and wraps onto a line beneath it. The box is the
+          label column's width, so the station's fields line up with the other rows'. */}
+      <Box
         sx={{
-          minWidth: labelWidth,
-          pt: 1,
-          fontWeight: 700,
-          whiteSpace: 'nowrap',
+          width: labelWidth,
+          flexShrink: 0,
+          display: 'flex',
+          flexWrap: 'wrap',
+          alignItems: 'flex-start',
+          columnGap: 1,
+          rowGap: 0.5,
         }}
       >
-        {label}
-      </Typography>
+        <Typography sx={{ pt: 1, fontWeight: 700, whiteSpace: 'nowrap' }}>
+          {label}
+        </Typography>
+        {/* Beside the label, not in it, so the label's text stays the row's name. */}
+        {station.openWater && <Chip size="small" label="Open water" />}
+      </Box>
       <TextField
         size="small"
         label={`Depth (${unit})`}
@@ -120,6 +133,11 @@ export const StationRow = memo(function StationRow({
         menu={menu}
         buttonRef={buttonRef}
         items={[
+          {
+            text: openWaterItem.text,
+            onChoose: () =>
+              handlers.markOpenWater(key, openWaterItem.openWater),
+          },
           {
             text: 'Insert station',
             onChoose: () => handlers.askToInsertAfter(key),

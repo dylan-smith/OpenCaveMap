@@ -23,6 +23,7 @@ import {
   changeStation,
   focusAfterRemoving,
   insertStationAfter,
+  markOpenWater,
   newShot,
   newStation,
   removeStationAt,
@@ -80,6 +81,15 @@ export function useSegmentEditing() {
     if (changed !== draft) {
       setDraft(changed)
       clearShotMessages(key, ['type'])
+    }
+  }
+
+  // Marks a station as in open water or unmarks it, as a station's menu does, changing the draft only where the value
+  // differs.
+  function updateOpenWater(key: string, openWater: boolean) {
+    const changed = draft && markOpenWater(draft, key, openWater)
+    if (changed !== draft) {
+      setDraft(changed)
     }
   }
 
@@ -163,6 +173,7 @@ export function useSegmentEditing() {
     updateStation,
     updateShot,
     updateShotType,
+    updateOpenWater,
     addArrow,
     changeArrow,
     arrowMoves,

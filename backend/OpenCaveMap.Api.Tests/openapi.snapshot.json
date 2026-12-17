@@ -247,22 +247,21 @@
       },
       "SegmentReadings": {
         "properties": {
-          "depths": {
-            "items": {
-              "format": "double",
-              "type": "number"
-            },
-            "type": "array"
-          },
           "shots": {
             "items": {
               "$ref": "#/components/schemas/ShotReadings"
             },
             "type": "array"
+          },
+          "stations": {
+            "items": {
+              "$ref": "#/components/schemas/StationReadings"
+            },
+            "type": "array"
           }
         },
         "required": [
-          "depths",
+          "stations",
           "shots"
         ],
         "type": "object"
@@ -569,6 +568,22 @@
           "jump"
         ]
       },
+      "StationReadings": {
+        "properties": {
+          "depth": {
+            "format": "double",
+            "type": "number"
+          },
+          "openWater": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "depth",
+          "openWater"
+        ],
+        "type": "object"
+      },
       "StationRequest": {
         "properties": {
           "depth": {
@@ -590,10 +605,17 @@
               "null",
               "string"
             ]
+          },
+          "openWater": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "required": [
-          "depth"
+          "depth",
+          "openWater"
         ],
         "type": "object"
       },
@@ -618,12 +640,16 @@
               "null",
               "string"
             ]
+          },
+          "openWater": {
+            "type": "boolean"
           }
         },
         "required": [
           "id",
           "depth",
-          "note"
+          "note",
+          "openWater"
         ],
         "type": "object"
       },

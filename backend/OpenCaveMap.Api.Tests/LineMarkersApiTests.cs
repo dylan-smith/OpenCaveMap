@@ -53,7 +53,7 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
         var (first, second, moved) = (LineMarkerId(segment, 0, 0), LineMarkerId(segment, 0, 1), LineMarkerId(segment, 1, 0));
         var body = segment.DeepClone();
-        body["stations"]!.AsArray().Add(new JsonObject { ["id"] = null, ["depth"] = 10, ["note"] = null });
+        body["stations"]!.AsArray().Add(new JsonObject { ["id"] = null, ["openWater"] = false, ["depth"] = 10, ["note"] = null });
         body["shots"]!.AsArray().Add(new JsonObject
         {
             ["id"] = null,
@@ -146,7 +146,7 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         {
             ["surveyDate"] = "2026-11-21",
             ["unitSystem"] = "metric",
-            ["stations"] = new JsonArray([.. Enumerable.Range(0, distances.Length + 1).Select(_ => new JsonObject { ["depth"] = 10 })]),
+            ["stations"] = new JsonArray([.. Enumerable.Range(0, distances.Length + 1).Select(_ => new JsonObject { ["openWater"] = false, ["depth"] = 10 })]),
             ["shots"] = new JsonArray([.. distances.Select((distance, index) => new JsonObject
             {
                 ["distance"] = distance,

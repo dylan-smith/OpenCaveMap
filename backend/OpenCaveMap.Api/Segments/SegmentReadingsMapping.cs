@@ -12,10 +12,12 @@ public static class SegmentReadingsMapping
     /// Readings given in metres and in order, as a segment's or a converted recording's are.
     /// </summary>
     public static SegmentReadings FromMetres(
-        IEnumerable<decimal> depths, IEnumerable<(decimal Distance, decimal Azimuth, ShotType Type)> shots, UnitSystem unitSystem)
+        IEnumerable<StationInMetres> stations,
+        IEnumerable<(decimal Distance, decimal Azimuth, ShotType Type)> shots,
+        UnitSystem unitSystem)
     {
         return new SegmentReadings(
-            [.. depths.Select(depth => LengthUnits.FromMetres(depth, unitSystem))],
+            [.. stations.Select(station => new StationReadings(LengthUnits.FromMetres(station.Depth, unitSystem), station.OpenWater))],
             [.. shots.Select(shot => new ShotReadings(LengthUnits.FromMetres(shot.Distance, unitSystem), shot.Azimuth, shot.Type))]);
     }
 }

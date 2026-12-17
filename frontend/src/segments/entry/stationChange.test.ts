@@ -22,7 +22,12 @@ function draftWithArrows(onShots: readonly number[] = [0, 0]) {
     name: null,
     note: null,
     unitSystem: 'metric',
-    stations: [101, 102, 103].map((id) => ({ id, depth: 3, note: null })),
+    stations: [101, 102, 103].map((id) => ({
+      id,
+      depth: 3,
+      note: null,
+      openWater: false,
+    })),
     shots: onShots.map((count, index) => ({
       id: 201 + index,
       distance: 10,

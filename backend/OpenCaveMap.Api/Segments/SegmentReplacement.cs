@@ -37,6 +37,7 @@ public static class SegmentReplacement
             station.Position = position;
             station.Depth = row.Depth;
             station.Note = row.Note;
+            station.OpenWater = row.OpenWater;
         }
 
         var shots = Keep(segment.Shots, shot => shot.Id, input.Shots.Select(row => row.Id));

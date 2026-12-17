@@ -53,7 +53,10 @@ test.describe('Accessibility', () => {
         surveyDate: '2026-11-21',
         unitSystem: 'metric',
         name: 'Main line',
-        stations: [{ depth: 3 }, { depth: 7 }],
+        stations: [
+          { depth: 3, openWater: false },
+          { depth: 7, openWater: false },
+        ],
         shots: [{ distance: 12.5, azimuth: 45, type: 'permanent' }],
       })
 
@@ -68,7 +71,7 @@ test.describe('Accessibility', () => {
     }
   })
 
-  test('segment entry screen with a segment map and a jump shot has no detectable accessibility violations', async ({
+  test('segment entry screen with a segment map, a jump shot and a station in open water has no detectable accessibility violations', async ({
     page,
     request,
   }) => {
@@ -85,11 +88,16 @@ test.describe('Accessibility', () => {
       await page.getByRole('menuitem', { name: 'Mark as jump shot' }).click()
       // The menu fades out, and is still measured until it has gone.
       await expect(page.locator('.MuiMenu-paper')).toHaveCount(0)
+      await page.getByRole('button', { name: 'Station 1.0 actions' }).click()
+      await page.getByRole('menuitem', { name: 'Mark as open water' }).click()
+      await expect(page.locator('.MuiMenu-paper')).toHaveCount(0)
       await page.getByLabel('Station 1.1 depth (m)').fill('7')
+      const segmentMap = page.getByRole('img', {
+        name: 'Segment map of segment 1',
+      })
+      await expect(segmentMap.getByTestId('segment-map-shot')).toHaveCount(1)
       await expect(
-        page
-          .getByRole('img', { name: 'Segment map of segment 1' })
-          .getByTestId('segment-map-shot'),
+        segmentMap.getByTestId('segment-map-open-water'),
       ).toHaveCount(1)
       const results = await new AxeBuilder({ page }).analyze()
 
@@ -251,7 +259,10 @@ test.describe('Accessibility', () => {
         surveyDate: '2026-11-21',
         unitSystem: 'metric',
         name: 'Main line',
-        stations: [{ depth: 3 }, { depth: 7 }],
+        stations: [
+          { depth: 3, openWater: false },
+          { depth: 7, openWater: false },
+        ],
         shots: [
           {
             distance: 12.5,

@@ -24,7 +24,7 @@ public class SegmentValidatorTests
         Assert.Equal(new DateOnly(2026, 11, 21), segment!.SurveyDate);
         Assert.Equal("Main line", segment.Name);
         Assert.Equal("Good visibility", segment.Note);
-        Assert.Equal([new ValidStation(null, 3m, null), new ValidStation(null, 12.5m, null)], segment.Stations);
+        Assert.Equal([new ValidStation(null, 3m, null, false), new ValidStation(null, 12.5m, null, false)], segment.Stations);
         Assert.Equivalent(new[] { new ValidShot(null, 30m, 45m, ShotType.Permanent, null, []) }, segment.Shots, strict: true);
     }
 
@@ -41,7 +41,7 @@ public class SegmentValidatorTests
                 UnitSystem = UnitSystem.Metric,
                 Name = sample.Name,
                 Note = sample.Note,
-                Stations = [.. sample.Stations.Select(row => new StationRequest { Depth = row.Depth, Note = row.Note })],
+                Stations = [.. sample.Stations.Select(row => new StationRequest { OpenWater = false, Depth = row.Depth, Note = row.Note })],
                 Shots = [.. sample.Shots.Select(row => new ShotRequest
                 {
                     Distance = row.Distance,
@@ -287,7 +287,7 @@ public class SegmentValidatorTests
     public void Validate_RejectsAnyNumberOfShotsButOneFewerThanTheStations(int stationCount, int? shotCount)
     {
         var request = ValidRequest();
-        request.Stations = [.. Enumerable.Range(0, stationCount).Select(_ => new StationRequest { Depth = 3 })];
+        request.Stations = [.. Enumerable.Range(0, stationCount).Select(_ => new StationRequest { OpenWater = false, Depth = 3 })];
         request.Shots = shotCount is int count
             ? [.. Enumerable.Range(0, count).Select(_ => new ShotRequest { Distance = 5, Azimuth = 90, Type = ShotType.Permanent })]
             : null;
@@ -343,7 +343,7 @@ public class SegmentValidatorTests
             UnitSystem = unitSystem,
             Name = "Main line",
             Note = "Good visibility",
-            Stations = [new StationRequest { Depth = 3 }, new StationRequest { Depth = 12.5m }],
+            Stations = [new StationRequest { OpenWater = false, Depth = 3 }, new StationRequest { OpenWater = false, Depth = 12.5m }],
             Shots = [new ShotRequest { Distance = 30, Azimuth = 45, Type = ShotType.Permanent }],
         };
     }
@@ -425,7 +425,7 @@ public class SegmentValidatorTests
     private static SegmentRequest WithIdentities(int?[] stationIds, int?[] shotIds)
     {
         var request = ValidRequest();
-        request.Stations = [.. stationIds.Select(id => new StationRequest { Id = id, Depth = 3 })];
+        request.Stations = [.. stationIds.Select(id => new StationRequest { OpenWater = false, Id = id, Depth = 3 })];
         request.Shots = [.. shotIds.Select(id => new ShotRequest { Id = id, Distance = 5, Azimuth = 90, Type = ShotType.Permanent })];
         return request;
     }

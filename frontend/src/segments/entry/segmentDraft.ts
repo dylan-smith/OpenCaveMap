@@ -16,6 +16,7 @@ export type DraftStation = {
   depth: string
   savedDepth: number | null
   note: string
+  openWater: boolean
 }
 
 export type DraftShot = {
@@ -52,8 +53,16 @@ function nextRowKey() {
   return `row-${lastRowKey}`
 }
 
+// A new station isn't in open water, wherever it's added, until the surveyor marks it.
 export function newStation(): DraftStation {
-  return { key: nextRowKey(), id: null, depth: '', savedDepth: null, note: '' }
+  return {
+    key: nextRowKey(),
+    id: null,
+    depth: '',
+    savedDepth: null,
+    note: '',
+    openWater: false,
+  }
 }
 
 // A new shot is a permanent shot, wherever it's added, until the surveyor marks it as another type.
@@ -128,6 +137,7 @@ export function toDraft(
       depth: lengthText(station.depth, segment.unitSystem),
       savedDepth: station.depth,
       note: station.note ?? '',
+      openWater: station.openWater,
     })),
     shots: segment.shots.map((shot) => ({
       key: nextRowKey(),
@@ -245,6 +255,21 @@ export function changeShotType(
     : draft
 }
 
+// Marks a station as in open water, or unmarks it, as the open water item of a station's menu does (see
+// openWaterToggle). The value the station has already leaves the draft as it was, the same object, so setting it is no
+// change.
+export function markOpenWater(
+  draft: Draft,
+  key: string,
+  openWater: boolean,
+): Draft {
+  return draft.stations.some(
+    (station) => station.key === key && station.openWater !== openWater,
+  )
+    ? changeStation(draft, key, { openWater })
+    : draft
+}
+
 // A reading that isn't a number (see unreadableEntries) is written to JSON as null, like one that's missing, and a
 // blank survey date as null, for no survey date.
 export function toRequest(draft: Draft): SegmentRequest {
@@ -253,11 +278,14 @@ export function toRequest(draft: Draft): SegmentRequest {
     name: draft.name,
     note: draft.note,
     unitSystem: draft.unitSystem,
-    stations: draft.stations.map(({ id, depth, savedDepth, note }) => ({
-      id,
-      depth: lengthToSend(depth, savedDepth, draft.unitSystem),
-      note,
-    })),
+    stations: draft.stations.map(
+      ({ id, depth, savedDepth, note, openWater }) => ({
+        id,
+        depth: lengthToSend(depth, savedDepth, draft.unitSystem),
+        note,
+        openWater,
+      }),
+    ),
     shots: draft.shots.map(
       ({ id, distance, savedDistance, azimuth, type, note, lineMarkers }) => ({
         id,
@@ -275,7 +303,7 @@ export function toRequest(draft: Draft): SegmentRequest {
 export function draftReadings(draft: Draft): SegmentReadings {
   const { stations, shots } = toRequest(draft)
   return {
-    depths: stations.map((station) => station.depth),
+    stations: stations.map(({ depth, openWater }) => ({ depth, openWater })),
     shots: shots.map(({ distance, azimuth, type }) => ({
       distance,
       azimuth,

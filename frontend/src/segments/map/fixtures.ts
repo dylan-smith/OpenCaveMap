@@ -72,6 +72,15 @@ export function alongShot(index: number, fraction: number) {
   }
 }
 
+// Where the segment map draws each open water disc, by the centre it shares with its station's dot, in the form the
+// pointer takes, so it compares with stationAt.
+export function openWaterDiscs() {
+  return screen.queryAllByTestId('segment-map-open-water').map((disc) => ({
+    clientX: Number(disc.getAttribute('cx')),
+    clientY: Number(disc.getAttribute('cy')),
+  }))
+}
+
 // The arrows the segment map draws. While a menu or panel is open the rest of the screen is hidden from assistive
 // technology, so they are found by test id.
 export const arrows = () => screen.queryAllByTestId('segment-map-arrow')

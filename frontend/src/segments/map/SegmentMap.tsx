@@ -26,11 +26,18 @@ export type SegmentMapHighlight = { station: number } | { shot: number }
 const highlightedStationRadius = 9
 const highlightedShotWidth = 5
 
+// A station in open water has a light-blue disc behind its dot, larger than a highlighted dot, so it differs in size
+// and shape as well as color. It is a fixed light blue, not the highlight's color, and it doesn't change with
+// highlight. It fits the margin the drawing keeps around the stations.
+const openWaterRadius = stationRadius * 3
+const openWaterColor = '#9fd4f5'
+
 // An arrowhead pointing east, centred on its place, in the drawing's units.
 const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 
 // A segment map: the segment seen from above with north up, a dot for each station that can be placed and a line for
-// each shot between them, dashed for a jump shot, fitted to the box. With a label it is an image of that name. Without
+// each shot between them, dashed for a jump shot, fitted to the box. A station in open water has a disc behind its dot,
+// under the shots and the dots. With a label it is an image of that name. Without
 // one it is hidden from assistive technology, as a thumbnail beside text that already names the segment would be.
 // lineMarkers are drawn over the stations, each as an arrowhead on its shot in its color (see placedArrows), and one on
 // a shot that isn't drawn isn't drawn either. width and height are the drawing's own units, which set its shape: it
@@ -92,7 +99,7 @@ function SegmentMap({
     highlight && 'station' in highlight ? highlight.station : null
   const highlightedShot =
     highlight && 'shot' in highlight ? highlight.shot : null
-  const box = { width, height, margin: stationRadius * 3 }
+  const box = { width, height, margin: openWaterRadius }
   const { points, controls, gestures, drawingRef } = useSegmentViewport(
     fitToBox(stationPositions(readings), box),
     box,
@@ -132,6 +139,19 @@ function SegmentMap({
       })}
       {...pointer}
     >
+      {points.map(
+        (point, index) =>
+          readings.stations[index].openWater && (
+            <circle
+              key={index}
+              data-testid="segment-map-open-water"
+              cx={point.x}
+              cy={point.y}
+              r={openWaterRadius}
+              fill={openWaterColor}
+            />
+          ),
+      )}
       {points.slice(1).map((to, index) => {
         const strokeWidth =
           index === highlightedShot ? highlightedShotWidth : shotWidth
