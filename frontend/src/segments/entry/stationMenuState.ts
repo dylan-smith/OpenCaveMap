@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Point } from '../map/stationPositions'
 import type { EntryMode } from './entryMode'
+import { useModeChange } from './modeChange'
 import { openWaterToggle } from './openWaterToggle'
 import { mapTargetRow } from './rowFocus'
 import { stationLabel } from './segmentDraft'
@@ -35,19 +36,14 @@ export type StationMenuContents = NonNullable<ReturnType<typeof stationMenu>>
 // The menu map mode opens on a station clicked or tapped on the segment map. stationClicked opens it on the station, by
 // its position along the segment, where the pointer was. chosen marks or unmarks the menu's station as in open water,
 // as its item says, through markOpenWater (see updateOpenWater), and closes the menu. closed closes it with no change.
-// Like the shot's menu (see useShotMenu) it is map mode's, so any change of mode closes it, caught as the new mode
-// renders.
+// The menu is map mode's, so any change of mode closes it (see useModeChange).
 export function useStationMenu(
   draft: Draft | null,
   mode: EntryMode,
   markOpenWater: (row: string, openWater: boolean) => void,
 ) {
   const [place, setPlace] = useState<StationMenuPlace | null>(null)
-  const [shownMode, setShownMode] = useState(mode)
-  if (shownMode !== mode) {
-    setShownMode(mode)
-    setPlace(null)
-  }
+  useModeChange(mode, () => setPlace(null))
   const menu = stationMenu(draft, place)
 
   return {

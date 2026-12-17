@@ -14,7 +14,7 @@ import { useLeaveWarning } from '../unsaved/leaveWarning'
 import { useArrowPanel } from './arrowPanelState'
 import { useEntryMode } from './entryMode'
 import { placeMessages, unreadableEntries } from './messages'
-import { useHoverEndsWithMode } from './modeHover'
+import { useModeChange } from './modeChange'
 import { useRowFocus } from './rowFocus'
 import { comparisonText, toDraft, toRequest } from './segmentDraft'
 import { useSegmentEditing } from './segmentEditing'
@@ -53,7 +53,9 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
       arrowPanel.panel?.shotRow ??
       null,
   )
-  useHoverEndsWithMode(mode.mode, rowFocus.hoverEnded)
+  // A switch of mode takes away the segment map or the rows the pointer was over, before they can report it leaving, so
+  // the hover would otherwise outlive them, and win over the focused row in the other mode.
+  useModeChange(mode.mode, rowFocus.hoverEnded)
   // The entries as the screen opened with them, to tell whether there are unsaved changes.
   const [openedEntries, setOpenedEntries] = useState<string | null>(null)
   const [notFound, setNotFound] = useState(false)

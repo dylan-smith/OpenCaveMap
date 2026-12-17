@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ShotType } from '../api'
 import type { Point } from '../map/stationPositions'
 import type { EntryMode } from './entryMode'
+import { useModeChange } from './modeChange'
 import { mapTargetRow } from './rowFocus'
 import { shotLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
@@ -37,9 +38,7 @@ export type MenuContents = NonNullable<ReturnType<typeof shotMenu>>
 // menu's shot to the type its item sets, through changeType (see updateShotType), and closes the menu. arrowChosen
 // adds an arrow to the menu's shot at that fraction, through addArrow, with where the menu was opened, where the
 // arrow's panel opens, and closes the menu. closed closes it with no
-// change. The menu is map mode's, so any change of mode closes it, by any route, as a narrowed screen does: the switch
-// takes the menu away before it can report closing. As with the hover (see useHoverEndsWithMode), the change is caught
-// as the new mode renders.
+// change. The menu is map mode's, so any change of mode closes it (see useModeChange).
 export function useShotMenu(
   draft: Draft | null,
   mode: EntryMode,
@@ -47,11 +46,7 @@ export function useShotMenu(
   addArrow: (row: string, position: number, at: Point) => void,
 ) {
   const [place, setPlace] = useState<MenuPlace | null>(null)
-  const [shownMode, setShownMode] = useState(mode)
-  if (shownMode !== mode) {
-    setShownMode(mode)
-    setPlace(null)
-  }
+  useModeChange(mode, () => setPlace(null))
   const menu = shotMenu(draft, place)
 
   return {
