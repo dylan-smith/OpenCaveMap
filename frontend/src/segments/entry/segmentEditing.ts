@@ -74,13 +74,11 @@ export function useSegmentEditing() {
     clearShotMessages(key, Object.keys(changes))
   }
 
-  // The change map mode's shot menu makes, which clears the type's message, as a shot row's menu does, only where
-  // it changes the draft.
+  // The change map mode's shot menu makes, changing the draft only where the shot's type differs.
   function updateShotType(key: string, type: ShotType) {
     const changed = draft && changeShotType(draft, key, type)
     if (changed !== draft) {
       setDraft(changed)
-      clearShotMessages(key, ['type'])
     }
   }
 
