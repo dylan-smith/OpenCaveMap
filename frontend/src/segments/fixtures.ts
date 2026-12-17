@@ -111,6 +111,18 @@ export function savedSegment(unitSystem = 'metric') {
   }
 }
 
+// Saved segment 3, with station 3.1 in open water.
+export function segmentInOpenWater() {
+  const segment = savedSegment()
+  return {
+    ...segment,
+    stations: segment.stations.map((station, index) => ({
+      ...station,
+      openWater: index === 1,
+    })),
+  }
+}
+
 // Saved segment 3, with shot 3.2 holding a white arrow halfway along it, pointing towards station 3.2.
 export function segmentWithArrow() {
   const segment = savedSegment()

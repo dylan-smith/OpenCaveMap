@@ -93,10 +93,11 @@ describe('marking a shot’s type from the segment map in map mode', () => {
     })
   })
 
-  it('opens nothing on a click on a station', async () => {
+  it('opens nothing on a click on empty space', async () => {
     await openInMapMode()
 
-    await clickOn(stationAt(1))
+    // The drawing's corner, beyond the margin it keeps around the stations, and so out of reach of them and the shots.
+    await clickOn({ clientX: 1, clientY: 1 })
 
     expect(screen.queryByRole('menu')).toBeNull()
     expect(inMapMode()).toBe(true)

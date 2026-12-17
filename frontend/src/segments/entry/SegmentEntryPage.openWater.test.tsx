@@ -11,6 +11,7 @@ import {
   mockApi,
   openSavedSegment,
   savedSegment,
+  segmentInOpenWater,
   wideScreen,
   wouldPrompt,
 } from '../fixtures'
@@ -32,18 +33,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.clearAllMocks()
 })
-
-// Saved segment 3, with station 3.1 in open water.
-function segmentInOpenWater() {
-  const segment = savedSegment()
-  return {
-    ...segment,
-    stations: segment.stations.map((station, index) => ({
-      ...station,
-      openWater: index === 1,
-    })),
-  }
-}
 
 describe('marking a station as in open water from its row in edit mode', () => {
   it('marks a station from its row’s menu, showing its chip and its disc at once, and saves it so', async () => {
