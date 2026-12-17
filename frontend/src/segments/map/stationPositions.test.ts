@@ -8,7 +8,10 @@ function oneShot(
   azimuth: number | null,
   depthChange: number | null = 0,
 ): PositionReadings {
-  return { depths: [0, depthChange], shots: [{ distance, azimuth }] }
+  return {
+    stations: [{ depth: 0 }, { depth: depthChange }],
+    shots: [{ distance, azimuth }],
+  }
 }
 
 // Positions to 9 decimals, so a sine that is nearly zero compares as zero.
@@ -109,7 +112,7 @@ describe('stationPositions', () => {
 
   it('places each shot from the end of the one before', () => {
     const readings = {
-      depths: [0, 0, 0, 0],
+      stations: [{ depth: 0 }, { depth: 0 }, { depth: 0 }, { depth: 0 }],
       shots: [
         { distance: 10, azimuth: 90 },
         { distance: 5, azimuth: 0 },
@@ -127,7 +130,7 @@ describe('stationPositions', () => {
 
   it('carries on past an impossible shot', () => {
     const readings = {
-      depths: [0, 20, 20],
+      stations: [{ depth: 0 }, { depth: 20 }, { depth: 20 }],
       shots: [
         { distance: 5, azimuth: 90 },
         { distance: 3, azimuth: 0 },
@@ -146,7 +149,7 @@ describe('stationPositions', () => {
     [
       'a blank distance',
       {
-        depths: [0, 0, 0],
+        stations: [{ depth: 0 }, { depth: 0 }, { depth: 0 }],
         shots: [
           { distance: 10, azimuth: 90 },
           { distance: null, azimuth: 0 },
@@ -156,7 +159,7 @@ describe('stationPositions', () => {
     [
       'an unreadable distance',
       {
-        depths: [0, 0, 0],
+        stations: [{ depth: 0 }, { depth: 0 }, { depth: 0 }],
         shots: [
           { distance: 10, azimuth: 90 },
           { distance: Number.NaN, azimuth: 0 },
@@ -166,7 +169,7 @@ describe('stationPositions', () => {
     [
       'a blank azimuth',
       {
-        depths: [0, 0, 0],
+        stations: [{ depth: 0 }, { depth: 0 }, { depth: 0 }],
         shots: [
           { distance: 10, azimuth: 90 },
           { distance: 5, azimuth: null },
@@ -176,7 +179,7 @@ describe('stationPositions', () => {
     [
       'an unreadable azimuth',
       {
-        depths: [0, 0, 0],
+        stations: [{ depth: 0 }, { depth: 0 }, { depth: 0 }],
         shots: [
           { distance: 10, azimuth: 90 },
           { distance: 5, azimuth: Number.NaN },
@@ -186,7 +189,7 @@ describe('stationPositions', () => {
     [
       'a blank depth at its far end',
       {
-        depths: [0, 0, null],
+        stations: [{ depth: 0 }, { depth: 0 }, { depth: null }],
         shots: [
           { distance: 10, azimuth: 90 },
           { distance: 5, azimuth: 0 },
@@ -196,7 +199,7 @@ describe('stationPositions', () => {
     [
       'an unreadable depth at its far end',
       {
-        depths: [0, 0, Number.NaN],
+        stations: [{ depth: 0 }, { depth: 0 }, { depth: Number.NaN }],
         shots: [
           { distance: 10, azimuth: 90 },
           { distance: 5, azimuth: 0 },
@@ -212,7 +215,7 @@ describe('stationPositions', () => {
 
   it('places nothing past the first shot that can’t be placed, even where later shots could be', () => {
     const readings = {
-      depths: [0, null, 0, 0],
+      stations: [{ depth: 0 }, { depth: null }, { depth: 0 }, { depth: 0 }],
       shots: [
         { distance: 10, azimuth: 90 },
         { distance: 5, azimuth: 0 },
@@ -226,21 +229,30 @@ describe('stationPositions', () => {
   it.each<[string, PositionReadings]>([
     [
       'nothing is typed',
-      { depths: [null, null], shots: [{ distance: null, azimuth: null }] },
+      {
+        stations: [{ depth: null }, { depth: null }],
+        shots: [{ distance: null, azimuth: null }],
+      },
     ],
     [
       'only the first depth is typed',
-      { depths: [3, null], shots: [{ distance: 10, azimuth: 90 }] },
+      {
+        stations: [{ depth: 3 }, { depth: null }],
+        shots: [{ distance: 10, azimuth: 90 }],
+      },
     ],
     [
       'only the first depth is missing',
-      { depths: [null, 3], shots: [{ distance: 10, azimuth: 90 }] },
+      {
+        stations: [{ depth: null }, { depth: 3 }],
+        shots: [{ distance: 10, azimuth: 90 }],
+      },
     ],
   ])('places the first station alone when %s', (_, readings) => {
     expect(stationPositions(readings)).toEqual([{ x: 0, y: 0 }])
   })
 
   it('places nothing for a segment with no stations', () => {
-    expect(stationPositions({ depths: [], shots: [] })).toEqual([])
+    expect(stationPositions({ stations: [], shots: [] })).toEqual([])
   })
 })

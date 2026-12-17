@@ -144,7 +144,7 @@ function SegmentMap({
     >
       {points.map(
         (point, index) =>
-          readings.openWater[index] && (
+          readings.stations[index].openWater && (
             <circle
               key={index}
               data-testid="segment-map-open-water"

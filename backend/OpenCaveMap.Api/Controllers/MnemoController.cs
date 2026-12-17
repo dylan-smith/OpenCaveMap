@@ -60,7 +60,7 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
                 recording.Date,
                 recording.Shots.Count,
                 LengthUnits.FromMetres(recording.Shots.Sum(shot => shot.Length), projectUnitSystem),
-                readings.Depths.Max(),
+                readings.Stations.Max(station => station.Depth),
                 projectUnitSystem,
                 imported.Contains(RecordingFingerprints.Of(recording)),
                 readings);
