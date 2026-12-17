@@ -14,9 +14,9 @@ name: Update PR Branches
 #
 # The merge is pushed with AUTOMERGE_TOKEN, so it is a push to the PR's branch that starts this workflow again,
 # on that branch: that is how an update reaches the whole stack, a PR at a time. Nothing loops, because a run
-# pushes only a merge commit that changes the branch, and a branch that already has its base pushes nothing.
-# Each push goes one step up the stack, which ends. Even two PRs based on each other's branches settle: the second
-# merge is a fast-forward to a commit both branches have.
+# pushes a branch only when the merge moved it (a merge commit, or a fast-forward), and a branch that already has
+# its base pushes nothing. Each push goes one step up the stack, which ends. Even two PRs based on each other's
+# branches settle: the second merge is a fast-forward to the first's commit, which the first branch already has.
 #
 # Fork PRs are skipped (their branches can't be pushed to), as are Dependabot's, which dependabot-rebase.yml
 # keeps up to date, and a PR whose branch is main, which this never pushes.
@@ -25,16 +25,17 @@ name: Update PR Branches
 # test its resolution. That's only safe because it only ever runs on branches in this repository.
 #
 # The PR trigger is pull_request_target, not pull_request, for two reasons. It runs main's copy of this file,
-# as a push to main does, so a PR can't change what runs with the secrets. And it runs for a PR that conflicts
-# with main, which pull_request doesn't, since there is no merge commit to run on. It gives a fork's PR the
-# secrets as well, so the fork check in list-prs-behind-base.sh is what keeps the update job from one: never
+# as a push to main does, so a fork's PR can't change what runs with the secrets. And it runs for a PR that
+# conflicts with main, which pull_request doesn't, since there is no merge commit to run on. It gives a fork's PR
+# the secrets as well, so the fork check in list-prs-behind-base.sh is what keeps the update job from one: never
 # check out or run a PR's code in a job that check doesn't guard.
 #
-# A push to any other branch runs that branch's own copy of this file, and its scripts, with the secrets. That
-# opens nothing new. Only someone with write access can push a branch here: a fork can't, and Dependabot's
-# branches are left out below. Anyone who can push a branch can already run their own code with this
-# repository's secrets, through a workflow of their own on that branch or the pull_request run of ci.yml.
-# What a fork can reach is unchanged: it gets only the pull_request_target run, from main's copy.
+# A push to a branch other than main is different: it runs that branch's own copy of this file, and its scripts,
+# with the secrets, so whoever pushes the branch decides what runs. That opens nothing new. Only someone with
+# write access can push a branch here: a fork can't, and Dependabot's branches are left out below. Anyone who can
+# push a branch can already run their own code with this repository's secrets, through a workflow of their own on
+# that branch or the pull_request run of ci.yml. What a fork can reach is unchanged: it gets only the
+# pull_request_target run, from main's copy.
 #
 # Requires these Actions secrets (Settings > Secrets > Actions):
 # - CLAUDE_CODE_OAUTH_TOKEN: from `claude setup-token`.
@@ -98,8 +99,8 @@ jobs:
       fail-fast: false
       matrix:
         pr: ${{ fromJSON(needs.list.outputs.prs) }}
-    # A newer base, or the PR being reopened, makes an older update of the same PR stale. Nothing is pushed
-    # until the last step, so cancelling one partway through leaves the branch as it was.
+    # A newer base, or the PR being reopened or retargeted, makes an older update of the same PR stale. Nothing is
+    # pushed until the last step, so cancelling one partway through leaves the branch as it was.
     concurrency:
       group: update-pr-branch-${{ matrix.pr.number }}
       cancel-in-progress: true
@@ -123,18 +124,34 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
+      # The base is deleted when its own PR merges, which can happen after the list job ran. GitHub then retargets
+      # this PR to the merged PR's base, and an update from that base takes over, so this one ends here
+      - name: Check ${{ env.BASE }} still exists
+        id: base
+        env:
+          PR_NUMBER: ${{ matrix.pr.number }}
+        run: |
+          if git rev-parse -q --verify "origin/$BASE" >/dev/null; then
+            echo "exists=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "::notice::$BASE is gone, so PR #$PR_NUMBER isn't updated from it. GitHub retargets the PR to the base of the PR that merged, and the update from that base takes over."
+            echo "exists=false" >>"$GITHUB_OUTPUT"
+          fi
+
       # The PR branch's own copies may be older than the base's, missing, or part of the conflict. The base's are
       # the ones that go with this run's copy of the workflow
       - name: Take the scripts from ${{ env.BASE }}
+        if: steps.base.outputs.exists == 'true'
         run: |
           mkdir "$RUNNER_TEMP/scripts"
-          for script in merge-base-into-branch check-merge-resolved; do
+          for script in update-branch-from-base check-merge-resolved; do
             git show "origin/$BASE:.github/scripts/$script.sh" > "$RUNNER_TEMP/scripts/$script.sh"
           done
 
       - name: Merge ${{ env.BASE }}
         id: merge
-        run: bash "$RUNNER_TEMP/scripts/merge-base-into-branch.sh"
+        if: steps.base.outputs.exists == 'true'
+        run: bash "$RUNNER_TEMP/scripts/update-branch-from-base.sh"
 
       - name: Setup .NET
         if: steps.merge.outputs.result == 'conflicts'
@@ -197,7 +214,7 @@ jobs:
       # Not forced, so it fails rather than overwrite a commit pushed to the branch since the checkout
       - name: Push
         id: push
-        if: steps.merge.outputs.result != 'current'
+        if: steps.merge.outputs.result == 'merged' || steps.merge.outputs.result == 'conflicts'
         run: git push origin "HEAD:refs/heads/$BRANCH"
 
       # Only when Claude ran and its merge wasn't pushed. Not when the push is what failed: the merge was

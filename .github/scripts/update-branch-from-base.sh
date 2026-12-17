@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Merges origin/$BASE (the pull request's base branch) into the checked-out branch and writes what happened to the
-# `result` step output: `current` (the branch already had the base), `merged` (a merge commit was made) or
+# `result` step output: `current` (the branch already had the base), `merged` (the branch moved, by a merge commit or
+# a fast-forward) or
 # `conflicts` (the merge is left in progress for the conflicts to be resolved, and the `conflicted` output lists
 # the files, one per line). Also writes the commit the branch was at to `before`.
 set -euo pipefail
