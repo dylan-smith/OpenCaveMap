@@ -1,8 +1,5 @@
-import { dragDown, dragGesture } from './drag'
-import type { DragGesture, DragPress } from './drag'
 import { nearestPoint } from './nearestPoint'
-import { pointerTarget } from './pointerTarget'
-import type { ArrowAt, UnsurveyedLineAt } from './pointerTarget'
+import type { ArrowAt } from './pointerTarget'
 import type { Point } from './stationPositions'
 
 // Where a dragged arrow goes: shot, the shot's index along the segment counting from 0, and position, the fraction along
@@ -26,102 +23,29 @@ export type DraggableArrow = ArrowAt & { start: ArrowStart }
 // An arrow a press has taken: its key, where it was, and how far its centre was from the pointer, in the drawing's units.
 export type ArrowGrab = { arrow: string; start: ArrowStart; offset: Point }
 
-// A press on the drawing (see DragPress), with the arrow it drags, or null for one that pans and zooms.
-export type ArrowPress = DragPress & { grab: ArrowGrab | null }
-
 // Where an arrow dragged to a point goes, given where each station is drawn, both in the drawing's units: the point on
 // the surveyed line nearest it (see nearestPoint). So near a station two shots share, the arrow is on whichever of them
 // the point is nearer. Null where no shot is drawn.
-export function arrowDrop(point: Point, points: Point[]): ArrowDrop | null {
+function arrowDrop(point: Point, points: Point[]): ArrowDrop | null {
   const nearest = nearestPoint(point, points)
   return nearest && { shot: nearest.shot, position: nearest.position }
 }
 
-// The arrow a press takes, given where the pointer is, in the drawing's units, or null for a drawing that isn't shown,
-// and where the stations, the arrows and the unsurveyed lines are drawn: the arrow the pointer is over (see
-// pointerTarget), with how far its centre is from the pointer. Null where it isn't over one, as where an unsurveyed
-// line nearer the pointer wins it.
-export function grabbedArrow(
-  pointer: Point | null,
+// What a press on an arrow takes, given where the pointer is: the arrow, with how far its centre is from the pointer.
+export function arrowGrab(pointer: Point, arrow: DraggableArrow): ArrowGrab {
+  return {
+    arrow: arrow.key,
+    start: arrow.start,
+    offset: { x: arrow.x - pointer.x, y: arrow.y - pointer.y },
+  }
+}
+
+// Where a drag of an arrow drops it with the pointer at a point: where its centre would be, kept as far from the
+// pointer as it was when taken (see arrowDrop), so it moves by what the pointer moved.
+export function arrowDragged(
+  { offset }: ArrowGrab,
+  pointer: Point,
   points: Point[],
-  arrows: DraggableArrow[],
-  unsurveyedLines: UnsurveyedLineAt[] = [],
-): ArrowGrab | null {
-  const target =
-    pointer && pointerTarget(pointer, points, arrows, unsurveyedLines)
-  const arrow =
-    target && 'arrow' in target
-      ? arrows.find((found) => found.key === target.arrow)
-      : undefined
-  return pointer && arrow
-    ? {
-        arrow: arrow.key,
-        start: arrow.start,
-        offset: { x: arrow.x - pointer.x, y: arrow.y - pointer.y },
-      }
-    : null
-}
-
-// The press after a pointer goes down on the drawing, given the arrow it lands on, or null for none, or null where the
-// pointer neither starts a press nor joins the one under way. canPan is whether a mouse or pen can pan the view, and
-// takesArrows whether a drag can move an arrow. A pointer down on an arrow, where arrows can be moved, starts a press
-// that drags it, at any zoom. Otherwise a press starts as dragDown says. A second finger that joins a press drags no
-// arrow: before the arrow has moved it turns the press into a pan and zoom, and once it has moved it is left out.
-export function pressDown(
-  press: ArrowPress | null,
-  { canPan, takesArrows }: { canPan: boolean; takesArrows: boolean },
-  grab: ArrowGrab | null,
-  pointer: { pointerId: number; pointerType: string; button: number },
-  at: Point,
-): ArrowPress | null {
-  if (press === null) {
-    const taken = takesArrows ? grab : null
-    const next = dragDown(null, taken !== null || canPan, pointer, at)
-    return next && { ...next, grab: taken }
-  }
-  if (press.grab !== null && press.dragging) {
-    return null
-  }
-  const next = dragDown(press, canPan, pointer, at)
-  return next && { ...next, grab: null }
-}
-
-// What a move of a press past the drag threshold does: pans or pinches the view (see dragGesture), or, for a press that
-// drags an arrow, drops it where its centre would be, kept as far from the pointer as it was when taken (see
-// arrowDrop), so it moves by what the pointer moved. inDrawing takes a point on the page into the drawing's units, and
-// gives null for a drawing that isn't shown. Null for nothing to do.
-export function pressMove(
-  press: ArrowPress,
-  inDrawing: (point: Point) => Point | null,
-  points: Point[],
-):
-  | { gesture: NonNullable<DragGesture> }
-  | { arrow: string; drop: ArrowDrop; start: ArrowStart }
-  | null {
-  if (press.grab === null) {
-    const gesture = dragGesture(press, inDrawing)
-    return gesture && { gesture }
-  }
-  const pointer = inDrawing(press.pointers[0].at)
-  const { arrow, start, offset } = press.grab
-  const drop =
-    pointer &&
-    arrowDrop({ x: pointer.x + offset.x, y: pointer.y + offset.y }, points)
-  return drop && { arrow, drop, start }
-}
-
-// What a pointer cancelled, or that loses the drawing's capture, puts back: the arrow its press drags and where it was,
-// once the arrow has moved. Null for a press that drags no arrow or hasn't moved, and for a pointer that isn't its.
-export function pressPutBack(
-  press: ArrowPress | null,
-  pointerId: number,
-): { arrow: string; start: ArrowStart } | null {
-  if (
-    !press?.grab ||
-    !press.dragging ||
-    !press.pointers.some((pointer) => pointer.pointerId === pointerId)
-  ) {
-    return null
-  }
-  return { arrow: press.grab.arrow, start: press.grab.start }
+): ArrowDrop | null {
+  return arrowDrop({ x: pointer.x + offset.x, y: pointer.y + offset.y }, points)
 }

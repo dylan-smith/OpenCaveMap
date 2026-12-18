@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import type { MouseEvent, PointerEvent } from 'react'
-import { grabbedArrow } from './arrowDrag'
 import type { DraggableArrow } from './arrowDrag'
+import { grabbed } from './mapPress'
 import {
   clickedTarget,
   drawingPoint,
@@ -10,10 +10,11 @@ import {
   pointerTarget,
   sameTarget,
 } from './pointerTarget'
-import type { SegmentMapTarget, UnsurveyedLineAt } from './pointerTarget'
+import type { SegmentMapTarget } from './pointerTarget'
 import type { SegmentMapDrag } from './segmentMapDrag'
 import { shotFraction } from './shotFraction'
 import type { Point } from './stationPositions'
+import type { DraggableUnsurveyedLine } from './unsurveyedLineDrag'
 import type { PlacingPointer } from './unsurveyedLinePlacing'
 
 // Where a pointer that hovers rests on the drawing, in pixels on the page, while it is over it and not dragging.
@@ -30,10 +31,10 @@ export type SegmentMapPointerCallbacks = {
 }
 
 // What the pointer can be over on a segment map besides its stations and shots, in the order drawn (see pointerTarget):
-// the arrows, which a drag can take, and the unsurveyed lines.
+// the arrows and the unsurveyed lines, each of which a drag can take.
 export type SegmentMapItems = {
   arrows: DraggableArrow[]
-  unsurveyedLines: UnsurveyedLineAt[]
+  unsurveyedLines: DraggableUnsurveyedLine[]
 }
 
 // Reports the arrow, unsurveyed line, station or shot the pointer is over on a segment map (see pointerTarget), from
@@ -41,9 +42,10 @@ export type SegmentMapItems = {
 // leaves the drawing. items are the arrows and unsurveyed lines the pointer can be over, and none leaves the pointer to
 // the stations and shots under them. A touch reports nothing (see hovers). As the stations move under a pointer that rests on the
 // drawing, as they do in a zoom's transition, what is under it is found again each time they are drawn. With a drag
-// (see useSegmentMapDrag) the drawing passes its presses to it as well, each with the arrow it takes, if any, and
-// reports hover's end as a drag starts and nothing during it, so no tooltip shows while an arrow is dragged, until the
-// pointer next moves after it. A click or tap is found as hover finds it (see
+// (see useSegmentMapDrag) the drawing passes its presses to it as well, each with the arrow or unsurveyed line it
+// takes, if any (see grabbed), and reports hover's end as a drag starts, so no tooltip shows while it drags, until the
+// pointer next moves after it. During a drag of an unsurveyed line it reports the shot the drag highlights as hover,
+// and hover's end as the drag ends. A click or tap is found as hover finds it (see
 // clickedTarget): onArrowClick reports one on an arrow, onUnsurveyedLineClick one on an unsurveyed line, and
 // onStationClick one on a station, each with where on the page the pointer was, and onShotClick one on a shot, with where the pointer was and the fraction along the shot nearest it
 // (see shotFraction). A touch reports them too, though it doesn't hover. With no callbacks and no drag the drawing gets
@@ -107,6 +109,14 @@ export function useSegmentMapPointer(
 
   function reportAt(resting: Resting) {
     report(targetAt(resting))
+  }
+
+  // As a pointer of a drag is lifted or cancelled: the shot a drag of an unsurveyed line highlighted is no longer
+  // highlighted, and hover is found again as the pointer next moves.
+  function endDragHighlight() {
+    if (dragged.current) {
+      report(undefined)
+    }
   }
 
   // After each drawing, as the points may have moved under the pointer. A target that hasn't changed reports nothing.
@@ -186,10 +196,11 @@ export function useSegmentMapPointer(
   }
   return {
     onPointerMove: (event: PointerEvent<SVGSVGElement>) => {
-      if (drag?.move(event)) {
+      const step = drag?.move(event)
+      if (step) {
         dragged.current = true
         resting.current = null
-        report(undefined)
+        report(step.highlight)
         return
       }
       if (!hovers(event.pointerType)) {
@@ -240,20 +251,24 @@ export function useSegmentMapPointer(
           at: pagePoint(event),
         })
         if (
-          drag.down(
-            event,
-            grabbedArrow(pointer, points, arrows, unsurveyedLines),
-          )
+          drag.down(event, grabbed(pointer, points, arrows, unsurveyedLines))
         ) {
           dragged.current = false
         }
       },
-      onPointerUp: drag.up,
-      onPointerCancel: drag.cancel,
+      onPointerUp: (event: PointerEvent<SVGSVGElement>) => {
+        drag.up(event)
+        endDragHighlight()
+      },
+      onPointerCancel: (event: PointerEvent<SVGSVGElement>) => {
+        drag.cancel(event)
+        endDragHighlight()
+      },
       // Only the drawing's own loss: a touch is captured by the dot or line it lands on, which loses it to the drawing.
       onLostPointerCapture: (event: PointerEvent<SVGSVGElement>) => {
         if (event.target === event.currentTarget) {
           drag.cancel(event)
+          endDragHighlight()
         }
       },
     }),

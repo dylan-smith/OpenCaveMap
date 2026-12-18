@@ -86,6 +86,7 @@ function SegmentEntry({
                 arrowPanel={arrowPanel}
                 unsurveyedLinePanel={unsurveyedLinePanel}
                 arrowMoves={editing.arrowMoves}
+                unsurveyedLineMoves={editing.unsurveyedLineMoves}
                 onUnsurveyedLinePlaced={editing.placeUnsurveyedLine}
                 saving={saving}
                 deleting={deleting}

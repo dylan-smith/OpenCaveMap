@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { ShotType } from '../api'
 import type { ArrowMoves } from '../map/arrowDrag'
 import type { PlacedUnsurveyedLine } from '../map/placingSteps'
+import type { UnsurveyedLineMoves } from '../map/unsurveyedLineDrag'
 import {
   addLineMarker,
   changeLineMarker,
@@ -35,6 +36,7 @@ import { useStationChange } from './stationChange'
 import {
   addUnsurveyedLine,
   changeUnsurveyedLineNote,
+  moveUnsurveyedLine,
   removeUnsurveyedLine,
 } from './unsurveyedLineDraft'
 
@@ -127,6 +129,14 @@ export function useSegmentEditing() {
     setDraft((previous) => previous && addUnsurveyedLine(previous, line))
   }
 
+  // The changes a drag of an unsurveyed line on map mode's segment map makes (see moveUnsurveyedLine).
+  const unsurveyedLineMoves: UnsurveyedLineMoves = {
+    moved: (key, to, from) =>
+      setDraft(
+        (previous) => previous && moveUnsurveyedLine(previous, key, to, from),
+      ),
+  }
+
   // The changes an unsurveyed line's panel makes (see useUnsurveyedLinePanel).
   function changeUnsurveyedLine(key: string, note: string) {
     setDraft(
@@ -199,6 +209,7 @@ export function useSegmentEditing() {
     arrowMoves,
     removeArrow,
     placeUnsurveyedLine,
+    unsurveyedLineMoves,
     changeUnsurveyedLine,
     removeUnsurveyedLine: removeUnsurveyed,
     addShotAndStation,

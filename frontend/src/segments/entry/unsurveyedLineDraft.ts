@@ -1,5 +1,6 @@
 import type { UnsurveyedLine, UnsurveyedLineRequest } from '../api'
 import type { PlacedUnsurveyedLine } from '../map/placingSteps'
+import type { UnsurveyedLineFrom } from '../map/unsurveyedLineDrag'
 import type { MapUnsurveyedLine } from '../map/unsurveyedLinePlace'
 import type { Draft } from './segmentDraft'
 
@@ -102,6 +103,60 @@ export function changeUnsurveyedLineNote(
   }
   return withShotUnsurveyedLines(draft, found.shot, (lines) =>
     lines.map((line) => (line.key === key ? { ...line, note } : line)),
+  )
+}
+
+// Moves or re-aims the unsurveyed line with this key to where a drag left it, given where the drag took it from (see
+// unsurveyedLineDragged). Off its own shot it keeps its place among the others there. Onto another shot it is added
+// after the others there, except on the shot the drag took it from, where it goes back to its place among them, so a
+// drag away and back leaves the draft as it was. It keeps its id and note, so a saved one moved to another shot is
+// saved there. A move to where it already is, of an unsurveyed line that has gone, or to a shot the draft doesn't have,
+// leaves the draft as it was. A cancelled drag is put back by a move to where it was.
+export function moveUnsurveyedLine(
+  draft: Draft,
+  key: string,
+  {
+    shot,
+    position,
+    offsetDistance,
+    offsetDirection,
+    direction,
+  }: PlacedUnsurveyedLine,
+  from: UnsurveyedLineFrom,
+): Draft {
+  const found = findUnsurveyedLine(draft, key)
+  if (found === null || draft.shots[shot] === undefined) {
+    return draft
+  }
+  const { line } = found
+  if (
+    found.shot === shot &&
+    line.position === position &&
+    line.offsetDistance === offsetDistance &&
+    line.offsetDirection === offsetDirection &&
+    line.direction === direction
+  ) {
+    return draft
+  }
+  const moved = {
+    ...line,
+    position,
+    offsetDistance,
+    offsetDirection,
+    direction,
+  }
+  if (found.shot === shot) {
+    return withShotUnsurveyedLines(draft, shot, (lines) =>
+      lines.map((each) => (each.key === key ? moved : each)),
+    )
+  }
+  const taken = withShotUnsurveyedLines(draft, found.shot, (lines) =>
+    lines.filter((each) => each.key !== key),
+  )
+  return withShotUnsurveyedLines(taken, shot, (lines) =>
+    shot === from.shot
+      ? [...lines.slice(0, from.order), moved, ...lines.slice(from.order)]
+      : [...lines, moved],
   )
 }
 
