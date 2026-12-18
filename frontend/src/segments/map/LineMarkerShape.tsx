@@ -8,8 +8,8 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 const cookieRadius = 6
 
 // A REM's length along its shot and its width across it, about the size of an arrowhead.
-const remLength = 14
-const remWidth = 7
+const remLength = 16
+const remWidth = 8
 
 // A line marker on the segment map, at its place and turned to its rotation (see lineMarkerPlace), in the shape of its
 // type: an arrow as an arrowhead, a cookie as a circle and a REM as a rectangle with its long side along the shot, each
