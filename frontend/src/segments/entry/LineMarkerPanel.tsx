@@ -8,16 +8,17 @@ import RadioGroup from '@mui/material/RadioGroup'
 import TextField from '@mui/material/TextField'
 import { useId } from 'react'
 import type { LineMarkerColor, LineMarkerDirection } from '../api'
-import { arrowColors } from '../map/arrowColors'
-import type { PanelContents } from './arrowPanelState'
-import { colorChoices } from './arrowWording'
+import { lineMarkerColors } from '../map/lineMarkerColors'
 import type { LineMarkerChange } from './lineMarkerDraft'
+import type { PanelContents } from './lineMarkerPanelState'
+import { colorChoices } from './lineMarkerWording'
 import MapItemPanel from './MapItemPanel'
 
-// An arrow's panel, open at the arrow on the segment map (see MapItemPanel): headed with the shot it is on, and holding
-// its direction, as the two stations it can point towards, its color, from the fixed list, each shown with a swatch,
-// and its note. Each change is reported as it is made.
-function ArrowPanel({
+// A line marker's panel, open at the line marker on the segment map (see MapItemPanel): headed with its type and the
+// shot it is on, and holding an arrow's direction, as the two stations it can point towards, its color, from the fixed
+// list, each shown with a swatch, and its note. A cookie or a REM has no direction. Each change is reported as it is
+// made.
+function LineMarkerPanel({
   panel,
   onChange,
   onRemove,
@@ -37,27 +38,29 @@ function ArrowPanel({
         onRemove={onRemove}
         onClose={onClose}
       >
-        <FormControl>
-          <FormLabel id={directionId}>Direction</FormLabel>
-          <RadioGroup
-            aria-labelledby={directionId}
-            value={panel.direction}
-            onChange={(event) =>
-              onChange({
-                direction: event.target.value as LineMarkerDirection,
-              })
-            }
-          >
-            {panel.directions.map((choice) => (
-              <FormControlLabel
-                key={choice.value}
-                value={choice.value}
-                control={<Radio size="small" />}
-                label={choice.label}
-              />
-            ))}
-          </RadioGroup>
-        </FormControl>
+        {panel.direction && (
+          <FormControl>
+            <FormLabel id={directionId}>Direction</FormLabel>
+            <RadioGroup
+              aria-labelledby={directionId}
+              value={panel.direction.value}
+              onChange={(event) =>
+                onChange({
+                  direction: event.target.value as LineMarkerDirection,
+                })
+              }
+            >
+              {panel.direction.choices.map((choice) => (
+                <FormControlLabel
+                  key={choice.value}
+                  value={choice.value}
+                  control={<Radio size="small" />}
+                  label={choice.label}
+                />
+              ))}
+            </RadioGroup>
+          </FormControl>
+        )}
         <TextField
           select
           label="Color"
@@ -80,8 +83,8 @@ function ArrowPanel({
                   verticalAlign: 'middle',
                   borderRadius: 0.5,
                   border: 1,
-                  bgcolor: arrowColors[choice.value].fill,
-                  borderColor: arrowColors[choice.value].outline,
+                  bgcolor: lineMarkerColors[choice.value].fill,
+                  borderColor: lineMarkerColors[choice.value].outline,
                 }}
               />
               {choice.label}
@@ -99,4 +102,4 @@ function ArrowPanel({
   )
 }
 
-export default ArrowPanel
+export default LineMarkerPanel

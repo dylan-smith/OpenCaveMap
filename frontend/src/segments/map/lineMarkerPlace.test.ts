@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { arrowPlace, placedArrows } from './arrowPlace'
+import { lineMarkerPlace, placedLineMarkers } from './lineMarkerPlace'
 
 // The drawing's y runs down, so a shot drawn towards the top of it runs north, and a rotation of 90 points south.
 const origin = { x: 100, y: 100 }
 
-describe('arrowPlace', () => {
+describe('lineMarkerPlace', () => {
   it.each([
     [
       'halfway along a shot east, pointing to the station it runs to',
@@ -54,26 +54,38 @@ describe('arrowPlace', () => {
       90,
       { x: 100, y: 100, rotation: 180 },
     ],
-  ])('places an arrow %s', (_, to, position, direction, azimuth, expected) => {
-    const place = arrowPlace(origin, to, position, direction, azimuth)
-    expect(place.x).toBeCloseTo(expected.x)
-    expect(place.y).toBeCloseTo(expected.y)
-    expect(place.rotation).toBeCloseTo(expected.rotation)
-  })
+    [
+      'halfway along a shot south-west, with no direction, turned towards the station it runs to',
+      { x: 0, y: 200 },
+      0.5,
+      null,
+      225,
+      { x: 50, y: 150, rotation: 135 },
+    ],
+  ])(
+    'places a line marker %s',
+    (_, to, position, direction, azimuth, expected) => {
+      const place = lineMarkerPlace(origin, to, position, direction, azimuth)
+      expect(place.x).toBeCloseTo(expected.x)
+      expect(place.y).toBeCloseTo(expected.y)
+      expect(place.rotation).toBeCloseTo(expected.rotation)
+    },
+  )
 })
 
-describe('placedArrows', () => {
+describe('placedLineMarkers', () => {
   // Two shots are drawn, from three points; the third shot can't be.
   const points = [origin, { x: 200, y: 100 }, { x: 200, y: 200 }]
   const shots = [{ azimuth: 90 }, { azimuth: 180 }, { azimuth: null }]
 
-  it('places the arrows of the shots that are drawn, in the order given', () => {
+  it('places the line markers of the shots that are drawn, in the order given', () => {
     expect(
-      placedArrows(points, shots, [
+      placedLineMarkers(points, shots, [
         {
           key: 'a',
           shot: 1,
           position: 0.5,
+          type: 'arrow',
           direction: 'towardsTo',
           color: 'blue',
         },
@@ -81,6 +93,7 @@ describe('placedArrows', () => {
           key: 'b',
           shot: 2,
           position: 0.5,
+          type: 'arrow',
           direction: 'towardsTo',
           color: 'red',
         },
@@ -88,13 +101,15 @@ describe('placedArrows', () => {
           key: 'c',
           shot: 0,
           position: 0,
-          direction: 'towardsFrom',
+          type: 'cookie',
+          direction: null,
           color: 'white',
         },
       ]),
     ).toEqual([
       {
         key: 'a',
+        type: 'arrow',
         color: 'blue',
         start: { shot: 1, position: 0.5, order: 0 },
         x: 200,
@@ -103,11 +118,12 @@ describe('placedArrows', () => {
       },
       {
         key: 'c',
+        type: 'cookie',
         color: 'white',
         start: { shot: 0, position: 0, order: 0 },
         x: 100,
         y: 100,
-        rotation: 180,
+        rotation: 0,
       },
     ])
   })

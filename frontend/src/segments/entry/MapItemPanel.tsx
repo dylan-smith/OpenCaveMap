@@ -7,7 +7,7 @@ import { useId } from 'react'
 import type { ReactNode } from 'react'
 import type { Point } from '../map/stationPositions'
 
-// A panel on an item of the segment map, such as an arrow, open at a place on the page: headed with heading, which
+// A panel on an item of the segment map, such as a line marker, open at a place on the page: headed with heading, which
 // names it, then its children, then Remove, which reports onRemove, asking nothing. Escape or a click elsewhere closes
 // it, through onClose.
 function MapItemPanel({

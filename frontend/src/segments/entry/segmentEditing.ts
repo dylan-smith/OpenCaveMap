@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import type { ShotType } from '../api'
+import type { LineMarkerType, ShotType } from '../api'
 import type { SegmentMapMoves } from '../map/mapPress'
 import type { PlacedUnsurveyedLine } from '../map/placingSteps'
 import {
   addLineMarker,
   changeLineMarker,
   moveLineMarker,
-  newArrow,
-  removeLineMarker,
+  newLineMarker,
+  removeLineMarker as removeDraftLineMarker,
 } from './lineMarkerDraft'
 import type { LineMarkerChange } from './lineMarkerDraft'
 import {
@@ -24,7 +24,6 @@ import {
   changeStation,
   focusAfterRemoving,
   insertStationAfter,
-  markOpenWater,
   newShot,
   newStation,
   removeStationAt,
@@ -32,6 +31,8 @@ import {
 } from './segmentDraft'
 import type { Draft, DraftShot, DraftStation } from './segmentDraft'
 import { useStationChange } from './stationChange'
+import { markStation } from './stationMarks'
+import type { StationMark } from './stationMarks'
 import {
   addUnsurveyedLine,
   changeUnsurveyedLineNote,
@@ -89,32 +90,38 @@ export function useSegmentEditing() {
     }
   }
 
-  // Marks a station as in open water or unmarks it, as a station's menu does, changing the draft only where the value
-  // differs.
-  function updateOpenWater(key: string, openWater: boolean) {
-    const changed = draft && markOpenWater(draft, key, openWater)
+  // Marks a station as in open water or an end of line, or unmarks it, as a station's menu does, changing the draft only
+  // where the value differs.
+  function updateStationMark(key: string, mark: StationMark, value: boolean) {
+    const changed = draft && markStation(draft, key, mark, value)
     if (changed !== draft) {
       setDraft(changed)
     }
   }
 
-  // The change map mode's shot menu makes to add an arrow, a fraction along the shot with this row key. Returns the new
-  // arrow's key, so its panel can open on it.
-  function addArrow(shotKey: string, position: number) {
-    const arrow = newArrow(position)
-    setDraft((previous) => previous && addLineMarker(previous, shotKey, arrow))
-    return arrow.key
+  // The change map mode's shot menu makes to add a line marker of this type, a fraction along the shot with this row
+  // key. Returns the new line marker's key, so its panel can open on it.
+  function addNewLineMarker(
+    shotKey: string,
+    type: LineMarkerType,
+    position: number,
+  ) {
+    const lineMarker = newLineMarker(type, position)
+    setDraft(
+      (previous) => previous && addLineMarker(previous, shotKey, lineMarker),
+    )
+    return lineMarker.key
   }
 
-  // The changes an arrow's panel makes (see useArrowPanel).
-  function changeArrow(key: string, changes: LineMarkerChange) {
+  // The changes a line marker's panel makes (see useLineMarkerPanel).
+  function updateLineMarker(key: string, changes: LineMarkerChange) {
     setDraft((previous) => previous && changeLineMarker(previous, key, changes))
   }
 
-  // The changes a drag on map mode's segment map makes: of an arrow (see moveLineMarker), and of an unsurveyed line (see
-  // moveUnsurveyedLine).
+  // The changes a drag on map mode's segment map makes: of a line marker (see moveLineMarker), and of an unsurveyed line
+  // (see moveUnsurveyedLine).
   const mapMoves: SegmentMapMoves = {
-    arrow: {
+    lineMarker: {
       moved: (key, drop, start) =>
         setDraft(
           (previous) => previous && moveLineMarker(previous, key, drop, start),
@@ -128,8 +135,8 @@ export function useSegmentEditing() {
     },
   }
 
-  function removeArrow(key: string) {
-    setDraft((previous) => previous && removeLineMarker(previous, key))
+  function removeLineMarker(key: string) {
+    setDraft((previous) => previous && removeDraftLineMarker(previous, key))
   }
 
   // The change placing an unsurveyed line on map mode's segment map makes (see addUnsurveyedLine).
@@ -202,11 +209,11 @@ export function useSegmentEditing() {
     updateStation,
     updateShot,
     updateShotType,
-    updateOpenWater,
-    addArrow,
-    changeArrow,
+    updateStationMark,
+    addLineMarker: addNewLineMarker,
+    updateLineMarker,
     mapMoves,
-    removeArrow,
+    removeLineMarker,
     placeUnsurveyedLine,
     ...unsurveyedLineChanges,
     addShotAndStation,

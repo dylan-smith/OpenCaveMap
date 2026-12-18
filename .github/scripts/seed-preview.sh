@@ -5,7 +5,8 @@
 #
 # Each sample project has a unit system and a list of segments, so reviewers can see survey data straight away. A
 # segment has its survey date (one has none), name, note, and stations and shots with their readings and notes, and
-# each shot its type (one is a jump shot) and its line markers (a few shots have arrows, some with a note).
+# each shot its type (one is a jump shot) and its line markers (a few shots have arrows, cookies or REMs, some with a
+# note).
 # Readings are numbers in the project's unit system (feet for imperial, metres for metric), and each segment is sent
 # with it.
 #
@@ -61,7 +62,7 @@ for i in $(seq 0 $((count - 1))); do
   for j in $(seq 0 $((segment_count - 1))); do
     segment="$(jq -c ".[${i}] | .segments[${j}] + {unitSystem}" "${seed_file}" |
       send "segment $((j + 1)) of \"${name}\"" -X POST "${API_URL}/api/projects/${id}/segments")"
-    echo "  Added segment $(jq -r '"\(.number), \(.surveyDate // "no survey date"), \(.stations | length) stations, \([.shots[].lineMarkers[]] | length) arrows"' <<<"${segment}")"
+    echo "  Added segment $(jq -r '"\(.number), \(.surveyDate // "no survey date"), \(.stations | length) stations, \([.shots[].lineMarkers[]] | length) line markers"' <<<"${segment}")"
     segments=$((segments + 1))
   done
 done

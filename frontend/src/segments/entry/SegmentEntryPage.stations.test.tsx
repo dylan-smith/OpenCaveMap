@@ -136,7 +136,12 @@ describe('inserting and removing stations', () => {
       within(menu)
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Mark as open water', 'Insert station', 'Remove station'])
+    ).toEqual([
+      'Mark as open water',
+      'Mark as end of line',
+      'Insert station',
+      'Remove station',
+    ])
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
   })
@@ -275,9 +280,15 @@ describe('inserting and removing stations', () => {
       note: 'Silty',
       unitSystem: 'metric',
       stations: [
-        { id: 102, depth: 12.345, note: '', openWater: false },
-        { id: null, depth: 10, note: '', openWater: false },
-        { id: 103, depth: 7, note: '', openWater: false },
+        {
+          id: 102,
+          depth: 12.345,
+          note: '',
+          openWater: false,
+          endOfLine: false,
+        },
+        { id: null, depth: 10, note: '', openWater: false, endOfLine: false },
+        { id: 103, depth: 7, note: '', openWater: false, endOfLine: false },
       ],
       shots: [
         {

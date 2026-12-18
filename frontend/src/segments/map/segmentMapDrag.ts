@@ -39,9 +39,9 @@ export type SegmentMapDrag = {
 // gestures.show. The primary mouse or pen button, or one finger, pans it by the distance moved once past the drag
 // threshold (see viewport), and two fingers pan and zoom it together (see twoFingerView). A press that takes something
 // of a kind moves has a handler for drags that instead, at any zoom (see pressDown): past the threshold, each move is
-// reported through moves (see pressMove), an arrow onto the shot nearest it among points, where the stations are drawn,
-// and an unsurveyed line moved or re-aimed, showing placing's guide and highlighting the shot it is off. scale is how
-// many of the drawing's units one of the readings' is (see drawingScale). A drag that is cancelled, or loses the
+// reported through moves (see pressMove), a line marker onto the shot nearest it among points, where the stations are
+// drawn, and an unsurveyed line moved or re-aimed, showing placing's guide and highlighting the shot it is off. scale
+// is how many of the drawing's units one of the readings' is (see drawingScale). A drag that is cancelled, or loses the
 // drawing's capture, reports a move back to where it was (see pressPutBack). The drawing captures each pointer, so a
 // drag carries on outside it until the pointer is lifted or the capture lost. Null where nothing pans.
 export function useSegmentMapDrag(

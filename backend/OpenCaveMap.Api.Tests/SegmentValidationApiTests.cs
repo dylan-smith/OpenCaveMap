@@ -49,13 +49,13 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
     {
         {
             "shots[0].lineMarkers",
-            $"[{string.Join(", ", Enumerable.Repeat("""{ "position": 0.5, "direction": "towardsFrom", "color": "red" }""", 51))}]",
+            $"[{string.Join(", ", Enumerable.Repeat("""{ "position": 0.5, "type": "arrow", "direction": "towardsFrom", "color": "red" }""", 51))}]",
             "shots[0].lineMarkers",
             "A shot can have at most 50 line markers."
         },
         {
             "shots[0].lineMarkers",
-            $$"""[{ "position": 0.5, "direction": "towardsFrom", "color": "red", "note": "{{new string('a', 501)}}" }]""",
+            $$"""[{ "position": 0.5, "type": "arrow", "direction": "towardsFrom", "color": "red", "note": "{{new string('a', 501)}}" }]""",
             "shots[0].lineMarkers[0].note",
             "Note must be 500 characters or fewer."
         },
@@ -95,11 +95,12 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
     [Theory]
     [InlineData("unitSystem", "null", "unitSystem", "Unit system is required.")]
     [InlineData("stations", "null", "stations", "A segment needs at least two stations.")]
-    [InlineData("stations", """[{ "depth": 3, "openWater": false }]""", "stations", "A segment needs at least two stations.")]
-    [InlineData("stations", """[{ "depth": 3, "openWater": false }, null]""", "stations", "A station can't be null.")]
+    [InlineData("stations", """[{ "depth": 3, "openWater": false, "endOfLine": false }]""", "stations", "A segment needs at least two stations.")]
+    [InlineData("stations", """[{ "depth": 3, "openWater": false, "endOfLine": false }, null]""", "stations", "A station can't be null.")]
     [InlineData("shots", "[null]", "shots", "A shot can't be null.")]
     [InlineData("stations[1].depth", "null", "stations[1].depth", "Depth is required.")]
     [InlineData("stations[1].openWater", "null", "stations[1].openWater", "Open water is required.")]
+    [InlineData("stations[1].endOfLine", "null", "stations[1].endOfLine", "End of line is required.")]
     [InlineData("shots[0].distance", "null", "shots[0].distance", "Distance is required.")]
     [InlineData("shots[0].azimuth", "null", "shots[0].azimuth", "Azimuth is required.")]
     [InlineData("shots[0].type", "null", "shots[0].type", "Shot type is required.")]
@@ -109,27 +110,27 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
     [InlineData("shots[0].lineMarkers", "[null]", "shots[0].lineMarkers", "A line marker can't be null.")]
     [InlineData(
         "shots[0].lineMarkers",
-        """[{ "direction": "towardsFrom", "color": "red" }]""",
+        """[{ "type": "arrow", "direction": "towardsFrom", "color": "red" }]""",
         "shots[0].lineMarkers[0].position",
         "Position is required.")]
     [InlineData(
         "shots[0].lineMarkers",
-        """[{ "position": -0.0001, "direction": "towardsFrom", "color": "red" }]""",
+        """[{ "position": -0.0001, "type": "arrow", "direction": "towardsFrom", "color": "red" }]""",
         "shots[0].lineMarkers[0].position",
         "Position must be from 0 to 1.")]
     [InlineData(
         "shots[0].lineMarkers",
-        """[{ "position": 1.0001, "direction": "towardsFrom", "color": "red" }]""",
+        """[{ "position": 1.0001, "type": "arrow", "direction": "towardsFrom", "color": "red" }]""",
         "shots[0].lineMarkers[0].position",
         "Position must be from 0 to 1.")]
     [InlineData(
         "shots[0].lineMarkers",
-        """[{ "position": 0.5, "color": "red" }]""",
-        "shots[0].lineMarkers[0].direction",
-        "Direction is required.")]
+        """[{ "position": 0.5, "direction": "towardsFrom", "color": "red" }]""",
+        "shots[0].lineMarkers[0].type",
+        "Type is required.")]
     [InlineData(
         "shots[0].lineMarkers",
-        """[{ "position": 0.5, "direction": "towardsTo" }]""",
+        """[{ "position": 0.5, "type": "arrow", "direction": "towardsTo" }]""",
         "shots[0].lineMarkers[0].color",
         "Color is required.")]
     [MemberData(nameof(LineMarkerLimits))]
