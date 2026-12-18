@@ -46,7 +46,8 @@ function expectStartsAtShotMiddle() {
 }
 
 describe('unsurveyed lines on the segment entry screen', () => {
-  it('draws a saved unsurveyed line on the segment map in edit mode and in map mode, and saves it back unchanged', async () => {
+  // What is sent of it is unsurveyedLineDraft's table. This shows only that the save sends it.
+  it('draws a saved unsurveyed line on the segment map in edit mode and in map mode, and saves it with the segment', async () => {
     const user = userEvent.setup()
     wideScreen()
     let replaced: unknown
@@ -70,19 +71,7 @@ describe('unsurveyed lines on the segment entry screen', () => {
 
     expect(replaced).toMatchObject({
       shots: [
-        {
-          id: 201,
-          unsurveyedLines: [
-            {
-              id: 401,
-              position: 0.5,
-              offsetDistance: 0,
-              offsetDirection: 90,
-              direction: 0,
-              note: 'Red line',
-            },
-          ],
-        },
+        { id: 201, unsurveyedLines: [{ id: 401 }] },
         { id: 202, unsurveyedLines: [] },
       ],
     })

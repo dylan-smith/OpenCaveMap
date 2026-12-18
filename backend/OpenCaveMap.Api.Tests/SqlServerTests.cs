@@ -202,13 +202,13 @@ public class SqlServerTests(SqlServerFixture sql)
 
         AssertJson(expected.ToJsonString(), await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}"));
         var shotId = (int)created["shots"]![0]!["id"]!;
-        Assert.Equal(1, await CountOnShotAsync("LineMarkers", shotId));
-        Assert.Equal(1, await CountOnShotAsync("UnsurveyedLines", shotId));
+        Assert.Equal(1, await CountLineMarkersAsync(shotId));
+        Assert.Equal(1, await CountUnsurveyedLinesAsync(shotId));
 
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/projects/{projectId}")).StatusCode);
 
-        Assert.Equal(0, await CountOnShotAsync("LineMarkers", shotId));
-        Assert.Equal(0, await CountOnShotAsync("UnsurveyedLines", shotId));
+        Assert.Equal(0, await CountLineMarkersAsync(shotId));
+        Assert.Equal(0, await CountUnsurveyedLinesAsync(shotId));
     }
 
     // Shot 1.2's line marker and unsurveyed line are sent under shot 1.3 in the same replacement that removes shot 1.2.
@@ -314,13 +314,6 @@ public class SqlServerTests(SqlServerFixture sql)
         return expected;
     }
 
-    private static async Task<JsonNode> PostCreatedAsync(HttpClient client, string url, JsonNode body)
-    {
-        var response = await client.PostAsJsonAsync(url, body);
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<JsonNode>())!;
-    }
-
     private Task<int> CountRowsAsync(string table, int firstSegmentId, int secondSegmentId)
     {
         var sqlText = table switch
@@ -334,16 +327,16 @@ public class SqlServerTests(SqlServerFixture sql)
             sqlText, new SqlParameter("first", firstSegmentId), new SqlParameter("second", secondSegmentId));
     }
 
-    private Task<int> CountOnShotAsync(string table, int shotId)
+    private Task<int> CountLineMarkersAsync(int shotId)
     {
-        var sqlText = table switch
-        {
-            "LineMarkers" => "SELECT COUNT(*) FROM LineMarkers WHERE ShotId = @shotId",
-            "UnsurveyedLines" => "SELECT COUNT(*) FROM UnsurveyedLines WHERE ShotId = @shotId",
-            _ => throw new ArgumentOutOfRangeException(nameof(table)),
-        };
+        return sql.QueryScalarAsync<int>(
+            "SELECT COUNT(*) FROM LineMarkers WHERE ShotId = @shotId", new SqlParameter("shotId", shotId));
+    }
 
-        return sql.QueryScalarAsync<int>(sqlText, new SqlParameter("shotId", shotId));
+    private Task<int> CountUnsurveyedLinesAsync(int shotId)
+    {
+        return sql.QueryScalarAsync<int>(
+            "SELECT COUNT(*) FROM UnsurveyedLines WHERE ShotId = @shotId", new SqlParameter("shotId", shotId));
     }
 
     // The schema, down to each column's type, size and constraints, the scripts DbUp has run, and how many rows each
