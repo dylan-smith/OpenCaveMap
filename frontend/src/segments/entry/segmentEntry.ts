@@ -45,8 +45,10 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
     (row, position, at) =>
       arrowPanel.opened(editing.addArrow(row, position), at),
   )
-  const stationMenu = useStationMenu(draft, mode.mode, (row, openWater) =>
-    editing.updateStationMark(row, 'openWater', openWater),
+  const stationMenu = useStationMenu(
+    draft,
+    mode.mode,
+    editing.updateStationMark,
   )
   const rowFocus = useRowFocus(
     draft,
