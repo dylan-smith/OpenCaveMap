@@ -41,7 +41,7 @@ public class SqlServerTests(SqlServerFixture sql)
         var stations = listed["readings"]!["stations"]!.AsArray();
         Assert.Equal(Depths(created), stations.Select(station => (decimal)station!["depth"]!));
         Assert.Equal([true, false], stations.Select(station => (bool)station!["openWater"]!));
-        Assert.Equal(["none", "t"], stations.Select(station => (string?)station!["stationType"]));
+        Assert.Equal(["endOfLine", "t"], stations.Select(station => (string?)station!["stationType"]));
     }
 
     // The largest readings the validator lets through, the smallest step it keeps, and text at each length limit,
@@ -281,8 +281,8 @@ public class SqlServerTests(SqlServerFixture sql)
         Assert.Equal(before, await SnapshotAsync());
     }
 
-    // Two stations or more, joined by shots, with every name and note given. The first station is in open water, and
-    // the last is a T.
+    // Two stations or more, joined by shots, with every name and note given. The first station is in open water and
+    // an end of line, and the last is a T.
     private static JsonObject SegmentBody(
         string unitSystem, string? surveyDate, string[] depths, string[] distances, string azimuth, string name, string note, string rowNote)
     {
@@ -299,7 +299,7 @@ public class SqlServerTests(SqlServerFixture sql)
                     ["depth"] = Number(depth),
                     ["note"] = rowNote,
                     ["openWater"] = index == 0,
-                    ["stationType"] = index == depths.Length - 1 ? "t" : "none",
+                    ["stationType"] = index == 0 ? "endOfLine" : index == depths.Length - 1 ? "t" : "none",
                 })]),
             ["shots"] = new JsonArray([.. distances.Select(distance =>
                 new JsonObject { ["id"] = null, ["distance"] = Number(distance), ["azimuth"] = Number(azimuth), ["type"] = "jump", ["note"] = rowNote })]),

@@ -44,15 +44,15 @@ public static class SampleProject
             new DateOnly(2026, 3, 14),
             null,
             null,
-            [Station(18.5m, "Jump from the main line"), Station(19.5m, type: StationType.EndOfLine), Station(20),
-                Station(20, "line ends, passage continues", type: StationType.EndOfLine)],
+            [Station(18.5m, "Jump from the main line"), Station(19.5m, stationType: StationType.EndOfLine), Station(20),
+                Station(20, "line ends, passage continues", stationType: StationType.EndOfLine)],
             [JumpShot(6, 350), Shot(9, 5, "low bedding plane"), Shot(7.5m, 330)]),
         new(
             new DateOnly(2026, 4, 2),
             "Downstream to the sump",
             "Second dive of the resurvey. Silted out on the way back, so the last shot was checked on the next dive.",
             [Station(16), Station(14.5m), Station(13.5m, "cookie"), Station(12.5m),
-                Station(11.5m, "Sump pool, surface above", openWater: true, type: StationType.EndOfLine)],
+                Station(11.5m, "Sump pool, surface above", openWater: true, stationType: StationType.EndOfLine)],
             [Shot(15, 225, lineMarkers: [Rem(0.15, LineMarkerColor.Red, "Exit via the T")]),
                 Shot(12, 210, lineMarkers: [Arrow(0.6, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red),
                     Cookie(0.85, LineMarkerColor.Green, "AL")],
@@ -79,9 +79,9 @@ public static class SampleProject
     }
 
     private static ValidStation Station(
-        decimal depth, string? note = null, bool openWater = false, StationType type = StationType.None)
+        decimal depth, string? note = null, bool openWater = false, StationType stationType = StationType.None)
     {
-        return new ValidStation(Id: null, depth, note, openWater, type);
+        return new ValidStation(Id: null, depth, note, openWater, stationType);
     }
 
     private static ValidShot Shot(

@@ -14,8 +14,8 @@ export type StationMarkItem = {
 }
 
 // The items a station's menu holds for its marks, in edit mode's row menu and map mode's station menu alike: open water
-// first, then one for each station type with a menu name, in stationTypes' order, "Mark as …" on a station without it
-// and "Unmark as …" on one with it.
+// first, then one for each station type with a menu name, in stationTypes' order, each "Mark as …" on a station without
+// the mark and "Unmark as …" on one with it.
 export function stationMarkItems(station: StationMarks): StationMarkItem[] {
   return [
     station.openWater
@@ -46,13 +46,11 @@ export function markStation(
   key: string,
   change: Partial<StationMarks>,
 ): Draft {
+  const changed = Object.keys(change) as (keyof StationMarks)[]
   return draft.stations.some(
     (station) =>
       station.key === key &&
-      ((change.openWater !== undefined &&
-        station.openWater !== change.openWater) ||
-        (change.stationType !== undefined &&
-          station.stationType !== change.stationType)),
+      changed.some((mark) => station[mark] !== change[mark]),
   )
     ? changeStation(draft, key, change)
     : draft
