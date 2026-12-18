@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { LineMarkerType, ShotType } from '../api'
-import type { LineMarkerMoves } from '../map/lineMarkerDrag'
+import type { SegmentMapMoves } from '../map/mapPress'
 import type { PlacedUnsurveyedLine } from '../map/placingSteps'
 import {
   addLineMarker,
@@ -36,6 +36,7 @@ import type { StationMarks } from './stationMarks'
 import {
   addUnsurveyedLine,
   changeUnsurveyedLineNote,
+  moveUnsurveyedLine,
   removeUnsurveyedLine,
 } from './unsurveyedLineDraft'
 
@@ -117,12 +118,21 @@ export function useSegmentEditing() {
     setDraft((previous) => previous && changeLineMarker(previous, key, changes))
   }
 
-  // The changes a drag of a line marker on map mode's segment map makes (see moveLineMarker).
-  const lineMarkerMoves: LineMarkerMoves = {
-    moved: (key, drop, start) =>
-      setDraft(
-        (previous) => previous && moveLineMarker(previous, key, drop, start),
-      ),
+  // The changes a drag on map mode's segment map makes: of a line marker (see moveLineMarker), and of an unsurveyed line
+  // (see moveUnsurveyedLine).
+  const mapMoves: SegmentMapMoves = {
+    lineMarker: {
+      moved: (key, drop, start) =>
+        setDraft(
+          (previous) => previous && moveLineMarker(previous, key, drop, start),
+        ),
+    },
+    unsurveyedLine: {
+      moved: (key, to, from) =>
+        setDraft(
+          (previous) => previous && moveUnsurveyedLine(previous, key, to, from),
+        ),
+    },
   }
 
   function removeLineMarker(key: string) {
@@ -202,7 +212,7 @@ export function useSegmentEditing() {
     updateStationMark,
     addLineMarker: addNewLineMarker,
     updateLineMarker,
-    lineMarkerMoves,
+    mapMoves,
     removeLineMarker,
     placeUnsurveyedLine,
     ...unsurveyedLineChanges,

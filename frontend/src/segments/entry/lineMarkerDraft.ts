@@ -12,8 +12,8 @@ import type { Draft } from './segmentDraft'
 import {
   changeOnShot,
   findOnShot,
+  moveOnShot,
   removeFromShot,
-  withShotItems,
 } from './shotItems'
 
 // A line marker as it is being entered, held on its shot's row (see DraftShot), so it follows the shot wherever the
@@ -120,46 +120,15 @@ export function removeLineMarker(draft: Draft, key: string): Draft {
   return removeFromShot(draft, 'lineMarkers', key)
 }
 
-// Moves the line marker with this key to where a drag dropped it, given where the drag took it from. Along its own
-// shot only its position changes, and it keeps its place among the others there. Onto another shot it is added after
-// the others there, except on the shot the drag took it from, where it goes back to its place among them, so a drag
-// away and back leaves the draft as it was. It keeps its id, so a saved one moved to another shot is saved there. A
-// move to where it already is, of a line marker that has gone, or to a shot the draft doesn't have, leaves the draft as
-// it was. A cancelled drag is put back by a move to where it started.
+// Moves the line marker with this key to where a drag dropped it, given where the drag took it from (see moveOnShot):
+// along its own shot only its position changes. A cancelled drag is put back by a move to where it started.
 export function moveLineMarker(
   draft: Draft,
   key: string,
   { shot, position }: LineMarkerDrop,
   start: LineMarkerStart,
 ): Draft {
-  const found = findLineMarker(draft, key)
-  if (
-    found === null ||
-    draft.shots[shot] === undefined ||
-    (found.shot === shot && found.item.position === position)
-  ) {
-    return draft
-  }
-  const moved = { ...found.item, position }
-  if (found.shot === shot) {
-    return withShotItems(draft, 'lineMarkers', shot, (lineMarkers) =>
-      lineMarkers.map((lineMarker) =>
-        lineMarker.key === key ? moved : lineMarker,
-      ),
-    )
-  }
-  const taken = withShotItems(draft, 'lineMarkers', found.shot, (lineMarkers) =>
-    lineMarkers.filter((lineMarker) => lineMarker.key !== key),
-  )
-  return withShotItems(taken, 'lineMarkers', shot, (lineMarkers) =>
-    shot === start.shot
-      ? [
-          ...lineMarkers.slice(0, start.order),
-          moved,
-          ...lineMarkers.slice(start.order),
-        ]
-      : [...lineMarkers, moved],
-  )
+  return moveOnShot(draft, 'lineMarkers', key, shot, { position }, start)
 }
 
 // The line markers the segment map draws, each with its shot's position along the segment, shot by shot.
