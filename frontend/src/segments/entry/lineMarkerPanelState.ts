@@ -39,15 +39,15 @@ export function lineMarkerPanel(draft: Draft | null, place: PanelPlace | null) {
 export type PanelContents = NonNullable<ReturnType<typeof lineMarkerPanel>>
 
 // The panel map mode opens on a line marker, to change or remove it. opened opens it on the line marker with this key,
-// anchored at a place on the page: where a line marker was clicked or tapped, or where one was added. changed applies a
-// change to the panel's line marker as it is made, through updateLineMarker (see changeLineMarker), and leaves the panel
-// open. removed removes the line marker, through deleteLineMarker, asking nothing, and closes the panel. closed closes
-// it. The panel is map mode's, so any change of mode closes it (see useModeChange).
+// anchored at a place on the page: where a line marker was clicked or tapped, or where one was added. changed applies
+// a change to the panel's line marker as it is made, through updateLineMarker (see changeLineMarker), and leaves the
+// panel open. removed removes the line marker, through removeLineMarker, asking nothing, and closes the panel. closed
+// closes it. The panel is map mode's, so any change of mode closes it (see useModeChange).
 export function useLineMarkerPanel(
   draft: Draft | null,
   mode: EntryMode,
   updateLineMarker: (lineMarker: string, changes: LineMarkerChange) => void,
-  deleteLineMarker: (lineMarker: string) => void,
+  removeLineMarker: (lineMarker: string) => void,
 ) {
   const [place, setPlace] = useState<PanelPlace | null>(null)
   useModeChange(mode, () => setPlace(null))
@@ -63,7 +63,7 @@ export function useLineMarkerPanel(
     },
     removed: () => {
       if (panel !== null) {
-        deleteLineMarker(panel.lineMarker)
+        removeLineMarker(panel.lineMarker)
       }
       setPlace(null)
     },

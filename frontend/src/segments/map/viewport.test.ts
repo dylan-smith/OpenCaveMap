@@ -155,15 +155,21 @@ describe('zoomAbout', () => {
   })
 })
 
-// At zoom 2 the segment is 360 by 80 against the 180 by 80 there is room for: it can move 90 either way across, and
-// none up or down. At zoom 4 it is 720 by 160: 270 across and 40 up or down.
+// At zoom 2 the segment is 360 by 80 against the 180 by 80 there is room for: it can move 180 either way across, until
+// an end is at the drawing's centre, and none up or down. At zoom 4 it is 720 by 160: 360 across and 80 up or down.
 describe('the pan', () => {
   it.each<[string, Viewport, Viewport]>([
     ['is none at the fitted view', view(1, 30, 5), fittedViewport],
-    ['stops at the segment’s left edge', view(2, 200, 0), view(2, 90, 0)],
-    ['stops at the segment’s right edge', view(2, -200, 0), view(2, -90, 0)],
-    ['stops at the segment’s top edge', view(4, 0, 100), view(4, 0, 40)],
-    ['stops at the segment’s bottom edge', view(4, 0, -100), view(4, 0, -40)],
+    ['stops at the segment’s left edge', view(2, 200, 0), view(2, 180, 0)],
+    ['stops at the segment’s right edge', view(2, -200, 0), view(2, -180, 0)],
+    ['stops at the segment’s top edge', view(4, 0, 100), view(4, 0, 80)],
+    ['stops at the segment’s bottom edge', view(4, 0, -100), view(4, 0, -80)],
+    // At zoom 1.2 the segment is 216 wide, 36 more than the room: an end reaches the margin at 18, and comes in 36 more.
+    [
+      'brings an end in by no more than the segment is longer than the room',
+      view(1.2, 100, 0),
+      view(1.2, 54, 0),
+    ],
     [
       'keeps a segment smaller than the drawing centred',
       view(1.5, 0, 10),
@@ -292,8 +298,8 @@ describe('carryViewport', () => {
   })
 })
 
-// As for "the pan" above: at zoom 2 the segment can move 90 either way across and none up or down, and at zoom 4 270
-// across and 40 up or down.
+// As for "the pan" above: at zoom 2 the segment can move 180 either way across and none up or down, and at zoom 4 360
+// across and 80 up or down.
 describe('panBy', () => {
   it.each<[string, Viewport, Point, Viewport]>([
     [
@@ -304,27 +310,27 @@ describe('panBy', () => {
     ],
     [
       'stops at the segment’s left edge',
-      view(2, 50, 0),
+      view(2, 150, 0),
       { x: 60, y: 0 },
-      view(2, 90, 0),
+      view(2, 180, 0),
     ],
     [
       'stops at the segment’s right edge',
-      view(2, -50, 0),
+      view(2, -150, 0),
       { x: -60, y: 0 },
-      view(2, -90, 0),
+      view(2, -180, 0),
     ],
     [
       'stops at the segment’s top edge',
-      view(4, 0, 30),
+      view(4, 0, 70),
       { x: 0, y: 20 },
-      view(4, 0, 40),
+      view(4, 0, 80),
     ],
     [
       'stops at the segment’s bottom edge',
-      view(4, 0, -30),
+      view(4, 0, -70),
       { x: 0, y: -20 },
-      view(4, 0, -40),
+      view(4, 0, -80),
     ],
     [
       'moves across only, where the height fits',
@@ -407,8 +413,8 @@ describe('wheelZoomFactor', () => {
   })
 })
 
-// Two fingers, as where they were and where they are. As for "the pan" above: at zoom 2 the segment can move 90 either
-// way across and none up or down, at zoom 4 270 across and 40 up or down, and at zoom 50 4410 across and 960 up or down.
+// Two fingers, as where they were and where they are. As for "the pan" above: at zoom 2 the segment can move 180 either
+// way across and none up or down, at zoom 4 360 across and 80 up or down, and at zoom 50 4500 across and 1000 up or down.
 describe('twoFingerView', () => {
   it.each<[string, Viewport, [Point, Point], [Point, Point], Viewport]>([
     // The fingers spread from 10 apart to 40, either side of (145, 60), as zooming 4 times about it does.
@@ -500,10 +506,10 @@ describe('twoFingerView', () => {
         { x: 160, y: 50 },
       ],
       [
-        { x: 330, y: 50 },
-        { x: 360, y: 50 },
+        { x: 430, y: 50 },
+        { x: 460, y: 50 },
       ],
-      view(2, 90, 0),
+      view(2, 180, 0),
     ],
     [
       'only pans from fingers that were in one place',
