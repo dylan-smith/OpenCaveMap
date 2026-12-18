@@ -61,7 +61,7 @@ for i in $(seq 0 $((count - 1))); do
   for j in $(seq 0 $((segment_count - 1))); do
     segment="$(jq -c ".[${i}] | .segments[${j}] + {unitSystem}" "${seed_file}" |
       send "segment $((j + 1)) of \"${name}\"" -X POST "${API_URL}/api/projects/${id}/segments")"
-    echo "  Added segment $(jq -r '"\(.number), \(.surveyDate // "no survey date"), \(.stations | length) stations, \([.shots[].lineMarkers[]] | length) arrows"' <<<"${segment}")"
+    echo "  Added segment $(jq -r '"\(.number), \(.surveyDate // "no survey date"), \(.stations | length) stations, \([.shots[].lineMarkers[]] | length) line markers"' <<<"${segment}")"
     segments=$((segments + 1))
   done
 done
