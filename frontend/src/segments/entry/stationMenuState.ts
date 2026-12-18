@@ -7,13 +7,11 @@ import { openWaterToggle } from './openWaterToggle'
 import { mapTargetRow } from './rowFocus'
 import { stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
+import type { StationMark } from './stationMarks'
 
 // Where a station's menu was opened: the row of the station clicked on the segment map, and the pointer's place on the
 // page.
 export type StationMenuPlace = { row: string; at: Point }
-
-// A yes/no a surveyor marks on a station, named as the draft's station names it.
-export type StationMark = 'openWater' | 'endOfLine'
 
 // One item of a station's menu: its wording, the mark it changes and the value choosing it sets.
 export type StationMenuItem = {
@@ -55,8 +53,8 @@ export type StationMenuContents = NonNullable<ReturnType<typeof stationMenu>>
 
 // The menu map mode opens on a station clicked or tapped on the segment map. stationClicked opens it on the station, by
 // its position along the segment, where the pointer was. chosen sets the mark an item changes on the menu's station to
-// the item's value, through markStation, and closes the menu. closed closes it with no change. The menu is map mode's,
-// so any change of mode closes it (see useModeChange).
+// the item's value, through markStation (see updateStationMark), and closes the menu. closed closes it with no change.
+// The menu is map mode's, so any change of mode closes it (see useModeChange).
 export function useStationMenu(
   draft: Draft | null,
   mode: EntryMode,
