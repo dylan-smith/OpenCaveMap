@@ -1,7 +1,5 @@
 import { useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
-import { pressDown, pressMove, pressPutBack } from './arrowDrag'
-import type { ArrowGrab, ArrowMoves, ArrowPress } from './arrowDrag'
 import {
   dragCursor,
   dragFollowed,
@@ -10,18 +8,27 @@ import {
   gestureChange,
   holdsPrimary,
 } from './drag'
+import { pressDown, pressMove, pressPutBack } from './lineMarkerDrag'
+import type {
+  LineMarkerGrab,
+  LineMarkerMoves,
+  LineMarkerPress,
+} from './lineMarkerDrag'
 import { drawingPoint, pagePoint } from './pointerTarget'
 import type { ViewportGestures } from './segmentViewport'
 import type { Point } from './stationPositions'
 import { pastDragThreshold } from './viewport'
 
-// A drag on a segment map, for useSegmentMapPointer to call from the drawing's handlers. down takes the arrow the
-// pointer has taken, or null (see grabbedArrow), and says whether the pointer starts a new gesture, with no press under
-// way. move says whether the move is part of a drag, which the pointer then isn't hovering. up ends a pointer's part in
+// A drag on a segment map, for useSegmentMapPointer to call from the drawing's handlers. down takes the line marker
+// the pointer has taken, or null (see grabbedLineMarker), and says whether the pointer starts a new gesture, with no
+// press under way. move says whether the move is part of a drag, which the pointer then isn't hovering. up ends a pointer's part in
 // the drag as it is lifted, and cancel as it is cancelled or loses the drawing's capture. cursor is the drawing's, or
 // undefined for the default.
 export type SegmentMapDrag = {
-  down: (event: PointerEvent<SVGSVGElement>, grab: ArrowGrab | null) => boolean
+  down: (
+    event: PointerEvent<SVGSVGElement>,
+    grab: LineMarkerGrab | null,
+  ) => boolean
   move: (event: PointerEvent<SVGSVGElement>) => boolean
   up: (event: PointerEvent<SVGSVGElement>) => void
   cancel: (event: PointerEvent<SVGSVGElement>) => void
@@ -30,18 +37,19 @@ export type SegmentMapDrag = {
 
 // Pans and zooms a segment map's viewport by a drag on it (see drag), move by move from the view shown, through
 // gestures.show. The primary mouse or pen button, or one finger, pans it by the distance moved once past the drag
-// threshold (see viewport), and two fingers pan and zoom it together (see twoFingerView). With arrowMoves, a press that
-// takes an arrow drags the arrow instead, at any zoom (see pressDown): past the threshold, each move reports it onto the
-// shot nearest it among points, where the stations are drawn (see pressMove). A drag of an arrow that is cancelled, or
-// loses the drawing's capture, reports a move back to where the arrow was. The drawing captures each pointer, so a
-// drag carries on outside it until the pointer is lifted or the capture lost. Null where nothing pans.
+// threshold (see viewport), and two fingers pan and zoom it together (see twoFingerView). With lineMarkerMoves, a
+// press that takes a line marker drags the line marker instead, at any zoom (see pressDown): past the threshold, each
+// move reports it onto the shot nearest it among points, where the stations are drawn (see pressMove). A drag of a line
+// marker that is cancelled, or loses the drawing's capture, reports a move back to where the line marker was. The
+// drawing captures each pointer, so a drag carries on outside it until the pointer is lifted or the capture lost. Null
+// where nothing pans.
 export function useSegmentMapDrag(
   gestures: ViewportGestures | null,
   drawing: { width: number; height: number },
   points: Point[],
-  arrowMoves?: ArrowMoves,
+  lineMarkerMoves?: LineMarkerMoves,
 ): SegmentMapDrag | null {
-  const press = useRef<ArrowPress | null>(null)
+  const press = useRef<LineMarkerPress | null>(null)
   const [dragging, setDragging] = useState(false)
 
   if (gestures === null) {
@@ -62,7 +70,10 @@ export function useSegmentMapDrag(
       const starts = press.current === null
       const next = pressDown(
         press.current,
-        { canPan: gestures.canPan, takesArrows: arrowMoves !== undefined },
+        {
+          canPan: gestures.canPan,
+          takesLineMarkers: lineMarkerMoves !== undefined,
+        },
         grab,
         event,
         pagePoint(event),
@@ -104,7 +115,7 @@ export function useSegmentMapDrag(
       if (step && 'gesture' in step) {
         gestures.show(gestureChange(step.gesture))
       } else if (step) {
-        arrowMoves?.moved(step.arrow, step.drop, step.start)
+        lineMarkerMoves?.moved(step.lineMarker, step.drop, step.start)
       }
       press.current = dragFollowed(moved)
       return true
@@ -113,7 +124,7 @@ export function useSegmentMapDrag(
     cancel: (event) => {
       const putBack = pressPutBack(press.current, event.pointerId)
       if (putBack) {
-        arrowMoves?.moved(putBack.arrow, putBack.start, putBack.start)
+        lineMarkerMoves?.moved(putBack.lineMarker, putBack.start, putBack.start)
       }
       lift(event.pointerId)
     },

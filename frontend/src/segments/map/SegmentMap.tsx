@@ -1,11 +1,11 @@
 import Box from '@mui/material/Box'
 import Tooltip from '@mui/material/Tooltip'
-import { arrowColors } from './arrowColors'
-import type { ArrowMoves } from './arrowDrag'
-import { placedArrows } from './arrowPlace'
-import type { MapLineMarker } from './arrowPlace'
 import { useBoxSize } from './boxSize'
 import { fitToBox } from './fitToBox'
+import { lineMarkerColors } from './lineMarkerColors'
+import type { LineMarkerMoves } from './lineMarkerDrag'
+import { placedLineMarkers } from './lineMarkerPlace'
+import type { MapLineMarker } from './lineMarkerPlace'
 import type { SegmentMapTarget } from './pointerTarget'
 import ViewportButtons from './ViewportButtons'
 import { useSegmentMapDrag } from './segmentMapDrag'
@@ -39,8 +39,8 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // each shot between them, dashed for a jump shot, fitted to the box. A station in open water has a disc behind its dot,
 // under the shots and the dots. With a label it is an image of that name. Without
 // one it is hidden from assistive technology, as a thumbnail beside text that already names the segment would be.
-// lineMarkers are drawn over the stations, each as an arrowhead on its shot in its color (see placedArrows), and one on
-// a shot that isn't drawn isn't drawn either. width and height are the drawing's own units, which set its shape: it
+// lineMarkers are drawn over the stations, each as an arrowhead on its shot in its color (see placedLineMarkers), and
+// one on a shot that isn't drawn isn't drawn either. width and height are the drawing's own units, which set its shape: it
 // fills the width it is given. With fill it fills its container's width and height instead, and takes its shape from
 // them. highlight is a station or shot to pick out, and one that isn't drawn picks out nothing. Without bordered it
 // leaves its border to the box it is in, the same width as its own. onHover and onHoverEnd report the station or shot
@@ -49,15 +49,15 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // is hidden from assistive technology: it repeats what the screen around the segment map says in full. onStationClick
 // reports a click or tap on a station, found as hover finds it, with where on the page the pointer was, and onShotClick
 // one on a shot, with where the pointer was and the fraction along the shot nearest it. A click on empty space reports
-// nothing. Only with onArrowClick are the arrows reported:
+// nothing. Only with onLineMarkerClick are the line markers reported:
 // a click or tap on one, by its key, with where on the page the pointer was, and hover over one, which wins over the
 // station or shot under it. Without it the pointer finds the stations and shots under them. With it and zoomable,
-// arrowMoves reports a drag that starts on an arrow, at any zoom, as it moves the arrow onto the nearest shot (see
-// arrowDrop), and a move back to where it was when the drag is cancelled (see ArrowMoves). With zoomable it can be
+// lineMarkerMoves reports a drag that starts on a line marker, at any zoom, as it moves the line marker onto the
+// nearest shot (see lineMarkerDrop), and a move back to where it was when the drag is cancelled (see LineMarkerMoves). With zoomable it can be
 // zoomed, with buttons in its corner outside the drawing and with the wheel over it (see useSegmentViewport): the
-// stations spread apart while what is drawn, arrows included, and the hover areas, keep their size. Zoomed, it pans
-// with a drag that doesn't start on an arrow (see useSegmentMapDrag), under a grab cursor. A touch on it is its own and
-// never scrolls the page: one finger pans it, or drags an arrow it lands on, and two pan and zoom it.
+// stations spread apart while what is drawn, line markers included, and the hover areas, keep their size. Zoomed, it
+// pans with a drag that doesn't start on a line marker (see useSegmentMapDrag), under a grab cursor. A touch on it is
+// its own and never scrolls the page: one finger pans it, or drags a line marker it lands on, and two pan and zoom it.
 function SegmentMap({
   readings,
   lineMarkers = [],
@@ -72,8 +72,8 @@ function SegmentMap({
   tooltip,
   onStationClick,
   onShotClick,
-  onArrowClick,
-  arrowMoves,
+  onLineMarkerClick,
+  lineMarkerMoves,
   zoomable = false,
 }: {
   readings: SegmentReadings
@@ -89,8 +89,8 @@ function SegmentMap({
   tooltip?: string
   onStationClick?: (station: number, at: Point) => void
   onShotClick?: (shot: number, at: Point, fraction: number) => void
-  onArrowClick?: (arrow: string, at: Point) => void
-  arrowMoves?: ArrowMoves
+  onLineMarkerClick?: (lineMarker: string, at: Point) => void
+  lineMarkerMoves?: LineMarkerMoves
   zoomable?: boolean
 }) {
   const { ref: boxRef, size: boxSize } = useBoxSize<HTMLDivElement>(fill)
@@ -113,19 +113,19 @@ function SegmentMap({
     highlightedShot !== null && highlightedShot + 1 < points.length
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
-  const arrows = placedArrows(points, readings.shots, lineMarkers)
+  const placed = placedLineMarkers(points, readings.shots, lineMarkers)
   const drag = useSegmentMapDrag(
     gestures,
     { width, height },
     points,
-    onArrowClick === undefined ? undefined : arrowMoves,
+    onLineMarkerClick === undefined ? undefined : lineMarkerMoves,
   )
   const pointer = useSegmentMapPointer(
     points,
-    onArrowClick === undefined ? [] : arrows,
+    onLineMarkerClick === undefined ? [] : placed,
     { width, height },
     drag,
-    { onHover, onHoverEnd, onStationClick, onShotClick, onArrowClick },
+    { onHover, onHoverEnd, onStationClick, onShotClick, onLineMarkerClick },
   )
 
   const drawing = (
@@ -192,15 +192,15 @@ function SegmentMap({
           data-highlighted={index === highlightedStation || undefined}
         />
       ))}
-      {arrows.map(({ key, x, y, rotation, color }) => (
+      {placed.map(({ key, x, y, rotation, color }) => (
         <path
           key={key}
           data-testid="segment-map-arrow"
           data-color={color}
           d={arrowhead}
           transform={`translate(${x} ${y}) rotate(${rotation})`}
-          fill={arrowColors[color].fill}
-          stroke={arrowColors[color].outline}
+          fill={lineMarkerColors[color].fill}
+          stroke={lineMarkerColors[color].outline}
           strokeWidth={1}
           strokeLinejoin="round"
         />

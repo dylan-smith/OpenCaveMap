@@ -1,7 +1,7 @@
 import { segmentRejectedMessage } from '../api'
 import type { SegmentErrors } from '../api'
 import { incompleteDateMessage } from '../surveyDate'
-import { arrowHeading } from './arrowWording'
+import { lineMarkerHeading } from './lineMarkerWording'
 import {
   readNumber,
   rowField,
@@ -43,8 +43,8 @@ function fieldForPath(sent: Draft, path: string) {
 }
 
 // What a message about a shot's line markers belongs to, as a general message names it, since they have no field on
-// the screen: the shot, as in "Shot 3.2", for a path such as shots[1].lineMarkers, and its arrow, as in "Arrow on Shot
-// 3.2", for one of a line marker's fields, such as shots[1].lineMarkers[0].note. Null for any other path, or a shot
+// the screen: the shot, as in "Shot 3.2", for a path such as shots[1].lineMarkers, and its line marker, as in "Arrow
+// on Shot 3.2", for one of a line marker's fields, such as shots[1].lineMarkers[0].note. Null for any other path, or a shot
 // the draft that was sent hasn't got.
 function lineMarkerOwner(sent: Draft, path: string) {
   const match = /^shots\[(\d+)\]\.lineMarkers(\[\d+\]\.\w+)?$/.exec(path)
@@ -54,7 +54,7 @@ function lineMarkerOwner(sent: Draft, path: string) {
   const shot = Number(match[1])
   return match[2] === undefined
     ? shotLabel(sent, shot)
-    : arrowHeading(sent, shot)
+    : lineMarkerHeading(sent, shot)
 }
 
 export function placeMessages(sent: Draft, errors: SegmentErrors): Messages {

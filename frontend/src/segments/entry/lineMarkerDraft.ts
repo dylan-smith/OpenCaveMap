@@ -4,8 +4,8 @@ import type {
   LineMarkerDirection,
   LineMarkerRequest,
 } from '../api'
-import type { ArrowDrop, ArrowStart } from '../map/arrowDrag'
-import type { MapLineMarker } from '../map/arrowPlace'
+import type { LineMarkerDrop, LineMarkerStart } from '../map/lineMarkerDrag'
+import type { MapLineMarker } from '../map/lineMarkerPlace'
 import type { Draft } from './segmentDraft'
 
 // A line marker as it is being entered, held on its shot's row (see DraftShot), so it follows the shot wherever the
@@ -94,7 +94,7 @@ export function findLineMarker(draft: Draft, key: string) {
   return null
 }
 
-// What an arrow's panel changes of it.
+// What a line marker's panel changes of it.
 export type LineMarkerChange = Partial<
   Pick<DraftLineMarker, 'direction' | 'color' | 'note'>
 >
@@ -142,8 +142,8 @@ export function removeLineMarker(draft: Draft, key: string): Draft {
 export function moveLineMarker(
   draft: Draft,
   key: string,
-  { shot, position }: ArrowDrop,
-  start: ArrowStart,
+  { shot, position }: LineMarkerDrop,
+  start: LineMarkerStart,
 ): Draft {
   const found = findLineMarker(draft, key)
   if (

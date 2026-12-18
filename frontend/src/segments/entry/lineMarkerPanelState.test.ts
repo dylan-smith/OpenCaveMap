@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { arrowPanel } from './arrowPanelState'
+import { lineMarkerPanel } from './lineMarkerPanelState'
 import { toDraft } from './segmentDraft'
 
 // Segment 3: two stations and the shot between them, with a white arrow on it.
@@ -36,11 +36,11 @@ const draft = toDraft({
 const arrow = draft.shots[0].lineMarkers[0].key
 const at = { x: 40, y: 60 }
 
-describe('arrowPanel', () => {
-  // Its heading and directions are worded by arrowWording.
+describe('lineMarkerPanel', () => {
+  // Its heading and directions are worded by lineMarkerWording.
   it('shows the arrow, its shot’s row and where it is anchored', () => {
-    expect(arrowPanel(draft, { arrow, at })).toMatchObject({
-      arrow,
+    expect(lineMarkerPanel(draft, { lineMarker: arrow, at })).toMatchObject({
+      lineMarker: arrow,
       shotRow: draft.shots[0].key,
       direction: 'towardsTo',
       color: 'white',
@@ -51,9 +51,9 @@ describe('arrowPanel', () => {
 
   it.each([
     ['no panel is open', draft, null],
-    ['its arrow has gone', draft, { arrow: 'line-marker-removed', at }],
-    ['no segment is loaded', null, { arrow, at }],
+    ['its arrow has gone', draft, { lineMarker: 'line-marker-removed', at }],
+    ['no segment is loaded', null, { lineMarker: arrow, at }],
   ])('shows nothing when %s', (_, from, place) => {
-    expect(arrowPanel(from, place)).toBeNull()
+    expect(lineMarkerPanel(from, place)).toBeNull()
   })
 })
