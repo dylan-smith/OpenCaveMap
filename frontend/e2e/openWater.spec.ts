@@ -57,7 +57,10 @@ test.describe('Open water', () => {
     }
     await page.mouse.click(centre.x, centre.y)
     const menu = page.getByRole('menu', { name: 'Station 1.0' })
-    await expect(menu.getByRole('menuitem')).toHaveText(['Mark as open water'])
+    await expect(menu.getByRole('menuitem')).toHaveText([
+      'Mark as open water',
+      'Mark as end of line',
+    ])
     // The menu fades in, and colors measured part-way through fail the contrast check.
     await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
     const results = await new AxeBuilder({ page }).analyze()
