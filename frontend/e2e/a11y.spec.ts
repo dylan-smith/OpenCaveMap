@@ -255,6 +255,7 @@ test.describe('Accessibility', () => {
   for (const marker of [
     { type: 'arrow', direction: 'towardsFrom' },
     { type: 'cookie', direction: null },
+    { type: 'rem', direction: null },
   ] as const) {
     test(`map mode with a line marker's panel open, for a ${marker.type}, has no detectable accessibility violations`, async ({
       page,

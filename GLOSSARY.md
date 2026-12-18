@@ -81,6 +81,10 @@ _Avoid_: Line arrow, directional marker
 A round line marker that points neither way. It sits between its shot's two stations, never at one. It has a color, and may have a note.
 _Avoid_: Disc, line cookie
 
+**REM**:
+A rectangular line marker (referencing exit marker) that points neither way. It sits between its shot's two stations, never at one. It has a color, and may have a note.
+_Avoid_: Rem, referencing marker
+
 **Note**:
 Free text the surveyor recorded about a segment, a station, a shot or a line marker. A line marker's note is where text written on an arrow, a cookie or a REM goes.
 _Avoid_: Comment, remark, annotation

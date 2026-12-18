@@ -300,6 +300,7 @@ test.describe('Map mode', () => {
       'Mark as jump shot',
       'Add arrow here',
       'Add cookie here',
+      'Add REM here',
     ])
     // The menu fades in, and colors measured part-way through fail the contrast check.
     await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')

@@ -80,6 +80,7 @@ describe('marking a shot’s type from the segment map in map mode', () => {
       'Mark as jump shot',
       'Add arrow here',
       'Add cookie here',
+      'Add REM here',
     ])
     await user.click(
       within(menu).getByRole('menuitem', { name: 'Mark as jump shot' }),
@@ -122,6 +123,7 @@ describe('marking a shot’s type from the segment map in map mode', () => {
       'Mark as permanent shot',
       'Add arrow here',
       'Add cookie here',
+      'Add REM here',
     ])
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())

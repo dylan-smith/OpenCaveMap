@@ -89,13 +89,22 @@ export const arrows = () => screen.queryAllByTestId('segment-map-arrow')
 // The cookies the segment map draws, found as arrows are.
 export const cookies = () => screen.queryAllByTestId('segment-map-cookie')
 
+// The REMs the segment map draws, found as arrows are.
+export const rems = () => screen.queryAllByTestId('segment-map-rem')
+
+// Where the segment map draws a line marker, in the form the pointer takes, and its rotation in degrees.
+export function lineMarkerPlace(drawn: Element) {
+  const [x, y, rotation] = /translate\(([^ ]+) ([^)]+)\) rotate\(([^)]+)\)/
+    .exec(drawn.getAttribute('transform') ?? '')
+    ?.slice(1)
+    .map(Number) ?? [NaN, NaN, NaN]
+  return { clientX: x, clientY: y, rotation }
+}
+
 // Where the segment map draws the first arrow, in the form the pointer takes.
 export function arrowAt() {
-  const [x, y] = /translate\(([^ ]+) ([^)]+)\)/
-    .exec(arrows()[0].getAttribute('transform') ?? '')
-    ?.slice(1)
-    .map(Number) ?? [NaN, NaN]
-  return { clientX: x, clientY: y }
+  const { clientX, clientY } = lineMarkerPlace(arrows()[0])
+  return { clientX, clientY }
 }
 
 // The segment map's drawing as mapDrawing gives it, able to capture the pointer for a drag. The test environment has no

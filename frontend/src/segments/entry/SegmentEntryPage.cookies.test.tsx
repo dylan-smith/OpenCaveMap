@@ -3,13 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
 import { fill } from '../../test/fill'
-import {
-  mockApi,
-  openSavedSegment,
-  savedSegment,
-  wideScreen,
-} from '../fixtures'
-import { alongShot, arrows, cookies, mapDrawing } from '../map/fixtures'
+import { arrows, cookies, lineMarkerPlace, mapDrawing } from '../map/fixtures'
+import { openShotMenu, sentWithNewLineMarker, shotMenu } from './fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -27,30 +22,6 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-// Saved segment 3 in map mode, with shot 3.1's menu open where it was clicked, a quarter along it, which this returns.
-// Each saved segment sent is kept in sent.
-async function openShotMenu(
-  user: ReturnType<typeof userEvent.setup>,
-  sent: unknown[] = [],
-) {
-  wideScreen()
-  mockApi({
-    onReplace: (body) => {
-      sent.push(body)
-      return Promise.resolve(new Response(JSON.stringify(savedSegment())))
-    },
-  })
-  await openSavedSegment()
-  const clicked = alongShot(0, 0.25)
-  await user.pointer({
-    keys: '[MouseLeft]',
-    target: mapDrawing(3),
-    coords: clicked,
-  })
-  return clicked
-}
-
-const shotMenu = () => screen.getByRole('menu', { name: 'Shot 3.1' })
 const panel = () => screen.getByRole('dialog', { name: 'Cookie on Shot 3.1' })
 
 describe('cookies on the segment entry screen', () => {
@@ -71,33 +42,12 @@ describe('cookies on the segment entry screen', () => {
     const [cookie] = cookies()
     expect(cookie.tagName).toBe('circle')
     expect(cookie).toHaveAttribute('data-color', 'red')
-    const [, x, y] = /translate\(([\d.-]+) ([\d.-]+)\)/.exec(
-      cookie.getAttribute('transform') ?? '',
-    ) ?? [null, 'NaN', 'NaN']
-    expect(Number(x)).toBeCloseTo(clicked.clientX)
-    expect(Number(y)).toBeCloseTo(clicked.clientY)
+    const { clientX, clientY } = lineMarkerPlace(cookie)
+    expect(clientX).toBeCloseTo(clicked.clientX)
+    expect(clientY).toBeCloseTo(clicked.clientY)
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
 
-    expect(sent).toMatchObject([
-      {
-        shots: [
-          {
-            id: 201,
-            lineMarkers: [
-              {
-                id: null,
-                position: expect.closeTo(0.25) as number,
-                type: 'cookie',
-                direction: null,
-                color: 'red',
-                note: '',
-              },
-            ],
-          },
-          { id: 202, lineMarkers: [] },
-        ],
-      },
-    ])
+    expect(sent).toMatchObject(sentWithNewLineMarker('cookie'))
   })
 
   it('offers no direction in a cookie’s panel, and changes the cookie as its color and note change, as its tooltip shows', async () => {
