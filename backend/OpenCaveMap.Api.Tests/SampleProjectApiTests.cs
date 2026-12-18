@@ -67,7 +67,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
               [],
               [{ "position": 0.5, "type": "arrow", "direction": "towardsTo", "color": "blue", "note": null },
                 { "position": 0.82, "type": "cookie", "direction": null, "color": "orange", "note": "Team Kraken, in the jump" }],
-              []
+              [{ "position": 0.3, "type": "rem", "direction": null, "color": "yellow", "note": "Exit downstream, past the jump to the T" }]
             ]
             """,
             LineMarkersWithoutIds(main));
@@ -82,15 +82,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([350, 5, 330], Azimuths(jump));
         Assert.Equal([null, "low bedding plane", null], Notes(jump["shots"]));
         Assert.Equal(["jump", "permanent", "permanent"], Types(jump));
-        AssertJson(
-            """
-            [
-              [],
-              [],
-              [{ "position": 0.8, "type": "rem", "direction": null, "color": "yellow", "note": "Turned here, exit back to the jump" }]
-            ]
-            """,
-            LineMarkersWithoutIds(jump));
+        AssertJson("[[], [], []]", LineMarkersWithoutIds(jump));
 
         var downstream = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segments[0]!["id"]}");
         Assert.Equal(
@@ -106,11 +98,11 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         AssertJson(
             """
             [
-              [],
+              [{ "position": 0.15, "type": "rem", "direction": null, "color": "red", "note": "Exit via the T" }],
               [{ "position": 0.6, "type": "arrow", "direction": "towardsFrom", "color": "red", "note": null },
                 { "position": 0.85, "type": "cookie", "direction": null, "color": "green", "note": "AL" }],
               [],
-              [{ "position": 0.3, "type": "rem", "direction": null, "color": "red", "note": "Exit upstream, restriction ahead" }]
+              []
             ]
             """,
             LineMarkersWithoutIds(downstream));
