@@ -1,16 +1,21 @@
-import type { LineMarkerColor, LineMarkerDirection } from '../api'
+import type {
+  LineMarkerColor,
+  LineMarkerDirection,
+  LineMarkerType,
+} from '../api'
 import { pointAlong } from './shotFraction'
 import { shotDrawn } from './stationPositions'
 import type { Point } from './stationPositions'
 
 // A line marker as a segment map draws it: the shot it is on, by its position along the segment counting from 0, and
-// a fraction along that shot (see shotFraction). Every line marker is an arrow for now. key names it in what the
+// a fraction along that shot (see shotFraction), with its type, and an arrow's direction. key names it in what the
 // segment map reports of it.
 export type MapLineMarker = {
   key: string
   shot: number
   position: number
-  direction: LineMarkerDirection
+  type: LineMarkerType
+  direction: LineMarkerDirection | null
   color: LineMarkerColor
 }
 
@@ -23,14 +28,15 @@ function degrees(radians: number) {
   return ((turned % 360) + 360) % 360
 }
 
-// The place of a line marker a fraction along the shot drawn from one point to another, turned to point along it
-// towards the station its direction names. A shot of no length has its stations in one place, so the line marker is
-// there, turned to the shot's azimuth, in degrees, as the drawing has north up.
+// The place of a line marker a fraction along the shot drawn from one point to another, turned along it: an arrow to
+// point towards the station its direction names, and one with no direction towards the station the shot runs to. A
+// shot of no length has its stations in one place, so the line marker is there, turned to the shot's azimuth, in
+// degrees, as the drawing has north up.
 export function lineMarkerPlace(
   from: Point,
   to: Point,
   position: number,
-  direction: LineMarkerDirection,
+  direction: LineMarkerDirection | null,
   azimuth: number,
 ): LineMarkerPlace {
   const along =
@@ -39,7 +45,7 @@ export function lineMarkerPlace(
       : degrees(Math.atan2(to.y - from.y, to.x - from.x))
   return {
     ...pointAlong(from, to, position),
-    rotation: direction === 'towardsTo' ? along : (along + 180) % 360,
+    rotation: direction === 'towardsFrom' ? (along + 180) % 360 : along,
   }
 }
 
@@ -61,6 +67,7 @@ export function placedLineMarkers(
       ? [
           {
             key: lineMarker.key,
+            type: lineMarker.type,
             color: lineMarker.color,
             start: {
               shot: lineMarker.shot,

@@ -195,7 +195,13 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
             // user's projects are found.
             lineMarker.HasQueryFilter(item => item.Shot.Segment.Project.UserId == CurrentUserId);
 
-            // Stored by name, as a shot's type is.
+            // Stored by name, as a shot's type is, with a REM's in capitals.
+            lineMarker.Property(item => item.Type)
+                .HasConversion(
+                    type => type == LineMarkerType.Rem ? "REM" : type.ToString(),
+                    name => name == "REM" ? LineMarkerType.Rem : Enum.Parse<LineMarkerType>(name))
+                .HasMaxLength(10);
+
             lineMarker.Property(item => item.Direction)
                 .HasConversion<string>()
                 .HasMaxLength(20);

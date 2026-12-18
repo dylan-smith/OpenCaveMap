@@ -154,6 +154,7 @@ export function segmentWithArrow() {
           {
             id: 301,
             position: 0.5,
+            type: 'arrow',
             direction: 'towardsTo',
             color: 'white',
             note: 'Exit',

@@ -37,6 +37,7 @@ public static class SegmentFactory
                 LineMarkers = [.. shot.LineMarkers.Select(lineMarker => new LineMarker
                 {
                     Position = lineMarker.Position,
+                    Type = lineMarker.Type,
                     Direction = lineMarker.Direction,
                     Color = lineMarker.Color,
                     Note = lineMarker.Note,

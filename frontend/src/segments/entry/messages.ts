@@ -43,18 +43,22 @@ function fieldForPath(sent: Draft, path: string) {
 }
 
 // What a message about a shot's line markers belongs to, as a general message names it, since they have no field on
-// the screen: the shot, as in "Shot 3.2", for a path such as shots[1].lineMarkers, and its line marker, as in "Arrow
-// on Shot 3.2", for one of a line marker's fields, such as shots[1].lineMarkers[0].note. Null for any other path, or a
-// shot the draft that was sent hasn't got.
+// the screen: the shot, as in "Shot 3.2", for a path such as shots[1].lineMarkers, and its line marker, as in "Cookie
+// on Shot 3.2", for one of a line marker's fields, such as shots[1].lineMarkers[0].note. A line marker the shot that
+// was sent hasn't got is named by its shot. Null for any other path, or a shot the draft that was sent hasn't got.
 function lineMarkerOwner(sent: Draft, path: string) {
-  const match = /^shots\[(\d+)\]\.lineMarkers(\[\d+\]\.\w+)?$/.exec(path)
+  const match = /^shots\[(\d+)\]\.lineMarkers(?:\[(\d+)\]\.\w+)?$/.exec(path)
   if (match === null || Number(match[1]) >= sent.shots.length) {
     return null
   }
   const shot = Number(match[1])
-  return match[2] === undefined
+  const lineMarker =
+    match[2] === undefined
+      ? undefined
+      : sent.shots[shot].lineMarkers.at(Number(match[2]))
+  return lineMarker === undefined
     ? shotLabel(sent, shot)
-    : lineMarkerHeading(sent, shot)
+    : lineMarkerHeading(sent, shot, lineMarker.type)
 }
 
 export function placeMessages(sent: Draft, errors: SegmentErrors): Messages {

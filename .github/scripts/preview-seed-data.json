@@ -21,21 +21,21 @@
             "distance": 40,
             "azimuth": 45,
             "type": "permanent",
-            "lineMarkers": [{ "position": 0.4, "direction": "towardsFrom", "color": "red", "note": "Exit via the T" }]
+            "lineMarkers": [{ "position": 0.4, "type": "arrow", "direction": "towardsFrom", "color": "red", "note": "Exit via the T" }]
           },
           { "distance": 30, "azimuth": 62, "type": "permanent" },
           {
             "distance": 50,
             "azimuth": 78,
             "type": "permanent",
-            "lineMarkers": [{ "position": 0.75, "direction": "towardsFrom", "color": "yellow" }]
+            "lineMarkers": [{ "position": 0.75, "type": "arrow", "direction": "towardsFrom", "color": "yellow" }]
           },
           { "distance": 37, "azimuth": 110, "type": "permanent", "note": "restriction" },
           {
             "distance": 40,
             "azimuth": 95,
             "type": "permanent",
-            "lineMarkers": [{ "position": 0.5, "direction": "towardsTo", "color": "blue" }]
+            "lineMarkers": [{ "position": 0.5, "type": "arrow", "direction": "towardsTo", "color": "blue" }]
           },
           { "distance": 20, "azimuth": 70, "type": "permanent" }
         ]
@@ -101,8 +101,8 @@
             "type": "permanent",
             "note": "restriction",
             "lineMarkers": [
-              { "position": 0.8, "direction": "towardsFrom", "color": "orange" },
-              { "position": 0.8, "direction": "towardsFrom", "color": "white", "note": "Team B" }
+              { "position": 0.8, "type": "arrow", "direction": "towardsFrom", "color": "orange" },
+              { "position": 0.8, "type": "arrow", "direction": "towardsFrom", "color": "white", "note": "Team B" }
             ]
           },
           { "distance": 18, "azimuth": 135, "type": "permanent" },

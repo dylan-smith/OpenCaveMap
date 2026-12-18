@@ -119,7 +119,12 @@ public class LineMarkerRequest
     [Range(0.0, 1.0, ErrorMessage = "Position must be from 0 to 1.")]
     public double? Position { get; set; }
 
-    [Required(ErrorMessage = "Direction is required.")]
+    [Required(ErrorMessage = "Type is required.")]
+    public LineMarkerType? Type { get; set; }
+
+    /// <summary>
+    /// Which way an arrow points. An arrow must have one, and a cookie or a REM must not.
+    /// </summary>
     public LineMarkerDirection? Direction { get; set; }
 
     [Required(ErrorMessage = "Color is required.")]

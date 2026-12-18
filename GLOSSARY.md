@@ -66,15 +66,23 @@ A drawing of one segment seen from above: its stations joined by straight shots,
 _Avoid_: Stick map, map view, line plot, visualization
 
 **Line marker**:
-Something a diver has fixed to the line at a point along a shot. It belongs to exactly one shot. For now every line marker is an arrow.
+Something a diver has fixed to the line at a point along a shot. It belongs to exactly one shot. A line marker is an arrow, a cookie or a REM.
 _Avoid_: Marker (alone), tag
+
+**Line marker type**:
+Whether a line marker is an arrow, a cookie or a REM. Every line marker has exactly one.
+_Avoid_: Marker kind
 
 **Arrow**:
 A line marker that points along the line, one way or the other. It sits between its shot's two stations, never at one. It has a color, and may have a note.
 _Avoid_: Line arrow, directional marker
 
+**Cookie**:
+A round line marker that points neither way. It sits between its shot's two stations, never at one. It has a color, and may have a note.
+_Avoid_: Disc, line cookie
+
 **Note**:
-Free text the surveyor recorded about a segment, a station, a shot or a line marker. An arrow's note is where text written on the arrow goes.
+Free text the surveyor recorded about a segment, a station, a shot or a line marker. A line marker's note is where text written on an arrow, a cookie or a REM goes.
 _Avoid_: Comment, remark, annotation
 
 **Unit system**:

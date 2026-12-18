@@ -24,8 +24,9 @@ public sealed record ValidShot(
 /// <param name="Id">
 /// One of the saved segment's line markers, on this shot or another of its shots, or null for a new one.
 /// </param>
+/// <param name="Direction">An arrow's direction, or null for a cookie or a REM.</param>
 public sealed record ValidLineMarker(
-    int? Id, double Position, LineMarkerDirection Direction, LineMarkerColor Color, string? Note);
+    int? Id, double Position, LineMarkerType Type, LineMarkerDirection? Direction, LineMarkerColor Color, string? Note);
 
 /// <summary>
 /// Validates a segment request and turns it into a <see cref="ValidSegment"/>: the rules the contract can't express,
@@ -123,20 +124,55 @@ public static class SegmentValidator
     {
         var distance = ValidateLength(shot.Distance!.Value, $"{path}.distance", "Distance", allowZero: false, unitSystem, errors);
         var note = FieldRules.OptionalText(shot.Note, $"{path}.note", "Note", RowNoteMaxLength, errors);
+        var lineMarkers = (shot.LineMarkers ?? [])
+            .Select((lineMarker, index) =>
+                ValidateLineMarker(lineMarker, FieldRules.ItemKey($"{path}.lineMarkers", index), errors))
+            .ToList();
 
-        return distance is decimal value
-            ? new ValidShot(
-                shot.Id, value, StoredAzimuth(shot.Azimuth!.Value), shot.Type!.Value, note, [.. (shot.LineMarkers ?? []).Select(ToLineMarker)])
+        // Every line marker is present when none was rejected.
+        return distance is decimal value && !lineMarkers.Contains(null)
+            ? new ValidShot(shot.Id, value, StoredAzimuth(shot.Azimuth!.Value), shot.Type!.Value, note, lineMarkers!)
             : null;
     }
 
-    // Every rule a line marker has is the contract's, so it only needs its note trimmed.
-    private static ValidLineMarker ToLineMarker(LineMarkerRequest lineMarker)
+    // The contract has every other rule a line marker has. Only an arrow points a way, so it alone has a direction.
+    private static ValidLineMarker? ValidateLineMarker(
+        LineMarkerRequest lineMarker, string path, ModelStateDictionary errors)
     {
+        var type = lineMarker.Type!.Value;
+        var directionProblem = (type, lineMarker.Direction) switch
+        {
+            (LineMarkerType.Arrow, null) => "Direction is required for an arrow.",
+            (not LineMarkerType.Arrow, not null) => $"A {TypeName(type)} has no direction.",
+            _ => null,
+        };
+
+        if (directionProblem is not null)
+        {
+            errors.AddModelError($"{path}.direction", directionProblem);
+            return null;
+        }
+
         var note = lineMarker.Note?.Trim();
 
         return new ValidLineMarker(
-            lineMarker.Id, lineMarker.Position!.Value, lineMarker.Direction!.Value, lineMarker.Color!.Value, string.IsNullOrEmpty(note) ? null : note);
+            lineMarker.Id,
+            lineMarker.Position!.Value,
+            type,
+            lineMarker.Direction,
+            lineMarker.Color!.Value,
+            string.IsNullOrEmpty(note) ? null : note);
+    }
+
+    // A line marker's type by its name, as a message writes it within a sentence.
+    private static string TypeName(LineMarkerType type)
+    {
+        return type switch
+        {
+            LineMarkerType.Arrow => "arrow",
+            LineMarkerType.Cookie => "cookie",
+            _ => "REM",
+        };
     }
 
     // A shot can't be shorter than the depth change between its stations, compared as stored. A shot is checked only

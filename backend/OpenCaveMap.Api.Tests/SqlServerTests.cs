@@ -172,30 +172,38 @@ public class SqlServerTests(SqlServerFixture sql)
     }
 
     // A position with every digit a double holds, and a note at its limit in characters that must be held as Unicode,
-    // are read back exactly. Deleting the project leaves the deletion of the shots' line markers to the database's
-    // cascade, since the API doesn't load them.
+    // are read back exactly, and so are a cookie and a REM, which have no direction. Deleting the project leaves the
+    // deletion of the shots' line markers to the database's cascade, since the API doesn't load them.
     [Fact]
     public async Task LineMarker_IsReadBackAsSent_AndIsDeletedWithItsShot()
     {
         using var client = TestApi.SignInAsNewUser(sql.Api);
         var projectId = await CreateProjectAsync(client);
         var body = SegmentBody("metric", "2026-11-21", ["3", "12.5"], ["30"], "45", "Main line", "Good visibility", "Tie-off");
-        body["shots"]![0]!["lineMarkers"] = new JsonArray(new JsonObject
-        {
-            ["id"] = null,
-            ["position"] = 0.12345678901234568,
-            ["direction"] = "towardsTo",
-            ["color"] = "pink",
-            ["note"] = new string('ß', 500),
-        });
+        body["shots"]![0]!["lineMarkers"] = new JsonArray(
+            new JsonObject
+            {
+                ["id"] = null,
+                ["position"] = 0.12345678901234568,
+                ["type"] = "arrow",
+                ["direction"] = "towardsTo",
+                ["color"] = "pink",
+                ["note"] = new string('ß', 500),
+            },
+            new JsonObject { ["id"] = null, ["position"] = 0.5, ["type"] = "cookie", ["direction"] = null, ["color"] = "red", ["note"] = null },
+            new JsonObject { ["id"] = null, ["position"] = 0.75, ["type"] = "rem", ["direction"] = null, ["color"] = "white", ["note"] = null });
 
         var created = await PostCreatedAsync(client, $"/api/projects/{projectId}/segments", body);
 
         var expected = Expected(body, created);
-        expected["shots"]![0]!["lineMarkers"]![0]!["id"] = created["shots"]![0]!["lineMarkers"]![0]!["id"]!.DeepClone();
+        for (var index = 0; index < 3; index++)
+        {
+            expected["shots"]![0]!["lineMarkers"]![index]!["id"] = created["shots"]![0]!["lineMarkers"]![index]!["id"]!.DeepClone();
+        }
+
         AssertJson(expected.ToJsonString(), await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}"));
         var shotId = new SqlParameter("shotId", (int)created["shots"]![0]!["id"]!);
-        Assert.Equal(1, await sql.QueryScalarAsync<int>("SELECT COUNT(*) FROM LineMarkers WHERE ShotId = @shotId", shotId));
+        Assert.Equal(3, await sql.QueryScalarAsync<int>("SELECT COUNT(*) FROM LineMarkers WHERE ShotId = @shotId", shotId));
 
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/projects/{projectId}")).StatusCode);
 
@@ -217,6 +225,7 @@ public class SqlServerTests(SqlServerFixture sql)
         {
             ["id"] = null,
             ["position"] = 0.5,
+            ["type"] = "arrow",
             ["direction"] = "towardsFrom",
             ["color"] = "red",
             ["note"] = null,

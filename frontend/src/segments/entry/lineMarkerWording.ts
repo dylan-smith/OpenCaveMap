@@ -1,4 +1,8 @@
-import type { LineMarkerColor, LineMarkerDirection } from '../api'
+import type {
+  LineMarkerColor,
+  LineMarkerDirection,
+  LineMarkerType,
+} from '../api'
 import { findLineMarker } from './lineMarkerDraft'
 import { shotLabel, stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
@@ -38,14 +42,31 @@ export function directionChoices(draft: Draft, shot: number) {
   }))
 }
 
-// What a line marker's panel is headed with, naming the shot it is on, as in "Arrow on Shot 3.2".
-export function lineMarkerHeading(draft: Draft, shot: number) {
-  return `Arrow on ${shotLabel(draft, shot)}`
+// Each type of line marker by its name, as it is written within a sentence.
+const typeNames: Record<LineMarkerType, string> = {
+  arrow: 'arrow',
+  cookie: 'cookie',
+  rem: 'REM',
 }
 
-// What the line marker with this key says on one line, as the segment map's tooltip shows it: its color, its shot's
-// label, the station it points towards, then its note, if it has one, such as "White arrow · Shot 3.2 · Points towards
-// Station 3.2 · Exit". A line marker that has gone says nothing.
+// The line markers the shot's menu adds, each with its item's text, in the order it offers them.
+export const lineMarkerAdditions = (['arrow', 'cookie'] as const).map(
+  (type) => ({ type, text: `Add ${typeNames[type]} here` }),
+)
+
+// What a line marker's panel is headed with, naming its type and the shot it is on, as in "Cookie on Shot 3.2".
+export function lineMarkerHeading(
+  draft: Draft,
+  shot: number,
+  type: LineMarkerType,
+) {
+  const name = typeNames[type]
+  return `${name[0].toUpperCase()}${name.slice(1)} on ${shotLabel(draft, shot)}`
+}
+
+// What the line marker with this key says on one line, as the segment map's tooltip shows it: its color and type, its
+// shot's label, the station an arrow points towards, then its note, if it has one, such as "White arrow · Shot 3.2 ·
+// Points towards Station 3.2 · Exit" or "Red cookie · Shot 3.2 · Exit". A line marker that has gone says nothing.
 export function lineMarkerText(draft: Draft, key: string) {
   const found = findLineMarker(draft, key)
   if (found === null) {
@@ -53,9 +74,11 @@ export function lineMarkerText(draft: Draft, key: string) {
   }
   const { shot, lineMarker } = found
   return [
-    `${colorNames[lineMarker.color]} arrow`,
+    `${colorNames[lineMarker.color]} ${typeNames[lineMarker.type]}`,
     shotLabel(draft, shot),
-    directionText(draft, shot, lineMarker.direction),
+    lineMarker.direction === null
+      ? ''
+      : directionText(draft, shot, lineMarker.direction),
     lineMarker.note.trim(),
   ]
     .filter((part) => part !== '')

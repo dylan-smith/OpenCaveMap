@@ -51,6 +51,7 @@ public class SegmentValidatorTests
                     LineMarkers = [.. row.LineMarkers.Select(marker => new LineMarkerRequest
                     {
                         Position = marker.Position,
+                        Type = marker.Type,
                         Direction = marker.Direction,
                         Color = marker.Color,
                         Note = marker.Note,
@@ -278,6 +279,42 @@ public class SegmentValidatorTests
         Assert.Null(GetText(segment!, key));
     }
 
+    // Only an arrow points a way. Each row is the second line marker's type and the direction sent with it.
+    public static TheoryData<LineMarkerType, LineMarkerDirection?> LineMarkersWithTheirDirection => new()
+    {
+        { LineMarkerType.Arrow, LineMarkerDirection.TowardsTo },
+        { LineMarkerType.Cookie, null },
+        { LineMarkerType.Rem, null },
+    };
+
+    [Theory]
+    [MemberData(nameof(LineMarkersWithTheirDirection))]
+    public void Validate_StoresALineMarker_WithADirectionOnlyWhenItIsAnArrow(
+        LineMarkerType type, LineMarkerDirection? direction)
+    {
+        var (segment, errors) = Validate(WithLineMarker(type, direction));
+
+        Assert.Empty(errors);
+        Assert.Equal(
+            new ValidLineMarker(null, 0.5, type, direction, LineMarkerColor.Red, "Exit"),
+            segment!.Shots[0].LineMarkers[1]);
+    }
+
+    public static TheoryData<LineMarkerType, LineMarkerDirection?, string> RejectedLineMarkerDirections => new()
+    {
+        { LineMarkerType.Arrow, null, "Direction is required for an arrow." },
+        { LineMarkerType.Cookie, LineMarkerDirection.TowardsFrom, "A cookie has no direction." },
+        { LineMarkerType.Rem, LineMarkerDirection.TowardsTo, "A REM has no direction." },
+    };
+
+    [Theory]
+    [MemberData(nameof(RejectedLineMarkerDirections))]
+    public void Validate_RejectsADirection_OnAnythingButAnArrow_AndAnArrowWithout(
+        LineMarkerType type, LineMarkerDirection? direction, string message)
+    {
+        AssertRejected(WithLineMarker(type, direction), new() { ["shots[0].lineMarkers[1].direction"] = [message] });
+    }
+
     // A missing list of shots is read as an empty one.
     [Theory]
     [InlineData(2, null)]
@@ -390,6 +427,21 @@ public class SegmentValidatorTests
             Distance => segment!.Shots[0].Distance,
             _ => segment!.Shots[0].Azimuth,
         };
+    }
+
+    // An arrow, then the line marker given, on the shot.
+    private static SegmentRequest WithLineMarker(LineMarkerType type, LineMarkerDirection? direction)
+    {
+        var request = ValidRequest();
+        request.Shots![0].LineMarkers =
+        [
+            new LineMarkerRequest
+            {
+                Position = 0.2, Type = LineMarkerType.Arrow, Direction = LineMarkerDirection.TowardsFrom, Color = LineMarkerColor.Blue,
+            },
+            new LineMarkerRequest { Position = 0.5, Type = type, Direction = direction, Color = LineMarkerColor.Red, Note = "Exit" },
+        ];
+        return request;
     }
 
     private static void SetText(SegmentRequest request, string key, string? text)

@@ -55,6 +55,7 @@ public static class SegmentReplacement
             {
                 var lineMarker = Match(shot.LineMarkers, lineMarkers, lineMarkerRow.Id);
                 lineMarker.Position = lineMarkerRow.Position;
+                lineMarker.Type = lineMarkerRow.Type;
                 lineMarker.Direction = lineMarkerRow.Direction;
                 lineMarker.Color = lineMarkerRow.Color;
                 lineMarker.Note = lineMarkerRow.Note;

@@ -55,6 +55,7 @@ function savedSegment(unitSystem: UnitSystem = 'metric'): Segment {
           {
             id: 301,
             position: 0.4,
+            type: 'arrow',
             direction: 'towardsTo',
             color: 'blue',
             note: 'Exit',
@@ -173,6 +174,7 @@ describe('toDraft and toRequest', () => {
             {
               id: 301,
               position: 0.4,
+              type: 'arrow',
               direction: 'towardsTo',
               color: 'blue',
               note: 'Exit',
