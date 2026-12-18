@@ -18,7 +18,7 @@ export type MapUnsurveyedLine = {
 export type UnsurveyedLinePlace = { start: Point; end: Point }
 
 // How long an unsurveyed line's stub is drawn, in the drawing's units, at every zoom, so it never claims a length.
-export const unsurveyedLineStub = 28
+export const unsurveyedLineStub = 40
 
 // A step of a length in a compass direction, in the drawing's units, as the drawing has north up and its y runs down.
 function compassStep(degrees: number, length: number): Point {
