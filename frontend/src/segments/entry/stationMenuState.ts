@@ -38,8 +38,8 @@ export type StationMenuContents = NonNullable<ReturnType<typeof stationMenu>>
 
 // The menu map mode opens on a station clicked or tapped on the segment map. stationClicked opens it on the station, by
 // its position along the segment, where the pointer was. openWaterChosen marks or unmarks the menu's station as in open
-// water, as its item says, through markOpenWater (see updateOpenWater), and endOfLineChosen as an end of line, through
-// markEndOfLine (see updateEndOfLine), and each closes the menu. closed closes it with no change. The menu is map
+// water, as its item says, through markOpenWater, and endOfLineChosen as an end of line, through markEndOfLine (see
+// updateStationMark for both), and each closes the menu. closed closes it with no change. The menu is map
 // mode's, so any change of mode closes it (see useModeChange).
 export function useStationMenu(
   draft: Draft | null,
