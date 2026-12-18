@@ -88,6 +88,9 @@ export const arrows = () => screen.queryAllByTestId('segment-map-arrow')
 // The cookies the segment map draws, found as arrows are.
 export const cookies = () => screen.queryAllByTestId('segment-map-cookie')
 
+// The REMs the segment map draws, found as arrows are.
+export const rems = () => screen.queryAllByTestId('segment-map-rem')
+
 // Where the segment map draws the first arrow, in the form the pointer takes.
 export function arrowAt() {
   const [x, y] = /translate\(([^ ]+) ([^)]+)\)/

@@ -9,7 +9,7 @@ import {
   savedSegment,
   wideScreen,
 } from '../fixtures'
-import { alongShot, arrows, cookies, mapDrawing } from '../map/fixtures'
+import { alongShot, arrows, cookies, mapDrawing, rems } from '../map/fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -63,7 +63,12 @@ describe('cookies on the segment entry screen', () => {
       within(shotMenu())
         .getAllByRole('menuitem')
         .map((item) => item.textContent),
-    ).toEqual(['Mark as jump shot', 'Add arrow here', 'Add cookie here'])
+    ).toEqual([
+      'Mark as jump shot',
+      'Add arrow here',
+      'Add cookie here',
+      'Add REM here',
+    ])
     await user.click(
       within(shotMenu()).getByRole('menuitem', { name: 'Add cookie here' }),
     )
@@ -123,5 +128,63 @@ describe('cookies on the segment entry screen', () => {
     expect(cookies()[0]).toHaveAttribute('data-color', 'yellow')
     await user.pointer({ target: mapDrawing(3), coords: clicked })
     expect(screen.getByText('Yellow cookie · Shot 3.1 · Exit')).toBeVisible()
+  })
+})
+
+describe('REMs on the segment entry screen', () => {
+  it('adds a REM from the shot’s menu, draws it as a rectangle with its long side along the shot where it was clicked, and saves it with its type', async () => {
+    const user = userEvent.setup()
+    const sent: unknown[] = []
+    const clicked = await openShotMenu(user, sent)
+    await user.click(
+      within(shotMenu()).getByRole('menuitem', { name: 'Add REM here' }),
+    )
+
+    // Its panel opens at once.
+    expect(
+      screen.getByRole('dialog', { name: 'REM on Shot 3.1' }),
+    ).toBeVisible()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(cookies()).toHaveLength(0)
+    const [rem] = rems()
+    expect(rem.tagName).toBe('rect')
+    expect(rem).toHaveAttribute('data-color', 'red')
+    expect(Number(rem.getAttribute('width'))).toBeGreaterThan(
+      Number(rem.getAttribute('height')),
+    )
+    const [, x, y, rotation] =
+      /translate\(([\d.-]+) ([\d.-]+)\) rotate\(([\d.-]+)\)/.exec(
+        rem.getAttribute('transform') ?? '',
+      ) ?? [null, 'NaN', 'NaN', 'NaN']
+    expect(Number(x)).toBeCloseTo(clicked.clientX)
+    expect(Number(y)).toBeCloseTo(clicked.clientY)
+    const [from, to] = [alongShot(0, 0), alongShot(0, 1)]
+    const along =
+      (Math.atan2(to.clientY - from.clientY, to.clientX - from.clientX) * 180) /
+      Math.PI
+    expect(Number(rotation)).toBeCloseTo((along + 360) % 360)
+    await user.click(screen.getByRole('button', { name: 'Save segment' }))
+
+    expect(sent).toMatchObject([
+      {
+        shots: [
+          {
+            id: 201,
+            lineMarkers: [
+              {
+                id: null,
+                position: expect.closeTo(0.25) as number,
+                type: 'rem',
+                direction: null,
+                color: 'red',
+                note: '',
+              },
+            ],
+          },
+          { id: 202, lineMarkers: [] },
+        ],
+      },
+    ])
   })
 })

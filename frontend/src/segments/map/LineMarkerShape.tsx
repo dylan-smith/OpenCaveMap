@@ -7,9 +7,13 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // A cookie's radius, about the size of an arrowhead.
 const cookieRadius = 6
 
+// A REM's length along its shot and its width across it, about the size of an arrowhead.
+const remLength = 14
+const remWidth = 7
+
 // A line marker on the segment map, at its place and turned to its rotation (see lineMarkerPlace), in the shape of its
-// type: an arrow as an arrowhead and a cookie as a circle, each filled with its color and outlined so it shows on any
-// background. A REM is drawn as a cookie is until it has a shape of its own.
+// type: an arrow as an arrowhead, a cookie as a circle and a REM as a rectangle with its long side along the shot, each
+// filled with its color and outlined so it shows on any background.
 function LineMarkerShape({
   type,
   color,
@@ -30,16 +34,32 @@ function LineMarkerShape({
     stroke: lineMarkerColors[color].outline,
     strokeWidth: 1,
   }
-  return type === 'arrow' ? (
-    <path
-      data-testid="segment-map-arrow"
-      d={arrowhead}
-      strokeLinejoin="round"
-      {...look}
-    />
-  ) : (
-    <circle data-testid="segment-map-cookie" r={cookieRadius} {...look} />
-  )
+  switch (type) {
+    case 'arrow':
+      return (
+        <path
+          data-testid="segment-map-arrow"
+          d={arrowhead}
+          strokeLinejoin="round"
+          {...look}
+        />
+      )
+    case 'cookie':
+      return (
+        <circle data-testid="segment-map-cookie" r={cookieRadius} {...look} />
+      )
+    case 'rem':
+      return (
+        <rect
+          data-testid="segment-map-rem"
+          x={-remLength / 2}
+          y={-remWidth / 2}
+          width={remLength}
+          height={remWidth}
+          {...look}
+        />
+      )
+  }
 }
 
 export default LineMarkerShape

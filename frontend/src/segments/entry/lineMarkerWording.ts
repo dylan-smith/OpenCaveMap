@@ -50,7 +50,7 @@ const typeNames: Record<LineMarkerType, string> = {
 }
 
 // The line markers the shot's menu adds, each with its item's text, in the order it offers them.
-export const lineMarkerAdditions = (['arrow', 'cookie'] as const).map(
+export const lineMarkerAdditions = (['arrow', 'cookie', 'rem'] as const).map(
   (type) => ({ type, text: `Add ${typeNames[type]} here` }),
 )
 
