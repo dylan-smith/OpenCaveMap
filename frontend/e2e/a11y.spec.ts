@@ -302,6 +302,63 @@ test.describe('Accessibility', () => {
     }
   })
 
+  test('an unsurveyed line’s panel has no detectable accessibility violations', async ({
+    page,
+    request,
+  }) => {
+    const { id: projectId } = await postProject(request, {
+      name: `A11y unsurveyed line panel project ${Date.now()}`,
+    })
+
+    try {
+      const { id } = await postSegment(request, projectId, {
+        surveyDate: '2026-11-21',
+        unitSystem: 'metric',
+        name: 'Main line',
+        stations: [
+          { depth: 3, openWater: false },
+          { depth: 7, openWater: false },
+        ],
+        shots: [
+          {
+            distance: 12.5,
+            azimuth: 90,
+            type: 'permanent',
+            unsurveyedLines: [
+              {
+                id: null,
+                position: 0.5,
+                offsetDistance: 3,
+                offsetDirection: 0,
+                direction: 45,
+                note: 'Red line',
+              },
+            ],
+          },
+        ],
+      })
+      await openSegmentEntry(
+        page,
+        `/projects/${projectId}/segments/${id}`,
+        'map',
+      )
+      await page
+        .getByRole('img', { name: 'Segment map of segment 1' })
+        .getByTestId('segment-map-unsurveyed-line')
+        .click()
+      await expect(
+        page.getByRole('dialog', { name: 'Unsurveyed line off Shot 1.1' }),
+      ).toBeVisible()
+      // The panel fades in, and colors measured part-way through fail the contrast check.
+      await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
+      const results = await new AxeBuilder({ page }).analyze()
+
+      expect(results.violations).toEqual([])
+    } finally {
+      await request.delete(`${projectsApiUrl}/${projectId}`)
+    }
+  })
+
   test('import screen showing why a file was refused has no detectable accessibility violations', async ({
     page,
     request,

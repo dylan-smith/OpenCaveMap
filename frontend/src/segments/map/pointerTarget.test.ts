@@ -8,6 +8,7 @@ import {
   sameTarget,
   shotReach,
   stationReach,
+  unsurveyedLineReach,
 } from './pointerTarget'
 
 // Three stations, in the drawing's units, joined by a shot east 100 and a shot south 100.
@@ -129,6 +130,66 @@ describe('pointerTarget', () => {
       ).toEqual(expected)
     },
   )
+
+  // An unsurveyed line off the first shot, its stub running south from 10 below the shot's middle, and one starting on
+  // the station between the shots, heading east.
+  const unsurveyedLines = [
+    { key: 'off', start: { x: 150, y: 110 }, end: { x: 150, y: 138 } },
+    { key: 'tee', start: { x: 200, y: 100 }, end: { x: 228, y: 100 } },
+  ]
+
+  it.each([
+    ['on its stub', { x: 150, y: 125 }, { unsurveyedLine: 'off' }],
+    [
+      'just within reach of its stub, beyond what is drawn',
+      { x: 150 + unsurveyedLineReach, y: 125 },
+      { unsurveyedLine: 'off' },
+    ],
+    [
+      'as near its stub as the shot it is off',
+      { x: 150, y: 105 },
+      { unsurveyedLine: 'off' },
+    ],
+    [
+      'on its start, on a station',
+      { x: 200, y: 100 },
+      { unsurveyedLine: 'tee' },
+    ],
+    [
+      'just out of reach of its stub, but on a shot',
+      { x: 159, y: 104 },
+      { shot: 0 },
+    ],
+  ])(
+    'finds an unsurveyed line where the pointer is %s',
+    (_, pointer, expected) => {
+      expect(pointerTarget(pointer, points, [], unsurveyedLines)).toEqual(
+        expected,
+      )
+    },
+  )
+
+  it.each([
+    [
+      'nearer the unsurveyed line',
+      { x: 153, y: 120 },
+      { unsurveyedLine: 'off' },
+    ],
+    ['as near both', { x: 155, y: 120 }, { arrow: 'a' }],
+    ['nearer the arrow', { x: 158, y: 120 }, { arrow: 'a' }],
+  ])(
+    'finds an unsurveyed line or an arrow 10 units from its stub, both within reach, for a pointer %s',
+    (_, pointer, expected) => {
+      expect(
+        pointerTarget(
+          pointer,
+          points,
+          [{ key: 'a', x: 160, y: 120 }],
+          unsurveyedLines,
+        ),
+      ).toEqual(expected)
+    },
+  )
 })
 
 describe('clickedTarget', () => {
@@ -169,6 +230,24 @@ describe('sameTarget', () => {
     ['the same arrow', { arrow: 'a' }, { arrow: 'a' }, true],
     ['two arrows', { arrow: 'a' }, { arrow: 'b' }, false],
     ['an arrow and a shot', { arrow: 'a' }, { shot: 0 }, false],
+    [
+      'the same unsurveyed line',
+      { unsurveyedLine: 'u' },
+      { unsurveyedLine: 'u' },
+      true,
+    ],
+    [
+      'two unsurveyed lines',
+      { unsurveyedLine: 'u' },
+      { unsurveyedLine: 'v' },
+      false,
+    ],
+    [
+      'an unsurveyed line and an arrow of the same key',
+      { unsurveyedLine: 'a' },
+      { arrow: 'a' },
+      false,
+    ],
     ['nothing and nothing', undefined, undefined, true],
     ['a station and nothing', { station: 0 }, undefined, false],
   ])('finds %s', (_, a, b, expected) => {

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import type { Segment } from '../api'
 import { toDraft, toRequest } from './segmentDraft'
-import { draftUnsurveyedLines } from './unsurveyedLineDraft'
+import type { Draft } from './segmentDraft'
+import {
+  changeUnsurveyedLineNote,
+  draftUnsurveyedLines,
+  removeUnsurveyedLine,
+} from './unsurveyedLineDraft'
 
 // Three stations and the two shots between them, in feet. Shot 3.2 has two unsurveyed lines, the first with a note.
 const segment: Segment = {
@@ -105,5 +110,52 @@ describe('unsurveyed lines in the draft', () => {
         direction: 270,
       },
     ])
+  })
+})
+
+describe('noting and removing an unsurveyed line', () => {
+  it('gives an unsurveyed line a note as typed, leaving the other lines as they were', () => {
+    const draft = toDraft(segment)
+    const [first, second] = draft.shots[1].unsurveyedLines
+
+    const changed = changeUnsurveyedLineNote(draft, second.key, ' Tight ')
+
+    expect(changed.shots[1].unsurveyedLines).toEqual([
+      first,
+      { ...second, note: ' Tight ' },
+    ])
+  })
+
+  it('removes an unsurveyed line, leaving the others on its shot', () => {
+    const draft = toDraft(segment)
+    const [first, second] = draft.shots[1].unsurveyedLines
+
+    expect(
+      removeUnsurveyedLine(draft, first.key).shots[1].unsurveyedLines,
+    ).toEqual([second])
+  })
+
+  it.each([
+    [
+      'the note it already has',
+      (draft: Draft) =>
+        changeUnsurveyedLineNote(
+          draft,
+          draft.shots[1].unsurveyedLines[0].key,
+          'Red line',
+        ),
+    ],
+    [
+      'a note on a line that has gone',
+      (draft: Draft) =>
+        changeUnsurveyedLineNote(draft, 'unsurveyed-line-removed', 'Tight'),
+    ],
+    [
+      'removing a line that has gone',
+      (draft: Draft) => removeUnsurveyedLine(draft, 'unsurveyed-line-removed'),
+    ],
+  ])('leaves the draft as it was for %s', (_, change) => {
+    const draft = toDraft(segment)
+    expect(change(draft)).toBe(draft)
   })
 })
