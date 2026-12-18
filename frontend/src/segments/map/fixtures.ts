@@ -33,13 +33,14 @@ export function mapDrawing(segmentNumber: number) {
   return drawing
 }
 
-// Where the segment map draws a station, and the middle of a shot, in the drawing's units.
+// Where the segment map draws a station, by the centre of its dot or of its end-of-line bar, and the middle of a shot,
+// in the drawing's units.
 export function stationAt(index: number) {
   const station = screen.getAllByTestId('segment-map-station')[index]
-  return {
-    clientX: Number(station.getAttribute('cx')),
-    clientY: Number(station.getAttribute('cy')),
-  }
+  const at = (name: string) => Number(station.getAttribute(name))
+  return station.hasAttribute('data-end-of-line')
+    ? { clientX: (at('x1') + at('x2')) / 2, clientY: (at('y1') + at('y2')) / 2 }
+    : { clientX: at('cx'), clientY: at('cy') }
 }
 
 // Where the segment map draws every station, in the drawing's units.
@@ -85,13 +86,25 @@ export function openWaterDiscs() {
 // technology, so they are found by test id.
 export const arrows = () => screen.queryAllByTestId('segment-map-arrow')
 
+// The cookies the segment map draws, found as arrows are.
+export const cookies = () => screen.queryAllByTestId('segment-map-cookie')
+
+// The REMs the segment map draws, found as arrows are.
+export const rems = () => screen.queryAllByTestId('segment-map-rem')
+
+// Where the segment map draws a line marker, in the form the pointer takes, and its rotation in degrees.
+export function lineMarkerPlace(drawn: Element) {
+  const [x, y, rotation] = /translate\(([^ ]+) ([^)]+)\) rotate\(([^)]+)\)/
+    .exec(drawn.getAttribute('transform') ?? '')
+    ?.slice(1)
+    .map(Number) ?? [NaN, NaN, NaN]
+  return { clientX: x, clientY: y, rotation }
+}
+
 // Where the segment map draws the first arrow, in the form the pointer takes.
 export function arrowAt() {
-  const [x, y] = /translate\(([^ ]+) ([^)]+)\)/
-    .exec(arrows()[0].getAttribute('transform') ?? '')
-    ?.slice(1)
-    .map(Number) ?? [NaN, NaN]
-  return { clientX: x, clientY: y }
+  const { clientX, clientY } = lineMarkerPlace(arrows()[0])
+  return { clientX, clientY }
 }
 
 // The unsurveyed lines the segment map draws, found by test id as arrows are.

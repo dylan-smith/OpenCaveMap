@@ -52,7 +52,8 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal(
             ["Tie-off at the T", null, null, "line arrow", null, "jump left", null],
             Notes(main["stations"]));
-        Assert.All(OpenWater(main), Assert.False);
+        Assert.All(Flags(main, "openWater"), Assert.False);
+        Assert.All(Flags(main, "endOfLine"), Assert.False);
         Assert.Equal([12, 9, 15, 11.5m, 12, 6], Distances(main));
         Assert.Equal([45, 62, 78, 110, 95, 70], Azimuths(main));
         Assert.Equal([null, null, null, "restriction", null, null], Notes(main["shots"]));
@@ -60,12 +61,14 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         AssertJson(
             """
             [
-              [{ "position": 0.4, "direction": "towardsFrom", "color": "red", "note": "Exit via the T" }],
+              [{ "position": 0.4, "type": "arrow", "direction": "towardsFrom", "color": "red", "note": "Exit via the T" },
+                { "position": 0.2, "type": "cookie", "direction": null, "color": "white", "note": "KR" }],
               [],
-              [{ "position": 0.75, "direction": "towardsFrom", "color": "yellow", "note": null }],
+              [{ "position": 0.75, "type": "arrow", "direction": "towardsFrom", "color": "yellow", "note": null }],
               [],
-              [{ "position": 0.5, "direction": "towardsTo", "color": "blue", "note": null }],
-              []
+              [{ "position": 0.5, "type": "arrow", "direction": "towardsTo", "color": "blue", "note": null },
+                { "position": 0.82, "type": "cookie", "direction": null, "color": "orange", "note": "Team Kraken, in the jump" }],
+              [{ "position": 0.3, "type": "rem", "direction": null, "color": "yellow", "note": "Exit downstream, past the jump to the T" }]
             ]
             """,
             LineMarkersWithoutIds(main));
@@ -75,7 +78,8 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([18.5m, 19.5m, 20, 20], Depths(jump));
         Assert.Equal(
             ["Jump from the main line", null, null, "line ends, passage continues"], Notes(jump["stations"]));
-        Assert.All(OpenWater(jump), Assert.False);
+        Assert.All(Flags(jump, "openWater"), Assert.False);
+        Assert.Equal([false, true, false, true], Flags(jump, "endOfLine"));
         Assert.Equal([6, 9, 7.5m], Distances(jump));
         Assert.Equal([350, 5, 330], Azimuths(jump));
         Assert.Equal([null, "low bedding plane", null], Notes(jump["shots"]));
@@ -88,13 +92,22 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
             (string?)downstream["note"]);
         Assert.Equal([16, 14.5m, 13.5m, 12.5m, 11.5m], Depths(downstream));
         Assert.Equal([null, null, "cookie", null, "Sump pool, surface above"], Notes(downstream["stations"]));
-        Assert.Equal([false, false, false, false, true], OpenWater(downstream));
+        Assert.Equal([false, false, false, false, true], Flags(downstream, "openWater"));
+        Assert.Equal([false, false, false, false, true], Flags(downstream, "endOfLine"));
         Assert.Equal([15, 12, 18, 10], Distances(downstream));
         Assert.Equal([225, 210, 238, 190], Azimuths(downstream));
         Assert.Equal([null, null, null, "restriction"], Notes(downstream["shots"]));
         Assert.Equal(["permanent", "permanent", "permanent", "permanent"], Types(downstream));
         AssertJson(
-            """[[], [{ "position": 0.6, "direction": "towardsFrom", "color": "red", "note": null }], [], []]""",
+            """
+            [
+              [{ "position": 0.15, "type": "rem", "direction": null, "color": "red", "note": "Exit via the T" }],
+              [{ "position": 0.6, "type": "arrow", "direction": "towardsFrom", "color": "red", "note": null },
+                { "position": 0.85, "type": "cookie", "direction": null, "color": "green", "note": "AL" }],
+              [],
+              []
+            ]
+            """,
             LineMarkersWithoutIds(downstream));
     }
 
@@ -144,9 +157,10 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         return segment["shots"]!.AsArray().Select(row => (decimal)row!["azimuth"]!);
     }
 
-    private static IEnumerable<bool> OpenWater(JsonNode segment)
+    // Each station's value of a yes/no field, such as "openWater".
+    private static IEnumerable<bool> Flags(JsonNode segment, string field)
     {
-        return segment["stations"]!.AsArray().Select(row => (bool)row!["openWater"]!);
+        return segment["stations"]!.AsArray().Select(row => (bool)row![field]!);
     }
 
     private static IEnumerable<string?> Types(JsonNode segment)

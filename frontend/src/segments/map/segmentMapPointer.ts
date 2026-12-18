@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import type { MouseEvent, PointerEvent } from 'react'
-import { grabbedArrow } from './arrowDrag'
-import type { DraggableArrow } from './arrowDrag'
+import { grabbedLineMarker } from './lineMarkerDrag'
+import type { DraggableLineMarker } from './lineMarkerDrag'
 import {
   byTarget,
   clickedTarget,
@@ -22,35 +22,35 @@ export type SegmentMapPointerCallbacks = {
   onHoverEnd?: () => void
   onStationClick?: (station: number, at: Point) => void
   onShotClick?: (shot: number, at: Point, fraction: number) => void
-  onArrowClick?: (arrow: string, at: Point) => void
+  onLineMarkerClick?: (lineMarker: string, at: Point) => void
   onUnsurveyedLineClick?: (line: string, at: Point) => void
 }
 
 // What the pointer can be over on a segment map besides its stations and shots, in the order drawn (see
-// pointerTarget): the arrows, which a drag can take, and the unsurveyed lines.
+// pointerTarget): the line markers, which a drag can take, and the unsurveyed lines.
 export type SegmentMapItems = {
-  arrows: DraggableArrow[]
+  lineMarkers: DraggableLineMarker[]
   unsurveyedLines: UnsurveyedLineAt[]
 }
 
-// Reports the arrow, unsurveyed line, station or shot the pointer is over on a segment map (see pointerTarget), from
-// one handler on the whole drawing, through state's report (see usePointerState), which onHover and onHoverEnd are
-// given to as well: onHover as the pointer comes over one, and onHoverEnd as it leaves it for nothing or leaves the
-// drawing. items are the arrows and unsurveyed lines the pointer can be over, and none leaves the pointer to the
+// Reports the line marker, unsurveyed line, station or shot the pointer is over on a segment map (see pointerTarget),
+// from one handler on the whole drawing, through state's report (see usePointerState), which onHover and onHoverEnd
+// are given to as well: onHover as the pointer comes over one, and onHoverEnd as it leaves it for nothing or leaves the
+// drawing. items are the line markers and unsurveyed lines the pointer can be over, and none leaves the pointer to the
 // stations and shots under them. Unsurveyed lines are found for hover always, but for a click or a press only with
 // onUnsurveyedLineClick, so where they take no click one doesn't keep a click from the station or shot under it. A
 // touch reports nothing (see hovers). As the stations move under a pointer that rests on the drawing, as they do in a
 // zoom's transition, what is under it is found again each time they are drawn. With a drag (see useSegmentMapDrag) the
-// drawing passes its presses to it as well, each with the arrow it takes, if any, and reports hover's end as a drag
-// starts and nothing during it, so no tooltip shows while an arrow is dragged, until the pointer next moves after it. A
-// click or tap is found as hover finds it (see clickedTarget): onArrowClick reports one on an arrow,
-// onUnsurveyedLineClick one on an unsurveyed line, and onStationClick one on a station, each with where on the page the
-// pointer was, and onShotClick one on a shot, with where the pointer was and the fraction along the shot nearest it
-// (see shotFraction). A touch reports them too, though it doesn't hover. With no callbacks and no drag the drawing gets
-// no handlers.
+// drawing passes its presses to it as well, each with the line marker it takes, if any, and reports hover's end as a
+// drag starts and nothing during it, so no tooltip shows while a line marker is dragged, until the pointer next moves
+// after it. A click or tap is found as hover finds it (see clickedTarget): onLineMarkerClick reports one on a line
+// marker, onUnsurveyedLineClick one on an unsurveyed line, and onStationClick one on a station, each with where on the
+// page the pointer was, and onShotClick one on a shot, with where the pointer was and the fraction along the shot
+// nearest it (see shotFraction). A touch reports them too, though it doesn't hover. With no callbacks and no drag the
+// drawing gets no handlers.
 export function useSegmentMapPointer(
   points: Point[],
-  { arrows, unsurveyedLines }: SegmentMapItems,
+  { lineMarkers, unsurveyedLines }: SegmentMapItems,
   drawing: { width: number; height: number },
   drag: SegmentMapDrag | null,
   {
@@ -58,7 +58,7 @@ export function useSegmentMapPointer(
     onHoverEnd,
     onStationClick,
     onShotClick,
-    onArrowClick,
+    onLineMarkerClick,
     onUnsurveyedLineClick,
   }: SegmentMapPointerCallbacks,
   { report, restingRef, draggedRef }: PointerState,
@@ -74,7 +74,7 @@ export function useSegmentMapPointer(
     const pointer = pointerAt(resting)
     return pointer === null
       ? undefined
-      : pointerTarget(pointer, points, arrows, unsurveyedLines)
+      : pointerTarget(pointer, points, lineMarkers, unsurveyedLines)
   }
 
   function reportAt(resting: Resting) {
@@ -91,7 +91,7 @@ export function useSegmentMapPointer(
   const clicks =
     onStationClick !== undefined ||
     onShotClick !== undefined ||
-    onArrowClick !== undefined ||
+    onLineMarkerClick !== undefined ||
     onUnsurveyedLineClick !== undefined
   if (onHover === undefined && onHoverEnd === undefined && !drag && !clicks) {
     return {}
@@ -124,7 +124,7 @@ export function useSegmentMapPointer(
         const target = clickedTarget(
           pointer === null
             ? undefined
-            : pointerTarget(pointer, points, arrows, clickableLines),
+            : pointerTarget(pointer, points, lineMarkers, clickableLines),
           draggedRef.current,
         )
         if (pointer === null || target === null) {
@@ -138,7 +138,7 @@ export function useSegmentMapPointer(
               at,
               shotFraction(pointer, points[shot], points[shot + 1]),
             ),
-          arrow: (arrow) => onArrowClick?.(arrow, at),
+          lineMarker: (lineMarker) => onLineMarkerClick?.(lineMarker, at),
           unsurveyedLine: (line) => onUnsurveyedLineClick?.(line, at),
         })
       },
@@ -152,7 +152,7 @@ export function useSegmentMapPointer(
         if (
           drag.down(
             event,
-            grabbedArrow(pointer, points, arrows, clickableLines),
+            grabbedLineMarker(pointer, points, lineMarkers, clickableLines),
           )
         ) {
           draggedRef.current = false

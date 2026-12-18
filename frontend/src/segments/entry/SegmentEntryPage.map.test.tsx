@@ -9,6 +9,7 @@ import {
   mockApi,
   openNewSegment,
   removeStation,
+  savedSegment,
   wideScreen,
 } from '../fixtures'
 import { fill } from '../../test/fill'
@@ -178,6 +179,27 @@ describe('segment map on the segment entry screen', () => {
     await user.unhover(drawing)
     expect(highlightedRows()).toEqual([])
     expect(highlighted(3)).toEqual({ stations: [], shots: [], shotEnds: 0 })
+  })
+
+  it('finds an end-of-line station under the pointer by its bar, as it does a dot', async () => {
+    const user = userEvent.setup()
+    const segment = savedSegment()
+    mockApi({
+      saved: {
+        ...segment,
+        stations: segment.stations.map((station, index) => ({
+          ...station,
+          endOfLine: index === 2,
+        })),
+      },
+    })
+    renderAt('/projects/7/segments/12')
+    await screen.findByRole('heading', { name: 'Segment 3' })
+
+    await user.pointer({ target: mapDrawing(3), coords: stationAt(2) })
+
+    expect(highlightedRows()).toEqual(['Station 3.2'])
+    expect(highlighted(3)).toEqual({ stations: [2], shots: [], shotEnds: 0 })
   })
 
   it('shows the label and readings of the station or shot the pointer is over on the segment map, until it leaves', async () => {

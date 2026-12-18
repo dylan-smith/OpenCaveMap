@@ -3,19 +3,20 @@ import MenuList from '@mui/material/MenuList'
 import Popover from '@mui/material/Popover'
 import Typography from '@mui/material/Typography'
 import { useId } from 'react'
+import type { StationMarkItem } from './stationMarks'
 import type { StationMenuContents } from './stationMenuState'
 
 // The station's menu, open at the pointer on a station of the segment map: headed with the station's label, which names
-// the menu, and holding the item edit mode's station menu holds for open water, focused, which marks or unmarks the
-// station. Escape or a click elsewhere closes it with no change. The heading is outside the menu's list, so the list
-// holds only its item.
+// the menu, and holding the items edit mode's station menu holds for open water, focused, and for end of line under it,
+// which each mark or unmark the station through onChoose. Escape or a click elsewhere closes it with no change. The
+// heading is outside the menu's list, so the list holds only its items.
 function StationMenu({
   menu,
   onChoose,
   onClose,
 }: {
   menu: StationMenuContents | null
-  onChoose: () => void
+  onChoose: (item: StationMarkItem) => void
   onClose: () => void
 }) {
   const headingId = useId()
@@ -39,7 +40,11 @@ function StationMenu({
           {menu.label}
         </Typography>
         <MenuList aria-labelledby={headingId} autoFocusItem dense>
-          <MenuItem onClick={onChoose}>{menu.item.text}</MenuItem>
+          {menu.items.map((item) => (
+            <MenuItem key={item.mark} onClick={() => onChoose(item)}>
+              {item.text}
+            </MenuItem>
+          ))}
         </MenuList>
       </Popover>
     )

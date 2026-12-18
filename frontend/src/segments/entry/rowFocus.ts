@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { byTarget, hovers } from '../map/pointerTarget'
 import type { SegmentMapTarget } from '../map/pointerTarget'
 import type { SegmentMapHighlight } from '../map/SegmentMap'
-import { arrowText } from './arrowWording'
 import { rowText } from './denseRows'
 import { findLineMarker } from './lineMarkerDraft'
+import { lineMarkerText } from './lineMarkerWording'
 import type { Draft } from './segmentDraft'
 import { findUnsurveyedLine } from './unsurveyedLineDraft'
 import { unsurveyedLineText } from './unsurveyedLineWording'
@@ -23,8 +23,8 @@ export function mapHighlight(
   return shot >= 0 ? { shot } : undefined
 }
 
-// The key of the row for a station or shot on the segment map, or of the shot an arrow is on or an unsurveyed line is
-// off, or null where the draft has no such row.
+// The key of the row for a station or shot on the segment map, or of the shot a line marker is on or an unsurveyed
+// line is off, or null where the draft has no such row.
 export function mapTargetRow(
   draft: Draft,
   target: SegmentMapTarget,
@@ -34,14 +34,14 @@ export function mapTargetRow(
   return byTarget(target, {
     station: (station) => draft.stations.at(station)?.key ?? null,
     shot: (shot) => draft.shots.at(shot)?.key ?? null,
-    arrow: (arrow) => shotRow(findLineMarker(draft, arrow)),
+    lineMarker: (lineMarker) => shotRow(findLineMarker(draft, lineMarker)),
     unsurveyedLine: (line) => shotRow(findUnsurveyedLine(draft, line)),
   })
 }
 
 // The row to highlight, on the form and on the segment map: the one hovered, on either, wins over the one with focus,
 // so pointing doesn't lose the focused row's place, which returns when the pointer leaves. The row of a station or shot
-// whose menu, or of a shot whose arrow's or unsurveyed line's panel, is open wins over both, so the row a choice
+// whose menu, or of a shot whose line marker's or unsurveyed line's panel, is open wins over both, so the row a choice
 // applies to stays picked out once the pointer is on the menu or panel.
 export function highlightedRow(
   focusedRow: string | null,
@@ -51,8 +51,8 @@ export function highlightedRow(
   return menuRow ?? hoveredRow ?? focusedRow
 }
 
-// What the segment map's tooltip says for what the pointer is over on it, whose row is row (see mapTargetRow): an arrow
-// or an unsurveyed line words itself, and a station or shot its row.
+// What the segment map's tooltip says for what the pointer is over on it, whose row is row (see mapTargetRow): a line
+// marker or an unsurveyed line words itself, and a station or shot its row.
 export function mapTargetText(
   draft: Draft,
   target: SegmentMapTarget,
@@ -61,20 +61,20 @@ export function mapTargetText(
   return byTarget(target, {
     station: () => rowText(draft, row),
     shot: () => rowText(draft, row),
-    arrow: (arrow) => arrowText(draft, arrow),
+    lineMarker: (lineMarker) => lineMarkerText(draft, lineMarker),
     unsurveyedLine: (line) => unsurveyedLineText(draft, line),
   })
 }
 
 // Which station or shot row is highlighted, on the form and on the segment map. It has three sources: the row with
-// focus, the row hovered, itself or by its station or shot on the map or by an arrow on its shot or an unsurveyed line
-// off it, and menuRow, the row of the station or shot whose menu is open, or of the shot whose arrow's or unsurveyed
-// line's panel is open (see useShotMenu, useStationMenu, useArrowPanel and useUnsurveyedLinePanel), or null. While one
-// is open the segment map shows no tooltip. Otherwise it words the station, shot, arrow or unsurveyed line hovered on
-// it (see mapTargetText). It records focus, and never moves it: a row reports focus coming into it and leaving it, and
-// moving between rows leaves one before coming into the next. Hover is reported the same way, by the rows and by the
-// segment map. mapHoveredRow is the row hovered by its station or shot on the map, which a list of rows can scroll to:
-// one hovered itself is under the pointer already.
+// focus, the row hovered, itself or by its station or shot on the map or by a line marker on its shot or an unsurveyed
+// line off it, and menuRow, the row of the station or shot whose menu is open, or of the shot whose line marker's or
+// unsurveyed line's panel is open (see useShotMenu, useStationMenu, useLineMarkerPanel and useUnsurveyedLinePanel), or
+// null. While one is open the segment map shows no tooltip. Otherwise it words the station, shot, line marker or
+// unsurveyed line hovered on it (see mapTargetText). It records focus, and never moves it: a row reports focus coming
+// into it and leaving it, and moving between rows leaves one before coming into the next. Hover is reported the same
+// way, by the rows and by the segment map. mapHoveredRow is the row hovered by its station or shot on the map, which a
+// list of rows can scroll to: one hovered itself is under the pointer already.
 export function useRowFocus(draft: Draft | null, menuRow: string | null) {
   const [focusedRow, setFocusedRow] = useState<string | null>(null)
   // target is what is hovered on the map, which row stands for, or null for a row hovered itself.

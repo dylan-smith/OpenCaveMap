@@ -24,6 +24,9 @@ public sealed class SqlServerFixture : IAsyncLifetime, IDisposable
 
     public string ConnectionString { get; private set; } = string.Empty;
 
+    // The server, with no database named.
+    private string Server { get; set; } = string.Empty;
+
     public WebApplicationFactory<Program> Api { get; private set; } = null!;
 
     public async Task InitializeAsync()
@@ -37,10 +40,10 @@ public sealed class SqlServerFixture : IAsyncLifetime, IDisposable
             server = container.GetConnectionString();
         }
 
-        ConnectionString = new SqlConnectionStringBuilder(server) { InitialCatalog = DatabaseName }.ConnectionString;
+        Server = server;
 
         // A server that outlives the run keeps the last run's database, so start again from no tables.
-        await DropDatabaseAsync(server);
+        ConnectionString = await EmptyDatabaseAsync(DatabaseName);
         RunMigrations();
 
         Api = TestApi.Configure(factory, sqlConnectionString: ConnectionString);
@@ -77,9 +80,15 @@ public sealed class SqlServerFixture : IAsyncLifetime, IDisposable
     }
 
     // Every row of the query, each as its columns' values joined into one line.
-    public async Task<List<string>> QueryRowsAsync(string sql)
+    public Task<List<string>> QueryRowsAsync(string sql)
     {
-        await using var connection = new SqlConnection(ConnectionString);
+        return QueryRowsAsync(ConnectionString, sql);
+    }
+
+    // The same, on another database.
+    public static async Task<List<string>> QueryRowsAsync(string connectionString, string sql)
+    {
+        await using var connection = new SqlConnection(connectionString);
         await connection.OpenAsync();
         await using var command = new SqlCommand(sql, connection);
         await using var reader = await command.ExecuteReaderAsync();
@@ -93,17 +102,34 @@ public sealed class SqlServerFixture : IAsyncLifetime, IDisposable
         return rows;
     }
 
-    private static async Task DropDatabaseAsync(string server)
+    // Runs SQL that returns no rows, on the database given.
+    public static async Task ExecuteAsync(string connectionString, string sql)
     {
-        var master = new SqlConnectionStringBuilder(server) { InitialCatalog = "master" }.ConnectionString;
+        await using var connection = new SqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new SqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    // The connection string of a database on the server, which has no tables: it is dropped if it's there, and DbUp
+    // creates it again when it first runs on it.
+    public async Task<string> EmptyDatabaseAsync(string name)
+    {
+        await DropDatabaseAsync(name);
+        return new SqlConnectionStringBuilder(Server) { InitialCatalog = name }.ConnectionString;
+    }
+
+    private async Task DropDatabaseAsync(string name)
+    {
+        var master = new SqlConnectionStringBuilder(Server) { InitialCatalog = "master" }.ConnectionString;
         await using var connection = new SqlConnection(master);
         await connection.OpenAsync();
         await using var command = new SqlCommand(
             $"""
-            IF DB_ID(N'{DatabaseName}') IS NOT NULL
+            IF DB_ID(N'{name}') IS NOT NULL
             BEGIN
-                ALTER DATABASE [{DatabaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
-                DROP DATABASE [{DatabaseName}];
+                ALTER DATABASE [{name}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+                DROP DATABASE [{name}];
             END
             """,
             connection);

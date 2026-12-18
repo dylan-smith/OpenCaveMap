@@ -2,20 +2,20 @@ import { distance, distanceToShot } from './shotFraction'
 import type { Point } from './stationPositions'
 
 // Each kind of thing the pointer can be over on a segment map, with what names one: a station or a shot by its
-// position along the segment, and an arrow or an unsurveyed line by the key it was given with (see MapLineMarker and
-// MapUnsurveyedLine). A new kind is added here, and the type checker then asks for it wherever targets are told apart
-// (see byTarget).
+// position along the segment, and a line marker or an unsurveyed line by the key it was given with (see MapLineMarker
+// and MapUnsurveyedLine). A new kind is added here, and the type checker then asks for it wherever targets are told
+// apart (see byTarget).
 type SegmentMapTargets = {
   station: number
   shot: number
-  arrow: string
+  lineMarker: string
   unsurveyedLine: string
 }
 
 export type TargetKind = keyof SegmentMapTargets
 
 // What the pointer is over on a segment map: one of the kinds above, as an object with that one key, such as
-// { shot: 1 } or { arrow: 'line-marker-3' }.
+// { shot: 1 } or { lineMarker: 'line-marker-3' }.
 export type SegmentMapTarget = {
   [K in TargetKind]: Pick<SegmentMapTargets, K>
 }[TargetKind]
@@ -40,17 +40,17 @@ export function byTarget<R>(
   return handler((target as Record<TargetKind, string | number>)[kind])
 }
 
-// An arrow, by its key, where it is drawn.
-export type ArrowAt = Point & { key: string }
+// A line marker, by its key, where it is drawn.
+export type LineMarkerAt = Point & { key: string }
 
 // An unsurveyed line, by its key, where its stub is drawn, from its start to its far end.
 export type UnsurveyedLineAt = { key: string; start: Point; end: Point }
 
-// How far from a station's or an arrow's centre, and from a shot's or an unsurveyed line's stub, the pointer is over
-// it, in the drawing's units. Each is wider than what is drawn, so a small dot, arrowhead or thin line is easy to point
-// at, or touch.
+// How far from a station's or a line marker's centre, and from a shot's or an unsurveyed line's stub, the pointer is
+// over it, in the drawing's units. Each is wider than what is drawn, so a small dot, line marker or thin line is easy to
+// point at, or touch.
 export const stationReach = 12
-export const arrowReach = 12
+export const lineMarkerReach = 12
 export const shotReach = 8
 export const unsurveyedLineReach = 8
 
@@ -66,7 +66,7 @@ function nearest(distances: number[], reach: number) {
 }
 
 // The key of the item nearest the pointer within reach, by how far away each is, with how far it is, or null where none
-// is. Of items as near as each other, as two arrows at one spot are, the last given wins, as it is drawn on top.
+// is. Of items as near as each other, as two line markers at one spot are, the last given wins, as it is drawn on top.
 function nearestKeyed<T extends { key: string }>(
   items: T[],
   away: (item: T) => number,
@@ -82,36 +82,40 @@ function nearestKeyed<T extends { key: string }>(
   return found
 }
 
-// The arrow, unsurveyed line, station or shot the pointer is over, given where the pointer is, where each station is
-// drawn, and where each arrow and each unsurveyed line's stub is, in the order they are drawn, all in the drawing's
-// units. Of an arrow and an unsurveyed line both within reach, the one nearer the pointer is the only one left, and the
-// arrow where they are as near, as it is drawn on top. An unsurveyed line left wins over any station or shot. An arrow
-// left wins over a station within reach where the pointer is at least as near the arrow, so an arrow on a station wins
-// and a station beside an arrow can still be reached, and over any shot, as it is drawn over them. A station within
-// reach wins over any shot, so a station at the end of a shot can be picked out, and the nearest wins among several, so
-// stacked stations can each be reached. Nothing within reach gives nothing.
+// The line marker, unsurveyed line, station or shot the pointer is over, given where the pointer is, where each
+// station is drawn, and where each line marker and each unsurveyed line's stub is, in the order they are drawn, all in
+// the drawing's units. Of a line marker and an unsurveyed line both within reach, the one nearer the pointer is the
+// only one left, and the line marker where they are as near, as it is drawn on top. An unsurveyed line left wins over
+// any station or shot. A line marker left wins over a station within reach where the pointer is at least as near the line marker,
+// so a line marker on a station wins and a station beside a line marker can still be reached, and over any shot, as it
+// is drawn over them. A station within reach wins over any shot, so a station at the end of a shot can be picked out,
+// and the nearest wins among several, so stacked stations can each be reached. Nothing within reach gives nothing.
 export function pointerTarget(
   pointer: Point,
   points: Point[],
-  arrows: ArrowAt[] = [],
+  lineMarkers: LineMarkerAt[] = [],
   unsurveyedLines: UnsurveyedLineAt[] = [],
 ): SegmentMapTarget | undefined {
-  const arrow = nearestKeyed(arrows, (at) => distance(pointer, at), arrowReach)
+  const lineMarker = nearestKeyed(
+    lineMarkers,
+    (at) => distance(pointer, at),
+    lineMarkerReach,
+  )
   const line = nearestKeyed(
     unsurveyedLines,
     ({ start, end }) => distanceToShot(pointer, start, end),
     unsurveyedLineReach,
   )
-  if (line !== null && (arrow === null || line.away < arrow.away)) {
+  if (line !== null && (lineMarker === null || line.away < lineMarker.away)) {
     return { unsurveyedLine: line.key }
   }
   const stationDistances = points.map((point) => distance(pointer, point))
   const station = nearest(stationDistances, stationReach)
   if (
-    arrow !== null &&
-    (station === null || arrow.away <= stationDistances[station])
+    lineMarker !== null &&
+    (station === null || lineMarker.away <= stationDistances[station])
   ) {
-    return { arrow: arrow.key }
+    return { lineMarker: lineMarker.key }
   }
   if (station !== null) {
     return { station }
