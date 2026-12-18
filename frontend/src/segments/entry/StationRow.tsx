@@ -4,8 +4,6 @@ import Chip from '@mui/material/Chip'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { rowMarks } from './denseRows'
-import { endOfLineToggle } from './endOfLineToggle'
-import { openWaterToggle } from './openWaterToggle'
 import RowMenu from './RowMenu'
 import { useRowMenu } from './rowMenuState'
 import type { RowHandlers } from './rowHandlers'
@@ -13,6 +11,7 @@ import { rowHighlightSx } from './rowHighlight'
 import { dotSize, labelWidth } from './rowLayout'
 import { readingMaxLength, rowField } from './segmentDraft'
 import type { DraftStation } from './segmentDraft'
+import { stationMarkItems } from './stationMarks'
 
 // Every field's accessible name includes the row's label, so a screen reader says which reading it's on, and the
 // unit, m or ft, the depth is in. A station shows a chip beside its label for each of its marks (see rowMarks), and the
@@ -38,8 +37,6 @@ export const StationRow = memo(function StationRow({
   handlers: RowHandlers
 }) {
   const { key } = station
-  const openWaterItem = openWaterToggle(station.openWater)
-  const endOfLineItem = endOfLineToggle(station.endOfLine)
   const { buttonRef, menu } = useRowMenu()
 
   return (
@@ -138,16 +135,10 @@ export const StationRow = memo(function StationRow({
         menu={menu}
         buttonRef={buttonRef}
         items={[
-          {
-            text: openWaterItem.text,
-            onChoose: () =>
-              handlers.markStation(key, 'openWater', openWaterItem.openWater),
-          },
-          {
-            text: endOfLineItem.text,
-            onChoose: () =>
-              handlers.markStation(key, 'endOfLine', endOfLineItem.endOfLine),
-          },
+          ...stationMarkItems(station).map(({ text, mark, value }) => ({
+            text,
+            onChoose: () => handlers.markStation(key, mark, value),
+          })),
           {
             text: 'Insert station',
             onChoose: () => handlers.askToInsertAfter(key),

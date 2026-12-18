@@ -1,7 +1,41 @@
 import { describe, expect, it } from 'vitest'
 import { toDraft } from './segmentDraft'
-import { markStation } from './stationMarks'
+import { markStation, stationMarkItems } from './stationMarks'
 import type { StationMark } from './stationMarks'
+
+describe('stationMarkItems', () => {
+  it.each([
+    [
+      'neither mark',
+      { openWater: false, endOfLine: false },
+      [
+        { text: 'Mark as open water', mark: 'openWater', value: true },
+        { text: 'Mark as end of line', mark: 'endOfLine', value: true },
+      ],
+    ],
+    [
+      'open water',
+      { openWater: true, endOfLine: false },
+      [
+        { text: 'Unmark as open water', mark: 'openWater', value: false },
+        { text: 'Mark as end of line', mark: 'endOfLine', value: true },
+      ],
+    ],
+    [
+      'end of line',
+      { openWater: false, endOfLine: true },
+      [
+        { text: 'Mark as open water', mark: 'openWater', value: true },
+        { text: 'Unmark as end of line', mark: 'endOfLine', value: false },
+      ],
+    ],
+  ])(
+    'offers a station with %s an item for each mark, open water first',
+    (_, station, expected) => {
+      expect(stationMarkItems(station)).toEqual(expected)
+    },
+  )
+})
 
 // Stations 3.0 to 3.2: 3.1 is in open water and 3.2 is an end of line. Row keys come from a counter, so the tables name
 // the stations by position.
