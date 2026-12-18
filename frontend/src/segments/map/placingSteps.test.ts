@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  placingButtonEnabled,
   placingCommitted,
   placingGuide,
   placingMoved,
@@ -44,6 +45,16 @@ describe('placingPressed', () => {
     ['ends placing while aiming', { ...aiming, pointer: { x: 1, y: 2 } }, null],
   ])('%s', (_, placing, expected) => {
     expect(placingPressed(placing)).toEqual(expected)
+  })
+})
+
+describe('placingButtonEnabled', () => {
+  it.each<[string, Placing | null, Point[], boolean]>([
+    ['enabled to start placing with a shot drawn', null, points, true],
+    ['disabled with no shot drawn', null, [points[0]], false],
+    ['enabled to end placing under way', choosing, [points[0]], true],
+  ])('is %s', (_, placing, drawn, expected) => {
+    expect(placingButtonEnabled(placing, drawn)).toBe(expected)
   })
 })
 

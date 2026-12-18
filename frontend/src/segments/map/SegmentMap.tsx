@@ -6,8 +6,10 @@ import { placedArrows } from './arrowPlace'
 import type { MapLineMarker } from './arrowPlace'
 import { useBoxSize } from './boxSize'
 import { fitToBox } from './fitToBox'
+import MapButtons from './MapButtons'
+import { usePlacingPointer } from './placingPointer'
+import { usePointerState } from './pointerState'
 import type { SegmentMapTarget } from './pointerTarget'
-import ViewportButtons from './ViewportButtons'
 import { useSegmentMapDrag } from './segmentMapDrag'
 import { useSegmentMapPointer } from './segmentMapPointer'
 import { useSegmentViewport } from './segmentViewport'
@@ -47,10 +49,8 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // one it is hidden from assistive technology, as a thumbnail beside text that already names the segment would be.
 // lineMarkers are drawn over the stations, each as an arrowhead on its shot in its color (see placedArrows), and one on
 // a shot that isn't drawn isn't drawn either. unsurveyedLines are drawn over the shots and under the stations, each as
-// a stub of one length at every zoom beside the shot it is off (see placedUnsurveyedLines). Hover over one wins over the
-// station or shot under it, and the nearer of it and an arrow wins where the two overlap (see pointerTarget).
-// width and height are the drawing's own units, which set its shape: it
-// fills the width it is given. With fill it fills its container's width and height instead, and takes its shape from
+// a stub of one length at every zoom beside the shot it is off (see placedUnsurveyedLines). width and height are the
+// drawing's own units, which set its shape: it fills the width it is given. With fill it fills its container's width and height instead, and takes its shape from
 // them. highlight is a station or shot to pick out, and one that isn't drawn picks out nothing. Without bordered it
 // leaves its border to the box it is in, the same width as its own. onHover and onHoverEnd report the station or shot
 // the pointer comes over and leaves, each with a hover area wider than what is drawn (see useSegmentMapPointer). A
@@ -58,11 +58,12 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // is hidden from assistive technology: it repeats what the screen around the segment map says in full. onStationClick
 // reports a click or tap on a station, found as hover finds it, with where on the page the pointer was, and onShotClick
 // one on a shot, with where the pointer was and the fraction along the shot nearest it. A click on empty space reports
-// nothing. Only with onArrowClick are the arrows reported:
-// a click or tap on one, by its key, with where on the page the pointer was, and hover over one, which wins over the
-// station or shot under it. Without it the pointer finds the stations and shots under them. onUnsurveyedLineClick
-// reports a click or tap on an unsurveyed line, by its key, with where on the page the pointer was. With it and zoomable,
-// arrowMoves reports a drag that starts on an arrow, at any zoom, as it moves the arrow onto the nearest shot (see
+// nothing. Hover over an unsurveyed line is reported, by its key, and wins over the station or shot under it, and the
+// nearer of it and an arrow wins where the two overlap (see pointerTarget). Only with onUnsurveyedLineClick is a click
+// or tap on one reported, with where on the page the pointer was: without it a click finds the station or shot under
+// it. Only with onArrowClick are the arrows reported: a click or tap on one, by its key, with where on the page the
+// pointer was, and hover over one, which wins over the station or shot under it. Without it the pointer finds the
+// stations and shots under them. With onArrowClick and zoomable, arrowMoves reports a drag that starts on an arrow, at any zoom, as it moves the arrow onto the nearest shot (see
 // arrowDrop), and a move back to where it was when the drag is cancelled (see ArrowMoves). With zoomable it can be
 // zoomed, with buttons in its corner outside the drawing and with the wheel over it (see useSegmentViewport): the
 // stations spread apart while what is drawn, arrows included, and the hover areas, keep their size. Zoomed, it pans
@@ -138,7 +139,8 @@ function SegmentMap({
   const placing = useUnsurveyedLinePlacing(
     points,
     scale,
-    controls === null ? undefined : unsurveyedLinePlacing,
+    unsurveyedLinePlacing,
+    zoomable,
   )
   const drag = useSegmentMapDrag(
     gestures,
@@ -146,6 +148,7 @@ function SegmentMap({
     points,
     onArrowClick === undefined ? undefined : arrowMoves,
   )
+  const pointerState = usePointerState({ onHover, onHoverEnd })
   const pointer = useSegmentMapPointer(
     points,
     {
@@ -162,9 +165,14 @@ function SegmentMap({
       onArrowClick,
       onUnsurveyedLineClick,
     },
-    placing?.pointer,
+    pointerState,
   )
-  const cursor = placing?.pointer ? 'crosshair' : drag?.cursor
+  const placingPointer = usePlacingPointer(
+    placing?.pointer ?? null,
+    { width, height },
+    pointerState,
+  )
+  const cursor = placing?.cursor ?? drag?.cursor
 
   const drawing = (
     <svg
@@ -178,7 +186,7 @@ function SegmentMap({
       {...(drag && {
         style: { cursor, userSelect: 'none', touchAction: 'none' },
       })}
-      {...pointer}
+      {...(placingPointer ?? pointer)}
     >
       {points.map(
         (point, index) =>
@@ -281,7 +289,7 @@ function SegmentMap({
         // Shown and hidden by the hover the segment map reports, not by the tooltip's own listeners.
         <Tooltip
           title={tooltip ?? ''}
-          open={tooltip !== undefined && !placing?.pointer}
+          open={tooltip !== undefined && !placing?.hidesTooltip}
           followCursor
           disableHoverListener
           disableFocusListener
@@ -295,7 +303,7 @@ function SegmentMap({
         </Tooltip>
       )}
       {controls !== null && (
-        <ViewportButtons controls={controls} placing={placing?.button} />
+        <MapButtons controls={controls} placing={placing?.button} />
       )}
     </Box>
   )
