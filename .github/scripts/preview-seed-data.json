@@ -21,7 +21,10 @@
             "distance": 40,
             "azimuth": 45,
             "type": "permanent",
-            "lineMarkers": [{ "position": 0.4, "type": "arrow", "direction": "towardsFrom", "color": "red", "note": "Exit via the T" }]
+            "lineMarkers": [
+              { "position": 0.4, "type": "arrow", "direction": "towardsFrom", "color": "red", "note": "Exit via the T" },
+              { "position": 0.2, "type": "cookie", "color": "white", "note": "KR" }
+            ]
           },
           { "distance": 30, "azimuth": 62, "type": "permanent" },
           {
@@ -35,7 +38,10 @@
             "distance": 40,
             "azimuth": 95,
             "type": "permanent",
-            "lineMarkers": [{ "position": 0.5, "type": "arrow", "direction": "towardsTo", "color": "blue" }]
+            "lineMarkers": [
+              { "position": 0.5, "type": "arrow", "direction": "towardsTo", "color": "blue" },
+              { "position": 0.82, "type": "cookie", "color": "orange", "note": "Team Kraken, in the jump" }
+            ]
           },
           { "distance": 20, "azimuth": 70, "type": "permanent" }
         ]
@@ -53,7 +59,12 @@
         "shots": [
           { "distance": 20, "azimuth": 350, "type": "jump" },
           { "distance": 30, "azimuth": 5, "type": "permanent", "note": "low bedding plane" },
-          { "distance": 25, "azimuth": 330, "type": "permanent" }
+          {
+            "distance": 25,
+            "azimuth": 330,
+            "type": "permanent",
+            "lineMarkers": [{ "position": 0.8, "type": "rem", "color": "yellow", "note": "Turned here, exit back to the jump" }]
+          }
         ]
       },
       {
@@ -69,9 +80,20 @@
         ],
         "shots": [
           { "distance": 50, "azimuth": 225, "type": "permanent" },
-          { "distance": 40, "azimuth": 210, "type": "permanent" },
+          {
+            "distance": 40,
+            "azimuth": 210,
+            "type": "permanent",
+            "lineMarkers": [{ "position": 0.85, "type": "cookie", "color": "green", "note": "AL" }]
+          },
           { "distance": 60, "azimuth": 238, "type": "permanent" },
-          { "distance": 33, "azimuth": 190, "type": "permanent", "note": "restriction" }
+          {
+            "distance": 33,
+            "azimuth": 190,
+            "type": "permanent",
+            "note": "restriction",
+            "lineMarkers": [{ "position": 0.3, "type": "rem", "color": "red", "note": "Exit upstream, restriction ahead" }]
+          }
         ]
       }
     ]
@@ -121,8 +143,18 @@
         ],
         "shots": [
           { "distance": 15, "azimuth": 128, "type": "permanent" },
-          { "distance": 6.5, "azimuth": 99, "type": "permanent" },
-          { "distance": 12, "azimuth": 117, "type": "permanent" }
+          {
+            "distance": 6.5,
+            "azimuth": 99,
+            "type": "permanent",
+            "lineMarkers": [{ "position": 0.8, "type": "cookie", "color": "pink", "note": "MB" }]
+          },
+          {
+            "distance": 12,
+            "azimuth": 117,
+            "type": "permanent",
+            "lineMarkers": [{ "position": 0.85, "type": "rem", "color": "white", "note": "Push team turn, exit to the basin" }]
+          }
         ]
       }
     ]
