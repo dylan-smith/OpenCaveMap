@@ -31,7 +31,16 @@
             "distance": 50,
             "azimuth": 78,
             "type": "permanent",
-            "lineMarkers": [{ "position": 0.75, "type": "arrow", "direction": "towardsFrom", "color": "yellow" }]
+            "lineMarkers": [{ "position": 0.75, "type": "arrow", "direction": "towardsFrom", "color": "yellow" }],
+            "unsurveyedLines": [
+              {
+                "position": 0.72,
+                "offsetDistance": 10,
+                "offsetDirection": 345,
+                "direction": 338,
+                "note": "Gold line, tight"
+              }
+            ]
           },
           { "distance": 37, "azimuth": 110, "type": "permanent", "note": "restriction" },
           {
@@ -41,7 +50,8 @@
             "lineMarkers": [
               { "position": 0.5, "type": "arrow", "direction": "towardsTo", "color": "blue" },
               { "position": 0.82, "type": "cookie", "color": "orange", "note": "Team Kraken, in the jump" }
-            ]
+            ],
+            "unsurveyedLines": [{ "position": 0.55, "offsetDistance": 8, "offsetDirection": 188, "direction": 197 }]
           },
           {
             "distance": 20,
@@ -124,6 +134,15 @@
             "lineMarkers": [
               { "position": 0.8, "type": "arrow", "direction": "towardsFrom", "color": "orange" },
               { "position": 0.8, "type": "arrow", "direction": "towardsFrom", "color": "white", "note": "Team B" }
+            ],
+            "unsurveyedLines": [
+              {
+                "position": 0.78,
+                "offsetDistance": 3,
+                "offsetDirection": 236,
+                "direction": 244,
+                "note": "Team B's line"
+              }
             ]
           },
           { "distance": 18, "azimuth": 135, "type": "permanent" },
