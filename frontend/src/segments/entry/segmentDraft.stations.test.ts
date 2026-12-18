@@ -102,39 +102,65 @@ describe('inserting and removing stations', () => {
     expect(changed.shots.map((shot) => shot.type)).toEqual(types)
   })
 
-  // Saved station 3.1 is in open water. A new station isn't, wherever it goes, and a station removed takes its mark
-  // with it.
+  // Saved station 3.1 is in open water and 3.2 is an end of line, each mark given here as [open water, end of line]. A
+  // new station is neither, wherever it goes, and a station removed takes its marks with it.
   it.each([
     [
       'inserting after station 0',
       (draft: Draft) => insertStationAfter(draft, 0, newStation(), newShot()),
-      [false, false, true, false],
+      [
+        [false, false],
+        [false, false],
+        [true, false],
+        [false, true],
+      ],
     ],
     [
       'inserting after station 1',
       (draft: Draft) => insertStationAfter(draft, 1, newStation(), newShot()),
-      [false, true, false, false],
+      [
+        [false, false],
+        [true, false],
+        [false, false],
+        [false, true],
+      ],
     ],
     [
       'appending',
       (draft: Draft) => appendShotAndStation(draft, newStation(), newShot()),
-      [false, true, false, false],
+      [
+        [false, false],
+        [true, false],
+        [false, true],
+        [false, false],
+      ],
     ],
     [
       'removing station 1',
       (draft: Draft) => removeStationAt(draft, 1),
-      [false, false],
+      [
+        [false, false],
+        [false, true],
+      ],
     ],
-  ])(
-    'gives the stations these open water marks after %s',
-    (_, change, marks) => {
-      const changed = change(toDraft(draftSegment()))
+    [
+      'removing station 2',
+      (draft: Draft) => removeStationAt(draft, 2),
+      [
+        [false, false],
+        [true, false],
+      ],
+    ],
+  ])('gives the stations these marks after %s', (_, change, marks) => {
+    const changed = change(toDraft(draftSegment()))
 
-      expect(changed.stations.map((station) => station.openWater)).toEqual(
-        marks,
-      )
-    },
-  )
+    expect(
+      changed.stations.map(({ openWater, endOfLine }) => [
+        openWater,
+        endOfLine,
+      ]),
+    ).toEqual(marks)
+  })
 
   // Each shot's line markers by their notes. They are held on the shot's row, so they go where it goes, stay on it when
   // it is flagged, and go only with it. Its unsurveyed lines are held the same way, and are checked beside them.

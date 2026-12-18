@@ -20,7 +20,8 @@
       "LineMarkerDirection": {
         "enum": [
           "towardsFrom",
-          "towardsTo"
+          "towardsTo",
+          null
         ]
       },
       "LineMarkerRequest": {
@@ -67,11 +68,21 @@
               "null",
               "number"
             ]
+          },
+          "type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LineMarkerType"
+              }
+            ]
           }
         },
         "required": [
           "position",
-          "direction",
+          "type",
           "color"
         ],
         "type": "object"
@@ -82,7 +93,14 @@
             "$ref": "#/components/schemas/LineMarkerColor"
           },
           "direction": {
-            "$ref": "#/components/schemas/LineMarkerDirection"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/LineMarkerDirection"
+              }
+            ]
           },
           "id": {
             "format": "int32",
@@ -97,16 +115,27 @@
           "position": {
             "format": "double",
             "type": "number"
+          },
+          "type": {
+            "$ref": "#/components/schemas/LineMarkerType"
           }
         },
         "required": [
           "id",
           "position",
+          "type",
           "direction",
           "color",
           "note"
         ],
         "type": "object"
+      },
+      "LineMarkerType": {
+        "enum": [
+          "arrow",
+          "cookie",
+          "rem"
+        ]
       },
       "MeResponse": {
         "properties": {
@@ -591,13 +620,17 @@
             "format": "double",
             "type": "number"
           },
+          "endOfLine": {
+            "type": "boolean"
+          },
           "openWater": {
             "type": "boolean"
           }
         },
         "required": [
           "depth",
-          "openWater"
+          "openWater",
+          "endOfLine"
         ],
         "type": "object"
       },
@@ -608,6 +641,12 @@
             "type": [
               "null",
               "number"
+            ]
+          },
+          "endOfLine": {
+            "type": [
+              "null",
+              "boolean"
             ]
           },
           "id": {
@@ -632,7 +671,8 @@
         },
         "required": [
           "depth",
-          "openWater"
+          "openWater",
+          "endOfLine"
         ],
         "type": "object"
       },
@@ -644,6 +684,9 @@
               "null",
               "number"
             ]
+          },
+          "endOfLine": {
+            "type": "boolean"
           },
           "id": {
             "format": "int32",
@@ -666,7 +709,8 @@
           "id",
           "depth",
           "note",
-          "openWater"
+          "openWater",
+          "endOfLine"
         ],
         "type": "object"
       },

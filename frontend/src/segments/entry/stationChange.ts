@@ -15,8 +15,8 @@ export type StationChange = {
 
 const flagged = 'It will be flagged so you can check its distance and azimuth.'
 
-// A shot's arrows and unsurveyed lines stay on its row (see DraftShot), so they go with a shot that is removed, and
-// stay on one that is re-routed, at the same fraction along its new course. A shot with none adds no words.
+// A shot's line markers and unsurveyed lines stay on its row (see DraftShot), so they go with a shot that is removed,
+// and stay on one that is re-routed, at the same fraction along its new course. A shot with none adds no words.
 // What this many of them on a shot are called as a sentence's subject, such as "The 2 arrows on Shot 3.1", or null
 // when there are none.
 function countedSubject(
@@ -31,8 +31,9 @@ function countedSubject(
   return count === 1 ? `The ${one} ${onShot}` : `The ${count} ${many} ${onShot}`
 }
 
-// The words for the arrows on the shot at this index, or null when it has none: their subject, and their pronoun.
-function arrowsOn(draft: Draft, index: number) {
+// The words for the line markers on the shot at this index, or null when it has none: their subject, and their
+// pronoun. Every line marker is an arrow for now, and is called one.
+function lineMarkersOn(draft: Draft, index: number) {
   const count = draft.shots[index].lineMarkers.length
   const subject = countedSubject(
     count,
@@ -54,10 +55,10 @@ function unsurveyedLinesOff(draft: Draft, index: number) {
   )
 }
 
-// What goes with the shot at this index besides the shot itself: its arrows, then its unsurveyed lines.
+// What goes with the shot at this index besides the shot itself: its line markers, then its unsurveyed lines.
 function removedWithShot(draft: Draft, index: number) {
   const subjects = [
-    arrowsOn(draft, index)?.subject,
+    lineMarkersOn(draft, index)?.subject,
     unsurveyedLinesOff(draft, index),
   ]
   return subjects.flatMap((subject) =>
@@ -65,11 +66,11 @@ function removedWithShot(draft: Draft, index: number) {
   )
 }
 
-function arrowsRerouted(draft: Draft, index: number) {
-  const arrows = arrowsOn(draft, index)
-  return arrows
+function lineMarkersRerouted(draft: Draft, index: number) {
+  const lineMarkers = lineMarkersOn(draft, index)
+  return lineMarkers
     ? [
-        `${arrows.subject} will stay on the shot, the same fraction of the way along, so check ${arrows.pronoun} too.`,
+        `${lineMarkers.subject} will stay on the shot, the same fraction of the way along, so check ${lineMarkers.pronoun} too.`,
       ]
     : []
 }
@@ -84,7 +85,7 @@ function insertion(draft: Draft, index: number) {
     const next = stationLabel(draft, index + 1)
     effects.push(
       `${shotLabel(draft, index)}, which runs from ${station} to ${next}, will run from the new station to ${next} instead. ${flagged}`,
-      ...arrowsRerouted(draft, index),
+      ...lineMarkersRerouted(draft, index),
       'The stations and shots after the new ones will be renumbered.',
     )
   }
@@ -122,7 +123,7 @@ function removal(draft: Draft, index: number) {
     effects: [
       ...removed,
       `${shotLabel(draft, index)}, which runs from ${station} to ${next}, will run from ${previous} to ${next} instead. ${flagged}`,
-      ...arrowsRerouted(draft, index),
+      ...lineMarkersRerouted(draft, index),
       renumbered,
     ],
   }

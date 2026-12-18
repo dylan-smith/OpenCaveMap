@@ -12,8 +12,8 @@ const summary: SegmentSummary = {
   unitSystem: 'metric',
   readings: {
     stations: [
-      { depth: 0, openWater: false },
-      { depth: 5, openWater: false },
+      { depth: 0, openWater: false, endOfLine: false },
+      { depth: 5, openWater: false, endOfLine: false },
     ],
     shots: [{ distance: 15.504, azimuth: 90, type: 'permanent' }],
   },

@@ -222,8 +222,8 @@ describe('asking before inserting or removing a station', () => {
   }
 
   const fromMenu = {
-    insert: '{Alt>}m{/Alt}{ArrowDown}{Enter}',
-    remove: '{Alt>}m{/Alt}{ArrowDown}{ArrowDown}{Enter}',
+    insert: '{Alt>}m{/Alt}{ArrowDown}{ArrowDown}{Enter}',
+    remove: '{Alt>}m{/Alt}{ArrowDown}{ArrowDown}{ArrowDown}{Enter}',
   }
 
   async function confirmFromKeyboard(button: string) {

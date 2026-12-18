@@ -76,7 +76,12 @@ describe('marking a shot’s type from the segment map in map mode', () => {
     await clickOn(shotMiddle(0))
 
     const menu = screen.getByRole('menu', { name: 'Shot 3.1' })
-    expect(menuItems(menu)).toEqual(['Mark as jump shot', 'Add arrow here'])
+    expect(menuItems(menu)).toEqual([
+      'Mark as jump shot',
+      'Add arrow here',
+      'Add cookie here',
+      'Add REM here',
+    ])
     await user.click(
       within(menu).getByRole('menuitem', { name: 'Mark as jump shot' }),
     )
@@ -117,6 +122,8 @@ describe('marking a shot’s type from the segment map in map mode', () => {
     expect(menuItems(screen.getByRole('menu', { name: 'Shot 3.2' }))).toEqual([
       'Mark as permanent shot',
       'Add arrow here',
+      'Add cookie here',
+      'Add REM here',
     ])
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())

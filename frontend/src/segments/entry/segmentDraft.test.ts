@@ -6,7 +6,6 @@ import {
   changeShotType,
   changeStation,
   draftReadings,
-  markOpenWater,
   readingOrder,
   rowField,
   toDraft,
@@ -24,8 +23,8 @@ function blankSegment(): Segment {
     note: null,
     unitSystem: 'metric',
     stations: [
-      { id: null, depth: null, note: null, openWater: false },
-      { id: null, depth: null, note: null, openWater: false },
+      { id: null, depth: null, note: null, openWater: false, endOfLine: false },
+      { id: null, depth: null, note: null, openWater: false, endOfLine: false },
     ],
     shots: [
       {
@@ -84,9 +83,15 @@ describe('toDraft and toRequest', () => {
       note: 'Silty',
       unitSystem: 'metric',
       stations: [
-        { id: 101, depth: 3, note: 'S0', openWater: false },
-        { id: 102, depth: 12.345, note: 'S1', openWater: true },
-        { id: 103, depth: 7, note: 'S2', openWater: false },
+        { id: 101, depth: 3, note: 'S0', openWater: false, endOfLine: false },
+        {
+          id: 102,
+          depth: 12.345,
+          note: 'S1',
+          openWater: true,
+          endOfLine: false,
+        },
+        { id: 103, depth: 7, note: 'S2', openWater: false, endOfLine: true },
       ],
       shots: [
         {
@@ -109,6 +114,7 @@ describe('toDraft and toRequest', () => {
             {
               id: 301,
               position: 0.4,
+              type: 'arrow',
               direction: 'towardsTo',
               color: 'blue',
               note: 'Exit',
@@ -208,17 +214,22 @@ describe('toDraft and toRequest', () => {
 })
 
 describe('draftReadings', () => {
-  it("carries each shot's type and each station's open water to the readings the segment map is drawn from", () => {
+  it("carries each shot's type and each station's marks to the readings the segment map is drawn from", () => {
     const readings = draftReadings(toDraft(draftSegment()))
 
     expect(readings.shots.map((shot) => shot.type)).toEqual([
       'jump',
       'permanent',
     ])
-    expect(readings.stations.map((station) => station.openWater)).toEqual([
-      false,
-      true,
-      false,
+    expect(
+      readings.stations.map(({ openWater, endOfLine }) => [
+        openWater,
+        endOfLine,
+      ]),
+    ).toEqual([
+      [false, false],
+      [true, false],
+      [false, true],
     ])
   })
 })
@@ -284,31 +295,6 @@ describe('changeShotType', () => {
     const draft = toDraft(draftSegment())
 
     expect(changeShotType(draft, draft.shots[index].key, type)).toBe(draft)
-  })
-})
-
-// Station 3.1 is in open water, and stations 3.0 and 3.2 aren't.
-describe('markOpenWater', () => {
-  it.each([
-    ['marks station 3.0', 0, true, [true, true, false]],
-    ['unmarks station 3.1', 1, false, [false, false, false]],
-  ])('%s, and no other station', (_, index, openWater, marks) => {
-    const draft = toDraft(draftSegment())
-
-    const changed = markOpenWater(draft, draft.stations[index].key, openWater)
-
-    expect(changed.stations.map((station) => station.openWater)).toEqual(marks)
-  })
-
-  it.each([
-    ['station 3.1, already in open water', 1, true],
-    ['station 3.2, already not in open water', 2, false],
-  ])('leaves the draft as it was for %s', (_, index, openWater) => {
-    const draft = toDraft(draftSegment())
-
-    expect(markOpenWater(draft, draft.stations[index].key, openWater)).toBe(
-      draft,
-    )
   })
 })
 

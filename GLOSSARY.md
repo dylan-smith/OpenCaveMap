@@ -37,6 +37,10 @@ _Avoid_: Point, node, waypoint
 A station is in open water when there is no overhead above it, so a diver there can go straight up to the surface. The surveyor marks it. It is independent of the station's depth.
 _Avoid_: Cenote, entrance, exit, surface
 
+**End of line**:
+A station is an end of line when the permanent line physically stops there, with nothing continuing beyond it. The surveyor marks it. A station where a segment merely stops is not an end of line unless marked. It is independent of open water.
+_Avoid_: EOL, dead end, line end
+
 **Shot**:
 The measurement between two consecutive stations: a distance and an azimuth.
 _Avoid_: Leg, vector
@@ -62,12 +66,24 @@ A drawing of one segment seen from above: its stations joined by straight shots,
 _Avoid_: Stick map, map view, line plot, visualization
 
 **Line marker**:
-Something a diver has fixed to the line at a point along a shot. It belongs to exactly one shot. For now every line marker is an arrow.
+Something a diver has fixed to the line at a point along a shot. It belongs to exactly one shot. A line marker is an arrow, a cookie or a REM.
 _Avoid_: Marker (alone), tag
+
+**Line marker type**:
+Whether a line marker is an arrow, a cookie or a REM. Every line marker has exactly one.
+_Avoid_: Marker kind
 
 **Arrow**:
 A line marker that points along the line, one way or the other. It sits between its shot's two stations, never at one. It has a color, and may have a note.
 _Avoid_: Line arrow, directional marker
+
+**Cookie**:
+A round line marker that points neither way. It sits between its shot's two stations, never at one. It has a color, and may have a note.
+_Avoid_: Disc, line cookie
+
+**REM**:
+A rectangular line marker (referencing exit marker) that points neither way. It sits between its shot's two stations, never at one. It has a color, and may have a note.
+_Avoid_: Rem, referencing marker
 
 **Unsurveyed line**:
 A line the surveyor saw off to the side of the line they were surveying, and did not survey. It has a place beside the surveyed line and a direction, both put on the segment map by eye, and may have a note. It is not a line marker, and nothing links it to a segment that surveys it later.
@@ -78,7 +94,7 @@ The compass direction an unsurveyed line heads from where it starts. It is set b
 _Avoid_: Azimuth, bearing, heading
 
 **Note**:
-Free text the surveyor recorded about a segment, a station, a shot, a line marker or an unsurveyed line. An arrow's note is where text written on the arrow goes.
+Free text the surveyor recorded about a segment, a station, a shot, a line marker or an unsurveyed line. A line marker's note is where text written on an arrow, a cookie or a REM goes.
 _Avoid_: Comment, remark, annotation
 
 **Unit system**:
