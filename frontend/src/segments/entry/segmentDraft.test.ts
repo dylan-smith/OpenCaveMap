@@ -1,72 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import type { UnitSystem } from '../../projects/api'
 import type { Segment } from '../api'
+import { outline, savedSegment } from './draftFixtures'
 import {
-  appendShotAndStation,
   changeShot,
   changeShotType,
   changeStation,
   draftReadings,
-  focusAfterRemoving,
-  insertStationAfter,
   markOpenWater,
-  newShot,
-  newStation,
   readingOrder,
-  removeStationAt,
   rowField,
-  shotRemovedWith,
   toDraft,
   toRequest,
 } from './segmentDraft'
 import type { Draft } from './segmentDraft'
-
-// A saved segment of three stations, the second in open water, and the two shots between them, the second with an
-// arrow. The notes name the rows, so a test can tell them apart without their keys, which come from a counter and
-// differ from test to test.
-function savedSegment(unitSystem: UnitSystem = 'metric'): Segment {
-  return {
-    id: 12,
-    number: 3,
-    surveyDate: '2026-11-21',
-    name: 'Side passage',
-    note: 'Silty',
-    unitSystem,
-    stations: [
-      { id: 101, depth: 3, note: 'S0', openWater: false },
-      { id: 102, depth: 12.345, note: 'S1', openWater: true },
-      { id: 103, depth: 7, note: 'S2', openWater: false },
-    ],
-    shots: [
-      {
-        id: 201,
-        distance: 30,
-        azimuth: 45,
-        type: 'jump',
-        note: 'A',
-        unsurveyedLines: [],
-        lineMarkers: [],
-      },
-      {
-        id: 202,
-        distance: 8.125,
-        azimuth: 359.5,
-        type: 'permanent',
-        note: 'B',
-        unsurveyedLines: [],
-        lineMarkers: [
-          {
-            id: 301,
-            position: 0.4,
-            direction: 'towardsTo',
-            color: 'blue',
-            note: 'Exit',
-          },
-        ],
-      },
-    ],
-  }
-}
 
 // A new segment, as the API supplies it: two stations, the shot between them, and nothing typed.
 function blankSegment(): Segment {
@@ -92,16 +38,6 @@ function blankSegment(): Segment {
         lineMarkers: [],
       },
     ],
-  }
-}
-
-// The draft's rows by their notes, with a * on a shot flagged for review, so drafts compare without their keys.
-function outline(draft: Draft) {
-  return {
-    stations: draft.stations.map((station) => station.note),
-    shots: draft.shots.map((shot) =>
-      shot.review ? `${shot.note}*` : shot.note,
-    ),
   }
 }
 
@@ -284,202 +220,6 @@ describe('draftReadings', () => {
       true,
       false,
     ])
-  })
-})
-
-describe('inserting and removing stations', () => {
-  it.each([
-    [0, ['S0', 'new', 'S1', 'S2'], ['new', 'A*', 'B']],
-    [1, ['S0', 'S1', 'new', 'S2'], ['A', 'new', 'B*']],
-    [2, ['S0', 'S1', 'S2', 'new'], ['A', 'B', 'new']],
-  ])(
-    'inserts after station %d, flagging the shot that now leaves the new station',
-    (index, stations, shots) => {
-      const draft = toDraft(savedSegment())
-
-      const inserted = insertStationAfter(
-        draft,
-        index,
-        { ...newStation(), note: 'new' },
-        { ...newShot(), note: 'new' },
-      )
-
-      expect(outline(inserted)).toEqual({ stations, shots })
-    },
-  )
-
-  it.each([
-    [0, ['S1', 'S2'], ['B'], 'A'],
-    [1, ['S0', 'S2'], ['B*'], 'A'],
-    [2, ['S0', 'S1'], ['A'], 'B'],
-  ])(
-    'removes station %d with its shot, flagging the shot that now leaves the station before it',
-    (index, stations, shots, removedShot) => {
-      const draft = toDraft(savedSegment())
-
-      expect(shotRemovedWith(draft, index)?.note).toBe(removedShot)
-      expect(outline(removeStationAt(draft, index))).toEqual({
-        stations,
-        shots,
-      })
-    },
-  )
-
-  it.each([
-    [0, 1],
-    [1, 0],
-    [2, 1],
-  ])(
-    'after removing station %d, moves to the depth of the station that was %d',
-    (index, focused) => {
-      const draft = toDraft(savedSegment())
-
-      expect(focusAfterRemoving(draft, index)).toBe(
-        rowField(draft.stations[focused].key, 'depth'),
-      )
-    },
-  )
-
-  // Saved shot A is a jump shot and B a permanent shot. A new shot is a permanent shot wherever it goes, even where
-  // it splits the jump shot A, and every other shot keeps its own type.
-  it.each([
-    [
-      'inserting after station 0',
-      (draft: Draft) => insertStationAfter(draft, 0, newStation(), newShot()),
-      ['permanent', 'jump', 'permanent'],
-    ],
-    [
-      'inserting after station 2',
-      (draft: Draft) => insertStationAfter(draft, 2, newStation(), newShot()),
-      ['jump', 'permanent', 'permanent'],
-    ],
-    [
-      'appending',
-      (draft: Draft) => appendShotAndStation(draft, newStation(), newShot()),
-      ['jump', 'permanent', 'permanent'],
-    ],
-    [
-      'removing station 1',
-      (draft: Draft) => removeStationAt(draft, 1),
-      ['permanent'],
-    ],
-    [
-      'removing station 2',
-      (draft: Draft) => removeStationAt(draft, 2),
-      ['jump'],
-    ],
-  ])('gives the shots these types after %s', (_, change, types) => {
-    const changed = change(toDraft(savedSegment()))
-
-    expect(changed.shots.map((shot) => shot.type)).toEqual(types)
-  })
-
-  // Saved station 3.1 is in open water. A new station isn't, wherever it goes, and a station removed takes its mark
-  // with it.
-  it.each([
-    [
-      'inserting after station 0',
-      (draft: Draft) => insertStationAfter(draft, 0, newStation(), newShot()),
-      [false, false, true, false],
-    ],
-    [
-      'inserting after station 1',
-      (draft: Draft) => insertStationAfter(draft, 1, newStation(), newShot()),
-      [false, true, false, false],
-    ],
-    [
-      'appending',
-      (draft: Draft) => appendShotAndStation(draft, newStation(), newShot()),
-      [false, true, false, false],
-    ],
-    [
-      'removing station 1',
-      (draft: Draft) => removeStationAt(draft, 1),
-      [false, false],
-    ],
-  ])(
-    'gives the stations these open water marks after %s',
-    (_, change, marks) => {
-      const changed = change(toDraft(savedSegment()))
-
-      expect(changed.stations.map((station) => station.openWater)).toEqual(
-        marks,
-      )
-    },
-  )
-
-  // Each shot's line markers by their notes. They are held on the shot's row, so they go where it goes, stay on it when
-  // it is flagged, and go only with it. Its unsurveyed lines are held the same way, and are checked beside them.
-  it.each([
-    [
-      'inserting after station 0',
-      (draft: Draft) => insertStationAfter(draft, 0, newStation(), newShot()),
-      [[], [], ['Exit']],
-    ],
-    [
-      'inserting after station 1',
-      (draft: Draft) => insertStationAfter(draft, 1, newStation(), newShot()),
-      [[], [], ['Exit']],
-    ],
-    [
-      'removing station 1',
-      (draft: Draft) => removeStationAt(draft, 1),
-      [['Exit']],
-    ],
-    ['removing station 2', (draft: Draft) => removeStationAt(draft, 2), [[]]],
-    [
-      'marking shot 3.2 as a jump shot',
-      (draft: Draft) => changeShotType(draft, draft.shots[1].key, 'jump'),
-      [[], ['Exit']],
-    ],
-    [
-      'clearing shot 3.2’s distance and azimuth',
-      (draft: Draft) =>
-        changeShot(draft, draft.shots[1].key, { distance: '', azimuth: '' }),
-      [[], ['Exit']],
-    ],
-  ])(
-    "keeps each shot's line markers and unsurveyed lines on it after %s",
-    (_, change, notes) => {
-      const segment = savedSegment()
-      segment.shots[1].unsurveyedLines = [
-        {
-          id: 401,
-          position: 0.25,
-          offsetDistance: 3,
-          offsetDirection: 90,
-          direction: 45,
-          note: 'Exit',
-        },
-      ]
-      const draft = toDraft(segment)
-      const unsurveyedLine = draft.shots[1].unsurveyedLines[0]
-
-      const changed = change(draft)
-
-      expect(
-        changed.shots.map((shot) => shot.lineMarkers.map(({ note }) => note)),
-      ).toEqual(notes)
-      // Unchanged, so at the same fraction along the shot's new course, with the same distance and directions.
-      expect(changed.shots.map((shot) => shot.unsurveyedLines)).toEqual(
-        notes.map((onShot) => (onShot.length === 0 ? [] : [unsurveyedLine])),
-      )
-    },
-  )
-
-  it('appends a shot and station at the end', () => {
-    const draft = toDraft(savedSegment())
-
-    const appended = appendShotAndStation(
-      draft,
-      { ...newStation(), note: 'new' },
-      { ...newShot(), note: 'new' },
-    )
-
-    expect(outline(appended)).toEqual({
-      stations: ['S0', 'S1', 'S2', 'new'],
-      shots: ['A', 'B', 'new'],
-    })
   })
 })
 
