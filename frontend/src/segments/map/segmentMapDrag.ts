@@ -21,9 +21,9 @@ import { pastDragThreshold } from './viewport'
 
 // A drag on a segment map, for useSegmentMapPointer to call from the drawing's handlers. down takes the line marker
 // the pointer has taken, or null (see grabbedLineMarker), and says whether the pointer starts a new gesture, with no
-// press under way. move says whether the move is part of a drag, which the pointer then isn't hovering. up ends a pointer's part in
-// the drag as it is lifted, and cancel as it is cancelled or loses the drawing's capture. cursor is the drawing's, or
-// undefined for the default.
+// press under way. move says whether the move is part of a drag, which the pointer then isn't hovering. up ends a
+// pointer's part in the drag as it is lifted, and cancel as it is cancelled or loses the drawing's capture. cursor is
+// the drawing's, or undefined for the default.
 export type SegmentMapDrag = {
   down: (
     event: PointerEvent<SVGSVGElement>,
