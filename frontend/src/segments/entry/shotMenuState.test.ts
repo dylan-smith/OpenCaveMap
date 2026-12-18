@@ -21,6 +21,7 @@ const draft = toDraft({
       azimuth: 45,
       type: 'jump',
       note: null,
+      unsurveyedLines: [],
       lineMarkers: [],
     },
   ],

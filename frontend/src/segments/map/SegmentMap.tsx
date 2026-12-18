@@ -14,6 +14,9 @@ import { useSegmentViewport } from './segmentViewport'
 import { shotDashes } from './shotStroke'
 import { stationPositions } from './stationPositions'
 import type { Point, SegmentReadings } from './stationPositions'
+import { drawingScale, placedUnsurveyedLines } from './unsurveyedLinePlace'
+import type { MapUnsurveyedLine } from './unsurveyedLinePlace'
+import UnsurveyedLineStubs from './UnsurveyedLineStubs'
 
 const stationRadius = 5
 const shotWidth = 2
@@ -40,7 +43,9 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // under the shots and the dots. With a label it is an image of that name. Without
 // one it is hidden from assistive technology, as a thumbnail beside text that already names the segment would be.
 // lineMarkers are drawn over the stations, each as an arrowhead on its shot in its color (see placedArrows), and one on
-// a shot that isn't drawn isn't drawn either. width and height are the drawing's own units, which set its shape: it
+// a shot that isn't drawn isn't drawn either. unsurveyedLines are drawn over the shots and under the stations, each as
+// a stub of one length at every zoom beside the shot it is off (see placedUnsurveyedLines), and take no pointer yet.
+// width and height are the drawing's own units, which set its shape: it
 // fills the width it is given. With fill it fills its container's width and height instead, and takes its shape from
 // them. highlight is a station or shot to pick out, and one that isn't drawn picks out nothing. Without bordered it
 // leaves its border to the box it is in, the same width as its own. onHover and onHoverEnd report the station or shot
@@ -61,6 +66,7 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 function SegmentMap({
   readings,
   lineMarkers = [],
+  unsurveyedLines = [],
   label,
   width: givenWidth = 400,
   height: givenHeight = 300,
@@ -78,6 +84,7 @@ function SegmentMap({
 }: {
   readings: SegmentReadings
   lineMarkers?: MapLineMarker[]
+  unsurveyedLines?: MapUnsurveyedLine[]
   label?: string
   width?: number
   height?: number
@@ -103,8 +110,9 @@ function SegmentMap({
   const highlightedShot =
     highlight && 'shot' in highlight ? highlight.shot : null
   const box = { width, height, margin: openWaterRadius }
+  const positions = stationPositions(readings)
   const { points, controls, gestures, drawingRef } = useSegmentViewport(
-    fitToBox(stationPositions(readings), box),
+    fitToBox(positions, box),
     box,
     zoomable,
     boxRef,
@@ -114,6 +122,11 @@ function SegmentMap({
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
   const arrows = placedArrows(points, readings.shots, lineMarkers)
+  const stubs = placedUnsurveyedLines(
+    points,
+    drawingScale(positions, points),
+    unsurveyedLines,
+  )
   const drag = useSegmentMapDrag(
     gestures,
     { width, height },
@@ -177,6 +190,7 @@ function SegmentMap({
           />
         )
       })}
+      <UnsurveyedLineStubs lines={stubs} />
       {points.map((point, index) => (
         <circle
           key={index}

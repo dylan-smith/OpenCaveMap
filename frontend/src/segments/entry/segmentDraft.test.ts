@@ -44,6 +44,7 @@ function savedSegment(unitSystem: UnitSystem = 'metric'): Segment {
         azimuth: 45,
         type: 'jump',
         note: 'A',
+        unsurveyedLines: [],
         lineMarkers: [],
       },
       {
@@ -52,6 +53,7 @@ function savedSegment(unitSystem: UnitSystem = 'metric'): Segment {
         azimuth: 359.5,
         type: 'permanent',
         note: 'B',
+        unsurveyedLines: [],
         lineMarkers: [
           {
             id: 301,
@@ -86,6 +88,7 @@ function blankSegment(): Segment {
         azimuth: null,
         type: 'permanent',
         note: null,
+        unsurveyedLines: [],
         lineMarkers: [],
       },
     ],
@@ -156,6 +159,7 @@ describe('toDraft and toRequest', () => {
           azimuth: 45,
           type: 'jump',
           note: 'A',
+          unsurveyedLines: [],
           lineMarkers: [],
         },
         {
@@ -164,6 +168,7 @@ describe('toDraft and toRequest', () => {
           azimuth: 359.5,
           type: 'permanent',
           note: 'B',
+          unsurveyedLines: [],
           lineMarkers: [
             {
               id: 301,

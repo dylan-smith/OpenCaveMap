@@ -37,6 +37,7 @@ function draft(
         azimuth: null,
         type,
         note: 'Restriction',
+        unsurveyedLines: [],
         lineMarkers: [],
       },
     ],

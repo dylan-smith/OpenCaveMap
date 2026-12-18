@@ -61,6 +61,36 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
         },
     };
 
+    // An unsurveyed line's rows of the table below. Each is one line sent with every value set but those it replaces or
+    // leaves out (null).
+    public static TheoryData<string, string, string, string> UnsurveyedLineRules => new()
+    {
+        { "shots[0].unsurveyedLines", "[null]", "shots[0].unsurveyedLines", "An unsurveyed line can't be null." },
+        {
+            "shots[0].unsurveyedLines",
+            $"[{string.Join(", ", Enumerable.Repeat(UnsurveyedLine(), 51))}]",
+            "shots[0].unsurveyedLines",
+            "A shot can have at most 50 unsurveyed lines."
+        },
+        { "shots[0].unsurveyedLines", $"[{UnsurveyedLine(position: null)}]", "shots[0].unsurveyedLines[0].position", "Position is required." },
+        { "shots[0].unsurveyedLines", $"[{UnsurveyedLine(position: "-0.0001")}]", "shots[0].unsurveyedLines[0].position", "Position must be from 0 to 1." },
+        { "shots[0].unsurveyedLines", $"[{UnsurveyedLine(position: "1.0001")}]", "shots[0].unsurveyedLines[0].position", "Position must be from 0 to 1." },
+        { "shots[0].unsurveyedLines", $"[{UnsurveyedLine(offsetDistance: null)}]", "shots[0].unsurveyedLines[0].offsetDistance", "Offset distance is required." },
+        { "shots[0].unsurveyedLines", $"[{UnsurveyedLine(offsetDistance: "-0.0001")}]", "shots[0].unsurveyedLines[0].offsetDistance", "Offset distance must be zero or more." },
+        { "shots[0].unsurveyedLines", $"[{UnsurveyedLine(offsetDirection: null)}]", "shots[0].unsurveyedLines[0].offsetDirection", "Offset direction is required." },
+        { "shots[0].unsurveyedLines", $"[{UnsurveyedLine(offsetDirection: "-0.0001")}]", "shots[0].unsurveyedLines[0].offsetDirection", "Offset direction must be from 0 to 360." },
+        { "shots[0].unsurveyedLines", $"[{UnsurveyedLine(offsetDirection: "360.0001")}]", "shots[0].unsurveyedLines[0].offsetDirection", "Offset direction must be from 0 to 360." },
+        { "shots[0].unsurveyedLines", $"[{UnsurveyedLine(direction: null)}]", "shots[0].unsurveyedLines[0].direction", "Direction is required." },
+        { "shots[0].unsurveyedLines", $"[{UnsurveyedLine(direction: "-0.0001")}]", "shots[0].unsurveyedLines[0].direction", "Direction must be from 0 to 360." },
+        { "shots[0].unsurveyedLines", $"[{UnsurveyedLine(direction: "360.0001")}]", "shots[0].unsurveyedLines[0].direction", "Direction must be from 0 to 360." },
+        {
+            "shots[0].unsurveyedLines",
+            $"[{UnsurveyedLine(note: $"\"{new string('a', 501)}\"")}]",
+            "shots[0].unsurveyedLines[0].note",
+            "Note must be 500 characters or fewer."
+        },
+    };
+
     // Each rule of the contract, with its message keyed by the field's path in the request.
     [Theory]
     [InlineData("unitSystem", "null", "unitSystem", "Unit system is required.")]
@@ -103,6 +133,7 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
         "shots[0].lineMarkers[0].color",
         "Color is required.")]
     [MemberData(nameof(LineMarkerLimits))]
+    [MemberData(nameof(UnsurveyedLineRules))]
     public async Task Create_RejectsARequestThatBreaksTheContract(string path, string json, string key, string message)
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
@@ -175,5 +206,25 @@ public class SegmentValidationApiTests(WebApplicationFactory<Program> factory)
         await AssertValidationErrorsAsync(second, new() { ["shots[0].note"] = ["Note must be 500 characters or fewer."] });
         AssertJson("[]", await GetJsonAsync(client, $"/api/projects/{projectId}/segments"));
         Assert.Equal(1, (int)(await GetJsonAsync(client, $"/api/projects/{projectId}/segments/new"))["number"]!);
+    }
+
+    // An unsurveyed line as JSON, each value written as JSON, and one given as null left out.
+    private static string UnsurveyedLine(
+        string? position = "0.5",
+        string? offsetDistance = "3",
+        string? offsetDirection = "90",
+        string? direction = "45",
+        string? note = null)
+    {
+        var fields = new (string Name, string? Json)[]
+        {
+            ("position", position),
+            ("offsetDistance", offsetDistance),
+            ("offsetDirection", offsetDirection),
+            ("direction", direction),
+            ("note", note),
+        };
+
+        return $"{{ {string.Join(", ", fields.Where(field => field.Json is not null).Select(field => $"\"{field.Name}\": {field.Json}"))} }}";
     }
 }

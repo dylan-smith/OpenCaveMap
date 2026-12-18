@@ -34,6 +34,7 @@ function draftWithArrows(onShots: readonly number[] = [0, 0]) {
       azimuth: 90,
       type: 'permanent' as const,
       note: null,
+      unsurveyedLines: [],
       lineMarkers: arrows(count),
     })),
   }

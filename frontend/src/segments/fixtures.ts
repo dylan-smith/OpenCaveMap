@@ -75,6 +75,7 @@ export function blankSegment(unitSystem = 'metric') {
         azimuth: null,
         type: 'permanent',
         note: null,
+        unsurveyedLines: [],
         lineMarkers: [],
       },
     ],
@@ -103,6 +104,7 @@ export function savedSegment(unitSystem = 'metric') {
         azimuth: 45,
         type: 'permanent',
         note: null,
+        unsurveyedLines: [],
         lineMarkers: [],
       },
       {
@@ -111,6 +113,7 @@ export function savedSegment(unitSystem = 'metric') {
         azimuth: 359.5,
         type: 'jump',
         note: 'Restriction',
+        unsurveyedLines: [],
         lineMarkers: [],
       },
     ],
@@ -138,6 +141,7 @@ export function segmentWithArrow() {
       segment.shots[0],
       {
         ...segment.shots[1],
+        unsurveyedLines: [],
         lineMarkers: [
           {
             id: 301,

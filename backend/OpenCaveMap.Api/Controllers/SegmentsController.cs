@@ -84,7 +84,8 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             Note: null,
             project.UnitSystem,
             [BlankStation(), BlankStation()],
-            [new ShotResponse(Id: null, Distance: null, Azimuth: null, ShotType.Permanent, Note: null, LineMarkers: [])]));
+            [new ShotResponse(
+                Id: null, Distance: null, Azimuth: null, ShotType.Permanent, Note: null, LineMarkers: [], UnsurveyedLines: [])]));
 
         static StationResponse BlankStation()
         {
@@ -141,8 +142,9 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
     }
 
     /// <summary>
-    /// Replaces the whole segment. Stations, shots and line markers sent with an identity keep it, ones without are
-    /// new, and saved ones left out are removed. A line marker sent under a different shot of the segment moves to it.
+    /// Replaces the whole segment. Stations, shots, line markers and unsurveyed lines sent with an identity keep it,
+    /// ones without are new, and saved ones left out are removed. A line marker or unsurveyed line sent under a
+    /// different shot of the segment moves to it.
     /// The response is in the project's unit system, whichever one the request was in.
     /// </summary>
     [HttpPut("{segmentId:int}")]
@@ -178,8 +180,8 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
     [HttpDelete("{segmentId:int}")]
     public async Task<IActionResult> Delete(int projectId, int segmentId)
     {
-        // Loaded with its stations, shots and line markers, so they're removed with it even where the database doesn't
-        // cascade.
+        // Loaded with its stations, shots, line markers and unsurveyed lines, so they're removed with it even where the
+        // database doesn't cascade.
         if (await FindSegmentAsync(projectId, segmentId, tracking: true) is not var (segment, _))
         {
             logger.LogWarning("Segment {SegmentId} not found in project {ProjectId} for deletion", segmentId, projectId);
@@ -194,8 +196,8 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
         return NoContent();
     }
 
-    // The segment with its stations, shots and line markers, and its project's unit system, or null unless both the
-    // project is the current user's and the segment belongs to it.
+    // The segment with its stations, shots, line markers and unsurveyed lines, and its project's unit system, or null
+    // unless both the project is the current user's and the segment belongs to it.
     private async Task<(Segment Segment, UnitSystem UnitSystem)?> FindSegmentAsync(int projectId, int segmentId, bool tracking)
     {
         if (await dbContext.Projects.FindUnitSystemAsync(projectId) is not UnitSystem unitSystem)
@@ -209,13 +211,15 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             .Include(item => item.Stations)
             .Include(item => item.Shots)
             .ThenInclude(shot => shot.LineMarkers)
+            .Include(item => item.Shots)
+            .ThenInclude(shot => shot.UnsurveyedLines)
             .AsSplitQuery()
             .FirstOrDefaultAsync(item => item.Id == segmentId && item.ProjectId == projectId);
 
         return segment is null ? null : (segment, unitSystem);
     }
 
-    // Depths and distances are converted to the project's unit system.
+    // Depths and distances, and unsurveyed lines' offset distances, are converted to the project's unit system.
     private static SegmentResponse ToResponse(Segment segment, UnitSystem unitSystem)
     {
         return new SegmentResponse(
@@ -240,6 +244,15 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
                     [.. shot.LineMarkers
                         .OrderBy(lineMarker => lineMarker.Id)
                         .Select(lineMarker => new LineMarkerResponse(
-                            lineMarker.Id, lineMarker.Position, lineMarker.Direction, lineMarker.Color, lineMarker.Note))]))]);
+                            lineMarker.Id, lineMarker.Position, lineMarker.Direction, lineMarker.Color, lineMarker.Note))],
+                    [.. shot.UnsurveyedLines
+                        .OrderBy(unsurveyedLine => unsurveyedLine.Id)
+                        .Select(unsurveyedLine => new UnsurveyedLineResponse(
+                            unsurveyedLine.Id,
+                            unsurveyedLine.Position,
+                            LengthUnits.FromMetres(unsurveyedLine.OffsetDistance, unitSystem),
+                            unsurveyedLine.OffsetDirection,
+                            unsurveyedLine.Direction,
+                            unsurveyedLine.Note))]))]);
     }
 }

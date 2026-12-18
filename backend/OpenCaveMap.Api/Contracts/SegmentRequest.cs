@@ -96,6 +96,14 @@ public class ShotRequest
     [MaxLength(50, ErrorMessage = "A shot can have at most 50 line markers.")]
     [NoNullItems(ErrorMessage = "A line marker can't be null.")]
     public List<LineMarkerRequest>? LineMarkers { get; set; }
+
+    /// <summary>
+    /// The lines seen off to the side of this shot and not surveyed, counted apart from its line markers. Left out, the
+    /// shot has none.
+    /// </summary>
+    [MaxLength(50, ErrorMessage = "A shot can have at most 50 unsurveyed lines.")]
+    [NoNullItems(ErrorMessage = "An unsurveyed line can't be null.")]
+    public List<UnsurveyedLineRequest>? UnsurveyedLines { get; set; }
 }
 
 /// <summary>
@@ -117,6 +125,51 @@ public class LineMarkerRequest
 
     [Required(ErrorMessage = "Color is required.")]
     public LineMarkerColor? Color { get; set; }
+
+    /// <summary>
+    /// Trimmed, and absent when blank.
+    /// </summary>
+    [MaxLength(500, ErrorMessage = "Note must be 500 characters or fewer.")]
+    public string? Note { get; set; }
+}
+
+/// <summary>
+/// A line seen off to the side of a shot and not surveyed, placed relative to a point on the shot with compass
+/// directions (ADR 0005). One with an identity may have been off another shot of the segment, and moves to this one.
+/// </summary>
+public class UnsurveyedLineRequest
+{
+    public int? Id { get; set; }
+
+    /// <summary>
+    /// The point on the shot it is placed against: a fraction along it, from 0 at the station it runs from to 1 at the
+    /// one it runs to.
+    /// </summary>
+    [Required(ErrorMessage = "Position is required.")]
+    [Range(0.0, 1.0, ErrorMessage = "Position must be from 0 to 1.")]
+    public double? Position { get; set; }
+
+    /// <summary>
+    /// How far its start is from that point, in the request's unit system. Zero starts it on the shot.
+    /// </summary>
+    [Required(ErrorMessage = "Offset distance is required.")]
+    [Range(0.0, double.MaxValue, ErrorMessage = "Offset distance must be zero or more.")]
+    public double? OffsetDistance { get; set; }
+
+    /// <summary>
+    /// The compass direction its start lies in from that point, in degrees. Required at zero distance too, where it
+    /// changes nothing.
+    /// </summary>
+    [Required(ErrorMessage = "Offset direction is required.")]
+    [Range(0.0, 360.0, ErrorMessage = "Offset direction must be from 0 to 360.")]
+    public double? OffsetDirection { get; set; }
+
+    /// <summary>
+    /// The compass direction it heads from its start, in degrees.
+    /// </summary>
+    [Required(ErrorMessage = "Direction is required.")]
+    [Range(0.0, 360.0, ErrorMessage = "Direction must be from 0 to 360.")]
+    public double? Direction { get; set; }
 
     /// <summary>
     /// Trimmed, and absent when blank.

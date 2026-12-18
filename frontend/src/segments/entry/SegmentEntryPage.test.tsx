@@ -171,6 +171,7 @@ describe('segment entry screen', () => {
           azimuth: 45,
           type: 'jump',
           note: 'Restriction',
+          unsurveyedLines: [],
           lineMarkers: [],
         },
         {
@@ -179,6 +180,7 @@ describe('segment entry screen', () => {
           azimuth: 360,
           type: 'permanent',
           note: '',
+          unsurveyedLines: [],
           lineMarkers: [],
         },
       ],

@@ -7,8 +7,8 @@ namespace OpenCaveMap.Api.Data;
 
 /// <remarks>
 /// Projects belong to a user. A query filter only shows the current user's, and new ones are given the current user
-/// when they're saved, so the controllers never handle the owner themselves. Segments, and their shots' line markers,
-/// are filtered to the current user's projects in the same way.
+/// when they're saved, so the controllers never handle the owner themselves. Segments, and their shots' line markers and
+/// unsurveyed lines, are filtered to the current user's projects in the same way.
 /// </remarks>
 public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options, CurrentUser currentUser) : DbContext(options)
 {
@@ -185,6 +185,22 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
                 .WithOne(lineMarker => lineMarker.Shot)
                 .HasForeignKey(lineMarker => lineMarker.ShotId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+            shot.HasMany(item => item.UnsurveyedLines)
+                .WithOne(unsurveyedLine => unsurveyedLine.Shot)
+                .HasForeignKey(unsurveyedLine => unsurveyedLine.ShotId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<UnsurveyedLine>(unsurveyedLine =>
+        {
+            unsurveyedLine.ToTable("UnsurveyedLines");
+
+            // Reached only through its segment, as a line marker is.
+            unsurveyedLine.HasQueryFilter(item => item.Shot.Segment.Project.UserId == CurrentUserId);
+
+            unsurveyedLine.Property(item => item.Note)
+                .HasMaxLength(500);
         });
 
         modelBuilder.Entity<LineMarker>(lineMarker =>

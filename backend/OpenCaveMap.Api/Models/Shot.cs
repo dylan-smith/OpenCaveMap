@@ -9,7 +9,7 @@ public class Shot
 
     public int SegmentId { get; set; }
 
-    // Only there for the query filter that limits line markers to the current user's projects.
+    // Only there for the query filter that limits line markers and unsurveyed lines to the current user's projects.
     public Segment Segment { get; set; } = null!;
 
     /// <summary>
@@ -32,4 +32,6 @@ public class Shot
     public string? Note { get; set; }
 
     public List<LineMarker> LineMarkers { get; set; } = [];
+
+    public List<UnsurveyedLine> UnsurveyedLines { get; set; } = [];
 }

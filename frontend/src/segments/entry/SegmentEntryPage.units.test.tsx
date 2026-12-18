@@ -85,6 +85,7 @@ describe('unit system on the segment entry screen', () => {
         azimuth: 90,
         type: 'permanent',
         note: '',
+        unsurveyedLines: [],
         lineMarkers: [],
       },
     ])

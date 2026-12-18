@@ -33,6 +33,7 @@ function draft() {
         azimuth: 45,
         type: 'jump',
         note: null,
+        unsurveyedLines: [],
         lineMarkers: [],
       },
       {
@@ -41,6 +42,7 @@ function draft() {
         azimuth: 350,
         type: 'permanent',
         note: null,
+        unsurveyedLines: [],
         lineMarkers: [
           {
             id: 301,

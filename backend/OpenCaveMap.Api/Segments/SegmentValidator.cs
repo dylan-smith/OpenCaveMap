@@ -19,13 +19,26 @@ public sealed record ValidSegment(
 public sealed record ValidStation(int? Id, decimal Depth, string? Note, bool OpenWater);
 
 public sealed record ValidShot(
-    int? Id, decimal Distance, decimal Azimuth, ShotType Type, string? Note, IReadOnlyList<ValidLineMarker> LineMarkers);
+    int? Id,
+    decimal Distance,
+    decimal Azimuth,
+    ShotType Type,
+    string? Note,
+    IReadOnlyList<ValidLineMarker> LineMarkers,
+    IReadOnlyList<ValidUnsurveyedLine> UnsurveyedLines);
 
 /// <param name="Id">
 /// One of the saved segment's line markers, on this shot or another of its shots, or null for a new one.
 /// </param>
 public sealed record ValidLineMarker(
     int? Id, double Position, LineMarkerDirection Direction, LineMarkerColor Color, string? Note);
+
+/// <param name="Id">
+/// One of the saved segment's unsurveyed lines, off this shot or another of its shots, or null for a new one.
+/// </param>
+/// <param name="OffsetDistance">In metres, unrounded.</param>
+public sealed record ValidUnsurveyedLine(
+    int? Id, double Position, double OffsetDistance, double OffsetDirection, double Direction, string? Note);
 
 /// <summary>
 /// Validates a segment request and turns it into a <see cref="ValidSegment"/>: the rules the contract can't express,
@@ -99,6 +112,13 @@ public static class SegmentValidator
                 replacing.Shots.SelectMany(shot => shot.LineMarkers).Select(lineMarker => lineMarker.Id),
                 "line marker",
                 errors);
+            // So may an unsurveyed line.
+            CheckIdentities(
+                shotRequests.SelectMany((shot, shotIndex) => (shot.UnsurveyedLines ?? []).Select((unsurveyedLine, index) =>
+                    (unsurveyedLine.Id, FieldRules.ItemKey($"{FieldRules.ItemKey("shots", shotIndex)}.unsurveyedLines", index)))),
+                replacing.Shots.SelectMany(shot => shot.UnsurveyedLines).Select(unsurveyedLine => unsurveyedLine.Id),
+                "unsurveyed line",
+                errors);
         }
 
         // Every station and shot is present when nothing was rejected.
@@ -124,17 +144,41 @@ public static class SegmentValidator
 
         return distance is decimal value
             ? new ValidShot(
-                shot.Id, value, StoredAzimuth(shot.Azimuth!.Value), shot.Type!.Value, note, [.. (shot.LineMarkers ?? []).Select(ToLineMarker)])
+                shot.Id,
+                value,
+                StoredAzimuth(shot.Azimuth!.Value),
+                shot.Type!.Value,
+                note,
+                [.. (shot.LineMarkers ?? []).Select(ToLineMarker)],
+                [.. (shot.UnsurveyedLines ?? []).Select(unsurveyedLine => ToUnsurveyedLine(unsurveyedLine, unitSystem))])
             : null;
     }
 
     // Every rule a line marker has is the contract's, so it only needs its note trimmed.
     private static ValidLineMarker ToLineMarker(LineMarkerRequest lineMarker)
     {
-        var note = lineMarker.Note?.Trim();
-
         return new ValidLineMarker(
-            lineMarker.Id, lineMarker.Position!.Value, lineMarker.Direction!.Value, lineMarker.Color!.Value, string.IsNullOrEmpty(note) ? null : note);
+            lineMarker.Id, lineMarker.Position!.Value, lineMarker.Direction!.Value, lineMarker.Color!.Value, TrimmedNote(lineMarker.Note));
+    }
+
+    // Every rule an unsurveyed line has is the contract's too, so it only needs its distance in metres and its note
+    // trimmed. Nothing is rounded, since every value was set by eye.
+    private static ValidUnsurveyedLine ToUnsurveyedLine(UnsurveyedLineRequest unsurveyedLine, UnitSystem unitSystem)
+    {
+        return new ValidUnsurveyedLine(
+            unsurveyedLine.Id,
+            unsurveyedLine.Position!.Value,
+            LengthUnits.ToMetres(unsurveyedLine.OffsetDistance!.Value, unitSystem),
+            unsurveyedLine.OffsetDirection!.Value,
+            unsurveyedLine.Direction!.Value,
+            TrimmedNote(unsurveyedLine.Note));
+    }
+
+    private static string? TrimmedNote(string? text)
+    {
+        var note = text?.Trim();
+
+        return string.IsNullOrEmpty(note) ? null : note;
     }
 
     // A shot can't be shorter than the depth change between its stations, compared as stored. A shot is checked only

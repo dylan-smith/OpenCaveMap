@@ -25,7 +25,7 @@ public class SegmentValidatorTests
         Assert.Equal("Main line", segment.Name);
         Assert.Equal("Good visibility", segment.Note);
         Assert.Equal([new ValidStation(null, 3m, null, false), new ValidStation(null, 12.5m, null, false)], segment.Stations);
-        Assert.Equivalent(new[] { new ValidShot(null, 30m, 45m, ShotType.Permanent, null, []) }, segment.Shots, strict: true);
+        Assert.Equivalent(new[] { new ValidShot(null, 30m, 45m, ShotType.Permanent, null, [], []) }, segment.Shots, strict: true);
     }
 
     // The sample project is written as checked segments, without going through the validator. Sent as a user would
@@ -54,6 +54,14 @@ public class SegmentValidatorTests
                         Direction = marker.Direction,
                         Color = marker.Color,
                         Note = marker.Note,
+                    })],
+                    UnsurveyedLines = [.. row.UnsurveyedLines.Select(line => new UnsurveyedLineRequest
+                    {
+                        Position = line.Position,
+                        OffsetDistance = line.OffsetDistance,
+                        OffsetDirection = line.OffsetDirection,
+                        Direction = line.Direction,
+                        Note = line.Note,
                     })],
                 })],
             });
@@ -181,6 +189,36 @@ public class SegmentValidatorTests
     public void Validate_StoresAnAzimuth_Rounded(UnitSystem unitSystem, decimal sent, decimal stored)
     {
         Assert.Equal(stored, StoredReading(Azimuth, sent, unitSystem));
+    }
+
+    // An unsurveyed line's offset distance is converted to metres and, being set by eye, isn't rounded. Its directions
+    // and position are kept as sent, 360 included, and its note is trimmed, with a blank one absent.
+    public static TheoryData<UnitSystem, double, double, string?, string?> StoredUnsurveyedLines => new()
+    {
+        { UnitSystem.Metric, 0, 0, null, null },
+        { UnitSystem.Metric, 3.25, 3.25, "  Red line  ", "Red line" },
+        { UnitSystem.Metric, 123456.7, 123456.7, " ", null },
+        { UnitSystem.Imperial, 10, 3.048, null, null },
+        { UnitSystem.Imperial, 1.234567, 0.3762960216, null, null },
+    };
+
+    [Theory]
+    [MemberData(nameof(StoredUnsurveyedLines))]
+    public void Validate_StoresAnUnsurveyedLine_WithItsOffsetDistanceInMetres(
+        UnitSystem unitSystem, double sent, double stored, string? note, string? storedNote)
+    {
+        var request = ValidRequest(unitSystem);
+        request.Shots![0].UnsurveyedLines =
+        [
+            new UnsurveyedLineRequest { Position = 1, OffsetDistance = sent, OffsetDirection = 360, Direction = 12.345, Note = note },
+        ];
+
+        var (segment, errors) = Validate(request);
+
+        Assert.Empty(errors);
+        var line = Assert.Single(segment!.Shots[0].UnsurveyedLines);
+        Assert.Equal(stored, line.OffsetDistance, 9);
+        Assert.Equal(new ValidUnsurveyedLine(null, 1, stored, 360, 12.345, storedNote), line with { OffsetDistance = stored });
     }
 
     // A shot is impossible when its stations differ in depth by more than its distance, compared as stored: in metres,

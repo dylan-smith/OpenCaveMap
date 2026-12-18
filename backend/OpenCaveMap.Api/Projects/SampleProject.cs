@@ -76,7 +76,7 @@ public static class SampleProject
     private static ValidShot Shot(
         decimal distance, decimal azimuth, string? note = null, IReadOnlyList<ValidLineMarker>? arrows = null)
     {
-        return new ValidShot(Id: null, distance, azimuth, ShotType.Permanent, note, LineMarkers: arrows ?? []);
+        return new ValidShot(Id: null, distance, azimuth, ShotType.Permanent, note, LineMarkers: arrows ?? [], UnsurveyedLines: []);
     }
 
     private static ValidLineMarker Arrow(
@@ -87,6 +87,6 @@ public static class SampleProject
 
     private static ValidShot JumpShot(decimal distance, decimal azimuth)
     {
-        return new ValidShot(Id: null, distance, azimuth, ShotType.Jump, Note: null, LineMarkers: []);
+        return new ValidShot(Id: null, distance, azimuth, ShotType.Jump, Note: null, LineMarkers: [], UnsurveyedLines: []);
     }
 }
