@@ -33,5 +33,6 @@ public record ShotResponse(
 /// <param name="Position">
 /// A fraction along the shot, from 0 at the station it runs from to 1 at the one it runs to, unrounded.
 /// </param>
+/// <param name="Direction">Which way an arrow points, or null for a cookie or a REM.</param>
 public record LineMarkerResponse(
-    int Id, double Position, LineMarkerDirection Direction, LineMarkerColor Color, string? Note);
+    int Id, double Position, LineMarkerType Type, LineMarkerDirection? Direction, LineMarkerColor Color, string? Note);

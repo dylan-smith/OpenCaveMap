@@ -82,7 +82,7 @@ public static class SampleProject
     private static ValidLineMarker Arrow(
         double position, LineMarkerDirection direction, LineMarkerColor color, string? note = null)
     {
-        return new ValidLineMarker(Id: null, position, direction, color, note);
+        return new ValidLineMarker(Id: null, position, LineMarkerType.Arrow, direction, color, note);
     }
 
     private static ValidShot JumpShot(decimal distance, decimal azimuth)
