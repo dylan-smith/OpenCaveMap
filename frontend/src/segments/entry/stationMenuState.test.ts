@@ -12,8 +12,8 @@ const draft = toDraft({
   note: null,
   unitSystem: 'metric',
   stations: [
-    { id: 101, depth: 3, note: null, openWater: false },
-    { id: 102, depth: 12, note: null, openWater: true },
+    { id: 101, depth: 3, note: null, openWater: false, endOfLine: false },
+    { id: 102, depth: 12, note: null, openWater: true, endOfLine: false },
   ],
   shots: [
     {

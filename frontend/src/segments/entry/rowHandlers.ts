@@ -21,6 +21,8 @@ export function useRowHandlers(editing: SegmentEditing, rowFocus: RowFocus) {
       latest.current.editing.updateShot(key, changes),
     markOpenWater: (key: string, openWater: boolean) =>
       latest.current.editing.updateOpenWater(key, openWater),
+    markEndOfLine: (key: string, endOfLine: boolean) =>
+      latest.current.editing.updateEndOfLine(key, endOfLine),
     confirmShot: (key: string) =>
       latest.current.editing.updateShot(key, { review: false }),
     askToInsertAfter: (key: string) =>

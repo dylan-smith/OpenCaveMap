@@ -23,4 +23,10 @@ public class Station
     /// the depth.
     /// </summary>
     public bool OpenWater { get; set; }
+
+    /// <summary>
+    /// Whether the station is an end of line, where the permanent line stops. Marked by the surveyor, never worked
+    /// out from where the segment stops.
+    /// </summary>
+    public bool EndOfLine { get; set; }
 }

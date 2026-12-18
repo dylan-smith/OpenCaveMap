@@ -23,7 +23,6 @@ import {
   changeStation,
   focusAfterRemoving,
   insertStationAfter,
-  markOpenWater,
   newShot,
   newStation,
   removeStationAt,
@@ -31,6 +30,7 @@ import {
 } from './segmentDraft'
 import type { Draft, DraftShot, DraftStation } from './segmentDraft'
 import { useStationChange } from './stationChange'
+import { markEndOfLine, markOpenWater } from './stationMarks'
 
 // The segment as it is being entered, and every change the entry screen makes to it: typing in a field, and adding,
 // inserting and removing stations with their shots. The messages from a refused save are here too, since a change
@@ -86,6 +86,15 @@ export function useSegmentEditing() {
   // differs.
   function updateOpenWater(key: string, openWater: boolean) {
     const changed = draft && markOpenWater(draft, key, openWater)
+    if (changed !== draft) {
+      setDraft(changed)
+    }
+  }
+
+  // Marks a station as an end of line or unmarks it, as a station's menu does, changing the draft only where the value
+  // differs.
+  function updateEndOfLine(key: string, endOfLine: boolean) {
+    const changed = draft && markEndOfLine(draft, key, endOfLine)
     if (changed !== draft) {
       setDraft(changed)
     }
@@ -172,6 +181,7 @@ export function useSegmentEditing() {
     updateShot,
     updateShotType,
     updateOpenWater,
+    updateEndOfLine,
     addArrow,
     changeArrow,
     arrowMoves,

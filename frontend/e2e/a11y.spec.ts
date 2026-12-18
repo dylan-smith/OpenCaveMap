@@ -54,8 +54,8 @@ test.describe('Accessibility', () => {
         unitSystem: 'metric',
         name: 'Main line',
         stations: [
-          { depth: 3, openWater: false },
-          { depth: 7, openWater: false },
+          { depth: 3, openWater: false, endOfLine: false },
+          { depth: 7, openWater: false, endOfLine: false },
         ],
         shots: [{ distance: 12.5, azimuth: 45, type: 'permanent' }],
       })
@@ -260,8 +260,8 @@ test.describe('Accessibility', () => {
         unitSystem: 'metric',
         name: 'Main line',
         stations: [
-          { depth: 3, openWater: false },
-          { depth: 7, openWater: false },
+          { depth: 3, openWater: false, endOfLine: false },
+          { depth: 7, openWater: false, endOfLine: false },
         ],
         shots: [
           {

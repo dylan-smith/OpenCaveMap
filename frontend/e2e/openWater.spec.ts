@@ -31,6 +31,7 @@ test.describe('Open water', () => {
       stations: Array.from({ length: 3 }, () => ({
         depth: 5,
         openWater: false,
+        endOfLine: false,
       })),
       shots: Array.from({ length: 2 }, () => ({
         distance: 10,
