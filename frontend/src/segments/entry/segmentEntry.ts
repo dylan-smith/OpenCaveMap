@@ -48,8 +48,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
   const stationMenu = useStationMenu(
     draft,
     mode.mode,
-    (row, openWater) => editing.updateStationMark(row, 'openWater', openWater),
-    (row, endOfLine) => editing.updateStationMark(row, 'endOfLine', endOfLine),
+    editing.updateStationMark,
   )
   const rowFocus = useRowFocus(
     draft,

@@ -125,8 +125,7 @@ function MapMode({
         />
         <StationMenu
           menu={stationMenu.menu}
-          onOpenWater={stationMenu.openWaterChosen}
-          onEndOfLine={stationMenu.endOfLineChosen}
+          onChoose={stationMenu.chosen}
           onClose={stationMenu.closed}
         />
         <ArrowPanel
