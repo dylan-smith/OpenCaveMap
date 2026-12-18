@@ -33,13 +33,14 @@ export function mapDrawing(segmentNumber: number) {
   return drawing
 }
 
-// Where the segment map draws a station, and the middle of a shot, in the drawing's units.
+// Where the segment map draws a station, by the centre of its dot or of its end-of-line bar, and the middle of a shot,
+// in the drawing's units.
 export function stationAt(index: number) {
   const station = screen.getAllByTestId('segment-map-station')[index]
-  return {
-    clientX: Number(station.getAttribute('cx')),
-    clientY: Number(station.getAttribute('cy')),
-  }
+  const at = (name: string) => Number(station.getAttribute(name))
+  return station.hasAttribute('data-end-of-line')
+    ? { clientX: (at('x1') + at('x2')) / 2, clientY: (at('y1') + at('y2')) / 2 }
+    : { clientX: at('cx'), clientY: at('cy') }
 }
 
 // Where the segment map draws every station, in the drawing's units.
