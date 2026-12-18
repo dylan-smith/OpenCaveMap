@@ -16,7 +16,7 @@ public sealed record ValidSegment(
     IReadOnlyList<ValidStation> Stations,
     IReadOnlyList<ValidShot> Shots);
 
-public sealed record ValidStation(int? Id, decimal Depth, string? Note, bool OpenWater);
+public sealed record ValidStation(int? Id, decimal Depth, string? Note, bool OpenWater, bool EndOfLine);
 
 public sealed record ValidShot(
     int? Id, decimal Distance, decimal Azimuth, ShotType Type, string? Note, IReadOnlyList<ValidLineMarker> LineMarkers);
@@ -113,7 +113,9 @@ public static class SegmentValidator
         var depth = ValidateLength(station.Depth!.Value, $"{path}.depth", "Depth", allowZero: true, unitSystem, errors);
         var note = FieldRules.OptionalText(station.Note, $"{path}.note", "Note", RowNoteMaxLength, errors);
 
-        return depth is decimal value ? new ValidStation(station.Id, value, note, station.OpenWater!.Value) : null;
+        return depth is decimal value
+            ? new ValidStation(station.Id, value, note, station.OpenWater!.Value, station.EndOfLine!.Value)
+            : null;
     }
 
     private static ValidShot? ValidateShot(

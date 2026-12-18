@@ -64,9 +64,9 @@ test.describe('Segment map', () => {
       surveyDate: '2026-11-21',
       unitSystem: 'metric',
       stations: [
-        { depth: 3, openWater: false },
-        { depth: 7, openWater: false },
-        { depth: 9, openWater: false },
+        { depth: 3, openWater: false, endOfLine: false },
+        { depth: 7, openWater: false, endOfLine: false },
+        { depth: 9, openWater: false, endOfLine: false },
       ],
       shots: [
         { distance: 12.5, azimuth: 45, type: 'permanent' },
@@ -106,9 +106,9 @@ test.describe('Segment map', () => {
       surveyDate: '2026-11-21',
       unitSystem: 'imperial',
       stations: [
-        { depth: 10, openWater: false },
-        { depth: 14.7, openWater: false },
-        { depth: 12, openWater: false },
+        { depth: 10, openWater: false, endOfLine: false },
+        { depth: 14.7, openWater: false, endOfLine: false },
+        { depth: 12, openWater: false, endOfLine: false },
       ],
       shots: [
         { distance: 19, azimuth: 213, type: 'permanent' },

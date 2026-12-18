@@ -3,6 +3,8 @@ import Box from '@mui/material/Box'
 import Chip from '@mui/material/Chip'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { rowMarks } from './denseRows'
+import { endOfLineToggle } from './endOfLineToggle'
 import { openWaterToggle } from './openWaterToggle'
 import RowMenu from './RowMenu'
 import { useRowMenu } from './rowMenuState'
@@ -13,8 +15,8 @@ import { readingMaxLength, rowField } from './segmentDraft'
 import type { DraftStation } from './segmentDraft'
 
 // Every field's accessible name includes the row's label, so a screen reader says which reading it's on, and the
-// unit, m or ft, the depth is in. A station in open water shows a chip saying so beside its label, and the row's menu
-// marks or unmarks it. A row is memoised and given only values and handlers that stay the same while its
+// unit, m or ft, the depth is in. A station shows a chip beside its label for each of its marks (see rowMarks), and the
+// row's menu marks or unmarks each. A row is memoised and given only values and handlers that stay the same while its
 // own entries do, so typing in one row doesn't render the others (see useRowHandlers).
 export const StationRow = memo(function StationRow({
   label,
@@ -37,6 +39,7 @@ export const StationRow = memo(function StationRow({
 }) {
   const { key } = station
   const openWaterItem = openWaterToggle(station.openWater)
+  const endOfLineItem = endOfLineToggle(station.endOfLine)
   const { buttonRef, menu } = useRowMenu()
 
   return (
@@ -67,7 +70,7 @@ export const StationRow = memo(function StationRow({
           flexShrink: 0,
         }}
       />
-      {/* The label and then the station's chip, which lines up after it and wraps onto a line beneath it. The box is the
+      {/* The label and then the station's chips, which line up after it and wrap onto lines beneath it. The box is the
           label column's width, so the station's fields line up with the other rows'. */}
       <Box
         sx={{
@@ -84,7 +87,9 @@ export const StationRow = memo(function StationRow({
           {label}
         </Typography>
         {/* Beside the label, not in it, so the label's text stays the row's name. */}
-        {station.openWater && <Chip size="small" label="Open water" />}
+        {rowMarks(station).map((mark) => (
+          <Chip key={mark} size="small" label={mark} />
+        ))}
       </Box>
       <TextField
         size="small"
@@ -136,7 +141,12 @@ export const StationRow = memo(function StationRow({
           {
             text: openWaterItem.text,
             onChoose: () =>
-              handlers.markOpenWater(key, openWaterItem.openWater),
+              handlers.markStation(key, 'openWater', openWaterItem.openWater),
+          },
+          {
+            text: endOfLineItem.text,
+            onChoose: () =>
+              handlers.markStation(key, 'endOfLine', endOfLineItem.endOfLine),
           },
           {
             text: 'Insert station',

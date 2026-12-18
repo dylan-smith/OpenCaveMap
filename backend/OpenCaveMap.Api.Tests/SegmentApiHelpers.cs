@@ -17,8 +17,8 @@ internal static class SegmentApiHelpers
             ["name"] = "Main line",
             ["note"] = "Good visibility",
             ["stations"] = new JsonArray(
-                new JsonObject { ["id"] = null, ["openWater"] = false, ["depth"] = 3, ["note"] = null },
-                new JsonObject { ["id"] = null, ["openWater"] = false, ["depth"] = 12.5, ["note"] = null }),
+                new JsonObject { ["id"] = null, ["openWater"] = false, ["endOfLine"] = false, ["depth"] = 3, ["note"] = null },
+                new JsonObject { ["id"] = null, ["openWater"] = false, ["endOfLine"] = false, ["depth"] = 12.5, ["note"] = null }),
             ["shots"] = new JsonArray(
                 new JsonObject { ["id"] = null, ["distance"] = 30, ["azimuth"] = 45, ["type"] = "permanent", ["note"] = null }),
         };
@@ -73,7 +73,7 @@ internal static class SegmentApiHelpers
             surveyDate,
             unitSystem,
             name,
-            stations = Enumerable.Range(0, distances.Length + 1).Select(_ => new { depth = 10, openWater = false }),
+            stations = Enumerable.Range(0, distances.Length + 1).Select(_ => new { depth = 10, openWater = false, endOfLine = false }),
             shots = distances.Select(distance => new { distance, azimuth = 90, type = "permanent" }),
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
