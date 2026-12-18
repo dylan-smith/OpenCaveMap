@@ -37,6 +37,10 @@ _Avoid_: Point, node, waypoint
 A station is in open water when there is no overhead above it, so a diver there can go straight up to the surface. The surveyor marks it. It is independent of the station's depth.
 _Avoid_: Cenote, entrance, exit, surface
 
+**End of line**:
+A station is an end of line when the permanent line physically stops there, with nothing continuing beyond it. The surveyor marks it. A station where a segment merely stops is not an end of line unless marked. It is independent of open water.
+_Avoid_: EOL, dead end, line end
+
 **Shot**:
 The measurement between two consecutive stations: a distance and an azimuth.
 _Avoid_: Leg, vector

@@ -45,7 +45,11 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
     (row, type, position, at) =>
       lineMarkerPanel.opened(editing.addLineMarker(row, type, position), at),
   )
-  const stationMenu = useStationMenu(draft, mode.mode, editing.updateOpenWater)
+  const stationMenu = useStationMenu(
+    draft,
+    mode.mode,
+    editing.updateStationMark,
+  )
   const rowFocus = useRowFocus(
     draft,
     shotMenu.menu?.row ??

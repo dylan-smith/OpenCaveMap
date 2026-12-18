@@ -54,8 +54,8 @@ test.describe('Accessibility', () => {
         unitSystem: 'metric',
         name: 'Main line',
         stations: [
-          { depth: 3, openWater: false },
-          { depth: 7, openWater: false },
+          { depth: 3, openWater: false, endOfLine: false },
+          { depth: 7, openWater: false, endOfLine: false },
         ],
         shots: [{ distance: 12.5, azimuth: 45, type: 'permanent' }],
       })
@@ -71,7 +71,7 @@ test.describe('Accessibility', () => {
     }
   })
 
-  test('segment entry screen with a segment map, a jump shot and a station in open water has no detectable accessibility violations', async ({
+  test('segment entry screen with a segment map, a jump shot, a station in open water and an end of line has no detectable accessibility violations', async ({
     page,
     request,
   }) => {
@@ -91,6 +91,10 @@ test.describe('Accessibility', () => {
       await page.getByRole('button', { name: 'Station 1.0 actions' }).click()
       await page.getByRole('menuitem', { name: 'Mark as open water' }).click()
       await expect(page.locator('.MuiMenu-paper')).toHaveCount(0)
+      await page.getByRole('button', { name: 'Station 1.1 actions' }).click()
+      await page.getByRole('menuitem', { name: 'Mark as end of line' }).click()
+      await expect(page.locator('.MuiMenu-paper')).toHaveCount(0)
+      await expect(page.getByText('End of line')).toBeVisible()
       await page.getByLabel('Station 1.1 depth (m)').fill('7')
       const segmentMap = page.getByRole('img', {
         name: 'Segment map of segment 1',
@@ -266,8 +270,8 @@ test.describe('Accessibility', () => {
           unitSystem: 'metric',
           name: 'Main line',
           stations: [
-            { depth: 3, openWater: false },
-            { depth: 7, openWater: false },
+            { depth: 3, openWater: false, endOfLine: false },
+            { depth: 7, openWater: false, endOfLine: false },
           ],
           shots: [
             {

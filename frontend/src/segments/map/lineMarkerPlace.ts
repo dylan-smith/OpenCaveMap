@@ -4,6 +4,7 @@ import type {
   LineMarkerType,
 } from '../api'
 import { pointAlong } from './shotFraction'
+import { shotDrawn } from './stationPositions'
 import type { Point } from './stationPositions'
 
 // A line marker as a segment map draws it: the shot it is on, by its position along the segment counting from 0, and
@@ -62,7 +63,7 @@ export function placedLineMarkers(
     const order = lineMarkers
       .slice(0, index)
       .filter((before) => before.shot === lineMarker.shot).length
-    return lineMarker.shot + 1 < points.length && typeof azimuth === 'number'
+    return shotDrawn(points, lineMarker.shot) && typeof azimuth === 'number'
       ? [
           {
             key: lineMarker.key,

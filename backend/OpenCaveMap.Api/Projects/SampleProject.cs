@@ -38,15 +38,15 @@ public static class SampleProject
             new DateOnly(2026, 3, 14),
             null,
             null,
-            [Station(18.5m, "Jump from the main line"), Station(19.5m), Station(20),
-                Station(20, "line ends, passage continues")],
+            [Station(18.5m, "Jump from the main line"), Station(19.5m, endOfLine: true), Station(20),
+                Station(20, "line ends, passage continues", endOfLine: true)],
             [JumpShot(6, 350), Shot(9, 5, "low bedding plane"), Shot(7.5m, 330)]),
         new(
             new DateOnly(2026, 4, 2),
             "Downstream to the sump",
             "Second dive of the resurvey. Silted out on the way back, so the last shot was checked on the next dive.",
             [Station(16), Station(14.5m), Station(13.5m, "cookie"), Station(12.5m),
-                Station(11.5m, "Sump pool, surface above", openWater: true)],
+                Station(11.5m, "Sump pool, surface above", openWater: true, endOfLine: true)],
             [Shot(15, 225), Shot(12, 210, arrows: [Arrow(0.6, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red)]),
                 Shot(18, 238), Shot(10, 190, "restriction")]),
     ];
@@ -68,9 +68,10 @@ public static class SampleProject
         }
     }
 
-    private static ValidStation Station(decimal depth, string? note = null, bool openWater = false)
+    private static ValidStation Station(
+        decimal depth, string? note = null, bool openWater = false, bool endOfLine = false)
     {
-        return new ValidStation(Id: null, depth, note, openWater);
+        return new ValidStation(Id: null, depth, note, openWater, endOfLine);
     }
 
     private static ValidShot Shot(
