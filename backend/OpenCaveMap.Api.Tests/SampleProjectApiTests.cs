@@ -61,12 +61,12 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
             """
             [
               [{ "position": 0.4, "type": "arrow", "direction": "towardsFrom", "color": "red", "note": "Exit via the T" },
-                { "position": 0.1, "type": "cookie", "direction": null, "color": "white", "note": "KR" }],
+                { "position": 0.2, "type": "cookie", "direction": null, "color": "white", "note": "KR" }],
               [],
               [{ "position": 0.75, "type": "arrow", "direction": "towardsFrom", "color": "yellow", "note": null }],
               [],
               [{ "position": 0.5, "type": "arrow", "direction": "towardsTo", "color": "blue", "note": null },
-                { "position": 0.92, "type": "cookie", "direction": null, "color": "orange", "note": "Team Kraken, in the jump" }],
+                { "position": 0.82, "type": "cookie", "direction": null, "color": "orange", "note": "Team Kraken, in the jump" }],
               []
             ]
             """,
@@ -108,7 +108,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
             [
               [],
               [{ "position": 0.6, "type": "arrow", "direction": "towardsFrom", "color": "red", "note": null },
-                { "position": 0.95, "type": "cookie", "direction": null, "color": "green", "note": "AL" }],
+                { "position": 0.85, "type": "cookie", "direction": null, "color": "green", "note": "AL" }],
               [],
               [{ "position": 0.3, "type": "rem", "direction": null, "color": "red", "note": "Exit upstream, restriction ahead" }]
             ]

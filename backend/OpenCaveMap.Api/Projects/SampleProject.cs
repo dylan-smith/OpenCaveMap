@@ -29,12 +29,12 @@ public static class SampleProject
             [Station(16, "Tie-off at the T"), Station(16.5m), Station(17.5m), Station(18.5m, "line arrow"), Station(19),
                 Station(18.5m, "jump left"), Station(19)],
             [Shot(12, 45, markers: [Arrow(0.4, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red, "Exit via the T"),
-                    Cookie(0.1, LineMarkerColor.White, "KR")]),
+                    Cookie(0.2, LineMarkerColor.White, "KR")]),
                 Shot(9, 62),
                 Shot(15, 78, markers: [Arrow(0.75, LineMarkerDirection.TowardsFrom, LineMarkerColor.Yellow)]),
                 Shot(11.5m, 110, "restriction"),
                 Shot(12, 95, markers: [Arrow(0.5, LineMarkerDirection.TowardsTo, LineMarkerColor.Blue),
-                    Cookie(0.92, LineMarkerColor.Orange, "Team Kraken, in the jump")]),
+                    Cookie(0.82, LineMarkerColor.Orange, "Team Kraken, in the jump")]),
                 Shot(6, 70)]),
         new(
             new DateOnly(2026, 3, 14),
@@ -52,7 +52,7 @@ public static class SampleProject
                 Station(11.5m, "Sump pool, surface above", openWater: true)],
             [Shot(15, 225),
                 Shot(12, 210, markers: [Arrow(0.6, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red),
-                    Cookie(0.95, LineMarkerColor.Green, "AL")]),
+                    Cookie(0.85, LineMarkerColor.Green, "AL")]),
                 Shot(18, 238),
                 Shot(10, 190, "restriction", [Rem(0.3, LineMarkerColor.Red, "Exit upstream, restriction ahead")])]),
     ];
