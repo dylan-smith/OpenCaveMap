@@ -42,7 +42,7 @@ test.describe('T', () => {
 
     await openSegmentEntry(page, entry, 'edit')
     const map = page.getByRole('img', { name: 'Segment map of segment 1' })
-    const labels = map.getByTestId('segment-map-t')
+    const labels = map.getByTestId('segment-map-station-label')
     await expect(labels).toHaveCount(0)
     await page.getByRole('button', { name: 'Station 1.1 actions' }).click()
     await page.getByRole('menuitem', { name: 'Mark as T' }).click()
@@ -56,15 +56,8 @@ test.describe('T', () => {
     // Loads the page afresh, so the mark comes from the API.
     await openSegmentEntry(page, entry, 'map')
 
-    // Still there, north of the middle station, on the left of the shot east that arrives at it.
+    // Still there. Where it sits is in stationLabel.test.ts.
     await expect(labels).toHaveCount(1)
-    const label = (await labels.boundingBox())!
-    const station = (await map
-      .getByTestId('segment-map-station')
-      .nth(1)
-      .boundingBox())!
-    expect(label.y + label.height / 2).toBeLessThan(station.y)
-    expect(label.x).toBeLessThan(station.x + station.width)
-    expect(label.x + label.width).toBeGreaterThan(station.x)
+    await expect(labels).toHaveText('T')
   })
 })

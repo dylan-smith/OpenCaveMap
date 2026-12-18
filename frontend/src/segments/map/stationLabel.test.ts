@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ShotType } from '../api'
-import { drawingMargin, placedTLabels, tLabel } from './tLabel'
+import { placedStationLabels, stationLabel } from './stationLabel'
 import type { Point } from './stationPositions'
 
 // A shot east, then one south-east, as the drawing's y runs down. The left of a shot east is north, and of one
@@ -28,7 +28,7 @@ const east = (at: Point, by: number) => ({ x: at.x + by, y: at.y })
 const shots = (...types: ShotType[]) => types.map((type) => ({ type }))
 const neither = { openWater: false, highlighted: false }
 
-describe('tLabel', () => {
+describe('stationLabel', () => {
   it.each([
     [
       'the first station, left of its one shot',
@@ -109,17 +109,16 @@ describe('tLabel', () => {
   ])(
     'places the "T" of %s',
     (_, points, types, station, marks, expected, fontSize) => {
-      const label = tLabel(points, types, station, marks)
+      const label = stationLabel(points, types, station, marks)
       expect(label.x).toBeCloseTo(expected.x)
       expect(label.y).toBeCloseTo(expected.y)
       expect(label.fontSize).toBe(fontSize)
-      expect(label.baseline).toBeCloseTo(expected.y + fontSize * 0.36)
     },
   )
 })
 
-describe('placedTLabels', () => {
-  it('places a "T" for each T station only, the highlighted one larger', () => {
+describe('placedStationLabels', () => {
+  it('places a "T" beside each T station only, the highlighted one larger', () => {
     const readings = {
       stations: [
         { openWater: false, stationType: 't' as const },
@@ -130,37 +129,12 @@ describe('placedTLabels', () => {
     }
 
     expect(
-      placedTLabels(line, readings, 2).map(({ station, fontSize }) => [
-        station,
-        fontSize,
-      ]),
+      placedStationLabels(line, readings, 2).map(
+        ({ station, fontSize, text }) => [station, fontSize, text],
+      ),
     ).toEqual([
-      [0, 13],
-      [2, 18],
+      [0, 13, 'T'],
+      [2, 18, 'T'],
     ])
-  })
-})
-
-describe('drawingMargin', () => {
-  // A highlighted "T" reaches half its diagonal beyond its middle.
-  const corner = 18 * 0.36 * Math.SQRT2
-
-  it.each([
-    ['no T, the open-water disc', [], 15],
-    [
-      'a T, the highlighted "T" beside its dot',
-      [{ openWater: false, stationType: 't' as const }],
-      highlighted + corner,
-    ],
-    [
-      'a T in open water, the highlighted "T" outside its disc',
-      [
-        { openWater: false, stationType: 't' as const },
-        { openWater: true, stationType: 't' as const },
-      ],
-      15 + 3 + 18 * 0.36 + corner,
-    ],
-  ])('keeps room for %s', (_, stations, expected) => {
-    expect(drawingMargin(stations)).toBeCloseTo(expected)
   })
 })

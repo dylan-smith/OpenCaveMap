@@ -143,7 +143,7 @@ test.describe('Accessibility', () => {
       await expect(
         page
           .getByRole('img', { name: 'Segment map of segment 1' })
-          .getByTestId('segment-map-t'),
+          .getByTestId('segment-map-station-label'),
       ).toHaveCount(2)
       const results = await new AxeBuilder({ page }).analyze()
 

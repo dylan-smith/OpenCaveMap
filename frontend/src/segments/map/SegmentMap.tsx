@@ -22,7 +22,7 @@ import {
   openWaterRadius,
   stationRadius,
 } from './stationSizes'
-import { drawingMargin, placedTLabels } from './tLabel'
+import { drawingMargin, placedStationLabels } from './stationLabel'
 import { stationTypes } from '../stationTypes'
 import { drawingScale, placedUnsurveyedLines } from './unsurveyedLinePlace'
 import type { MapUnsurveyedLine } from './unsurveyedLinePlace'
@@ -53,7 +53,7 @@ const highlightedEndOfLineBar = { length: 24, width: 5 }
 // A segment map: the segment seen from above with north up, a dot for each station that can be placed and a line for
 // each shot between them, dashed for a jump shot, fitted to the box with its unsurveyed lines (see useSegmentFit). An
 // end-of-line station is a bar across its shot in place of its dot, and a T station has a bold "T" beside its dot (see
-// tLabel), which is part of the station for hover and clicks. A station in open water has a disc behind its dot or bar,
+// stationLabel), which is part of the station for hover and clicks. A station in open water has a disc behind its dot or bar,
 // under the shots and the stations. With a label it is an image of that name. Without one it is hidden from
 // assistive technology, as a thumbnail beside text that already names the segment would be. lineMarkers are drawn over
 // the stations, each in its type's shape on its shot in its color (see placedLineMarkers and LineMarkerShape), and one
@@ -134,7 +134,7 @@ function SegmentMap({
     highlight && 'station' in highlight ? highlight.station : null
   const highlightedShot =
     highlight && 'shot' in highlight ? highlight.shot : null
-  const box = { width, height, margin: drawingMargin(readings.stations) }
+  const box = { width, height, margin: drawingMargin }
   const positions = stationPositions(readings)
   const fit = useSegmentFit(positions, unsurveyedLines, box, zoomable)
   const { points, controls, gestures, drawingRef } = useSegmentViewport(
@@ -152,7 +152,7 @@ function SegmentMap({
     readings.shots,
     lineMarkers,
   )
-  const tLabels = placedTLabels(points, readings, highlightedStation)
+  const labels = placedStationLabels(points, readings, highlightedStation)
   const scale = drawingScale(positions, points)
   const stubs = placedUnsurveyedLines(points, scale, unsurveyedLines)
   const placing = useUnsurveyedLinePlacing(
@@ -174,7 +174,7 @@ function SegmentMap({
     {
       lineMarkers: onLineMarkerClick === undefined ? [] : drawnLineMarkers,
       unsurveyedLines: stubs,
-      stationLabels: tLabels,
+      stationLabels: labels,
     },
     { width, height },
     drag,
@@ -280,13 +280,14 @@ function SegmentMap({
           />
         )
       })}
-      {tLabels.map(({ station, x, baseline, fontSize, text }) => (
+      {labels.map(({ station, x, y, fontSize, text }) => (
         <text
           key={station}
-          data-testid="segment-map-t"
+          data-testid="segment-map-station-label"
           x={x}
-          y={baseline}
+          y={y}
           textAnchor="middle"
+          dominantBaseline="central"
           fontSize={fontSize}
           fontFamily="inherit"
           fontWeight="bold"

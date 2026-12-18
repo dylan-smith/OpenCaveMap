@@ -8,7 +8,7 @@ type StationTypeLook = {
   rowMark: string | null
   // Whether the segment map draws the station as a bar across its shot in place of its dot (see endOfLineBar).
   bar: boolean
-  // The text the segment map draws beside the station's dot (see tLabel), or null for none.
+  // The text the segment map draws beside the station's dot (see stationLabel), or null for none.
   label: string | null
 }
 

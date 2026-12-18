@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
@@ -10,7 +10,7 @@ import {
   savedSegment,
   wouldPrompt,
 } from '../fixtures'
-import { stationAt, tLabels } from '../map/fixtures'
+import { stationLabels, stations } from '../map/fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -28,28 +28,18 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-// The items of a station's menu that mark it, which its ellipsis button opens, in order. Escape closes it again.
-async function markItems(label: string) {
-  const user = userEvent.setup()
-  await user.click(screen.getByRole('button', { name: `${label} actions` }))
-  const items = within(screen.getByRole('menu', { name: `${label} actions` }))
-    .getAllByRole('menuitem')
-    .map((item) => item.textContent)
-    .filter((text) => /mark as/i.test(text ?? ''))
-  await user.keyboard('{Escape}')
-  return items
+// Which station the one label on the segment map is nearest, by its position along the segment.
+function labelledStation() {
+  const [label] = stationLabels()
+  const away = stations().map(({ clientX, clientY }) =>
+    Math.hypot(label.x - clientX, label.y - clientY),
+  )
+  return away.indexOf(Math.min(...away))
 }
 
-// How far the "T" is drawn from a station, in the drawing's units.
-function tAwayFrom(station: number) {
-  const [label] = tLabels()
-  const at = stationAt(station)
-  return Math.hypot(label.clientX - at.clientX, label.clientY - at.clientY)
-}
-
+// The items' order in the menu is in stationMarks.test.ts and SegmentEntryPage.stations.test.tsx.
 describe('marking a station as a T from its row in edit mode', () => {
-  // Where the items sit in the menu is in SegmentEntryPage.stations.test.tsx, with the menu's other items.
-  it('marks a station from its row’s menu, drawing its "T" beside it on the segment map and offering to unmark it at once, and saves it so', async () => {
+  it('marks a station from its row’s menu, drawing its "T" beside it without moving the segment map, and saves it so', async () => {
     const user = userEvent.setup()
     let replaced: unknown
     mockApi({
@@ -59,17 +49,14 @@ describe('marking a station as a T from its row in edit mode', () => {
       },
     })
     await openSavedSegment()
-    expect(tLabels()).toEqual([])
+    const drawn = stations()
+    expect(stationLabels()).toEqual([])
 
     await chooseRowAction('Station 3.2', 'Mark as T')
 
-    expect(tLabels()).toHaveLength(1)
-    expect(tAwayFrom(2)).toBeLessThan(20)
-    expect(await markItems('Station 3.2')).toEqual([
-      'Mark as open water',
-      'Mark as end of line',
-      'Unmark as T',
-    ])
+    expect(stationLabels()).toHaveLength(1)
+    expect(labelledStation()).toBe(2)
+    expect(stations()).toEqual(drawn)
     expect(wouldPrompt()).toBe(true)
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
     expect(replaced).toMatchObject({
@@ -99,29 +86,17 @@ describe('marking a station as a T from its row in edit mode', () => {
       },
     })
     await openSavedSegment()
-    expect(tLabels()).toHaveLength(1)
+    expect(labelledStation()).toBe(1)
 
     await chooseRowAction('Station 3.1', 'Mark as end of line')
-
-    expect(tLabels()).toEqual([])
-    expect(await markItems('Station 3.1')).toEqual([
-      'Mark as open water',
-      'Unmark as end of line',
-      'Mark as T',
-    ])
+    expect(stationLabels()).toEqual([])
 
     await chooseRowAction('Station 3.1', 'Mark as T')
-
-    expect(tLabels()).toHaveLength(1)
-    expect(await markItems('Station 3.1')).toEqual([
-      'Mark as open water',
-      'Mark as end of line',
-      'Unmark as T',
-    ])
+    expect(labelledStation()).toBe(1)
 
     await chooseRowAction('Station 3.1', 'Unmark as T')
+    expect(stationLabels()).toEqual([])
 
-    expect(tLabels()).toEqual([])
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
     expect(replaced).toMatchObject({
       stations: [

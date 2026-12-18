@@ -82,11 +82,12 @@ export function openWaterDiscs() {
   }))
 }
 
-// Where the segment map draws the "T" beside each T station, by its text's position, in the drawing's units.
-export function tLabels() {
-  return screen.queryAllByTestId('segment-map-t').map((label) => ({
-    clientX: Number(label.getAttribute('x')),
-    clientY: Number(label.getAttribute('y')),
+// Where the segment map draws the label beside each station whose type has one, as a T's "T", by the label's middle,
+// in the drawing's units.
+export function stationLabels() {
+  return screen.queryAllByTestId('segment-map-station-label').map((label) => ({
+    x: Number(label.getAttribute('x')),
+    y: Number(label.getAttribute('y')),
   }))
 }
 

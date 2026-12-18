@@ -23,7 +23,7 @@ import {
   shifted,
   stationAt,
   stations,
-  tLabels,
+  stationLabels,
 } from '../map/fixtures'
 import { stationReach } from '../map/pointerTarget'
 import { highlightedRows, row } from './fixtures'
@@ -70,20 +70,18 @@ describe('marking a station from its menu on the segment map in map mode', () =>
     )
 
     expect(screen.queryByRole('menu')).toBeNull()
-    expect(tLabels()).toHaveLength(1)
+    expect(stationLabels()).toHaveLength(1)
     expect(wouldPrompt()).toBe(true)
-    // Outside the open-water disc, out of reach of the station's dot, so only the "T" finds the station.
-    const [label] = tLabels()
+    // Outside the open-water disc, out of reach of the station's dot, so only the "T" finds the station. The drawing
+    // is shown at its own size at the page's corner, so its units are the page's.
+    const [label] = stationLabels()
     const station = stationAt(1)
     expect(
-      Math.hypot(
-        label.clientX - station.clientX,
-        label.clientY - station.clientY,
-      ),
+      Math.hypot(label.x - station.clientX, label.y - station.clientY),
     ).toBeGreaterThan(stationReach)
-    await clickOn(label)
+    await clickOn({ clientX: label.x, clientY: label.y })
     expect(highlightedRows()).toEqual(['Station 3.1'])
-    expect(screen.getByTestId('segment-map-t')).toHaveAttribute(
+    expect(screen.getByTestId('segment-map-station-label')).toHaveAttribute(
       'data-highlighted',
     )
     await user.click(
@@ -91,7 +89,7 @@ describe('marking a station from its menu on the segment map in map mode', () =>
     )
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
 
-    expect(tLabels()).toEqual([])
+    expect(stationLabels()).toEqual([])
     expect(openWaterDiscs()).toEqual([stationAt(1)])
   })
 
