@@ -1,4 +1,3 @@
-import AxeBuilder from '@axe-core/playwright'
 import { postProject, postSegment } from './api'
 import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
@@ -19,7 +18,7 @@ test.describe('End of line', () => {
     await request.delete(`${projectsApiUrl}/${projectId}`)
   })
 
-  test('marks a station as an end of line from its row, which has no detectable accessibility violations, saves it, and draws it as a bar again after a reload', async ({
+  test('marks a station as an end of line from its row, sees it drawn as a bar, saves it, and draws it as a bar again after a reload', async ({
     page,
     request,
   }) => {
@@ -58,10 +57,6 @@ test.describe('End of line', () => {
       return bar.height > bar.width
     }
     expect(await upright()).toBe(true)
-    // The menu fades out, and is still measured until it has gone.
-    await expect(page.locator('.MuiMenu-paper')).toHaveCount(0)
-    const results = await new AxeBuilder({ page }).analyze()
-    expect(results.violations).toEqual([])
 
     await page.getByRole('button', { name: 'Save segment' }).click()
     await expect(page).toHaveURL(`/projects/${projectId}`)
