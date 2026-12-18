@@ -12,16 +12,16 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { useId } from 'react'
 import type { LineMarkerColor, LineMarkerDirection } from '../api'
-import { arrowColors } from '../map/arrowColors'
-import type { PanelContents } from './arrowPanelState'
-import { colorChoices } from './arrowWording'
+import { lineMarkerColors } from '../map/lineMarkerColors'
 import type { LineMarkerChange } from './lineMarkerDraft'
+import type { PanelContents } from './lineMarkerPanelState'
+import { colorChoices } from './lineMarkerWording'
 
-// An arrow's panel, open at the arrow on the segment map: headed with the shot it is on, which names the panel, and
-// holding its direction, as the two stations it can point towards, its color, from the fixed list, each shown with a
-// swatch, and its note. Each change is reported as it is made. Remove removes the arrow, asking nothing. Escape or a
-// click elsewhere closes it.
-function ArrowPanel({
+// A line marker's panel, open at the line marker on the segment map: headed with the shot it is on, which names the
+// panel, and holding its direction, as the two stations it can point towards, its color, from the fixed list, each
+// shown with a swatch, and its note. Each change is reported as it is made. Remove removes the line marker, asking
+// nothing. Escape or a click elsewhere closes it.
+function LineMarkerPanel({
   panel,
   onChange,
   onRemove,
@@ -97,8 +97,8 @@ function ArrowPanel({
                     verticalAlign: 'middle',
                     borderRadius: 0.5,
                     border: 1,
-                    bgcolor: arrowColors[choice.value].fill,
-                    borderColor: arrowColors[choice.value].outline,
+                    bgcolor: lineMarkerColors[choice.value].fill,
+                    borderColor: lineMarkerColors[choice.value].outline,
                   }}
                 />
                 {choice.label}
@@ -122,4 +122,4 @@ function ArrowPanel({
   )
 }
 
-export default ArrowPanel
+export default LineMarkerPanel

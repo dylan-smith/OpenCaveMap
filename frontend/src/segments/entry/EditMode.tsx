@@ -10,9 +10,9 @@ import { draftLineMarkers } from './lineMarkerDraft'
 import { draftReadings } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
-// Edit mode: the form, given as children, with the small segment map, which draws the shots' arrows. The segment map
-// is above the readings on a narrow screen, no wider than it is beside them, and beside them on a wide one, where it
-// stays in view as they scroll.
+// Edit mode: the form, given as children, with the small segment map, which draws the shots' line markers. The segment
+// map is above the readings on a narrow screen, no wider than it is beside them, and beside them on a wide one, where
+// it stays in view as they scroll.
 // onEnlarge, null on a narrow screen, makes the small segment map a control that switches to map mode. onHover,
 // onHoverEnd and tooltip are the segment map's (see SegmentMap). The segment map and the form are named for the
 // switch to map mode, which moves each to its place there (see switchWithTransition).

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { arrowPlace, placedArrows } from './arrowPlace'
+import { lineMarkerPlace, placedLineMarkers } from './lineMarkerPlace'
 
 // The drawing's y runs down, so a shot drawn towards the top of it runs north, and a rotation of 90 points south.
 const origin = { x: 100, y: 100 }
 
-describe('arrowPlace', () => {
+describe('lineMarkerPlace', () => {
   it.each([
     [
       'halfway along a shot east, pointing to the station it runs to',
@@ -55,21 +55,21 @@ describe('arrowPlace', () => {
       { x: 100, y: 100, rotation: 180 },
     ],
   ])('places an arrow %s', (_, to, position, direction, azimuth, expected) => {
-    const place = arrowPlace(origin, to, position, direction, azimuth)
+    const place = lineMarkerPlace(origin, to, position, direction, azimuth)
     expect(place.x).toBeCloseTo(expected.x)
     expect(place.y).toBeCloseTo(expected.y)
     expect(place.rotation).toBeCloseTo(expected.rotation)
   })
 })
 
-describe('placedArrows', () => {
+describe('placedLineMarkers', () => {
   // Two shots are drawn, from three points; the third shot can't be.
   const points = [origin, { x: 200, y: 100 }, { x: 200, y: 200 }]
   const shots = [{ azimuth: 90 }, { azimuth: 180 }, { azimuth: null }]
 
-  it('places the arrows of the shots that are drawn, in the order given', () => {
+  it('places the line markers of the shots that are drawn, in the order given', () => {
     expect(
-      placedArrows(points, shots, [
+      placedLineMarkers(points, shots, [
         {
           key: 'a',
           shot: 1,

@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import {
-  arrowDrop,
-  grabbedArrow,
+  lineMarkerDrop,
+  grabbedLineMarker,
   pressDown,
   pressMove,
   pressPutBack,
-} from './arrowDrag'
+} from './lineMarkerDrag'
 import type {
-  ArrowDrop,
-  ArrowGrab,
-  ArrowPress,
-  DraggableArrow,
-} from './arrowDrag'
+  LineMarkerDrop,
+  LineMarkerGrab,
+  LineMarkerPress,
+  DraggableLineMarker,
+} from './lineMarkerDrag'
 import type { Point } from './stationPositions'
 
 // A segment drawn east 100 from (100, 100), then south 100, then a shot of no length: four stations and three shots.
@@ -22,8 +22,8 @@ const points: Point[] = [
   { x: 200, y: 200 },
 ]
 
-describe('arrowDrop', () => {
-  it.each<[string, Point, Point[], ArrowDrop | null]>([
+describe('lineMarkerDrop', () => {
+  it.each<[string, Point, Point[], LineMarkerDrop | null]>([
     [
       'a quarter along the first shot',
       { x: 125, y: 100 },
@@ -73,8 +73,8 @@ describe('arrowDrop', () => {
       { shot: 0, position: 0 },
     ],
     ['nowhere, with no shot drawn', { x: 100, y: 100 }, [points[0]], null],
-  ])('drops the arrow %s', (_, point, drawn, expected) => {
-    const drop = arrowDrop(point, drawn)
+  ])('drops the line marker %s', (_, point, drawn, expected) => {
+    const drop = lineMarkerDrop(point, drawn)
 
     // To a thousandth, as the fraction is worked out in floating point.
     expect(
@@ -83,34 +83,34 @@ describe('arrowDrop', () => {
   })
 })
 
-// An arrow halfway along the first shot, first on it.
+// A line marker halfway along the first shot, first on it.
 const start = { shot: 0, position: 0.5, order: 0 }
-const arrow: DraggableArrow = { key: 'a', x: 150, y: 100, start }
+const lineMarker: DraggableLineMarker = { key: 'a', x: 150, y: 100, start }
 
-describe('grabbedArrow', () => {
-  it.each<[string, Point | null, ArrowGrab | null]>([
+describe('grabbedLineMarker', () => {
+  it.each<[string, Point | null, LineMarkerGrab | null]>([
     [
-      'the arrow the pointer is over, with how far its centre is from the pointer',
+      'the line marker the pointer is over, with how far its centre is from the pointer',
       { x: 155, y: 103 },
-      { arrow: 'a', start, offset: { x: -5, y: -3 } },
+      { lineMarker: 'a', start, offset: { x: -5, y: -3 } },
     ],
     ['nothing for a pointer over a station', { x: 100, y: 100 }, null],
     ['nothing for a pointer over nothing', { x: 150, y: 150 }, null],
     ['nothing on a drawing that isn’t shown', null, null],
   ])('takes %s', (_, pointer, expected) => {
-    expect(grabbedArrow(pointer, points, [arrow])).toEqual(expected)
+    expect(grabbedLineMarker(pointer, points, [lineMarker])).toEqual(expected)
   })
 })
 
-const grab: ArrowGrab = { arrow: 'a', start, offset: { x: 3, y: -2 } }
+const grab: LineMarkerGrab = { lineMarker: 'a', start, offset: { x: 3, y: -2 } }
 
 function press(
-  grabbed: ArrowGrab | null,
+  grabbed: LineMarkerGrab | null,
   dragging: boolean,
   touch = true,
   from: Point = { x: 100, y: 100 },
   at: Point = from,
-): ArrowPress {
+): LineMarkerPress {
   return {
     touch,
     pointers: [{ pointerId: 1, from, at }],
@@ -127,16 +127,16 @@ describe('pressDown', () => {
   it.each<
     [
       string,
-      ArrowPress | null,
+      LineMarkerPress | null,
       boolean,
       boolean,
-      ArrowGrab | null,
+      LineMarkerGrab | null,
       typeof mouse,
-      ArrowPress | null,
+      LineMarkerPress | null,
     ]
   >([
     [
-      'starts a press that drags the arrow taken, where nothing pans',
+      'starts a press that drags the line marker taken, where nothing pans',
       null,
       false,
       true,
@@ -145,7 +145,7 @@ describe('pressDown', () => {
       press(grab, false, false),
     ],
     [
-      'starts nothing on an arrow where arrows can’t be moved and nothing pans',
+      'starts nothing on a line marker where line markers can’t be moved and nothing pans',
       null,
       false,
       false,
@@ -154,7 +154,7 @@ describe('pressDown', () => {
       null,
     ],
     [
-      'starts a pan on an arrow where arrows can’t be moved',
+      'starts a pan on a line marker where line markers can’t be moved',
       null,
       true,
       false,
@@ -163,7 +163,7 @@ describe('pressDown', () => {
       press(null, false, false),
     ],
     [
-      'starts a pan off an arrow where the view can pan',
+      'starts a pan off a line marker where the view can pan',
       null,
       true,
       true,
@@ -172,7 +172,7 @@ describe('pressDown', () => {
       press(null, false, false),
     ],
     [
-      'turns a press on an arrow that hasn’t moved into a pan and zoom with a second finger',
+      'turns a press on a line marker that hasn’t moved into a pan and zoom with a second finger',
       press(grab, false),
       false,
       true,
@@ -189,7 +189,7 @@ describe('pressDown', () => {
       },
     ],
     [
-      'leaves out a second finger once the arrow has moved',
+      'leaves out a second finger once the line marker has moved',
       press(grab, true),
       true,
       true,
@@ -197,9 +197,9 @@ describe('pressDown', () => {
       secondFinger,
       null,
     ],
-  ])('%s', (_, from, canPan, takesArrows, grabbed, pointer, expected) => {
+  ])('%s', (_, from, canPan, takesLineMarkers, grabbed, pointer, expected) => {
     expect(
-      pressDown(from, { canPan, takesArrows }, grabbed, pointer, at),
+      pressDown(from, { canPan, takesLineMarkers }, grabbed, pointer, at),
     ).toEqual(expected)
   })
 })
@@ -211,22 +211,22 @@ describe('pressMove', () => {
   it.each<
     [
       string,
-      ArrowPress,
+      LineMarkerPress,
       (point: Point) => Point | null,
       ReturnType<typeof pressMove>,
     ]
   >([
     [
-      'pans the view by what the pointer moved, for a press off an arrow',
+      'pans the view by what the pointer moved, for a press off a line marker',
       press(null, true, false, { x: 100, y: 100 }, { x: 110, y: 90 }),
       shown,
       { gesture: { pan: { x: 10, y: -10 } } },
     ],
     [
-      'drops the arrow as far from the pointer as it was when taken',
+      'drops the line marker as far from the pointer as it was when taken',
       press(grab, true, false, { x: 140, y: 102 }, { x: 122, y: 98 }),
       shown,
-      { arrow: 'a', drop: { shot: 0, position: 0.25 }, start },
+      { lineMarker: 'a', drop: { shot: 0, position: 0.25 }, start },
     ],
     [
       'does nothing on a drawing that isn’t shown',
@@ -240,20 +240,20 @@ describe('pressMove', () => {
 })
 
 describe('pressPutBack', () => {
-  it.each<[string, ArrowPress | null, number, ReturnType<typeof pressPutBack>]>(
+  it.each<
+    [string, LineMarkerPress | null, number, ReturnType<typeof pressPutBack>]
+  >([
     [
-      [
-        'puts back the arrow a press has moved, where it was',
-        press(grab, true),
-        1,
-        { arrow: 'a', start },
-      ],
-      ['not one that hasn’t moved', press(grab, false), 1, null],
-      ['not for a pointer that isn’t the press’s', press(grab, true), 2, null],
-      ['not for a press that pans', press(null, true), 1, null],
-      ['not with no press', null, 1, null],
+      'puts back the line marker a press has moved, where it was',
+      press(grab, true),
+      1,
+      { lineMarker: 'a', start },
     ],
-  )('%s', (_, from, pointerId, expected) => {
+    ['not one that hasn’t moved', press(grab, false), 1, null],
+    ['not for a pointer that isn’t the press’s', press(grab, true), 2, null],
+    ['not for a press that pans', press(null, true), 1, null],
+    ['not with no press', null, 1, null],
+  ])('%s', (_, from, pointerId, expected) => {
     expect(pressPutBack(from, pointerId)).toEqual(expected)
   })
 })

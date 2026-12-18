@@ -14,25 +14,25 @@ export type MapLineMarker = {
   color: LineMarkerColor
 }
 
-// Where an arrow is drawn, in the drawing's units, and its rotation in degrees from pointing east, clockwise as the
-// drawing's y runs down, from 0 up to but not including 360.
-export type ArrowPlace = Point & { rotation: number }
+// Where a line marker is drawn, in the drawing's units, and its rotation in degrees from pointing east, clockwise as
+// the drawing's y runs down, from 0 up to but not including 360.
+export type LineMarkerPlace = Point & { rotation: number }
 
 function degrees(radians: number) {
   const turned = (radians * 180) / Math.PI
   return ((turned % 360) + 360) % 360
 }
 
-// The place of an arrow a fraction along the shot drawn from one point to another, turned to point along it towards
-// the station its direction names. A shot of no length has its stations in one place, so the arrow is there, turned to
-// the shot's azimuth, in degrees, as the drawing has north up.
-export function arrowPlace(
+// The place of a line marker a fraction along the shot drawn from one point to another, turned to point along it
+// towards the station its direction names. A shot of no length has its stations in one place, so the line marker is
+// there, turned to the shot's azimuth, in degrees, as the drawing has north up.
+export function lineMarkerPlace(
   from: Point,
   to: Point,
   position: number,
   direction: LineMarkerDirection,
   azimuth: number,
-): ArrowPlace {
+): LineMarkerPlace {
   const along =
     from.x === to.x && from.y === to.y
       ? degrees(((azimuth - 90) * Math.PI) / 180)
@@ -43,10 +43,11 @@ export function arrowPlace(
   }
 }
 
-// The arrows a segment map draws, in the order given, each with its place: those on a shot it draws, which runs from
-// points[shot] to points[shot + 1]. shots gives each shot's azimuth in degrees. Each has start too, where it is on the
-// segment for a drag to take it from (see ArrowStart), its order counting the line markers given before it on its shot.
-export function placedArrows(
+// The line markers a segment map draws, in the order given, each with its place: those on a shot it draws, which runs
+// from points[shot] to points[shot + 1]. shots gives each shot's azimuth in degrees. Each has start too, where it is on
+// the segment for a drag to take it from (see LineMarkerStart), its order counting the line markers given before it on
+// its shot.
+export function placedLineMarkers(
   points: Point[],
   shots: { azimuth: number | null }[],
   lineMarkers: MapLineMarker[],
@@ -66,7 +67,7 @@ export function placedArrows(
               position: lineMarker.position,
               order,
             },
-            ...arrowPlace(
+            ...lineMarkerPlace(
               points[lineMarker.shot],
               points[lineMarker.shot + 1],
               lineMarker.position,

@@ -3,7 +3,7 @@ import { findLineMarker } from './lineMarkerDraft'
 import { shotLabel, stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
-// Each color an arrow can be, by its name, in the order an arrow's panel offers them.
+// Each color a line marker can be, by its name, in the order a line marker's panel offers them.
 const colorNames: Record<LineMarkerColor, string> = {
   white: 'White',
   yellow: 'Yellow',
@@ -38,15 +38,15 @@ export function directionChoices(draft: Draft, shot: number) {
   }))
 }
 
-// What an arrow's panel is headed with, naming the shot it is on, as in "Arrow on Shot 3.2".
-export function arrowHeading(draft: Draft, shot: number) {
+// What a line marker's panel is headed with, naming the shot it is on, as in "Arrow on Shot 3.2".
+export function lineMarkerHeading(draft: Draft, shot: number) {
   return `Arrow on ${shotLabel(draft, shot)}`
 }
 
-// What the arrow with this key says on one line, as the segment map's tooltip shows it: its color, its shot's label,
-// the station it points towards, then its note, if it has one, such as "White arrow · Shot 3.2 · Points towards
-// Station 3.2 · Exit". An arrow that has gone says nothing.
-export function arrowText(draft: Draft, key: string) {
+// What the line marker with this key says on one line, as the segment map's tooltip shows it: its color, its shot's
+// label, the station it points towards, then its note, if it has one, such as "White arrow · Shot 3.2 · Points towards
+// Station 3.2 · Exit". A line marker that has gone says nothing.
+export function lineMarkerText(draft: Draft, key: string) {
   const found = findLineMarker(draft, key)
   if (found === null) {
     return undefined

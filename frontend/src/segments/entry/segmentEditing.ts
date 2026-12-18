@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import type { ShotType } from '../api'
-import type { ArrowMoves } from '../map/arrowDrag'
+import type { LineMarkerMoves } from '../map/lineMarkerDrag'
 import {
   addLineMarker,
   changeLineMarker,
   moveLineMarker,
   newArrow,
-  removeLineMarker,
+  removeLineMarker as removeDraftLineMarker,
 } from './lineMarkerDraft'
 import type { LineMarkerChange } from './lineMarkerDraft'
 import {
@@ -100,21 +100,21 @@ export function useSegmentEditing() {
     return arrow.key
   }
 
-  // The changes an arrow's panel makes (see useArrowPanel).
-  function changeArrow(key: string, changes: LineMarkerChange) {
+  // The changes a line marker's panel makes (see useLineMarkerPanel).
+  function updateLineMarker(key: string, changes: LineMarkerChange) {
     setDraft((previous) => previous && changeLineMarker(previous, key, changes))
   }
 
-  // The changes a drag of an arrow on map mode's segment map makes (see moveLineMarker).
-  const arrowMoves: ArrowMoves = {
+  // The changes a drag of a line marker on map mode's segment map makes (see moveLineMarker).
+  const lineMarkerMoves: LineMarkerMoves = {
     moved: (key, drop, start) =>
       setDraft(
         (previous) => previous && moveLineMarker(previous, key, drop, start),
       ),
   }
 
-  function removeArrow(key: string) {
-    setDraft((previous) => previous && removeLineMarker(previous, key))
+  function removeLineMarker(key: string) {
+    setDraft((previous) => previous && removeDraftLineMarker(previous, key))
   }
 
   function message(field: string) {
@@ -174,9 +174,9 @@ export function useSegmentEditing() {
     updateShotType,
     updateStationMark,
     addArrow,
-    changeArrow,
-    arrowMoves,
-    removeArrow,
+    updateLineMarker,
+    lineMarkerMoves,
+    removeLineMarker,
     addShotAndStation,
     stationChange,
     inputRef,
