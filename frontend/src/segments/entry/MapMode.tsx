@@ -1,10 +1,12 @@
 import Box from '@mui/material/Box'
 import type { LineMarkerMoves } from '../map/lineMarkerDrag'
 import SegmentMap from '../map/SegmentMap'
+import type { PlacedUnsurveyedLine } from '../map/placingSteps'
 import DenseReadings from './DenseReadings'
 import { draftLineMarkers } from './lineMarkerDraft'
 import LineMarkerPanel from './LineMarkerPanel'
 import type { LineMarkerPanelState } from './lineMarkerPanelState'
+import { placingGuideText } from './placingGuideText'
 import type { RowFocus } from './rowFocus'
 import SegmentButtons from './SegmentButtons'
 import { draftReadings } from './segmentDraft'
@@ -22,12 +24,13 @@ import { draftUnsurveyedLines } from './unsurveyedLineDraft'
 // water or an end of line, and one on a line marker opens the line marker's panel there (see useLineMarkerPanel), as
 // adding one does. One on empty space does nothing. A drag that starts on a line marker moves it, onto another shot if
 // that is nearer, through lineMarkerMoves, and one that starts elsewhere pans. A line marker wins the pointer over the
-// station or shot under it. The buttons are outside the dense list, so a click on them doesn't switch to edit mode.
-// onDelete is null for a segment that isn't saved yet. Pointing at a station or shot on the dense list or the segment
-// map highlights it on both (see useRowFocus), as pointing at a line marker highlights its shot, and one pointed at on
-// the segment map is worded beside the pointer. The segment map zooms with its buttons, and is fitted again each time
-// map mode opens. The dense list and the segment map are named for the switch from edit mode, which moves each from
-// its place there (see switchWithTransition).
+// station or shot under it. The segment map's "Add unsurveyed line" button places one by eye, adding it to the draft
+// through onUnsurveyedLinePlaced. The buttons are outside the dense list, so a click on them doesn't switch to edit
+// mode. onDelete is null for a segment that isn't saved yet. Pointing at a station or shot on the dense list or the
+// segment map highlights it on both (see useRowFocus), as pointing at a line marker highlights its shot, and one
+// pointed at on the segment map is worded beside the pointer. The segment map zooms with its buttons, and is fitted
+// again each time map mode opens. The dense list and the segment map are named for the switch from edit mode, which
+// moves each from its place there (see switchWithTransition).
 function MapMode({
   draft,
   rowFocus,
@@ -35,6 +38,7 @@ function MapMode({
   stationMenu,
   lineMarkerPanel,
   lineMarkerMoves,
+  onUnsurveyedLinePlaced,
   saving,
   deleting,
   saveError,
@@ -49,6 +53,7 @@ function MapMode({
   stationMenu: StationMenuState
   lineMarkerPanel: LineMarkerPanelState
   lineMarkerMoves: LineMarkerMoves
+  onUnsurveyedLinePlaced: (line: PlacedUnsurveyedLine) => void
   saving: boolean
   deleting: boolean
   saveError: string
@@ -117,6 +122,10 @@ function MapMode({
           onShotClick={shotMenu.shotClicked}
           onLineMarkerClick={lineMarkerPanel.opened}
           lineMarkerMoves={lineMarkerMoves}
+          unsurveyedLinePlacing={{
+            placed: onUnsurveyedLinePlaced,
+            guideText: (guide) => placingGuideText(guide, draft.unitSystem),
+          }}
           zoomable
         />
         <ShotMenu

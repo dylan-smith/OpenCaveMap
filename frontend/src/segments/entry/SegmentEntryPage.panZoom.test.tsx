@@ -60,8 +60,13 @@ describe('zooming the segment map in map mode', () => {
     expect(zoomOutButton()).toBeDisabled()
     expect(fitButton()).toBeDisabled()
 
-    // The Tab stops after the dense list's buttons, once a press of "Zoom in" has enabled the other two.
+    // The Tab stops after the dense list's buttons and "Add unsurveyed line" above them, once a press of "Zoom in" has
+    // enabled the other two.
     screen.getByRole('button', { name: 'Delete segment' }).focus()
+    await user.tab()
+    expect(
+      screen.getByRole('button', { name: 'Add unsurveyed line' }),
+    ).toHaveFocus()
     await user.tab()
     expect(zoomInButton()).toHaveFocus()
     await user.keyboard('{Enter}')

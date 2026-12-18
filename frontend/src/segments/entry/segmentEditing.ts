@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { LineMarkerType, ShotType } from '../api'
 import type { LineMarkerMoves } from '../map/lineMarkerDrag'
+import type { PlacedUnsurveyedLine } from '../map/placingSteps'
 import {
   addLineMarker,
   changeLineMarker,
@@ -32,6 +33,7 @@ import type { Draft, DraftShot, DraftStation } from './segmentDraft'
 import { useStationChange } from './stationChange'
 import { markStation } from './stationMarks'
 import type { StationMark } from './stationMarks'
+import { addUnsurveyedLine } from './unsurveyedLineDraft'
 
 // The segment as it is being entered, and every change the entry screen makes to it: typing in a field, and adding,
 // inserting and removing stations with their shots. The messages from a refused save are here too, since a change
@@ -123,6 +125,11 @@ export function useSegmentEditing() {
     setDraft((previous) => previous && removeDraftLineMarker(previous, key))
   }
 
+  // The change placing an unsurveyed line on map mode's segment map makes (see addUnsurveyedLine).
+  function placeUnsurveyedLine(line: PlacedUnsurveyedLine) {
+    setDraft((previous) => previous && addUnsurveyedLine(previous, line))
+  }
+
   function message(field: string) {
     return messages?.fields[field]
   }
@@ -183,6 +190,7 @@ export function useSegmentEditing() {
     updateLineMarker,
     lineMarkerMoves,
     removeLineMarker,
+    placeUnsurveyedLine,
     addShotAndStation,
     stationChange,
     inputRef,
