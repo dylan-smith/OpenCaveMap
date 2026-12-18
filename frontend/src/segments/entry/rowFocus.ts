@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { hovers } from '../map/pointerTarget'
+import { byTarget, hovers } from '../map/pointerTarget'
 import type { SegmentMapTarget } from '../map/pointerTarget'
 import type { SegmentMapHighlight } from '../map/SegmentMap'
 import { arrowText } from './arrowWording'
@@ -29,25 +29,20 @@ export function mapTargetRow(
   draft: Draft,
   target: SegmentMapTarget,
 ): string | null {
-  if ('arrow' in target) {
-    const found = findLineMarker(draft, target.arrow)
-    return found && draft.shots[found.shot].key
-  }
-  if ('unsurveyedLine' in target) {
-    const found = findUnsurveyedLine(draft, target.unsurveyedLine)
-    return found && draft.shots[found.shot].key
-  }
-  const row =
-    'station' in target
-      ? draft.stations.at(target.station)
-      : draft.shots.at(target.shot)
-  return row?.key ?? null
+  const shotRow = (found: { shot: number } | null) =>
+    found && draft.shots[found.shot].key
+  return byTarget(target, {
+    station: (station) => draft.stations.at(station)?.key ?? null,
+    shot: (shot) => draft.shots.at(shot)?.key ?? null,
+    arrow: (arrow) => shotRow(findLineMarker(draft, arrow)),
+    unsurveyedLine: (line) => shotRow(findUnsurveyedLine(draft, line)),
+  })
 }
 
 // The row to highlight, on the form and on the segment map: the one hovered, on either, wins over the one with focus,
 // so pointing doesn't lose the focused row's place, which returns when the pointer leaves. The row of a station or shot
-// whose menu, or of a shot whose arrow's panel, is open wins over both, so the row a choice applies to stays picked out
-// once the pointer is on the menu or panel.
+// whose menu, or of a shot whose arrow's or unsurveyed line's panel, is open wins over both, so the row a choice
+// applies to stays picked out once the pointer is on the menu or panel.
 export function highlightedRow(
   focusedRow: string | null,
   hoveredRow: string | null,
@@ -63,13 +58,12 @@ export function mapTargetText(
   target: SegmentMapTarget,
   row: string,
 ) {
-  if ('arrow' in target) {
-    return arrowText(draft, target.arrow)
-  }
-  if ('unsurveyedLine' in target) {
-    return unsurveyedLineText(draft, target.unsurveyedLine)
-  }
-  return rowText(draft, row)
+  return byTarget(target, {
+    station: () => rowText(draft, row),
+    shot: () => rowText(draft, row),
+    arrow: (arrow) => arrowText(draft, arrow),
+    unsurveyedLine: (line) => unsurveyedLineText(draft, line),
+  })
 }
 
 // Which station or shot row is highlighted, on the form and on the segment map. It has three sources: the row with
@@ -77,11 +71,10 @@ export function mapTargetText(
 // off it, and menuRow, the row of the station or shot whose menu is open, or of the shot whose arrow's or unsurveyed
 // line's panel is open (see useShotMenu, useStationMenu, useArrowPanel and useUnsurveyedLinePanel), or null. While one
 // is open the segment map shows no tooltip. Otherwise it words the station, shot, arrow or unsurveyed line hovered on
-// it (see mapTargetText). It
-// records focus, and never moves it: a row reports focus coming into it and leaving it, and moving between rows leaves
-// one before coming into the next. Hover is reported the same way, by the rows and by the segment map. mapHoveredRow
-// is the row hovered by its station or shot on the map, which a list of rows can scroll to: one hovered itself is
-// under the pointer already.
+// it (see mapTargetText). It records focus, and never moves it: a row reports focus coming into it and leaving it, and
+// moving between rows leaves one before coming into the next. Hover is reported the same way, by the rows and by the
+// segment map. mapHoveredRow is the row hovered by its station or shot on the map, which a list of rows can scroll to:
+// one hovered itself is under the pointer already.
 export function useRowFocus(draft: Draft | null, menuRow: string | null) {
   const [focusedRow, setFocusedRow] = useState<string | null>(null)
   // target is what is hovered on the map, which row stands for, or null for a row hovered itself.

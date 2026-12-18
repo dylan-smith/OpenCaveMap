@@ -154,7 +154,7 @@ describe('findLineMarker', () => {
 
     expect(findLineMarker(from, white)).toEqual({
       shot: 1,
-      lineMarker: from.shots[1].lineMarkers[0],
+      item: from.shots[1].lineMarkers[0],
     })
     expect(findLineMarker(from, 'line-marker-removed')).toBeNull()
   })

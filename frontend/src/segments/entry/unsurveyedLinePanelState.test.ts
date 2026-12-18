@@ -41,8 +41,8 @@ const at = { x: 40, y: 60 }
 describe('unsurveyedLinePanel', () => {
   // Its heading and text are worded by unsurveyedLineWording.
   it('shows the line, its shot’s row, its note and where it is anchored', () => {
-    expect(unsurveyedLinePanel(draft, { line, at })).toMatchObject({
-      line,
+    expect(unsurveyedLinePanel(draft, { key: line, at })).toMatchObject({
+      key: line,
       shotRow: draft.shots[0].key,
       note: 'Red line',
       at,
@@ -51,8 +51,8 @@ describe('unsurveyedLinePanel', () => {
 
   it.each([
     ['no panel is open', draft, null],
-    ['its line has gone', draft, { line: 'unsurveyed-line-removed', at }],
-    ['no segment is loaded', null, { line, at }],
+    ['its line has gone', draft, { key: 'unsurveyed-line-removed', at }],
+    ['no segment is loaded', null, { key: line, at }],
   ])('shows nothing when %s', (_, from, place) => {
     expect(unsurveyedLinePanel(from, place)).toBeNull()
   })

@@ -127,15 +127,14 @@ export function useSegmentEditing() {
     setDraft((previous) => previous && addUnsurveyedLine(previous, line))
   }
 
-  // The changes an unsurveyed line's panel makes (see useUnsurveyedLinePanel).
-  function changeUnsurveyedLine(key: string, note: string) {
-    setDraft(
-      (previous) => previous && changeUnsurveyedLineNote(previous, key, note),
-    )
-  }
-
-  function removeUnsurveyed(key: string) {
-    setDraft((previous) => previous && removeUnsurveyedLine(previous, key))
+  // The changes an unsurveyed line's panel makes (see useUnsurveyedLinePanel): giving it a note, and removing it.
+  const unsurveyedLineChanges = {
+    changeUnsurveyedLineNote: (key: string, note: string) =>
+      setDraft(
+        (previous) => previous && changeUnsurveyedLineNote(previous, key, note),
+      ),
+    removeUnsurveyedLine: (key: string) =>
+      setDraft((previous) => previous && removeUnsurveyedLine(previous, key)),
   }
 
   function message(field: string) {
@@ -199,8 +198,7 @@ export function useSegmentEditing() {
     arrowMoves,
     removeArrow,
     placeUnsurveyedLine,
-    changeUnsurveyedLine,
-    removeUnsurveyedLine: removeUnsurveyed,
+    ...unsurveyedLineChanges,
     addShotAndStation,
     stationChange,
     inputRef,

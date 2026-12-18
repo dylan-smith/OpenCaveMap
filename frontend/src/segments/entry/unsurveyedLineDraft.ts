@@ -7,6 +7,12 @@ import type { PlacedUnsurveyedLine } from '../map/placingSteps'
 import type { MapUnsurveyedLine } from '../map/unsurveyedLinePlace'
 import { draftKeys } from './draftKeys'
 import type { Draft } from './segmentDraft'
+import {
+  changeOnShot,
+  findOnShot,
+  removeFromShot,
+  withShotItems,
+} from './shotItems'
 
 // An unsurveyed line as it is being entered, held on the row of the shot it is off (see DraftShot), so it follows the
 // shot wherever the shot goes. key identifies it to React, since one added here has no id until it's saved. Its
@@ -67,35 +73,16 @@ export function addUnsurveyedLine(
     id: null,
     note: '',
   }
-  return withShotUnsurveyedLines(draft, shot, (lines) => [...lines, line])
+  return withShotItems(draft, 'unsurveyedLines', shot, (lines) => [
+    ...lines,
+    line,
+  ])
 }
 
-// The unsurveyed line with this key and the position along the segment of the shot it is off, or null where the draft
-// has none.
+// The unsurveyed line with this key, as item, and the position along the segment of the shot it is off, or null where
+// the draft has none.
 export function findUnsurveyedLine(draft: Draft, key: string) {
-  for (const [shot, row] of draft.shots.entries()) {
-    const line = row.unsurveyedLines.find((found) => found.key === key)
-    if (line) {
-      return { shot, line }
-    }
-  }
-  return null
-}
-
-// The draft with the unsurveyed lines of the shot at this position along the segment changed.
-function withShotUnsurveyedLines(
-  draft: Draft,
-  shot: number,
-  change: (lines: DraftUnsurveyedLine[]) => DraftUnsurveyedLine[],
-): Draft {
-  return {
-    ...draft,
-    shots: draft.shots.map((row, index) =>
-      index === shot
-        ? { ...row, unsurveyedLines: change(row.unsurveyedLines) }
-        : row,
-    ),
-  }
+  return findOnShot(draft, 'unsurveyedLines', key)
 }
 
 // Gives the unsurveyed line with this key a note, as typed, keeping its place among the others on its shot. The note it
@@ -105,23 +92,12 @@ export function changeUnsurveyedLineNote(
   key: string,
   note: string,
 ): Draft {
-  const found = findUnsurveyedLine(draft, key)
-  if (found === null || found.line.note === note) {
-    return draft
-  }
-  return withShotUnsurveyedLines(draft, found.shot, (lines) =>
-    lines.map((line) => (line.key === key ? { ...line, note } : line)),
-  )
+  return changeOnShot(draft, 'unsurveyedLines', key, { note })
 }
 
 // Removes the unsurveyed line with this key. One that has gone leaves the draft as it was.
 export function removeUnsurveyedLine(draft: Draft, key: string): Draft {
-  const found = findUnsurveyedLine(draft, key)
-  return found === null
-    ? draft
-    : withShotUnsurveyedLines(draft, found.shot, (lines) =>
-        lines.filter((line) => line.key !== key),
-      )
+  return removeFromShot(draft, 'unsurveyedLines', key)
 }
 
 // The unsurveyed lines the segment map draws, each with the position along the segment of the shot it is off, shot by

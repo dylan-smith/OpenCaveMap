@@ -1,5 +1,6 @@
 import type { UnitSystem } from '../../projects/api'
 import { lengthUnit, roundLength } from '../readings'
+import { oneLine } from './oneLine'
 import { shotLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 import { findUnsurveyedLine } from './unsurveyedLineDraft'
@@ -39,13 +40,11 @@ export function unsurveyedLineText(draft: Draft, key: string) {
   if (found === null) {
     return undefined
   }
-  const { shot, line } = found
-  return [
+  const { shot, item: line } = found
+  return oneLine([
     'Unsurveyed line',
     `${offsetText(line.offsetDistance, draft.unitSystem)} off ${shotLabel(draft, shot)}`,
     `heading ${degreesText(line.direction)}`,
-    line.note.trim(),
-  ]
-    .filter((part) => part !== '')
-    .join(' · ')
+    line.note,
+  ])
 }

@@ -7,8 +7,8 @@ import {
 } from './rowFocus'
 import { toDraft } from './segmentDraft'
 
-// Three stations and the two shots between them, the second with an arrow and an unsurveyed line. Row keys come from a counter, so the table
-// names rows by position.
+// Three stations and the two shots between them, the second with an arrow and an unsurveyed line. Row keys come from a
+// counter, so the table names rows by position.
 const draft = toDraft({
   id: 12,
   number: 3,

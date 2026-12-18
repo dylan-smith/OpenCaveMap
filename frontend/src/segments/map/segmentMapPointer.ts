@@ -150,7 +150,10 @@ export function useSegmentMapPointer(
           at: pagePoint(event),
         })
         if (
-          drag.down(event, grabbedArrow(pointer, points, arrows, clickableLines))
+          drag.down(
+            event,
+            grabbedArrow(pointer, points, arrows, clickableLines),
+          )
         ) {
           draggedRef.current = false
         }

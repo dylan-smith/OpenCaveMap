@@ -5,7 +5,7 @@ import type { Point } from './stationPositions'
 // position along the segment, and an arrow or an unsurveyed line by the key it was given with (see MapLineMarker and
 // MapUnsurveyedLine). A new kind is added here, and the type checker then asks for it wherever targets are told apart
 // (see byTarget).
-export type SegmentMapTargets = {
+type SegmentMapTargets = {
   station: number
   shot: number
   arrow: string
@@ -26,12 +26,15 @@ export type ByTarget<R> = {
 }
 
 // The kind of a target (see SegmentMapTarget).
-export function targetKind(target: SegmentMapTarget): TargetKind {
+function targetKind(target: SegmentMapTarget): TargetKind {
   return Object.keys(target)[0] as TargetKind
 }
 
 // What the handler for a target's kind gives for what names it.
-export function byTarget<R>(target: SegmentMapTarget, handlers: ByTarget<R>): R {
+export function byTarget<R>(
+  target: SegmentMapTarget,
+  handlers: ByTarget<R>,
+): R {
   const kind = targetKind(target)
   const handler = handlers[kind] as (value: string | number) => R
   return handler((target as Record<TargetKind, string | number>)[kind])
