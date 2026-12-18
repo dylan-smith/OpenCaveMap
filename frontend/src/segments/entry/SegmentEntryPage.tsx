@@ -30,6 +30,7 @@ function SegmentEntry({
     shotMenu,
     stationMenu,
     arrowPanel,
+    unsurveyedLinePanel,
     mode,
     notFound,
     loading,
@@ -83,6 +84,7 @@ function SegmentEntry({
                 shotMenu={shotMenu}
                 stationMenu={stationMenu}
                 arrowPanel={arrowPanel}
+                unsurveyedLinePanel={unsurveyedLinePanel}
                 arrowMoves={editing.arrowMoves}
                 onUnsurveyedLinePlaced={editing.placeUnsurveyedLine}
                 saving={saving}

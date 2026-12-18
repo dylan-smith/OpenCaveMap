@@ -47,7 +47,8 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // one it is hidden from assistive technology, as a thumbnail beside text that already names the segment would be.
 // lineMarkers are drawn over the stations, each as an arrowhead on its shot in its color (see placedArrows), and one on
 // a shot that isn't drawn isn't drawn either. unsurveyedLines are drawn over the shots and under the stations, each as
-// a stub of one length at every zoom beside the shot it is off (see placedUnsurveyedLines), and take no pointer yet.
+// a stub of one length at every zoom beside the shot it is off (see placedUnsurveyedLines). Hover over one wins over the
+// station or shot under it, and the nearer of it and an arrow wins where the two overlap (see pointerTarget).
 // width and height are the drawing's own units, which set its shape: it
 // fills the width it is given. With fill it fills its container's width and height instead, and takes its shape from
 // them. highlight is a station or shot to pick out, and one that isn't drawn picks out nothing. Without bordered it
@@ -59,7 +60,8 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // one on a shot, with where the pointer was and the fraction along the shot nearest it. A click on empty space reports
 // nothing. Only with onArrowClick are the arrows reported:
 // a click or tap on one, by its key, with where on the page the pointer was, and hover over one, which wins over the
-// station or shot under it. Without it the pointer finds the stations and shots under them. With it and zoomable,
+// station or shot under it. Without it the pointer finds the stations and shots under them. onUnsurveyedLineClick
+// reports a click or tap on an unsurveyed line, by its key, with where on the page the pointer was. With it and zoomable,
 // arrowMoves reports a drag that starts on an arrow, at any zoom, as it moves the arrow onto the nearest shot (see
 // arrowDrop), and a move back to where it was when the drag is cancelled (see ArrowMoves). With zoomable it can be
 // zoomed, with buttons in its corner outside the drawing and with the wheel over it (see useSegmentViewport): the
@@ -84,6 +86,7 @@ function SegmentMap({
   onStationClick,
   onShotClick,
   onArrowClick,
+  onUnsurveyedLineClick,
   arrowMoves,
   unsurveyedLinePlacing,
   zoomable = false,
@@ -103,6 +106,7 @@ function SegmentMap({
   onStationClick?: (station: number, at: Point) => void
   onShotClick?: (shot: number, at: Point, fraction: number) => void
   onArrowClick?: (arrow: string, at: Point) => void
+  onUnsurveyedLineClick?: (line: string, at: Point) => void
   arrowMoves?: ArrowMoves
   unsurveyedLinePlacing?: UnsurveyedLinePlacingProps
   zoomable?: boolean
@@ -144,10 +148,20 @@ function SegmentMap({
   )
   const pointer = useSegmentMapPointer(
     points,
-    onArrowClick === undefined ? [] : arrows,
+    {
+      arrows: onArrowClick === undefined ? [] : arrows,
+      unsurveyedLines: stubs,
+    },
     { width, height },
     drag,
-    { onHover, onHoverEnd, onStationClick, onShotClick, onArrowClick },
+    {
+      onHover,
+      onHoverEnd,
+      onStationClick,
+      onShotClick,
+      onArrowClick,
+      onUnsurveyedLineClick,
+    },
     placing?.pointer,
   )
   const cursor = placing?.pointer ? 'crosshair' : drag?.cursor

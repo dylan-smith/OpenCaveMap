@@ -58,14 +58,61 @@ export function addUnsurveyedLine(
     return draft
   }
   const line = { ...placed, key: nextUnsurveyedLineKey(), id: null, note: '' }
+  return withShotUnsurveyedLines(draft, shot, (lines) => [...lines, line])
+}
+
+// The unsurveyed line with this key and the position along the segment of the shot it is off, or null where the draft
+// has none.
+export function findUnsurveyedLine(draft: Draft, key: string) {
+  for (const [shot, row] of draft.shots.entries()) {
+    const line = row.unsurveyedLines.find((found) => found.key === key)
+    if (line) {
+      return { shot, line }
+    }
+  }
+  return null
+}
+
+// The draft with the unsurveyed lines of the shot at this position along the segment changed.
+function withShotUnsurveyedLines(
+  draft: Draft,
+  shot: number,
+  change: (lines: DraftUnsurveyedLine[]) => DraftUnsurveyedLine[],
+): Draft {
   return {
     ...draft,
     shots: draft.shots.map((row, index) =>
       index === shot
-        ? { ...row, unsurveyedLines: [...row.unsurveyedLines, line] }
+        ? { ...row, unsurveyedLines: change(row.unsurveyedLines) }
         : row,
     ),
   }
+}
+
+// Gives the unsurveyed line with this key a note, as typed, keeping its place among the others on its shot. The note it
+// already has, or an unsurveyed line that has gone, leaves the draft as it was.
+export function changeUnsurveyedLineNote(
+  draft: Draft,
+  key: string,
+  note: string,
+): Draft {
+  const found = findUnsurveyedLine(draft, key)
+  if (found === null || found.line.note === note) {
+    return draft
+  }
+  return withShotUnsurveyedLines(draft, found.shot, (lines) =>
+    lines.map((line) => (line.key === key ? { ...line, note } : line)),
+  )
+}
+
+// Removes the unsurveyed line with this key. One that has gone leaves the draft as it was.
+export function removeUnsurveyedLine(draft: Draft, key: string): Draft {
+  const found = findUnsurveyedLine(draft, key)
+  return found === null
+    ? draft
+    : withShotUnsurveyedLines(draft, found.shot, (lines) =>
+        lines.filter((line) => line.key !== key),
+      )
 }
 
 // The unsurveyed lines the segment map draws, each with the position along the segment of the shot it is off, shot by

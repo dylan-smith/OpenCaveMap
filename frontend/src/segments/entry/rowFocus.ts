@@ -6,6 +6,8 @@ import { arrowText } from './arrowWording'
 import { rowText } from './denseRows'
 import { findLineMarker } from './lineMarkerDraft'
 import type { Draft } from './segmentDraft'
+import { findUnsurveyedLine } from './unsurveyedLineDraft'
+import { unsurveyedLineText } from './unsurveyedLineWording'
 
 // The station or shot the segment map highlights for the row with this key. No row, or a row that has gone,
 // highlights nothing.
@@ -21,14 +23,18 @@ export function mapHighlight(
   return shot >= 0 ? { shot } : undefined
 }
 
-// The key of the row for a station or shot on the segment map, or of the shot an arrow is on, or null where the draft
-// has no such row.
+// The key of the row for a station or shot on the segment map, or of the shot an arrow is on or an unsurveyed line is
+// off, or null where the draft has no such row.
 export function mapTargetRow(
   draft: Draft,
   target: SegmentMapTarget,
 ): string | null {
   if ('arrow' in target) {
     const found = findLineMarker(draft, target.arrow)
+    return found && draft.shots[found.shot].key
+  }
+  if ('unsurveyedLine' in target) {
+    const found = findUnsurveyedLine(draft, target.unsurveyedLine)
     return found && draft.shots[found.shot].key
   }
   const row =
@@ -50,56 +56,62 @@ export function highlightedRow(
   return menuRow ?? hoveredRow ?? focusedRow
 }
 
+// What the segment map's tooltip says for what the pointer is over on it, whose row is row (see mapTargetRow): an arrow
+// or an unsurveyed line words itself, and a station or shot its row.
+export function mapTargetText(
+  draft: Draft,
+  target: SegmentMapTarget,
+  row: string,
+) {
+  if ('arrow' in target) {
+    return arrowText(draft, target.arrow)
+  }
+  if ('unsurveyedLine' in target) {
+    return unsurveyedLineText(draft, target.unsurveyedLine)
+  }
+  return rowText(draft, row)
+}
+
 // Which station or shot row is highlighted, on the form and on the segment map. It has three sources: the row with
-// focus, the row hovered, itself or by its station or shot on the map or by an arrow on its shot, and menuRow, the row
-// of the station or shot whose menu is open, or of the shot whose arrow's panel is open (see useShotMenu,
-// useStationMenu and useArrowPanel), or null. While one is open
-// the segment map shows no tooltip. Otherwise it words the station, shot or arrow hovered on it. It
+// focus, the row hovered, itself or by its station or shot on the map or by an arrow on its shot or an unsurveyed line
+// off it, and menuRow, the row of the station or shot whose menu is open, or of the shot whose arrow's or unsurveyed
+// line's panel is open (see useShotMenu, useStationMenu, useArrowPanel and useUnsurveyedLinePanel), or null. While one
+// is open the segment map shows no tooltip. Otherwise it words the station, shot, arrow or unsurveyed line hovered on
+// it (see mapTargetText). It
 // records focus, and never moves it: a row reports focus coming into it and leaving it, and moving between rows leaves
 // one before coming into the next. Hover is reported the same way, by the rows and by the segment map. mapHoveredRow
 // is the row hovered by its station or shot on the map, which a list of rows can scroll to: one hovered itself is
 // under the pointer already.
 export function useRowFocus(draft: Draft | null, menuRow: string | null) {
   const [focusedRow, setFocusedRow] = useState<string | null>(null)
-  // arrow is the key of an arrow hovered on the map, which its shot's row stands for, or null.
+  // target is what is hovered on the map, which row stands for, or null for a row hovered itself.
   const [hover, setHover] = useState<{
     row: string
-    onMap: boolean
-    arrow: string | null
+    target: SegmentMapTarget | null
   } | null>(null)
   const row = highlightedRow(focusedRow, hover?.row ?? null, menuRow)
-  const mapHoveredRow = hover?.onMap ? hover.row : null
+  const mapHoveredRow = hover?.target ? hover.row : null
 
   return {
     highlight: draft === null ? undefined : mapHighlight(draft, row),
     highlightedRow: row,
     mapHoveredRow,
-    // The segment map's tooltip, for a station, shot or arrow hovered on it.
+    // The segment map's tooltip, for what is hovered on it.
     mapTooltip:
-      draft === null || menuRow !== null
+      draft === null || menuRow !== null || !hover?.target
         ? undefined
-        : hover?.arrow
-          ? arrowText(draft, hover.arrow)
-          : rowText(draft, mapHoveredRow),
+        : mapTargetText(draft, hover.target, hover.row),
     rowFocused: setFocusedRow,
     rowBlurred: () => setFocusedRow(null),
     // A touch leaves the focused row's highlight as it is (see hovers).
     rowHovered: (rowKey: string, pointerType: string) => {
       if (hovers(pointerType)) {
-        setHover({ row: rowKey, onMap: false, arrow: null })
+        setHover({ row: rowKey, target: null })
       }
     },
     mapHovered: (target: SegmentMapTarget) => {
       const mapRow = draft === null ? null : mapTargetRow(draft, target)
-      setHover(
-        mapRow === null
-          ? null
-          : {
-              row: mapRow,
-              onMap: true,
-              arrow: 'arrow' in target ? target.arrow : null,
-            },
-      )
+      setHover(mapRow === null ? null : { row: mapRow, target })
     },
     hoverEnded: () => setHover(null),
   }

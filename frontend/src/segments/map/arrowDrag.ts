@@ -2,7 +2,7 @@ import { dragDown, dragGesture } from './drag'
 import type { DragGesture, DragPress } from './drag'
 import { nearestPoint } from './nearestPoint'
 import { pointerTarget } from './pointerTarget'
-import type { ArrowAt } from './pointerTarget'
+import type { ArrowAt, UnsurveyedLineAt } from './pointerTarget'
 import type { Point } from './stationPositions'
 
 // Where a dragged arrow goes: shot, the shot's index along the segment counting from 0, and position, the fraction along
@@ -38,14 +38,17 @@ export function arrowDrop(point: Point, points: Point[]): ArrowDrop | null {
 }
 
 // The arrow a press takes, given where the pointer is, in the drawing's units, or null for a drawing that isn't shown,
-// and where the stations and the arrows are drawn: the arrow the pointer is over (see pointerTarget), with how far its
-// centre is from the pointer. Null where it isn't over one.
+// and where the stations, the arrows and the unsurveyed lines are drawn: the arrow the pointer is over (see
+// pointerTarget), with how far its centre is from the pointer. Null where it isn't over one, as where an unsurveyed
+// line nearer the pointer wins it.
 export function grabbedArrow(
   pointer: Point | null,
   points: Point[],
   arrows: DraggableArrow[],
+  unsurveyedLines: UnsurveyedLineAt[] = [],
 ): ArrowGrab | null {
-  const target = pointer && pointerTarget(pointer, points, arrows)
+  const target =
+    pointer && pointerTarget(pointer, points, arrows, unsurveyedLines)
   const arrow =
     target && 'arrow' in target
       ? arrows.find((found) => found.key === target.arrow)
