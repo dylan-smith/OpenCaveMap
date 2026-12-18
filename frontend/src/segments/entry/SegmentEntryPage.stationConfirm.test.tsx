@@ -101,6 +101,40 @@ describe('asking before inserting or removing a station', () => {
     ).toContain('The 2 arrows on Shot 3.1 will be removed.')
   })
 
+  it('says which unsurveyed lines will be removed with a shot', async () => {
+    const segment = savedSegment()
+    mockApi({
+      saved: {
+        ...segment,
+        shots: [
+          {
+            ...segment.shots[0],
+            unsurveyedLines: [
+              {
+                id: 401,
+                position: 0.5,
+                offsetDistance: 3,
+                offsetDirection: 90,
+                direction: 45,
+                note: null,
+              },
+            ],
+          },
+          segment.shots[1],
+        ],
+      },
+    })
+    await openSavedSegment()
+
+    await chooseRowAction('Station 3.1', 'Remove station')
+
+    expect(
+      within(screen.getByRole('dialog', { name: 'Remove Station 3.1?' }))
+        .getAllByRole('paragraph')
+        .map((paragraph) => paragraph.textContent),
+    ).toContain('The unsurveyed line off Shot 3.1 will be removed.')
+  })
+
   it.each([
     ['Station 3.0', 'Insert station'],
     ['Station 3.1', 'Remove station'],

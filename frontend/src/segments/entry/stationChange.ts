@@ -15,24 +15,55 @@ export type StationChange = {
 
 const flagged = 'It will be flagged so you can check its distance and azimuth.'
 
-// Line markers stay on their shot's row (see DraftShot), so they go with a shot that is removed, and stay on one that
-// is re-routed, at the same fraction along its new course. A shot with none adds no words.
-// The words for the line markers on the shot at this index, or null when it has none: what they are called as a
-// sentence's subject, and the pronoun for them. Every line marker is an arrow for now, and is called one.
-function lineMarkersOn(draft: Draft, index: number) {
-  const count = draft.shots[index].lineMarkers.length
-  const shot = shotLabel(draft, index)
+// A shot's line markers and unsurveyed lines stay on its row (see DraftShot), so they go with a shot that is removed,
+// and stay on one that is re-routed, at the same fraction along its new course. A shot with none adds no words.
+// What this many of them on a shot are called as a sentence's subject, such as "The 2 arrows on Shot 3.1", or null
+// when there are none.
+function countedSubject(
+  count: number,
+  one: string,
+  many: string,
+  onShot: string,
+) {
   if (count === 0) {
     return null
   }
-  return count === 1
-    ? { subject: `The arrow on ${shot}`, pronoun: 'it' }
-    : { subject: `The ${count} arrows on ${shot}`, pronoun: 'them' }
+  return count === 1 ? `The ${one} ${onShot}` : `The ${count} ${many} ${onShot}`
 }
 
-function lineMarkersRemoved(draft: Draft, index: number) {
-  const lineMarkers = lineMarkersOn(draft, index)
-  return lineMarkers ? [`${lineMarkers.subject} will be removed.`] : []
+// The words for the line markers on the shot at this index, or null when it has none: their subject, and their
+// pronoun. Every line marker is an arrow for now, and is called one.
+function lineMarkersOn(draft: Draft, index: number) {
+  const count = draft.shots[index].lineMarkers.length
+  const subject = countedSubject(
+    count,
+    'arrow',
+    'arrows',
+    `on ${shotLabel(draft, index)}`,
+  )
+  return subject === null
+    ? null
+    : { subject, pronoun: count === 1 ? 'it' : 'them' }
+}
+
+function unsurveyedLinesOff(draft: Draft, index: number) {
+  return countedSubject(
+    draft.shots[index].unsurveyedLines.length,
+    'unsurveyed line',
+    'unsurveyed lines',
+    `off ${shotLabel(draft, index)}`,
+  )
+}
+
+// What goes with the shot at this index besides the shot itself: its line markers, then its unsurveyed lines.
+function removedWithShot(draft: Draft, index: number) {
+  const subjects = [
+    lineMarkersOn(draft, index)?.subject,
+    unsurveyedLinesOff(draft, index),
+  ]
+  return subjects.flatMap((subject) =>
+    subject ? [`${subject} will be removed.`] : [],
+  )
 }
 
 function lineMarkersRerouted(draft: Draft, index: number) {
@@ -72,7 +103,7 @@ function removal(draft: Draft, index: number) {
       title,
       effects: [
         `${station} will be removed, and so will ${shotLabel(draft, 0)}, the shot from it to ${next}.`,
-        ...lineMarkersRemoved(draft, 0),
+        ...removedWithShot(draft, 0),
         renumbered,
       ],
     }
@@ -80,7 +111,7 @@ function removal(draft: Draft, index: number) {
   const previous = stationLabel(draft, index - 1)
   const removed = [
     `${station} will be removed, and so will ${shotLabel(draft, index - 1)}, the shot from ${previous} to it.`,
-    ...lineMarkersRemoved(draft, index - 1),
+    ...removedWithShot(draft, index - 1),
   ]
   // The last station has no shot leaving it to join other stations, and nothing after it to renumber.
   if (index === draft.stations.length - 1) {

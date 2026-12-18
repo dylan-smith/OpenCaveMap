@@ -1,7 +1,8 @@
 import { screen, within } from '@testing-library/react'
 import type userEvent from '@testing-library/user-event'
 import { expect } from 'vitest'
-import type { LineMarkerType } from '../api'
+import type { UnitSystem } from '../../projects/api'
+import type { LineMarkerType, Segment } from '../api'
 import {
   mockApi,
   openSavedSegment,
@@ -9,6 +10,7 @@ import {
   wideScreen,
 } from '../fixtures'
 import { alongShot, mapDrawing } from '../map/fixtures'
+import type { Draft } from './segmentDraft'
 
 // The station and shot rows, of the form in edit mode or the dense list in map mode, and the labels of the ones
 // highlighted.
@@ -28,6 +30,64 @@ export function highlightedRows() {
   return rows()
     .filter((element) => element.hasAttribute('data-highlighted'))
     .map((element) => within(element).getByText(/^(Station|Shot) /).textContent)
+}
+
+// For the draft's tests: a saved segment of three stations, the second in open water and the third an end of line,
+// and the two shots between them, the second with an arrow. The notes name the rows, so a test can tell them apart
+// without their keys, which come from a counter and differ from test to test.
+export function draftSegment(unitSystem: UnitSystem = 'metric'): Segment {
+  return {
+    id: 12,
+    number: 3,
+    surveyDate: '2026-11-21',
+    name: 'Side passage',
+    note: 'Silty',
+    unitSystem,
+    stations: [
+      { id: 101, depth: 3, note: 'S0', openWater: false, endOfLine: false },
+      { id: 102, depth: 12.345, note: 'S1', openWater: true, endOfLine: false },
+      { id: 103, depth: 7, note: 'S2', openWater: false, endOfLine: true },
+    ],
+    shots: [
+      {
+        id: 201,
+        distance: 30,
+        azimuth: 45,
+        type: 'jump',
+        note: 'A',
+        unsurveyedLines: [],
+        lineMarkers: [],
+      },
+      {
+        id: 202,
+        distance: 8.125,
+        azimuth: 359.5,
+        type: 'permanent',
+        note: 'B',
+        unsurveyedLines: [],
+        lineMarkers: [
+          {
+            id: 301,
+            position: 0.4,
+            type: 'arrow',
+            direction: 'towardsTo',
+            color: 'blue',
+            note: 'Exit',
+          },
+        ],
+      },
+    ],
+  }
+}
+
+// The draft's rows by their notes, with a * on a shot flagged for review, so drafts compare without their keys.
+export function outline(draft: Draft) {
+  return {
+    stations: draft.stations.map((station) => station.note),
+    shots: draft.shots.map((shot) =>
+      shot.review ? `${shot.note}*` : shot.note,
+    ),
+  }
 }
 
 // Saved segment 3 in map mode, with shot 3.1's menu open where it was clicked, a quarter along it, which this returns.
