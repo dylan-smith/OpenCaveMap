@@ -19,8 +19,8 @@ public record SegmentResponse(
 
 /// <param name="Depth">In the segment's unit system, or null when it hasn't been entered.</param>
 /// <param name="OpenWater">Whether the surveyor marked the station as in open water. A new station isn't.</param>
-/// <param name="EndOfLine">Whether the surveyor marked the station as an end of line. A new station isn't.</param>
-public record StationResponse(int? Id, decimal? Depth, string? Note, bool OpenWater, bool EndOfLine);
+/// <param name="StationType">Whether the surveyor marked the station as an end of line or a T. A new station is neither.</param>
+public record StationResponse(int? Id, decimal? Depth, string? Note, bool OpenWater, StationType StationType);
 
 /// <param name="Distance">In the segment's unit system, or null when it hasn't been entered.</param>
 /// <param name="Azimuth">In degrees, or null when it hasn't been entered.</param>

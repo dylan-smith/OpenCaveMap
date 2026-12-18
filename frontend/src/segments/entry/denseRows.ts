@@ -1,4 +1,4 @@
-import type { ShotType } from '../api'
+import type { ShotType, StationType } from '../api'
 import { lengthUnit } from '../readings'
 import {
   rowField,
@@ -46,14 +46,14 @@ const blank = '–'
 // a jump shot, "Open water" for a station in open water and "End of line" for an end of line, open water first when a
 // station is both, and nothing for a permanent shot or any other station.
 export function rowMarks(
-  row: { type: ShotType } | { openWater: boolean; endOfLine: boolean },
+  row: { type: ShotType } | { openWater: boolean; stationType: StationType },
 ): string[] {
   if ('type' in row) {
     return row.type === 'jump' ? ['Jump shot'] : []
   }
   return [
     ...(row.openWater ? ['Open water'] : []),
-    ...(row.endOfLine ? ['End of line'] : []),
+    ...(row.stationType === 'endOfLine' ? ['End of line'] : []),
   ]
 }
 

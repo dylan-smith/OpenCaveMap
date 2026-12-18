@@ -32,7 +32,7 @@ import {
 import type { Draft, DraftShot, DraftStation } from './segmentDraft'
 import { useStationChange } from './stationChange'
 import { markStation } from './stationMarks'
-import type { StationMark } from './stationMarks'
+import type { StationMarks } from './stationMarks'
 import {
   addUnsurveyedLine,
   changeUnsurveyedLineNote,
@@ -89,10 +89,10 @@ export function useSegmentEditing() {
     }
   }
 
-  // Marks a station as in open water or an end of line, or unmarks it, as a station's menu does, changing the draft only
-  // where the value differs.
-  function updateStationMark(key: string, mark: StationMark, value: boolean) {
-    const changed = draft && markStation(draft, key, mark, value)
+  // Marks a station as in open water or as a station type, or unmarks it, as a station's menu does, changing the draft
+  // only where a value differs.
+  function updateStationMark(key: string, change: Partial<StationMarks>) {
+    const changed = draft && markStation(draft, key, change)
     if (changed !== draft) {
       setDraft(changed)
     }

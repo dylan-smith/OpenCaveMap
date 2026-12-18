@@ -44,9 +44,21 @@ export function draftSegment(unitSystem: UnitSystem = 'metric'): Segment {
     note: 'Silty',
     unitSystem,
     stations: [
-      { id: 101, depth: 3, note: 'S0', openWater: false, endOfLine: false },
-      { id: 102, depth: 12.345, note: 'S1', openWater: true, endOfLine: false },
-      { id: 103, depth: 7, note: 'S2', openWater: false, endOfLine: true },
+      { id: 101, depth: 3, note: 'S0', openWater: false, stationType: 'none' },
+      {
+        id: 102,
+        depth: 12.345,
+        note: 'S1',
+        openWater: true,
+        stationType: 'none',
+      },
+      {
+        id: 103,
+        depth: 7,
+        note: 'S2',
+        openWater: false,
+        stationType: 'endOfLine',
+      },
     ],
     shots: [
       {

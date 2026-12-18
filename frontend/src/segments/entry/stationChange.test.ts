@@ -42,7 +42,7 @@ function draftWithShots(onShots: readonly OnShot[] = [{}, {}]) {
       depth: 3,
       note: null,
       openWater: false,
-      endOfLine: false,
+      stationType: 'none',
     })),
     shots: onShots.map((onShot, index) => ({
       id: 201 + index,

@@ -56,9 +56,9 @@ test.describe('Segment stations', () => {
       surveyDate: '2026-11-21',
       unitSystem: 'metric',
       stations: [
-        { depth: 3, note: 'Line arrow', openWater: false, endOfLine: false },
-        { depth: 7, openWater: false, endOfLine: false },
-        { depth: 9, note: 'Jump left', openWater: false, endOfLine: false },
+        { depth: 3, note: 'Line arrow', openWater: false, stationType: 'none' },
+        { depth: 7, openWater: false, stationType: 'none' },
+        { depth: 9, note: 'Jump left', openWater: false, stationType: 'none' },
       ],
       shots: [
         { distance: 10, azimuth: 45, type: 'permanent' },

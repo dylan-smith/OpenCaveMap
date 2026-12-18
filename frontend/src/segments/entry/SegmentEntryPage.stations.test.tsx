@@ -285,10 +285,16 @@ describe('inserting and removing stations', () => {
           depth: 12.345,
           note: '',
           openWater: false,
-          endOfLine: false,
+          stationType: 'none',
         },
-        { id: null, depth: 10, note: '', openWater: false, endOfLine: false },
-        { id: 103, depth: 7, note: '', openWater: false, endOfLine: false },
+        {
+          id: null,
+          depth: 10,
+          note: '',
+          openWater: false,
+          stationType: 'none',
+        },
+        { id: 103, depth: 7, note: '', openWater: false, stationType: 'none' },
       ],
       shots: [
         {

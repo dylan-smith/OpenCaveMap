@@ -12,8 +12,14 @@ const draft = toDraft({
   note: null,
   unitSystem: 'metric',
   stations: [
-    { id: 101, depth: 3, note: null, openWater: false, endOfLine: false },
-    { id: 102, depth: 12, note: null, openWater: true, endOfLine: true },
+    { id: 101, depth: 3, note: null, openWater: false, stationType: 'none' },
+    {
+      id: 102,
+      depth: 12,
+      note: null,
+      openWater: true,
+      stationType: 'endOfLine',
+    },
   ],
   shots: [
     {
@@ -42,8 +48,8 @@ describe('stationMenu', () => {
         row: first,
         label: 'Station 3.0',
         items: [
-          { text: 'Mark as open water', mark: 'openWater', value: true },
-          { text: 'Mark as end of line', mark: 'endOfLine', value: true },
+          { text: 'Mark as open water', change: { openWater: true } },
+          { text: 'Mark as end of line', change: { stationType: 'endOfLine' } },
         ],
         at,
       },
@@ -56,8 +62,8 @@ describe('stationMenu', () => {
         row: second,
         label: 'Station 3.1',
         items: [
-          { text: 'Unmark as open water', mark: 'openWater', value: false },
-          { text: 'Unmark as end of line', mark: 'endOfLine', value: false },
+          { text: 'Unmark as open water', change: { openWater: false } },
+          { text: 'Unmark as end of line', change: { stationType: 'none' } },
         ],
         at,
       },

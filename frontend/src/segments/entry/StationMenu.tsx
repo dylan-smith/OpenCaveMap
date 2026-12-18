@@ -41,7 +41,7 @@ function StationMenu({
         </Typography>
         <MenuList aria-labelledby={headingId} autoFocusItem dense>
           {menu.items.map((item) => (
-            <MenuItem key={item.mark} onClick={() => onChoose(item)}>
+            <MenuItem key={item.text} onClick={() => onChoose(item)}>
               {item.text}
             </MenuItem>
           ))}

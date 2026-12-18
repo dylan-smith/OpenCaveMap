@@ -31,12 +31,12 @@ test.describe('Map mode', () => {
       unitSystem: 'metric',
       // Long enough that the last station's row in the form is below the fold.
       stations: [
-        { depth: 3, openWater: false, endOfLine: false },
-        { depth: 7, note: 'Jump left', openWater: false, endOfLine: false },
-        { depth: 9, openWater: false, endOfLine: false },
-        { depth: 10, openWater: false, endOfLine: false },
-        { depth: 12, openWater: false, endOfLine: false },
-        { depth: 14, openWater: false, endOfLine: false },
+        { depth: 3, openWater: false, stationType: 'none' },
+        { depth: 7, note: 'Jump left', openWater: false, stationType: 'none' },
+        { depth: 9, openWater: false, stationType: 'none' },
+        { depth: 10, openWater: false, stationType: 'none' },
+        { depth: 12, openWater: false, stationType: 'none' },
+        { depth: 14, openWater: false, stationType: 'none' },
       ],
       shots: [
         { distance: 10, azimuth: 45, type: 'permanent' },
@@ -126,7 +126,7 @@ test.describe('Map mode', () => {
       stations: Array.from({ length: 5 }, () => ({
         depth: 5,
         openWater: false,
-        endOfLine: false,
+        stationType: 'none',
       })),
       shots: Array.from({ length: 4 }, () => ({
         distance: 10,
@@ -279,7 +279,7 @@ test.describe('Map mode', () => {
       stations: Array.from({ length: 3 }, () => ({
         depth: 5,
         openWater: false,
-        endOfLine: false,
+        stationType: 'none',
       })),
       shots: Array.from({ length: 2 }, () => ({
         distance: 10,
@@ -332,7 +332,7 @@ test.describe('Map mode', () => {
       stations: Array.from({ length: 40 }, () => ({
         depth: 5,
         openWater: false,
-        endOfLine: false,
+        stationType: 'none',
       })),
       shots: Array.from({ length: 39 }, () => ({
         distance: 10,

@@ -28,7 +28,7 @@ test.describe('Arrows', () => {
       stations: Array.from({ length: 3 }, () => ({
         depth: 5,
         openWater: false,
-        endOfLine: false,
+        stationType: 'none',
       })),
       shots: Array.from({ length: 2 }, () => ({
         distance: 10,

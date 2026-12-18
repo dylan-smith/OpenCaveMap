@@ -34,12 +34,20 @@ A fixed point along the cave line where the surveyor stops and records a depth.
 _Avoid_: Point, node, waypoint
 
 **Open water**:
-A station is in open water when there is no overhead above it, so a diver there can go straight up to the surface. The surveyor marks it. It is independent of the station's depth.
+A station is in open water when there is no overhead above it, so a diver there can go straight up to the surface. The surveyor marks it. It is independent of the station's depth, and of its station type.
 _Avoid_: Cenote, entrance, exit, surface
 
+**Station type**:
+Whether a station is an end of line, a T, or neither. Every station has exactly one.
+_Avoid_: Station kind, station mark
+
 **End of line**:
-A station is an end of line when the permanent line physically stops there, with nothing continuing beyond it. The surveyor marks it. A station where a segment merely stops is not an end of line unless marked. It is independent of open water.
+A station is an end of line when the permanent line physically stops there, with nothing continuing beyond it. The surveyor marks it. A station where a segment merely stops is not an end of line unless marked. It is one of a station's types, so a station that is an end of line is not a T.
 _Avoid_: EOL, dead end, line end
+
+**T**:
+A station where another line is tied into the line being surveyed, so the lines meet in a T. The surveyor marks it.
+_Avoid_: Junction, tie-in, intersection, branch, tee
 
 **Shot**:
 The measurement between two consecutive stations: a distance and an azimuth.

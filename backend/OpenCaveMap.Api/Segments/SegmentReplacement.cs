@@ -42,7 +42,7 @@ public static class SegmentReplacement
             station.Depth = row.Depth;
             station.Note = row.Note;
             station.OpenWater = row.OpenWater;
-            station.EndOfLine = row.EndOfLine;
+            station.Type = row.Type;
         }
 
         var shots = Keep(segment.Shots, shot => shot.Id, input.Shots.Select(row => row.Id));

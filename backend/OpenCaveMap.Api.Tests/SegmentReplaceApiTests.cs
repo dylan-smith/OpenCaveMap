@@ -27,7 +27,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         body["stations"]![1]!["depth"] = 15.5;
         body["stations"]![1]!["note"] = "Jump left";
         body["stations"]![1]!["openWater"] = true;
-        body["stations"]![1]!["endOfLine"] = true;
+        body["stations"]![1]!["stationType"] = "t";
         body["shots"]![0]!["distance"] = 7;
         body["shots"]![0]!["azimuth"] = 270;
         body["shots"]![0]!["note"] = "Restriction";
@@ -41,8 +41,8 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
             {
               "id": {{segment["id"]}}, "number": 2, "surveyDate": "2026-03-02", "name": "Upstream", "note": "Silty", "unitSystem": "metric",
               "stations": [
-                { "id": {{segment["stations"]![0]!["id"]}}, "depth": 10, "note": null, "openWater": false, "endOfLine": false },
-                { "id": {{segment["stations"]![1]!["id"]}}, "depth": 15.5, "note": "Jump left", "openWater": true, "endOfLine": true }
+                { "id": {{segment["stations"]![0]!["id"]}}, "depth": 10, "note": null, "openWater": false, "stationType": "none" },
+                { "id": {{segment["stations"]![1]!["id"]}}, "depth": 15.5, "note": "Jump left", "openWater": true, "stationType": "t" }
               ],
               "shots": [
                 { "id": {{segment["shots"]![0]!["id"]}}, "distance": 7, "azimuth": 270, "type": "jump", "note": "Restriction", "lineMarkers": [], "unsurveyedLines": [] }
@@ -84,7 +84,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         var projectId = await CreateProjectAsync(client);
         var segment = await CreateSegmentAsync(client, projectId, "2026-11-21");
         var body = segment.DeepClone();
-        body["stations"]!.AsArray().Add(new JsonObject { ["id"] = null, ["openWater"] = false, ["endOfLine"] = false, ["depth"] = 4, ["note"] = "Sump" });
+        body["stations"]!.AsArray().Add(new JsonObject { ["id"] = null, ["openWater"] = false, ["stationType"] = "none", ["depth"] = 4, ["note"] = "Sump" });
         body["shots"]!.AsArray().Add(new JsonObject { ["id"] = null, ["distance"] = 6, ["azimuth"] = 180, ["type"] = "permanent", ["note"] = null });
 
         var saved = await PutJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}", body);
@@ -131,7 +131,7 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         body["stations"]![1]!["note"] = "Jump left";
         body["shots"]![1]!["note"] = "Restriction";
         // Inserts a station after 1.0, with the shot arriving at it.
-        body["stations"]!.AsArray().Insert(1, new JsonObject { ["id"] = null, ["openWater"] = false, ["endOfLine"] = false, ["depth"] = 10.5, ["note"] = "Missed" });
+        body["stations"]!.AsArray().Insert(1, new JsonObject { ["id"] = null, ["openWater"] = false, ["stationType"] = "none", ["depth"] = 10.5, ["note"] = "Missed" });
         body["shots"]!.AsArray().Insert(0, new JsonObject { ["id"] = null, ["distance"] = 0.5, ["azimuth"] = 10, ["type"] = "permanent", ["note"] = null });
 
         var saved = await PutJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}", body);

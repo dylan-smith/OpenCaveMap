@@ -41,7 +41,7 @@ public class SqlServerTests(SqlServerFixture sql)
         var stations = listed["readings"]!["stations"]!.AsArray();
         Assert.Equal(Depths(created), stations.Select(station => (decimal)station!["depth"]!));
         Assert.Equal([true, false], stations.Select(station => (bool)station!["openWater"]!));
-        Assert.Equal([false, true], stations.Select(station => (bool)station!["endOfLine"]!));
+        Assert.Equal(["none", "t"], stations.Select(station => (string?)station!["stationType"]));
     }
 
     // The largest readings the validator lets through, the smallest step it keeps, and text at each length limit,
@@ -65,11 +65,11 @@ public class SqlServerTests(SqlServerFixture sql)
             await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}"));
     }
 
-    // The scripts that added shot types, open water and end of line gave every shot and station already saved the
-    // column's default, which must be a permanent shot and a station neither in open water nor an end of line. A jump
-    // shot, an open water station and an end of line set back to those defaults show it.
+    // The scripts that added shot types and open water gave every shot and station already saved the column's default,
+    // which must be a permanent shot and a station not in open water. A jump shot and an open water station set back to
+    // those defaults show it. (The station type has no default: see StationTypeScriptTests.)
     [Fact]
-    public async Task AShotAndAStationGivenTheirColumnsDefaults_AreAPermanentShotAndNotInOpenWaterNorAnEndOfLine()
+    public async Task AShotAndAStationGivenTheirColumnsDefaults_AreAPermanentShotAndNotInOpenWater()
     {
         using var client = TestApi.SignInAsNewUser(sql.Api);
         var projectId = await CreateProjectAsync(client);
@@ -79,22 +79,17 @@ public class SqlServerTests(SqlServerFixture sql)
             SegmentBody("metric", "2026-11-21", ["3", "12.5"], ["30"], "45", "Main line", "Good visibility", "Line arrow"));
         Assert.Equal("jump", (string?)segment["shots"]![0]!["type"]);
         Assert.True((bool)segment["stations"]![0]!["openWater"]!);
-        Assert.True((bool)segment["stations"]![1]!["endOfLine"]!);
         Assert.Equal(1, await sql.QueryScalarAsync<int>(
             "UPDATE Shots SET Type = DEFAULT WHERE Id = @id; SELECT @@ROWCOUNT;",
             new SqlParameter("id", (int)segment["shots"]![0]!["id"]!)));
         Assert.Equal(1, await sql.QueryScalarAsync<int>(
             "UPDATE Stations SET OpenWater = DEFAULT WHERE Id = @id; SELECT @@ROWCOUNT;",
             new SqlParameter("id", (int)segment["stations"]![0]!["id"]!)));
-        Assert.Equal(1, await sql.QueryScalarAsync<int>(
-            "UPDATE Stations SET EndOfLine = DEFAULT WHERE Id = @id; SELECT @@ROWCOUNT;",
-            new SqlParameter("id", (int)segment["stations"]![1]!["id"]!)));
 
         var saved = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}");
 
         Assert.Equal("permanent", (string?)saved["shots"]![0]!["type"]);
         Assert.False((bool)saved["stations"]![0]!["openWater"]!);
-        Assert.False((bool)saved["stations"]![1]!["endOfLine"]!);
     }
 
     // The fingerprint an import stores is read back whole, so the recording is listed as already imported. The
@@ -287,7 +282,7 @@ public class SqlServerTests(SqlServerFixture sql)
     }
 
     // Two stations or more, joined by shots, with every name and note given. The first station is in open water, and
-    // the last is an end of line.
+    // the last is a T.
     private static JsonObject SegmentBody(
         string unitSystem, string? surveyDate, string[] depths, string[] distances, string azimuth, string name, string note, string rowNote)
     {
@@ -304,7 +299,7 @@ public class SqlServerTests(SqlServerFixture sql)
                     ["depth"] = Number(depth),
                     ["note"] = rowNote,
                     ["openWater"] = index == 0,
-                    ["endOfLine"] = index == depths.Length - 1,
+                    ["stationType"] = index == depths.Length - 1 ? "t" : "none",
                 })]),
             ["shots"] = new JsonArray([.. distances.Select(distance =>
                 new JsonObject { ["id"] = null, ["distance"] = Number(distance), ["azimuth"] = Number(azimuth), ["type"] = "jump", ["note"] = rowNote })]),

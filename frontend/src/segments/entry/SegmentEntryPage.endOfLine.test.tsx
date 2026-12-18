@@ -69,9 +69,9 @@ describe('marking a station as an end of line from its row in edit mode', () => 
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
     expect(replaced).toMatchObject({
       stations: [
-        { id: 101, endOfLine: false },
-        { id: 102, endOfLine: false },
-        { id: 103, endOfLine: true },
+        { id: 101, stationType: 'none' },
+        { id: 102, stationType: 'none' },
+        { id: 103, stationType: 'endOfLine' },
       ],
     })
   })
@@ -83,7 +83,7 @@ describe('marking a station as an end of line from its row in edit mode', () => 
         ...segment,
         stations: segment.stations.map((station, index) => ({
           ...station,
-          endOfLine: index === 1,
+          stationType: index === 1 ? 'endOfLine' : 'none',
         })),
       },
     })
