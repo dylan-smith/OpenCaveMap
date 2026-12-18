@@ -1,4 +1,5 @@
 import type { ShotType, StationType } from '../api'
+import { stationTypes } from '../stationTypes'
 import { crossedShotDirection } from './endOfLineBar'
 import type { Point } from './stationPositions'
 import {
@@ -63,7 +64,12 @@ export function tLabel(
   }
 }
 
-// The "T" of every T station drawn at points, the station highlighted among them, if any, drawn larger.
+// Whether a station of the type has a label beside its dot (see stationTypes), as a T's "T" is.
+const labelled = (stationType: StationType) =>
+  stationTypes[stationType].label !== null
+
+// The label of every station drawn at points whose type has one, with its text, the station highlighted among them, if
+// any, drawn larger.
 export function placedTLabels(
   points: Point[],
   readings: {
@@ -71,17 +77,21 @@ export function placedTLabels(
     shots: { type: ShotType }[]
   },
   highlightedStation: number | null,
-): TLabel[] {
+): (TLabel & { text: string })[] {
   return points.flatMap((_, index) => {
     const { openWater, stationType } = readings.stations[index]
-    return stationType === 't'
-      ? [
-          tLabel(points, readings.shots, index, {
-            openWater,
-            highlighted: index === highlightedStation,
-          }),
+    const text = stationTypes[stationType].label
+    return text === null
+      ? []
+      : [
+          {
+            ...tLabel(points, readings.shots, index, {
+              openWater,
+              highlighted: index === highlightedStation,
+            }),
+            text,
+          },
         ]
-      : []
   })
 }
 
@@ -94,7 +104,7 @@ export function drawingMargin(
   return Math.max(
     openWaterRadius,
     ...stations
-      .filter(({ stationType }) => stationType === 't')
+      .filter(({ stationType }) => labelled(stationType))
       .map(
         ({ openWater }) =>
           tOffset(openWater, true) +

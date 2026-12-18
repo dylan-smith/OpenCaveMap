@@ -1,4 +1,5 @@
 import type { StationType } from '../api'
+import { allStationTypes, stationTypes } from '../stationTypes'
 import { changeStation } from './segmentDraft'
 import type { Draft, DraftStation } from './segmentDraft'
 
@@ -13,22 +14,24 @@ export type StationMarkItem = {
 }
 
 // The items a station's menu holds for its marks, in edit mode's row menu and map mode's station menu alike: open water
-// first, then one for each station type, end of line and then T, "Mark as …" on a station without it and "Unmark as …"
-// on one with it.
+// first, then one for each station type with a menu name, in stationTypes' order, "Mark as …" on a station without it
+// and "Unmark as …" on one with it.
 export function stationMarkItems(station: StationMarks): StationMarkItem[] {
   return [
     station.openWater
       ? { text: 'Unmark as open water', change: { openWater: false } }
       : { text: 'Mark as open water', change: { openWater: true } },
-    stationTypeItem(station, 'endOfLine', 'end of line'),
-    stationTypeItem(station, 't', 'T'),
+    ...allStationTypes.flatMap((type) => {
+      const name = stationTypes[type].menuName
+      return name === null ? [] : [stationTypeItem(station, type, name)]
+    }),
   ]
 }
 
 // "Mark as …" sets the station to the type, in place of any other, and "Unmark as …" sets it to none.
 function stationTypeItem(
   station: StationMarks,
-  type: Exclude<StationType, 'none'>,
+  type: StationType,
   name: string,
 ): StationMarkItem {
   return station.stationType === type

@@ -23,6 +23,7 @@ import {
   stationRadius,
 } from './stationSizes'
 import { drawingMargin, placedTLabels } from './tLabel'
+import { stationTypes } from '../stationTypes'
 import { drawingScale, placedUnsurveyedLines } from './unsurveyedLinePlace'
 import type { MapUnsurveyedLine } from './unsurveyedLinePlace'
 import { useUnsurveyedLinePlacing } from './unsurveyedLinePlacing'
@@ -246,7 +247,7 @@ function SegmentMap({
       <UnsurveyedLineStubs lines={stubs} />
       {points.map((point, index) => {
         const highlighted = index === highlightedStation
-        if (readings.stations[index].stationType !== 'endOfLine') {
+        if (!stationTypes[readings.stations[index].stationType].bar) {
           return (
             <circle
               key={index}
@@ -279,7 +280,7 @@ function SegmentMap({
           />
         )
       })}
-      {tLabels.map(({ station, x, baseline, fontSize }) => (
+      {tLabels.map(({ station, x, baseline, fontSize, text }) => (
         <text
           key={station}
           data-testid="segment-map-t"
@@ -292,7 +293,7 @@ function SegmentMap({
           fill="currentColor"
           data-highlighted={station === highlightedStation || undefined}
         >
-          T
+          {text}
         </text>
       ))}
       {drawnLineMarkers.map(({ key, type, color, x, y, rotation }) => (

@@ -1,5 +1,6 @@
 import type { ShotType, StationType } from '../api'
 import { lengthUnit } from '../readings'
+import { stationTypes } from '../stationTypes'
 import {
   rowField,
   shotLabel,
@@ -43,17 +44,18 @@ const readingNames = {
 const blank = '–'
 
 // What the screen says of a row's state wherever it describes the row in words, in the glossary's terms: "Jump shot" for
-// a jump shot, "Open water" for a station in open water and "End of line" for an end of line, open water first when a
-// station is both, and nothing for a permanent shot or any other station.
+// a jump shot, "Open water" for a station in open water and its station type's row mark (see stationTypes), open water
+// first when a station has both, and nothing for a permanent shot or any other station.
 export function rowMarks(
   row: { type: ShotType } | { openWater: boolean; stationType: StationType },
 ): string[] {
   if ('type' in row) {
     return row.type === 'jump' ? ['Jump shot'] : []
   }
+  const typeMark = stationTypes[row.stationType].rowMark
   return [
     ...(row.openWater ? ['Open water'] : []),
-    ...(row.stationType === 'endOfLine' ? ['End of line'] : []),
+    ...(typeMark === null ? [] : [typeMark]),
   ]
 }
 
