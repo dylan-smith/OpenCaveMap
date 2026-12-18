@@ -158,7 +158,7 @@ public static class SegmentValidator
     private static ValidLineMarker ToLineMarker(LineMarkerRequest lineMarker)
     {
         return new ValidLineMarker(
-            lineMarker.Id, lineMarker.Position!.Value, lineMarker.Direction!.Value, lineMarker.Color!.Value, TrimmedNote(lineMarker.Note));
+            lineMarker.Id, lineMarker.Position!.Value, lineMarker.Direction!.Value, lineMarker.Color!.Value, FieldRules.Trimmed(lineMarker.Note));
     }
 
     // Every rule an unsurveyed line has is the contract's too, so it only needs its distance in metres and its note
@@ -171,14 +171,7 @@ public static class SegmentValidator
             LengthUnits.ToMetres(unsurveyedLine.OffsetDistance!.Value, unitSystem),
             unsurveyedLine.OffsetDirection!.Value,
             unsurveyedLine.Direction!.Value,
-            TrimmedNote(unsurveyedLine.Note));
-    }
-
-    private static string? TrimmedNote(string? text)
-    {
-        var note = text?.Trim();
-
-        return string.IsNullOrEmpty(note) ? null : note;
+            FieldRules.Trimmed(unsurveyedLine.Note));
     }
 
     // A shot can't be shorter than the depth change between its stations, compared as stored. A shot is checked only

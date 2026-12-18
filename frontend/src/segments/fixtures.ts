@@ -156,9 +156,33 @@ export function segmentWithArrow() {
   }
 }
 
+// Saved segment 3, with an unsurveyed line leaving shot 3.1 as a T halfway along it, heading north.
+export function segmentWithUnsurveyedLine() {
+  const segment = savedSegment()
+  return {
+    ...segment,
+    shots: [
+      {
+        ...segment.shots[0],
+        unsurveyedLines: [
+          {
+            id: 401,
+            position: 0.5,
+            offsetDistance: 0,
+            offsetDirection: 90,
+            direction: 0,
+            note: 'Red line',
+          },
+        ],
+      },
+      segment.shots[1],
+    ],
+  }
+}
+
 // Saved segment 3, with an unsurveyed line off shot 3.2: 3 m east of its middle, heading north-east, with the note
 // "Red line".
-export function segmentWithUnsurveyedLine() {
+export function segmentWithLineOffShot() {
   const segment = savedSegment()
   return {
     ...segment,

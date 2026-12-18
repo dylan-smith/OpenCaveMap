@@ -9,7 +9,7 @@ import {
   inMapMode,
   mockApi,
   savedSegment,
-  segmentWithUnsurveyedLine,
+  segmentWithLineOffShot,
   wideScreen,
   wouldPrompt,
 } from '../fixtures'
@@ -46,7 +46,7 @@ async function openWithUnsurveyedLine({
     wideScreen()
   }
   mockApi({
-    saved: segmentWithUnsurveyedLine(),
+    saved: segmentWithLineOffShot(),
     onReplace: (body) => {
       sent.push(body)
       return Promise.resolve(new Response(JSON.stringify(savedSegment())))

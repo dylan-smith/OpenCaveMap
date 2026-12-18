@@ -8,6 +8,7 @@ import {
 } from './placingSteps'
 import type { Placing, PlacingGuide, PlacingStart } from './placingSteps'
 import type { Point } from './stationPositions'
+import { unsurveyedLineStub } from './unsurveyedLinePlace'
 
 // A segment drawn east 100 from (100, 100), then south 100, at 10 of the drawing's units to one of the readings'.
 const points: Point[] = [
@@ -174,7 +175,7 @@ describe('placingGuide', () => {
         start: { x: 150, y: 80 },
         aim: {
           pointer: { x: 150, y: 20 },
-          end: { x: 150, y: 52 },
+          end: { x: 150, y: 80 - unsurveyedLineStub },
           direction: 0,
         },
       },
