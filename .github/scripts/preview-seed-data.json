@@ -11,7 +11,7 @@
           { "depth": 52, "note": "Tie-off at the T", "openWater": false, "stationType": "t" },
           { "depth": 54, "openWater": false, "stationType": "none" },
           { "depth": 57, "openWater": false, "stationType": "none" },
-          { "depth": 61, "note": "line arrow", "openWater": false, "stationType": "none" },
+          { "depth": 61, "note": "tie-off on a boulder", "openWater": false, "stationType": "none" },
           { "depth": 63, "openWater": false, "stationType": "none" },
           { "depth": 60, "note": "jump left", "openWater": false, "stationType": "none" },
           { "depth": 62, "openWater": false, "stationType": "none" }
@@ -119,7 +119,7 @@
           { "depth": 3.5, "note": "Primary tie-off in the basin", "openWater": true, "stationType": "endOfLine" },
           { "depth": 9, "openWater": false, "stationType": "none" },
           { "depth": 14.5, "openWater": false, "stationType": "none" },
-          { "depth": 18.5, "note": "line arrow", "openWater": false, "stationType": "none" },
+          { "depth": 18.5, "note": "tie-off on a rock spur", "openWater": false, "stationType": "none" },
           { "depth": 21, "openWater": false, "stationType": "none" },
           { "depth": 21.5, "openWater": false, "stationType": "none" }
         ],
