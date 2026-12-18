@@ -1,27 +1,19 @@
 import { useState } from 'react'
 import type { Point } from '../map/stationPositions'
-import { endOfLineToggle } from './endOfLineToggle'
 import type { EntryMode } from './entryMode'
 import { useModeChange } from './modeChange'
-import { openWaterToggle } from './openWaterToggle'
 import { mapTargetRow } from './rowFocus'
 import { stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
-import type { StationMark } from './stationMarks'
+import { stationMarkItems } from './stationMarks'
+import type { StationMark, StationMarkItem } from './stationMarks'
 
 // Where a station's menu was opened: the row of the station clicked on the segment map, and the pointer's place on the
 // page.
 export type StationMenuPlace = { row: string; at: Point }
 
-// One item of a station's menu: its wording, the mark it changes and the value choosing it sets.
-export type StationMenuItem = {
-  text: string
-  mark: StationMark
-  value: boolean
-}
-
-// What an open station's menu shows: the station's label, its items, for open water (see openWaterToggle) and under it
-// for end of line (see endOfLineToggle), and where it is anchored. Null when no menu is open, or its station has gone
+// What an open station's menu shows: the station's label, its items for its marks (see stationMarkItems), and where it
+// is anchored. Null when no menu is open, or its station has gone
 // from the draft.
 export function stationMenu(
   draft: Draft | null,
@@ -34,17 +26,10 @@ export function stationMenu(
   if (index < 0) {
     return null
   }
-  const station = draft.stations[index]
-  const openWater = openWaterToggle(station.openWater)
-  const endOfLine = endOfLineToggle(station.endOfLine)
-  const items: StationMenuItem[] = [
-    { text: openWater.text, mark: 'openWater', value: openWater.openWater },
-    { text: endOfLine.text, mark: 'endOfLine', value: endOfLine.endOfLine },
-  ]
   return {
     row: place.row,
     label: stationLabel(draft, index),
-    items,
+    items: stationMarkItems(draft.stations[index]),
     at: place.at,
   }
 }
@@ -72,7 +57,7 @@ export function useStationMenu(
         setPlace({ row, at })
       }
     },
-    chosen: (item: StationMenuItem) => {
+    chosen: (item: StationMarkItem) => {
       if (menu !== null) {
         markStation(menu.row, item.mark, item.value)
       }

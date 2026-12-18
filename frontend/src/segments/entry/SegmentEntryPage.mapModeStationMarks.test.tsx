@@ -24,7 +24,7 @@ import {
   stationAt,
   stations,
 } from '../map/fixtures'
-import { highlightedRows } from './fixtures'
+import { highlightedRows, row } from './fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -48,13 +48,15 @@ const menuItems = (menu: HTMLElement) =>
     .getAllByRole('menuitem')
     .map((item) => item.textContent)
 
+const stationMenu = () => screen.getByRole('menu', { name: 'Station 3.1' })
+
 async function clickOn(at: { clientX: number; clientY: number }) {
   const user = userEvent.setup()
   await user.pointer({ keys: '[MouseLeft]', target: mapDrawing(3), coords: at })
 }
 
-describe('marking a station as in open water from the segment map in map mode', () => {
-  it('opens a menu on a clicked station, marks it, drawing its disc at once, offers to unmark it then, and saves it so', async () => {
+describe('marking a station from its menu on the segment map in map mode', () => {
+  it('opens a menu on a clicked station, with open water above end of line, marks it in open water, drawing its disc at once, offers to unmark it then, and saves it so', async () => {
     const user = userEvent.setup()
     let replaced: unknown
     wideScreen()
@@ -83,8 +85,10 @@ describe('marking a station as in open water from the segment map in map mode', 
     expect(wouldPrompt()).toBe(true)
     await clickOn(stationAt(1))
     expect(
-      menuItems(screen.getByRole('menu', { name: 'Station 3.1' })),
-    ).toEqual(['Unmark as open water', 'Mark as end of line'])
+      within(stationMenu()).getByRole('menuitem', {
+        name: 'Unmark as open water',
+      }),
+    ).toBeInTheDocument()
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
@@ -111,17 +115,60 @@ describe('marking a station as in open water from the segment map in map mode', 
       coords: stationAt(1),
     })
 
-    const menu = screen.getByRole('menu', { name: 'Station 3.1' })
-    expect(menuItems(menu)).toEqual([
-      'Unmark as open water',
-      'Mark as end of line',
-    ])
     await user.click(
-      within(menu).getByRole('menuitem', { name: 'Unmark as open water' }),
+      within(stationMenu()).getByRole('menuitem', {
+        name: 'Unmark as open water',
+      }),
     )
 
     expect(openWaterDiscs()).toEqual([])
     expect(inMapMode()).toBe(true)
+  })
+
+  it('marks a clicked station as an end of line in the dense list at once, offers to unmark it then, keeps open water beside it, and saves both', async () => {
+    const user = userEvent.setup()
+    let replaced: unknown
+    wideScreen()
+    mockApi({
+      onReplace: (body) => {
+        replaced = body
+        return Promise.resolve(jsonResponse(savedSegment()))
+      },
+    })
+    await openSavedSegment()
+
+    await clickOn(stationAt(1))
+    await user.click(
+      within(stationMenu()).getByRole('menuitem', {
+        name: 'Mark as end of line',
+      }),
+    )
+
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(row('Station 3.1')).toHaveTextContent('End of line')
+    expect(row('Station 3.0')).not.toHaveTextContent('End of line')
+    await clickOn(stationAt(1))
+    expect(
+      within(stationMenu()).getByRole('menuitem', {
+        name: 'Unmark as end of line',
+      }),
+    ).toBeInTheDocument()
+    await user.click(
+      within(stationMenu()).getByRole('menuitem', {
+        name: 'Mark as open water',
+      }),
+    )
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+
+    expect(row('Station 3.1')).toHaveTextContent('Open water End of line')
+    await user.click(screen.getByRole('button', { name: 'Save segment' }))
+    expect(replaced).toMatchObject({
+      stations: [
+        { id: 101, openWater: false, endOfLine: false },
+        { id: 102, openWater: true, endOfLine: true },
+        { id: 103, openWater: false, endOfLine: false },
+      ],
+    })
   })
 
   it('closes the menu when a narrowed screen drops to edit mode, and doesn’t open it again back in map mode', async () => {
@@ -130,9 +177,7 @@ describe('marking a station as in open water from the segment map in map mode', 
     mockApi()
     await openSavedSegment()
     await clickOn(stationAt(1))
-    expect(
-      screen.getByRole('menu', { name: 'Station 3.1' }),
-    ).toBeInTheDocument()
+    expect(stationMenu()).toBeInTheDocument()
 
     width.resize(1000)
 
