@@ -5,6 +5,7 @@ import type { ArrowMoves } from './arrowDrag'
 import { placedArrows } from './arrowPlace'
 import type { MapLineMarker } from './arrowPlace'
 import { useBoxSize } from './boxSize'
+import { endOfLineBar } from './endOfLineBar'
 import { fitToBox } from './fitToBox'
 import type { SegmentMapTarget } from './pointerTarget'
 import ViewportButtons from './ViewportButtons'
@@ -12,7 +13,7 @@ import { useSegmentMapDrag } from './segmentMapDrag'
 import { useSegmentMapPointer } from './segmentMapPointer'
 import { useSegmentViewport } from './segmentViewport'
 import { shotDashes } from './shotStroke'
-import { stationPositions } from './stationPositions'
+import { shotDrawn, stationPositions } from './stationPositions'
 import type { Point, SegmentReadings } from './stationPositions'
 
 const stationRadius = 5
@@ -32,13 +33,19 @@ const highlightedShotWidth = 5
 const openWaterRadius = stationRadius * 3
 const openWaterColor = '#9fd4f5'
 
+// An end-of-line station is a bar across its shot in place of its dot (see endOfLineBar), longer than the dot is wide and
+// thicker than the shot, so it reads as the line stopping there. Highlighted, it is longer and thicker, as a dot is.
+const endOfLineBarSize = { length: 16, width: 3 }
+const highlightedEndOfLineBar = { length: 24, width: 5 }
+
 // An arrowhead pointing east, centred on its place, in the drawing's units.
 const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 
 // A segment map: the segment seen from above with north up, a dot for each station that can be placed and a line for
-// each shot between them, dashed for a jump shot, fitted to the box. A station in open water has a disc behind its dot,
-// under the shots and the dots. With a label it is an image of that name. Without
-// one it is hidden from assistive technology, as a thumbnail beside text that already names the segment would be.
+// each shot between them, dashed for a jump shot, fitted to the box. An end-of-line station is a bar across its shot in
+// place of its dot. A station in open water has a disc behind its dot or bar, under the shots and the stations. With a
+// label it is an image of that name. Without one it is hidden from assistive technology, as a thumbnail beside text that
+// already names the segment would be.
 // lineMarkers are drawn over the stations, each as an arrowhead on its shot in its color (see placedArrows), and one on
 // a shot that isn't drawn isn't drawn either. width and height are the drawing's own units, which set its shape: it
 // fills the width it is given. With fill it fills its container's width and height instead, and takes its shape from
@@ -110,7 +117,7 @@ function SegmentMap({
     boxRef,
   )
   const shotEnds =
-    highlightedShot !== null && highlightedShot + 1 < points.length
+    highlightedShot !== null && shotDrawn(points, highlightedShot)
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
   const arrows = placedArrows(points, readings.shots, lineMarkers)
@@ -177,21 +184,41 @@ function SegmentMap({
           />
         )
       })}
-      {points.map((point, index) => (
-        <circle
-          key={index}
-          data-testid="segment-map-station"
-          cx={point.x}
-          cy={point.y}
-          r={
-            index === highlightedStation
-              ? highlightedStationRadius
-              : stationRadius
-          }
-          fill="currentColor"
-          data-highlighted={index === highlightedStation || undefined}
-        />
-      ))}
+      {points.map((point, index) => {
+        const highlighted = index === highlightedStation
+        if (!readings.stations[index].endOfLine) {
+          return (
+            <circle
+              key={index}
+              data-testid="segment-map-station"
+              cx={point.x}
+              cy={point.y}
+              r={highlighted ? highlightedStationRadius : stationRadius}
+              fill="currentColor"
+              data-highlighted={highlighted || undefined}
+            />
+          )
+        }
+        const { length, width } = highlighted
+          ? highlightedEndOfLineBar
+          : endOfLineBarSize
+        const { from, to } = endOfLineBar(points, readings.shots, index, length)
+        return (
+          <line
+            key={index}
+            data-testid="segment-map-station"
+            data-end-of-line
+            x1={from.x}
+            y1={from.y}
+            x2={to.x}
+            y2={to.y}
+            stroke="currentColor"
+            strokeWidth={width}
+            strokeLinecap="butt"
+            data-highlighted={highlighted || undefined}
+          />
+        )
+      })}
       {arrows.map(({ key, x, y, rotation, color }) => (
         <path
           key={key}
