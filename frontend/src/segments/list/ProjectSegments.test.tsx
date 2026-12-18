@@ -43,14 +43,19 @@ describe('project page segments', () => {
     expect(items[0]).toHaveTextContent('2026-11-21 · 4 stations · 15.5 m')
   })
 
-  it('draws each segment’s map in its row’s link, with its open water, hidden from assistive technology and with no zoom buttons', async () => {
+  it('draws each segment’s map in its row’s link, with its open water and its end of line, hidden from assistive technology and with no zoom buttons', async () => {
     mockApi()
 
     renderAt('/projects/7')
 
     const list = await screen.findByRole('list', { name: 'Segments' })
     const row = within(list).getByRole('link', { name: /Segment 3/ })
-    expect(within(row).getAllByTestId('segment-map-station')).toHaveLength(4)
+    // A dot for each station, but a bar for the end of line.
+    expect(
+      within(row)
+        .getAllByTestId('segment-map-station')
+        .map((station) => station.tagName),
+    ).toEqual(['circle', 'circle', 'circle', 'line'])
     expect(within(row).getAllByTestId('segment-map-open-water')).toHaveLength(1)
     expect(within(row).queryByRole('img')).not.toBeInTheDocument()
     expect(
