@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Segment } from '../api'
-import { outline, savedSegment } from './draftFixtures'
+import { draftSegment, outline } from './fixtures'
 import {
   changeShot,
   changeShotType,
@@ -43,7 +43,7 @@ function blankSegment(): Segment {
 
 describe('toDraft and toRequest', () => {
   it('shows a saved depth and distance rounded, an azimuth as it comes, and a missing value as blank', () => {
-    const draft = toDraft(savedSegment())
+    const draft = toDraft(draftSegment())
     const blank = toDraft(blankSegment())
 
     expect(draft.stations.map((station) => station.depth)).toEqual([
@@ -67,18 +67,18 @@ describe('toDraft and toRequest', () => {
   // Today is 2026-12-09. Only a new segment, which has no id yet, starts on it.
   it.each([
     ['a new segment', '2026-12-09', blankSegment()],
-    ['a saved segment', '2026-11-21', savedSegment()],
+    ['a saved segment', '2026-11-21', draftSegment()],
     [
       'a saved segment with no survey date',
       '',
-      { ...savedSegment(), surveyDate: null },
+      { ...draftSegment(), surveyDate: null },
     ],
   ])('starts %s on survey date "%s"', (_, surveyDate, segment) => {
     expect(toDraft(segment, '2026-12-09').surveyDate).toBe(surveyDate)
   })
 
   it('sends a saved segment back exactly as the API sent it when nothing was changed', () => {
-    expect(toRequest(toDraft(savedSegment()))).toEqual({
+    expect(toRequest(toDraft(draftSegment()))).toEqual({
       surveyDate: '2026-11-21',
       name: 'Side passage',
       note: 'Silty',
@@ -120,7 +120,7 @@ describe('toDraft and toRequest', () => {
   })
 
   it('sends a blank survey date as missing', () => {
-    const draft = { ...toDraft(savedSegment()), surveyDate: '' }
+    const draft = { ...toDraft(draftSegment()), surveyDate: '' }
 
     expect(toRequest(draft).surveyDate).toBeNull()
   })
@@ -192,7 +192,7 @@ describe('toDraft and toRequest', () => {
   ] as const)(
     'sends a saved %s length of %d, typed as %j, as %j',
     (unitSystem, saved, text, sent) => {
-      const segment = savedSegment(unitSystem)
+      const segment = draftSegment(unitSystem)
       segment.stations[0].depth = saved
       segment.shots[0].distance = saved
       const draft = toDraft(segment)
@@ -209,7 +209,7 @@ describe('toDraft and toRequest', () => {
 
 describe('draftReadings', () => {
   it("carries each shot's type and each station's open water to the readings the segment map is drawn from", () => {
-    const readings = draftReadings(toDraft(savedSegment()))
+    const readings = draftReadings(toDraft(draftSegment()))
 
     expect(readings.shots.map((shot) => shot.type)).toEqual([
       'jump',
@@ -225,7 +225,7 @@ describe('draftReadings', () => {
 
 describe('changing a row', () => {
   it('changes only the station with the key', () => {
-    const draft = toDraft(savedSegment())
+    const draft = toDraft(draftSegment())
 
     const changed = changeStation(draft, draft.stations[1].key, {
       depth: '9',
@@ -248,7 +248,7 @@ describe('changing a row', () => {
   ])(
     'changes only the shot with the key, for %j, leaving it as %j',
     (changes, outlined) => {
-      const draft = toDraft(savedSegment())
+      const draft = toDraft(draftSegment())
       draft.shots = draft.shots.map((shot) => ({ ...shot, review: true }))
 
       const changed = changeShot(draft, draft.shots[0].key, changes)
@@ -270,7 +270,7 @@ describe('changeShotType', () => {
     ],
     ['shot 3.2 to jump', 1, 'jump' as const, ['jump', 'jump']],
   ])('changes %s, and no other shot', (_, index, type, types) => {
-    const draft = toDraft(savedSegment())
+    const draft = toDraft(draftSegment())
 
     const changed = changeShotType(draft, draft.shots[index].key, type)
 
@@ -281,7 +281,7 @@ describe('changeShotType', () => {
     ['shot 3.1, already a jump shot', 0, 'jump' as const],
     ['shot 3.2, already a permanent shot', 1, 'permanent' as const],
   ])('leaves the draft as it was for %s', (_, index, type) => {
-    const draft = toDraft(savedSegment())
+    const draft = toDraft(draftSegment())
 
     expect(changeShotType(draft, draft.shots[index].key, type)).toBe(draft)
   })
@@ -293,7 +293,7 @@ describe('markOpenWater', () => {
     ['marks station 3.0', 0, true, [true, true, false]],
     ['unmarks station 3.1', 1, false, [false, false, false]],
   ])('%s, and no other station', (_, index, openWater, marks) => {
-    const draft = toDraft(savedSegment())
+    const draft = toDraft(draftSegment())
 
     const changed = markOpenWater(draft, draft.stations[index].key, openWater)
 
@@ -304,7 +304,7 @@ describe('markOpenWater', () => {
     ['station 3.1, already in open water', 1, true],
     ['station 3.2, already not in open water', 2, false],
   ])('leaves the draft as it was for %s', (_, index, openWater) => {
-    const draft = toDraft(savedSegment())
+    const draft = toDraft(draftSegment())
 
     expect(markOpenWater(draft, draft.stations[index].key, openWater)).toBe(
       draft,
@@ -326,7 +326,7 @@ describe('readingOrder', () => {
     ],
     [
       'three stations',
-      toDraft(savedSegment()),
+      toDraft(draftSegment()),
       ({ stations: [s0, s1, s2], shots: [a, b] }: Draft) => [
         rowField(s0.key, 'depth'),
         rowField(a.key, 'distance'),

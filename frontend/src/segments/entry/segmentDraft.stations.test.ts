@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { outline, savedSegment } from './draftFixtures'
+import { draftSegment, outline } from './fixtures'
 import {
   appendShotAndStation,
   changeShot,
@@ -23,7 +23,7 @@ describe('inserting and removing stations', () => {
   ])(
     'inserts after station %d, flagging the shot that now leaves the new station',
     (index, stations, shots) => {
-      const draft = toDraft(savedSegment())
+      const draft = toDraft(draftSegment())
 
       const inserted = insertStationAfter(
         draft,
@@ -43,7 +43,7 @@ describe('inserting and removing stations', () => {
   ])(
     'removes station %d with its shot, flagging the shot that now leaves the station before it',
     (index, stations, shots, removedShot) => {
-      const draft = toDraft(savedSegment())
+      const draft = toDraft(draftSegment())
 
       expect(shotRemovedWith(draft, index)?.note).toBe(removedShot)
       expect(outline(removeStationAt(draft, index))).toEqual({
@@ -60,7 +60,7 @@ describe('inserting and removing stations', () => {
   ])(
     'after removing station %d, moves to the depth of the station that was %d',
     (index, focused) => {
-      const draft = toDraft(savedSegment())
+      const draft = toDraft(draftSegment())
 
       expect(focusAfterRemoving(draft, index)).toBe(
         rowField(draft.stations[focused].key, 'depth'),
@@ -97,7 +97,7 @@ describe('inserting and removing stations', () => {
       ['jump'],
     ],
   ])('gives the shots these types after %s', (_, change, types) => {
-    const changed = change(toDraft(savedSegment()))
+    const changed = change(toDraft(draftSegment()))
 
     expect(changed.shots.map((shot) => shot.type)).toEqual(types)
   })
@@ -128,7 +128,7 @@ describe('inserting and removing stations', () => {
   ])(
     'gives the stations these open water marks after %s',
     (_, change, marks) => {
-      const changed = change(toDraft(savedSegment()))
+      const changed = change(toDraft(draftSegment()))
 
       expect(changed.stations.map((station) => station.openWater)).toEqual(
         marks,
@@ -169,7 +169,7 @@ describe('inserting and removing stations', () => {
   ])(
     "keeps each shot's line markers and unsurveyed lines on it after %s",
     (_, change, notes) => {
-      const segment = savedSegment()
+      const segment = draftSegment()
       segment.shots[1].unsurveyedLines = [
         {
           id: 401,
@@ -196,7 +196,7 @@ describe('inserting and removing stations', () => {
   )
 
   it('appends a shot and station at the end', () => {
-    const draft = toDraft(savedSegment())
+    const draft = toDraft(draftSegment())
 
     const appended = appendShotAndStation(
       draft,

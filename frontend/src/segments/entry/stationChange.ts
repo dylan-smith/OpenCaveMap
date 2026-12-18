@@ -15,33 +15,43 @@ export type StationChange = {
 
 const flagged = 'It will be flagged so you can check its distance and azimuth.'
 
-// Arrows stay on their shot's row (see DraftShot), so they go with a shot that is removed, and stay on one that is
-// re-routed, at the same fraction along its new course. A shot with none adds no words.
-// The words for the arrows on the shot at this index, or null when it has none: what they are called as a sentence's
-// subject, and the pronoun for them.
-function arrowsOn(draft: Draft, index: number) {
-  const count = draft.shots[index].lineMarkers.length
-  const shot = shotLabel(draft, index)
+// A shot's arrows and unsurveyed lines stay on its row (see DraftShot), so they go with a shot that is removed, and
+// stay on one that is re-routed, at the same fraction along its new course. A shot with none adds no words.
+// What this many of them on a shot are called as a sentence's subject, such as "The 2 arrows on Shot 3.1", or null
+// when there are none.
+function countedSubject(
+  count: number,
+  one: string,
+  many: string,
+  onShot: string,
+) {
   if (count === 0) {
     return null
   }
-  return count === 1
-    ? { subject: `The arrow on ${shot}`, pronoun: 'it' }
-    : { subject: `The ${count} arrows on ${shot}`, pronoun: 'them' }
+  return count === 1 ? `The ${one} ${onShot}` : `The ${count} ${many} ${onShot}`
 }
 
-// Unsurveyed lines are held on their shot's row as arrows are, so they too go with a shot that is removed, and stay
-// on one that is re-routed. The words for those off the shot at this index, as a sentence's subject, or null when it
-// has none.
+// The words for the arrows on the shot at this index, or null when it has none: their subject, and their pronoun.
+function arrowsOn(draft: Draft, index: number) {
+  const count = draft.shots[index].lineMarkers.length
+  const subject = countedSubject(
+    count,
+    'arrow',
+    'arrows',
+    `on ${shotLabel(draft, index)}`,
+  )
+  return subject === null
+    ? null
+    : { subject, pronoun: count === 1 ? 'it' : 'them' }
+}
+
 function unsurveyedLinesOff(draft: Draft, index: number) {
-  const count = draft.shots[index].unsurveyedLines.length
-  const shot = shotLabel(draft, index)
-  if (count === 0) {
-    return null
-  }
-  return count === 1
-    ? `The unsurveyed line off ${shot}`
-    : `The ${count} unsurveyed lines off ${shot}`
+  return countedSubject(
+    draft.shots[index].unsurveyedLines.length,
+    'unsurveyed line',
+    'unsurveyed lines',
+    `off ${shotLabel(draft, index)}`,
+  )
 }
 
 // What goes with the shot at this index besides the shot itself: its arrows, then its unsurveyed lines.
