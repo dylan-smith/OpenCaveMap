@@ -1,4 +1,5 @@
 import type { UnsurveyedLine, UnsurveyedLineRequest } from '../api'
+import type { PlacedUnsurveyedLine } from '../map/placingSteps'
 import type { MapUnsurveyedLine } from '../map/unsurveyedLinePlace'
 import type { Draft } from './segmentDraft'
 
@@ -45,6 +46,26 @@ export function unsurveyedLinesToSend(
       note,
     }),
   )
+}
+
+// Adds an unsurveyed line placed on the segment map to the shot at its position along the segment, after the others
+// there, new and with no note. A shot the draft doesn't have leaves the draft as it was.
+export function addUnsurveyedLine(
+  draft: Draft,
+  { shot, ...placed }: PlacedUnsurveyedLine,
+): Draft {
+  if (draft.shots[shot] === undefined) {
+    return draft
+  }
+  const line = { ...placed, key: nextUnsurveyedLineKey(), id: null, note: '' }
+  return {
+    ...draft,
+    shots: draft.shots.map((row, index) =>
+      index === shot
+        ? { ...row, unsurveyedLines: [...row.unsurveyedLines, line] }
+        : row,
+    ),
+  }
 }
 
 // The unsurveyed lines the segment map draws, each with the position along the segment of the shot it is off, shot by

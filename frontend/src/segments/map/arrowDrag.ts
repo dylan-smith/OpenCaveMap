@@ -1,8 +1,8 @@
 import { dragDown, dragGesture } from './drag'
 import type { DragGesture, DragPress } from './drag'
+import { nearestPoint } from './nearestPoint'
 import { pointerTarget } from './pointerTarget'
 import type { ArrowAt } from './pointerTarget'
-import { distanceToShot, shotFraction } from './shotFraction'
 import type { Point } from './stationPositions'
 
 // Where a dragged arrow goes: shot, the shot's index along the segment counting from 0, and position, the fraction along
@@ -29,23 +29,12 @@ export type ArrowGrab = { arrow: string; start: ArrowStart; offset: Point }
 // A press on the drawing (see DragPress), with the arrow it drags, or null for one that pans and zooms.
 export type ArrowPress = DragPress & { grab: ArrowGrab | null }
 
-// Where an arrow dragged to a point goes, given where each station is drawn, both in the drawing's units: onto the
-// drawn shot nearest the point, the first of equals, at the fraction of it nearest the point. So near a station two
-// shots share, the arrow is on whichever of them the point is nearer. Null where no shot is drawn.
+// Where an arrow dragged to a point goes, given where each station is drawn, both in the drawing's units: the point on
+// the surveyed line nearest it (see nearestPoint). So near a station two shots share, the arrow is on whichever of them
+// the point is nearer. Null where no shot is drawn.
 export function arrowDrop(point: Point, points: Point[]): ArrowDrop | null {
-  let shot: number | null = null
-  let shotDistance = Infinity
-  for (const [index, to] of points.slice(1).entries()) {
-    const away = distanceToShot(point, points[index], to)
-    if (away < shotDistance) {
-      shot = index
-      shotDistance = away
-    }
-  }
-  if (shot === null) {
-    return null
-  }
-  return { shot, position: shotFraction(point, points[shot], points[shot + 1]) }
+  const nearest = nearestPoint(point, points)
+  return nearest && { shot: nearest.shot, position: nearest.position }
 }
 
 // The arrow a press takes, given where the pointer is, in the drawing's units, or null for a drawing that isn't shown,

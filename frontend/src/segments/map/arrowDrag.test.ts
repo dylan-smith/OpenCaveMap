@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
-  arrowDrop,
   grabbedArrow,
   pressDown,
   pressMove,
   pressPutBack,
 } from './arrowDrag'
 import type {
-  ArrowDrop,
   ArrowGrab,
   ArrowPress,
   DraggableArrow,
@@ -21,67 +19,6 @@ const points: Point[] = [
   { x: 200, y: 200 },
   { x: 200, y: 200 },
 ]
-
-describe('arrowDrop', () => {
-  it.each<[string, Point, Point[], ArrowDrop | null]>([
-    [
-      'a quarter along the first shot',
-      { x: 125, y: 100 },
-      points,
-      { shot: 0, position: 0.25 },
-    ],
-    [
-      'beside the second shot, most of the way along it',
-      { x: 190, y: 160 },
-      points,
-      { shot: 1, position: 0.6 },
-    ],
-    [
-      'where it is dropped close to a station, not at the station',
-      { x: 108, y: 105 },
-      points,
-      { shot: 0, position: 0.08 },
-    ],
-    [
-      'beyond the end of the segment, at its first station',
-      { x: 40, y: 90 },
-      points,
-      { shot: 0, position: 0 },
-    ],
-    [
-      'near a station two shots share, on the first shot, which the point is nearer',
-      { x: 195, y: 103 },
-      points,
-      { shot: 0, position: 0.95 },
-    ],
-    [
-      'near a station two shots share, on the second shot, which the point is nearer',
-      { x: 197, y: 106 },
-      points,
-      { shot: 1, position: 0.06 },
-    ],
-    [
-      'beyond a station two shots end at, on the first of them',
-      { x: 260, y: 260 },
-      points,
-      { shot: 1, position: 1 },
-    ],
-    [
-      'on a shot of no length, at its station',
-      { x: 260, y: 260 },
-      [points[2], points[3]],
-      { shot: 0, position: 0 },
-    ],
-    ['nowhere, with no shot drawn', { x: 100, y: 100 }, [points[0]], null],
-  ])('drops the arrow %s', (_, point, drawn, expected) => {
-    const drop = arrowDrop(point, drawn)
-
-    // To a thousandth, as the fraction is worked out in floating point.
-    expect(
-      drop && { ...drop, position: Math.round(drop.position * 1000) / 1000 },
-    ).toEqual(expected)
-  })
-})
 
 // An arrow halfway along the first shot, first on it.
 const start = { shot: 0, position: 0.5, order: 0 }

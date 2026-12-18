@@ -1,10 +1,12 @@
 import Box from '@mui/material/Box'
 import SegmentMap from '../map/SegmentMap'
 import type { ArrowMoves } from '../map/arrowDrag'
+import type { PlacedUnsurveyedLine } from '../map/placingSteps'
 import ArrowPanel from './ArrowPanel'
 import type { ArrowPanelState } from './arrowPanelState'
 import DenseReadings from './DenseReadings'
 import { draftLineMarkers } from './lineMarkerDraft'
+import { placingGuideText } from './placingGuideText'
 import type { RowFocus } from './rowFocus'
 import SegmentButtons from './SegmentButtons'
 import { draftReadings } from './segmentDraft'
@@ -21,7 +23,8 @@ import { draftUnsurveyedLines } from './unsurveyedLineDraft'
 // there, one on a station opens the station's menu there (see useStationMenu), which marks it as in open water, and one
 // on an arrow opens the arrow's panel there (see useArrowPanel), as adding one does. One on empty space does nothing. A
 // drag that starts on an arrow moves it, onto another shot if that is nearer, through arrowMoves, and one that starts
-// elsewhere pans. An arrow wins the pointer over the station or shot under it. The buttons are outside
+// elsewhere pans. An arrow wins the pointer over the station or shot under it. The segment map's "Add unsurveyed line"
+// button places one by eye, adding it to the draft through onUnsurveyedLinePlaced. The buttons are outside
 // the dense list, so a click on them doesn't switch to edit mode. onDelete is null for a segment that isn't saved yet.
 // Pointing at a station or shot on the dense list or the segment map highlights it on both (see useRowFocus), as
 // pointing at an arrow highlights its shot, and one pointed at on the segment map is worded beside the pointer. The
@@ -34,6 +37,7 @@ function MapMode({
   stationMenu,
   arrowPanel,
   arrowMoves,
+  onUnsurveyedLinePlaced,
   saving,
   deleting,
   saveError,
@@ -48,6 +52,7 @@ function MapMode({
   stationMenu: StationMenuState
   arrowPanel: ArrowPanelState
   arrowMoves: ArrowMoves
+  onUnsurveyedLinePlaced: (line: PlacedUnsurveyedLine) => void
   saving: boolean
   deleting: boolean
   saveError: string
@@ -116,6 +121,10 @@ function MapMode({
           onShotClick={shotMenu.shotClicked}
           onArrowClick={arrowPanel.opened}
           arrowMoves={arrowMoves}
+          unsurveyedLinePlacing={{
+            placed: onUnsurveyedLinePlaced,
+            guideText: (guide) => placingGuideText(guide, draft.unitSystem),
+          }}
           zoomable
         />
         <ShotMenu

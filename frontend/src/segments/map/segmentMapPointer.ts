@@ -14,6 +14,7 @@ import type { SegmentMapTarget } from './pointerTarget'
 import type { SegmentMapDrag } from './segmentMapDrag'
 import { shotFraction } from './shotFraction'
 import type { Point } from './stationPositions'
+import type { PlacingPointer } from './unsurveyedLinePlacing'
 
 // Where a pointer that hovers rests on the drawing, in pixels on the page, while it is over it and not dragging.
 type Resting = { element: SVGSVGElement; at: Point }
@@ -38,7 +39,8 @@ export type SegmentMapPointerCallbacks = {
 // clickedTarget): onArrowClick reports one on an arrow, and onStationClick one on a station, each with where on the page
 // the pointer was, and onShotClick one on a shot, with where the pointer was and the fraction along the shot nearest it
 // (see shotFraction). A touch reports them too, though it doesn't hover. With no callbacks and no drag the drawing gets
-// no handlers.
+// no handlers. While an unsurveyed line is being placed, given placing, the pointer places it instead (see
+// PlacingPointer), reporting the shot placing highlights as hover, and nothing pans or is clicked.
 export function useSegmentMapPointer(
   points: Point[],
   arrows: DraggableArrow[],
@@ -51,12 +53,22 @@ export function useSegmentMapPointer(
     onShotClick,
     onArrowClick,
   }: SegmentMapPointerCallbacks,
+  placing: PlacingPointer | null = null,
 ) {
   const current = useRef<SegmentMapTarget | undefined>(undefined)
   const resting = useRef<Resting | null>(null)
   // Whether the gesture the next click ends has dragged the drawing. Only a pointer that starts a new gesture clears it,
   // so a finger the drag leaves out doesn't turn the end of a drag into a click.
   const dragged = useRef(false)
+  // The finger that is placing an unsurveyed line, from its press to its lift, or null.
+  const placingFinger = useRef<number | null>(null)
+  const isPlacing = placing !== null
+
+  useEffect(() => {
+    if (!isPlacing) {
+      placingFinger.current = null
+    }
+  }, [isPlacing])
 
   function report(target: SegmentMapTarget | undefined) {
     if (sameTarget(target, current.current)) {
@@ -76,7 +88,12 @@ export function useSegmentMapPointer(
 
   function targetAt(resting: Resting) {
     const pointer = pointerAt(resting)
-    return pointer === null ? undefined : pointerTarget(pointer, points, arrows)
+    if (pointer === null) {
+      return undefined
+    }
+    return placing
+      ? placing.target(pointer)
+      : pointerTarget(pointer, points, arrows)
   }
 
   function reportAt(resting: Resting) {
@@ -89,6 +106,66 @@ export function useSegmentMapPointer(
       reportAt(resting.current)
     }
   })
+
+  // While placing, a mouse or pen places with its moves and a click, and a finger with a press, its slide and its lift.
+  // A second finger is left out. A finger's lift places, so the click that follows it, then or once placing has ended,
+  // picks nothing. Pressed or not, nothing pans.
+  if (placing) {
+    const moveTo = (pointer: Point | null) => {
+      placing.move(pointer)
+      report(pointer === null ? undefined : placing.target(pointer))
+    }
+    const at = (event: MouseEvent<SVGSVGElement>) =>
+      pointerAt({ element: event.currentTarget, at: pagePoint(event) })
+    return {
+      onPointerDown: (event: PointerEvent<SVGSVGElement>) => {
+        dragged.current = !hovers(event.pointerType)
+        if (hovers(event.pointerType) || placingFinger.current !== null) {
+          return
+        }
+        placingFinger.current = event.pointerId
+        moveTo(at(event))
+      },
+      onPointerMove: (event: PointerEvent<SVGSVGElement>) => {
+        if (hovers(event.pointerType)) {
+          resting.current = {
+            element: event.currentTarget,
+            at: pagePoint(event),
+          }
+        } else if (placingFinger.current !== event.pointerId) {
+          return
+        }
+        moveTo(at(event))
+      },
+      onPointerUp: (event: PointerEvent<SVGSVGElement>) => {
+        if (placingFinger.current !== event.pointerId) {
+          return
+        }
+        placingFinger.current = null
+        const pointer = at(event)
+        if (pointer !== null) {
+          placing.commit(pointer)
+        }
+        report(undefined)
+      },
+      onPointerCancel: (event: PointerEvent<SVGSVGElement>) => {
+        if (placingFinger.current === event.pointerId) {
+          placingFinger.current = null
+          moveTo(null)
+        }
+      },
+      onPointerLeave: () => {
+        resting.current = null
+        moveTo(null)
+      },
+      onClick: (event: MouseEvent<SVGSVGElement>) => {
+        const pointer = at(event)
+        if (!dragged.current && pointer !== null) {
+          placing.commit(pointer)
+        }
+      },
+    }
+  }
 
   const clicks =
     onStationClick !== undefined ||

@@ -16,7 +16,10 @@ import { stationPositions } from './stationPositions'
 import type { Point, SegmentReadings } from './stationPositions'
 import { drawingScale, placedUnsurveyedLines } from './unsurveyedLinePlace'
 import type { MapUnsurveyedLine } from './unsurveyedLinePlace'
+import { useUnsurveyedLinePlacing } from './unsurveyedLinePlacing'
+import type { UnsurveyedLinePlacingProps } from './unsurveyedLinePlacing'
 import UnsurveyedLineStubs from './UnsurveyedLineStubs'
+import PlacingGuideMarks from './PlacingGuideMarks'
 
 const stationRadius = 5
 const shotWidth = 2
@@ -62,7 +65,9 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // zoomed, with buttons in its corner outside the drawing and with the wheel over it (see useSegmentViewport): the
 // stations spread apart while what is drawn, arrows included, and the hover areas, keep their size. Zoomed, it pans
 // with a drag that doesn't start on an arrow (see useSegmentMapDrag), under a grab cursor. A touch on it is its own and
-// never scrolls the page: one finger pans it, or drags an arrow it lands on, and two pan and zoom it.
+// never scrolls the page: one finger pans it, or drags an arrow it lands on, and two pan and zoom it. With
+// unsurveyedLinePlacing and zoomable, an "Add unsurveyed line" button above the zoom buttons places one by eye (see
+// useUnsurveyedLinePlacing), showing its guide on the drawing in place of the tooltip, and nothing pans meanwhile.
 function SegmentMap({
   readings,
   lineMarkers = [],
@@ -80,6 +85,7 @@ function SegmentMap({
   onShotClick,
   onArrowClick,
   arrowMoves,
+  unsurveyedLinePlacing,
   zoomable = false,
 }: {
   readings: SegmentReadings
@@ -98,6 +104,7 @@ function SegmentMap({
   onShotClick?: (shot: number, at: Point, fraction: number) => void
   onArrowClick?: (arrow: string, at: Point) => void
   arrowMoves?: ArrowMoves
+  unsurveyedLinePlacing?: UnsurveyedLinePlacingProps
   zoomable?: boolean
 }) {
   const { ref: boxRef, size: boxSize } = useBoxSize<HTMLDivElement>(fill)
@@ -122,10 +129,12 @@ function SegmentMap({
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
   const arrows = placedArrows(points, readings.shots, lineMarkers)
-  const stubs = placedUnsurveyedLines(
+  const scale = drawingScale(positions, points)
+  const stubs = placedUnsurveyedLines(points, scale, unsurveyedLines)
+  const placing = useUnsurveyedLinePlacing(
     points,
-    drawingScale(positions, points),
-    unsurveyedLines,
+    scale,
+    controls === null ? undefined : unsurveyedLinePlacing,
   )
   const drag = useSegmentMapDrag(
     gestures,
@@ -139,7 +148,9 @@ function SegmentMap({
     { width, height },
     drag,
     { onHover, onHoverEnd, onStationClick, onShotClick, onArrowClick },
+    placing?.pointer,
   )
+  const cursor = placing?.pointer ? 'crosshair' : drag?.cursor
 
   const drawing = (
     <svg
@@ -151,7 +162,7 @@ function SegmentMap({
         ? { 'aria-hidden': true }
         : { role: 'img', 'aria-label': label })}
       {...(drag && {
-        style: { cursor: drag.cursor, userSelect: 'none', touchAction: 'none' },
+        style: { cursor, userSelect: 'none', touchAction: 'none' },
       })}
       {...pointer}
     >
@@ -232,6 +243,9 @@ function SegmentMap({
           strokeWidth={2}
         />
       ))}
+      {placing?.guide && (
+        <PlacingGuideMarks guide={placing.guide} text={placing.guideText} />
+      )}
     </svg>
   )
 
@@ -253,7 +267,7 @@ function SegmentMap({
         // Shown and hidden by the hover the segment map reports, not by the tooltip's own listeners.
         <Tooltip
           title={tooltip ?? ''}
-          open={tooltip !== undefined}
+          open={tooltip !== undefined && !placing?.pointer}
           followCursor
           disableHoverListener
           disableFocusListener
@@ -266,7 +280,9 @@ function SegmentMap({
           {drawing}
         </Tooltip>
       )}
-      {controls !== null && <ViewportButtons controls={controls} />}
+      {controls !== null && (
+        <ViewportButtons controls={controls} placing={placing?.button} />
+      )}
     </Box>
   )
 }

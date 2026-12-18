@@ -26,6 +26,12 @@ function compassStep(degrees: number, length: number): Point {
   return { x: length * Math.sin(radians), y: -length * Math.cos(radians) }
 }
 
+// Where the far end of a stub from a start in a compass direction is drawn.
+export function stubEnd(start: Point, direction: number): Point {
+  const stub = compassStep(direction, unsurveyedLineStub)
+  return { x: start.x + stub.x, y: start.y + stub.y }
+}
+
 // Where an unsurveyed line is drawn off the shot drawn from one point to another: its start is offsetDistance from the
 // point its position names on the shot, in its offset direction, and its stub runs from there in its direction. scale
 // is how many of the drawing's units one of the readings' is (see drawingScale). Only the point on the shot depends on
@@ -39,8 +45,7 @@ export function unsurveyedLinePlace(
   const point = pointAlong(from, to, line.position)
   const offset = compassStep(line.offsetDirection, line.offsetDistance * scale)
   const start = { x: point.x + offset.x, y: point.y + offset.y }
-  const stub = compassStep(line.direction, unsurveyedLineStub)
-  return { start, end: { x: start.x + stub.x, y: start.y + stub.y } }
+  return { start, end: stubEnd(start, line.direction) }
 }
 
 // How many of the drawing's units one of the readings' is, from where the stations lie seen from above (see
