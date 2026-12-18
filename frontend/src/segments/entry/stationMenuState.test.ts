@@ -40,8 +40,10 @@ describe('stationMenu', () => {
       {
         row: first,
         label: 'Station 3.0',
-        openWater: { text: 'Mark as open water', openWater: true },
-        endOfLine: { text: 'Mark as end of line', endOfLine: true },
+        items: [
+          { text: 'Mark as open water', mark: 'openWater', value: true },
+          { text: 'Mark as end of line', mark: 'endOfLine', value: true },
+        ],
         at,
       },
     ],
@@ -52,8 +54,10 @@ describe('stationMenu', () => {
       {
         row: second,
         label: 'Station 3.1',
-        openWater: { text: 'Unmark as open water', openWater: false },
-        endOfLine: { text: 'Unmark as end of line', endOfLine: false },
+        items: [
+          { text: 'Unmark as open water', mark: 'openWater', value: false },
+          { text: 'Unmark as end of line', mark: 'endOfLine', value: false },
+        ],
         at,
       },
     ],
