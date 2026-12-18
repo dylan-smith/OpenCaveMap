@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { highlightedRow, mapHighlight, mapTargetRow } from './rowFocus'
+import {
+  highlightedRow,
+  mapHighlight,
+  mapTargetRow,
+  mapTargetText,
+} from './rowFocus'
 import { toDraft } from './segmentDraft'
 
-// Three stations and the two shots between them, the second with an arrow. Row keys come from a counter, so the table
-// names rows by position.
+// Three stations and the two shots between them, the second with an arrow and an unsurveyed line. Row keys come from a
+// counter, so the table names rows by position.
 const draft = toDraft({
   id: 12,
   number: 3,
@@ -32,7 +37,16 @@ const draft = toDraft({
       azimuth: 350,
       type: 'permanent',
       note: null,
-      unsurveyedLines: [],
+      unsurveyedLines: [
+        {
+          id: 401,
+          position: 0.5,
+          offsetDistance: 3,
+          offsetDirection: 90,
+          direction: 45,
+          note: null,
+        },
+      ],
       lineMarkers: [
         {
           id: 301,
@@ -77,8 +91,37 @@ describe('mapTargetRow', () => {
       { lineMarker: 'line-marker-removed' },
       null,
     ],
+    [
+      'the shot an unsurveyed line is off',
+      { unsurveyedLine: draft.shots[1].unsurveyedLines[0].key },
+      draft.shots[1].key,
+    ],
+    [
+      'an unsurveyed line the draft hasn’t got',
+      { unsurveyedLine: 'unsurveyed-line-removed' },
+      null,
+    ],
   ])('finds the row of %s', (_, target, expected) => {
     expect(mapTargetRow(draft, target)).toBe(expected)
+  })
+})
+
+describe('mapTargetText', () => {
+  // Each is worded in full by its own wording's tests (see rowText, lineMarkerText and unsurveyedLineText).
+  it.each([
+    ['a shot by its row', { shot: 1 }, 'Shot 3.2 · 8 m · 350°'],
+    [
+      'a line marker by itself',
+      { lineMarker: draft.shots[1].lineMarkers[0].key },
+      'White arrow · Shot 3.2 · Points towards Station 3.2',
+    ],
+    [
+      'an unsurveyed line by itself',
+      { unsurveyedLine: draft.shots[1].unsurveyedLines[0].key },
+      'Unsurveyed line · 3 m off Shot 3.2 · heading 45°',
+    ],
+  ])('words %s', (_, target, expected) => {
+    expect(mapTargetText(draft, target, draft.shots[1].key)).toBe(expected)
   })
 })
 

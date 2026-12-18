@@ -27,9 +27,7 @@ function SegmentEntry({
     draft,
     editing,
     rowFocus,
-    shotMenu,
-    stationMenu,
-    lineMarkerPanel,
+    popups,
     mode,
     notFound,
     loading,
@@ -80,9 +78,7 @@ function SegmentEntry({
               <MapMode
                 draft={draft}
                 rowFocus={rowFocus}
-                shotMenu={shotMenu}
-                stationMenu={stationMenu}
-                lineMarkerPanel={lineMarkerPanel}
+                popups={popups}
                 lineMarkerMoves={editing.lineMarkerMoves}
                 onUnsurveyedLinePlaced={editing.placeUnsurveyedLine}
                 saving={saving}

@@ -193,6 +193,31 @@ export function segmentWithUnsurveyedLine() {
   }
 }
 
+// Saved segment 3, with an unsurveyed line off shot 3.2: 3 m east of its middle, heading north-east, with the note
+// "Red line".
+export function segmentWithLineOffShot() {
+  const segment = savedSegment()
+  return {
+    ...segment,
+    shots: [
+      segment.shots[0],
+      {
+        ...segment.shots[1],
+        unsurveyedLines: [
+          {
+            id: 401,
+            position: 0.5,
+            offsetDistance: 3,
+            offsetDirection: 90,
+            direction: 45,
+            note: 'Red line',
+          },
+        ],
+      },
+    ],
+  }
+}
+
 // A fake segments API for project 7. A POST, PUT or DELETE gets the handler's response, by default a saved segment
 // or, for a DELETE, no content. A PUT to the project itself goes to onUpdateProject.
 export function mockApi({

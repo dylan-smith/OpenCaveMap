@@ -8,6 +8,7 @@ import {
   sameTarget,
   shotReach,
   stationReach,
+  unsurveyedLineReach,
 } from './pointerTarget'
 
 // Three stations, in the drawing's units, joined by a shot east 100 and a shot south 100.
@@ -145,6 +146,79 @@ describe('pointerTarget', () => {
       ).toEqual(expected)
     },
   )
+
+  // An unsurveyed line off the first shot, its stub running south from 10 below the shot's middle, and one starting on
+  // the station between the shots, heading east.
+  const unsurveyedLines = [
+    { key: 'off', start: { x: 150, y: 110 }, end: { x: 150, y: 138 } },
+    { key: 'tee', start: { x: 200, y: 100 }, end: { x: 228, y: 100 } },
+  ]
+
+  it.each([
+    ['on its stub', { x: 150, y: 125 }, { unsurveyedLine: 'off' }],
+    [
+      'just within reach of its stub, beyond what is drawn',
+      { x: 150 + unsurveyedLineReach, y: 125 },
+      { unsurveyedLine: 'off' },
+    ],
+    [
+      'as near its stub as the shot it is off',
+      { x: 150, y: 105 },
+      { unsurveyedLine: 'off' },
+    ],
+    [
+      'on its start, on a station',
+      { x: 200, y: 100 },
+      { unsurveyedLine: 'tee' },
+    ],
+    [
+      'just out of reach of its stub, but on a shot',
+      { x: 159, y: 104 },
+      { shot: 0 },
+    ],
+  ])(
+    'finds an unsurveyed line where the pointer is %s',
+    (_, pointer, expected) => {
+      expect(pointerTarget(pointer, points, [], unsurveyedLines)).toEqual(
+        expected,
+      )
+    },
+  )
+
+  it.each([
+    [
+      'nearer the unsurveyed line',
+      { x: 153, y: 120 },
+      { unsurveyedLine: 'off' },
+    ],
+    ['as near both', { x: 155, y: 120 }, { lineMarker: 'a' }],
+    ['nearer the line marker', { x: 158, y: 120 }, { lineMarker: 'a' }],
+  ])(
+    'finds an unsurveyed line or a line marker 10 units from its stub, both within reach, for a pointer %s',
+    (_, pointer, expected) => {
+      expect(
+        pointerTarget(
+          pointer,
+          points,
+          [{ key: 'a', x: 160, y: 120 }],
+          unsurveyedLines,
+        ),
+      ).toEqual(expected)
+    },
+  )
+
+  it('finds a station nearer than a line marker that is nearer than an unsurveyed line, all within reach', () => {
+    // The line marker is 6 from the pointer and the stub 7, so the line marker is the only one left, and the station,
+    // 4 away, wins over it.
+    expect(
+      pointerTarget(
+        { x: 104, y: 100 },
+        points,
+        [{ key: 'a', x: 110, y: 100 }],
+        [{ key: 'u', start: { x: 104, y: 107 }, end: { x: 104, y: 135 } }],
+      ),
+    ).toEqual({ station: 0 })
+  })
 })
 
 describe('clickedTarget', () => {
@@ -191,6 +265,24 @@ describe('sameTarget', () => {
     ['two line markers', { lineMarker: 'a' }, { lineMarker: 'b' }, false],
     ['a line marker and a shot', { lineMarker: 'a' }, { shot: 0 }, false],
     ['nothing and nothing', undefined, undefined, true],
+    [
+      'the same unsurveyed line',
+      { unsurveyedLine: 'u' },
+      { unsurveyedLine: 'u' },
+      true,
+    ],
+    [
+      'two unsurveyed lines',
+      { unsurveyedLine: 'u' },
+      { unsurveyedLine: 'v' },
+      false,
+    ],
+    [
+      'an unsurveyed line and a line marker of the same key',
+      { unsurveyedLine: 'a' },
+      { lineMarker: 'a' },
+      false,
+    ],
     ['a station and nothing', { station: 0 }, undefined, false],
   ])('finds %s', (_, a, b, expected) => {
     expect(sameTarget(a, b)).toBe(expected)

@@ -57,8 +57,8 @@ const at = { x: 40, y: 60 }
 describe('lineMarkerPanel', () => {
   // Its heading and directions are worded by lineMarkerWording.
   it('shows the arrow, its direction, its shot’s row and where it is anchored', () => {
-    expect(lineMarkerPanel(draft, { lineMarker: arrow, at })).toMatchObject({
-      lineMarker: arrow,
+    expect(lineMarkerPanel(draft, { key: arrow, at })).toMatchObject({
+      key: arrow,
       shotRow: draft.shots[0].key,
       direction: { value: 'towardsTo' },
       color: 'white',
@@ -71,8 +71,8 @@ describe('lineMarkerPanel', () => {
     ['a cookie', cookie, 'red', ''],
     ['a REM', rem, 'yellow', 'Exit side up'],
   ])('shows %s with no direction', (_, lineMarker, color, note) => {
-    expect(lineMarkerPanel(draft, { lineMarker, at })).toMatchObject({
-      lineMarker,
+    expect(lineMarkerPanel(draft, { key: lineMarker, at })).toMatchObject({
+      key: lineMarker,
       direction: null,
       color,
       note,
@@ -81,8 +81,8 @@ describe('lineMarkerPanel', () => {
 
   it.each([
     ['no panel is open', draft, null],
-    ['its arrow has gone', draft, { lineMarker: 'line-marker-removed', at }],
-    ['no segment is loaded', null, { lineMarker: arrow, at }],
+    ['its arrow has gone', draft, { key: 'line-marker-removed', at }],
+    ['no segment is loaded', null, { key: arrow, at }],
   ])('shows nothing when %s', (_, from, place) => {
     expect(lineMarkerPanel(from, place)).toBeNull()
   })

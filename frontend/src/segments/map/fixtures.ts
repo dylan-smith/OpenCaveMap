@@ -107,6 +107,20 @@ export function arrowAt() {
   return { clientX, clientY }
 }
 
+// The unsurveyed lines the segment map draws, found by test id as arrows are.
+export const unsurveyedLines = () =>
+  screen.queryAllByTestId('segment-map-unsurveyed-line')
+
+// Where the segment map draws the middle of the first unsurveyed line's stub, in the form the pointer takes.
+export function unsurveyedLineMiddle() {
+  const stub = unsurveyedLines()[0]
+  const at = (name: string) => Number(stub.getAttribute(name))
+  return {
+    clientX: (at('x1') + at('x2')) / 2,
+    clientY: (at('y1') + at('y2')) / 2,
+  }
+}
+
 // The segment map's drawing as mapDrawing gives it, able to capture the pointer for a drag. The test environment has no
 // pointer capture, and with nothing laid out there is nowhere outside the drawing for it to matter.
 export function draggableDrawing(segmentNumber: number) {
