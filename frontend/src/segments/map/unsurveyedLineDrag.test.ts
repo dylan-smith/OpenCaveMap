@@ -22,13 +22,13 @@ const from = {
   order: 1,
 }
 const start = { x: 230, y: 150 }
-const line = { key: 'u', start, end: { x: 258, y: 150 }, from }
+const line = { key: 'u', start, end: { x: 270, y: 150 }, from }
 
 describe('unsurveyedLineGrab', () => {
   it.each<[string, Point, 'start' | 'far']>([
     ['its start, nearer its start', { x: 236, y: 152 }, 'start'],
-    ['its start, as near both ends', { x: 244, y: 155 }, 'start'],
-    ['its far end, nearer its far end', { x: 250, y: 147 }, 'far'],
+    ['its start, as near both ends', { x: 250, y: 155 }, 'start'],
+    ['its far end, nearer its far end', { x: 262, y: 147 }, 'far'],
   ])('takes %s', (_, pointer, end) => {
     expect(unsurveyedLineGrab(pointer, line).end).toBe(end)
   })
@@ -93,7 +93,7 @@ describe('unsurveyedLineDragged', () => {
           start,
           aim: {
             pointer: { x: 230, y: 120 },
-            end: { x: 230, y: 122 },
+            end: { x: 230, y: 110 },
             direction: 0,
           },
         },

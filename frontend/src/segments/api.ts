@@ -75,17 +75,20 @@ export type LineMarker = {
   note: string | null
 }
 
-// A line seen off to the side of a shot and not surveyed, placed relative to a point on the shot with compass
+// Where a line seen off to the side of a shot and not surveyed is, placed relative to a point on the shot with compass
 // directions (ADR 0005). position is a fraction along the shot, from 0 at the station it runs from to 1 at the one it
 // runs to. Its start is offsetDistance, in the segment's unit system, from that point in the compass direction
 // offsetDirection, and it heads in the compass direction direction. Directions are in degrees, and every value is
 // unrounded.
-export type UnsurveyedLine = {
-  id: number
+export type UnsurveyedLinePlacement = {
   position: number
   offsetDistance: number
   offsetDirection: number
   direction: number
+}
+
+export type UnsurveyedLine = UnsurveyedLinePlacement & {
+  id: number
   note: string | null
 }
 
@@ -125,12 +128,8 @@ export type LineMarkerRequest = {
 
 // An unsurveyed line with an id that was off another shot of the segment moves to the shot it is sent under.
 // offsetDistance is in the request's unit system.
-export type UnsurveyedLineRequest = {
+export type UnsurveyedLineRequest = UnsurveyedLinePlacement & {
   id: number | null
-  position: number
-  offsetDistance: number
-  offsetDirection: number
-  direction: number
   note: string
 }
 

@@ -1,4 +1,9 @@
-import { distance, distanceToShot, pointAlong, shotFraction } from './shotFraction'
+import {
+  distance,
+  distanceToShot,
+  pointAlong,
+  shotFraction,
+} from './shotFraction'
 import type { Point } from './stationPositions'
 
 // A point on the surveyed line a segment map draws: shot, the shot's index along the segment counting from 0, position,

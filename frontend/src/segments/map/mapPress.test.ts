@@ -33,7 +33,7 @@ const from = {
 const line: DraggableUnsurveyedLine = {
   key: 'u',
   start: { x: 230, y: 150 },
-  end: { x: 258, y: 150 },
+  end: { x: 270, y: 150 },
   from,
 }
 
@@ -63,7 +63,7 @@ describe('grabbed', () => {
         from,
         end: 'far',
         start: line.start,
-        offset: { x: 3, y: 2 },
+        offset: { x: 15, y: 2 },
       },
     ],
     ['nothing for a pointer over a station', { x: 100, y: 100 }, null],

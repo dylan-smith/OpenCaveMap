@@ -6,6 +6,7 @@ import {
   mockApi,
   openSavedSegment,
   savedSegment,
+  segmentWithLineOffShot,
   wideScreen,
   wouldPrompt,
 } from '../fixtures'
@@ -33,29 +34,15 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-// Where an unsurveyed line is placed and heads, as saved: 2 m east of halfway along shot 3.2, heading east.
-const saved = {
-  id: 401,
-  position: 0.5,
-  offsetDistance: 2,
-  offsetDirection: 90,
-  direction: 90,
-  note: 'Red line',
-}
+// The unsurveyed line off shot 3.2 in segmentWithLineOffShot, as saved: 3 m east of halfway along it, heading 45°.
+const [saved] = segmentWithLineOffShot().shots[1].unsurveyedLines
 
-// Saved segment 3 in map mode, with that unsurveyed line off shot 3.2. Each saved segment sent is kept in sent.
-// Returns the segment map's drawing, able to capture the pointer.
+// Saved segment 3 in map mode, with that unsurveyed line. Each saved segment sent is kept in sent. Returns the segment
+// map's drawing, able to capture the pointer.
 async function openWithUnsurveyedLine(sent: unknown[] = []) {
   wideScreen()
-  const segment = savedSegment()
   mockApi({
-    saved: {
-      ...segment,
-      shots: [
-        segment.shots[0],
-        { ...segment.shots[1], unsurveyedLines: [saved] },
-      ],
-    },
+    saved: segmentWithLineOffShot(),
     onReplace: (body) => {
       sent.push(body)
       return Promise.resolve(new Response(JSON.stringify(savedSegment())))
@@ -112,7 +99,7 @@ describe('dragging an unsurveyed line on the segment map in map mode', () => {
               {
                 id: 401,
                 position: expect.closeTo(0.5) as number,
-                direction: 90,
+                direction: 45,
                 note: 'Red line',
               },
             ],

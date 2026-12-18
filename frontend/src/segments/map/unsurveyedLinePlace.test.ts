@@ -68,6 +68,19 @@ describe('unsurveyedLinePlace', () => {
     expect(place.end.x).toBeCloseTo(expected.end.x)
     expect(place.end.y).toBeCloseTo(expected.end.y)
   })
+
+  // Every station drawn in one place gives no scale (see drawingScale), so the offset collapses and the line starts on
+  // the shot, as a T would, with its stub still drawn in its direction.
+  it('starts on its point on the shot when there is no scale', () => {
+    expect(
+      unsurveyedLinePlace(
+        origin,
+        origin,
+        { position: 0.5, offsetDistance: 3, offsetDirection: 0, direction: 90 },
+        0,
+      ),
+    ).toEqual({ start: origin, end: { x: 100 + stub, y: 100 } })
+  })
 })
 
 describe('drawingScale', () => {

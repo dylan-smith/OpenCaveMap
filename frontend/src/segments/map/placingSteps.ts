@@ -1,20 +1,16 @@
+import type { UnsurveyedLinePlacement } from '../api'
 import { compassDirection, nearestPoint, offsetFrom } from './nearestPoint'
 import type { SegmentMapTarget } from './pointerTarget'
 import type { Point } from './stationPositions'
 import { stubEnd, unsurveyedLinePlace } from './unsurveyedLinePlace'
 
-// Where an unsurveyed line being placed starts, as it is kept (see MapUnsurveyedLine): the shot it is off, the
-// fraction along it of the point it is placed against, and how far its start is from that point, in the readings'
-// unit, and in which compass direction. Kept so, not as a point on the drawing, it stays put as the view zooms.
-export type PlacingStart = {
-  shot: number
-  position: number
-  offsetDistance: number
-  offsetDirection: number
-}
+// An unsurveyed line once placed: the shot it is off, by its position along the segment counting from 0, and its
+// placement beside it, its offset distance in the readings' unit.
+export type PlacedUnsurveyedLine = UnsurveyedLinePlacement & { shot: number }
 
-// An unsurveyed line once placed: its start, and the compass direction it heads in, in degrees.
-export type PlacedUnsurveyedLine = PlacingStart & { direction: number }
+// Where an unsurveyed line being placed starts, as it is kept: its placement without the direction it heads in. Kept
+// so, not as a point on the drawing, it stays put as the view zooms.
+export type PlacingStart = Omit<PlacedUnsurveyedLine, 'direction'>
 
 // Placing an unsurveyed line, in one of its two steps: choosing its start, then aiming it from the start chosen.
 // pointer is where the pointer is on the drawing, in its units, or null while it isn't on it. Not placing is null.
