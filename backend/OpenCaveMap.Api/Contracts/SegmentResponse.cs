@@ -19,7 +19,8 @@ public record SegmentResponse(
 
 /// <param name="Depth">In the segment's unit system, or null when it hasn't been entered.</param>
 /// <param name="OpenWater">Whether the surveyor marked the station as in open water. A new station isn't.</param>
-public record StationResponse(int? Id, decimal? Depth, string? Note, bool OpenWater);
+/// <param name="EndOfLine">Whether the surveyor marked the station as an end of line. A new station isn't.</param>
+public record StationResponse(int? Id, decimal? Depth, string? Note, bool OpenWater, bool EndOfLine);
 
 /// <param name="Distance">In the segment's unit system, or null when it hasn't been entered.</param>
 /// <param name="Azimuth">In degrees, or null when it hasn't been entered.</param>
@@ -42,8 +43,9 @@ public record ShotResponse(
 /// <param name="Position">
 /// A fraction along the shot, from 0 at the station it runs from to 1 at the one it runs to, unrounded.
 /// </param>
+/// <param name="Direction">Which way an arrow points, or null for a cookie or a REM.</param>
 public record LineMarkerResponse(
-    int Id, double Position, LineMarkerDirection Direction, LineMarkerColor Color, string? Note);
+    int Id, double Position, LineMarkerType Type, LineMarkerDirection? Direction, LineMarkerColor Color, string? Note);
 
 /// <summary>
 /// A line seen off to the side of a shot and not surveyed, placed relative to a point on the shot with compass

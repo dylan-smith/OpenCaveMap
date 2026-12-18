@@ -20,7 +20,7 @@ export type SegmentSummary = {
 
 // A saved segment's readings, in order along the line: every one is there. Azimuths are in degrees.
 export type SavedReadings = {
-  stations: { depth: number; openWater: boolean }[]
+  stations: { depth: number; openWater: boolean; endOfLine: boolean }[]
   shots: { distance: number; azimuth: number; type: ShotType }[]
 }
 
@@ -38,12 +38,13 @@ export type Segment = {
   shots: Shot[]
 }
 
-// A station is in open water when the surveyor marked it so. A new one isn't.
+// A station is in open water, or an end of line, when the surveyor marked it so. A new one is neither.
 type Station = {
   id: number | null
   depth: number | null
   note: string | null
   openWater: boolean
+  endOfLine: boolean
 }
 
 // A permanent shot was surveyed along line left in the cave, and a jump shot along a temporary line.
@@ -65,12 +66,16 @@ export type LineMarkerDirection = 'towardsFrom' | 'towardsTo'
 export type LineMarkerColor =
   'white' | 'yellow' | 'orange' | 'red' | 'pink' | 'green' | 'blue' | 'black'
 
-// Something fixed to the line along a shot, for now always an arrow. position is a fraction along the shot, from 0 at
-// the station it runs from to 1 at the one it runs to, unrounded.
+// Whether a line marker is an arrow, a cookie or a REM.
+export type LineMarkerType = 'arrow' | 'cookie' | 'rem'
+
+// Something fixed to the line along a shot. position is a fraction along the shot, from 0 at the station it runs from
+// to 1 at the one it runs to, unrounded. Only an arrow points a way, so direction is null for a cookie or a REM.
 export type LineMarker = {
   id: number
   position: number
-  direction: LineMarkerDirection
+  type: LineMarkerType
+  direction: LineMarkerDirection | null
   color: LineMarkerColor
   note: string | null
 }
@@ -105,6 +110,7 @@ export type SegmentRequest = {
     depth: number | null
     note: string
     openWater: boolean
+    endOfLine: boolean
   }[]
   shots: {
     id: number | null
@@ -121,7 +127,8 @@ export type SegmentRequest = {
 export type LineMarkerRequest = {
   id: number | null
   position: number
-  direction: LineMarkerDirection
+  type: LineMarkerType
+  direction: LineMarkerDirection | null
   color: LineMarkerColor
   note: string
 }

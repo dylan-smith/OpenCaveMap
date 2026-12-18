@@ -5,8 +5,8 @@
 #
 # Each sample project has a unit system and a list of segments, so reviewers can see survey data straight away. A
 # segment has its survey date (one has none), name, note, and stations and shots with their readings and notes, and
-# each shot its type (one is a jump shot), its line markers (a few shots have arrows, some with a note) and its
-# unsurveyed lines (a few, each beside an arrow, some with a note).
+# each shot its type (one is a jump shot), its line markers (a few shots have arrows, cookies or REMs, some with a
+# note) and its unsurveyed lines (a few, each beside an arrow, some with a note).
 # Readings are numbers in the project's unit system (feet for imperial, metres for metric), and each segment is sent
 # with it.
 #
@@ -21,7 +21,7 @@ set -euo pipefail
 seed_file=.github/scripts/preview-seed-data.json
 # The jq filter that sums up an added segment for the log.
 segment_summary='"\(.number), \(.surveyDate // "no survey date"), \(.stations | length) stations, "
-  + "\([.shots[].lineMarkers[]] | length) arrows, \([.shots[].unsurveyedLines[]] | length) unsurveyed lines"'
+  + "\([.shots[].lineMarkers[]] | length) line markers, \([.shots[].unsurveyedLines[]] | length) unsurveyed lines"'
 
 api() {
   curl --fail-with-body --silent --show-error --max-time 60 -H 'Content-Type: application/json' \

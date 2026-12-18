@@ -1,8 +1,8 @@
 namespace OpenCaveMap.Api.Models;
 
 /// <summary>
-/// Something a diver has fixed to the line at a point along a shot. It belongs to one shot and is removed with it. For
-/// now every line marker is an arrow, so it has a direction and a color.
+/// Something a diver has fixed to the line at a point along a shot: an arrow, a cookie or a REM. It belongs to one shot
+/// and is removed with it. Every line marker has a color, and only an arrow has a direction.
 /// </summary>
 public class LineMarker
 {
@@ -19,7 +19,12 @@ public class LineMarker
     /// </summary>
     public double Position { get; set; }
 
-    public LineMarkerDirection Direction { get; set; }
+    public LineMarkerType Type { get; set; }
+
+    /// <summary>
+    /// Which way an arrow points. Null for a cookie or a REM, which point neither way.
+    /// </summary>
+    public LineMarkerDirection? Direction { get; set; }
 
     public LineMarkerColor Color { get; set; }
 

@@ -28,31 +28,37 @@ public static class SampleProject
             "Visibility about 12 m, light flow against us. Started at the T where the main line meets the upstream tunnel.",
             [Station(16, "Tie-off at the T"), Station(16.5m), Station(17.5m), Station(18.5m, "line arrow"), Station(19),
                 Station(18.5m, "jump left"), Station(19)],
-            [Shot(12, 45, arrows: [Arrow(0.4, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red, "Exit via the T")]),
+            [Shot(12, 45, lineMarkers: [
+                    Arrow(0.4, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red, "Exit via the T"),
+                    Cookie(0.2, LineMarkerColor.White, "KR")]),
                 Shot(9, 62),
-                Shot(15, 78, arrows: [Arrow(0.75, LineMarkerDirection.TowardsFrom, LineMarkerColor.Yellow)],
+                Shot(15, 78, lineMarkers: [Arrow(0.75, LineMarkerDirection.TowardsFrom, LineMarkerColor.Yellow)],
                     unsurveyedLines: [UnsurveyedLine(0.72, 3, 345, 338, "Gold line, tight")]),
                 Shot(11.5m, 110, "restriction"),
-                Shot(12, 95, arrows: [Arrow(0.5, LineMarkerDirection.TowardsTo, LineMarkerColor.Blue)],
+                Shot(12, 95, lineMarkers: [Arrow(0.5, LineMarkerDirection.TowardsTo, LineMarkerColor.Blue),
+                    Cookie(0.82, LineMarkerColor.Orange, "Team Kraken, in the jump")],
                     unsurveyedLines: [UnsurveyedLine(0.55, 2.5, 188, 197)]),
-                Shot(6, 70)]),
+                Shot(6, 70, lineMarkers: [
+                    Rem(0.3, LineMarkerColor.Yellow, "Exit downstream, past the jump to the T")])]),
         new(
             new DateOnly(2026, 3, 14),
             null,
             null,
-            [Station(18.5m, "Jump from the main line"), Station(19.5m), Station(20),
-                Station(20, "line ends, passage continues")],
+            [Station(18.5m, "Jump from the main line"), Station(19.5m, endOfLine: true), Station(20),
+                Station(20, "line ends, passage continues", endOfLine: true)],
             [JumpShot(6, 350), Shot(9, 5, "low bedding plane"), Shot(7.5m, 330)]),
         new(
             new DateOnly(2026, 4, 2),
             "Downstream to the sump",
             "Second dive of the resurvey. Silted out on the way back, so the last shot was checked on the next dive.",
             [Station(16), Station(14.5m), Station(13.5m, "cookie"), Station(12.5m),
-                Station(11.5m, "Sump pool, surface above", openWater: true)],
-            [Shot(15, 225),
-                Shot(12, 210, arrows: [Arrow(0.6, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red)],
+                Station(11.5m, "Sump pool, surface above", openWater: true, endOfLine: true)],
+            [Shot(15, 225, lineMarkers: [Rem(0.15, LineMarkerColor.Red, "Exit via the T")]),
+                Shot(12, 210, lineMarkers: [Arrow(0.6, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red),
+                    Cookie(0.85, LineMarkerColor.Green, "AL")],
                     unsurveyedLines: [UnsurveyedLine(0.63, 4, 122, 114, "Drops down a slope")]),
-                Shot(18, 238), Shot(10, 190, "restriction")]),
+                Shot(18, 238),
+                Shot(10, 190, "restriction")]),
     ];
 
     /// <summary>
@@ -72,20 +78,21 @@ public static class SampleProject
         }
     }
 
-    private static ValidStation Station(decimal depth, string? note = null, bool openWater = false)
+    private static ValidStation Station(
+        decimal depth, string? note = null, bool openWater = false, bool endOfLine = false)
     {
-        return new ValidStation(Id: null, depth, note, openWater);
+        return new ValidStation(Id: null, depth, note, openWater, endOfLine);
     }
 
     private static ValidShot Shot(
         decimal distance,
         decimal azimuth,
         string? note = null,
-        IReadOnlyList<ValidLineMarker>? arrows = null,
+        IReadOnlyList<ValidLineMarker>? lineMarkers = null,
         IReadOnlyList<ValidUnsurveyedLine>? unsurveyedLines = null)
     {
         return new ValidShot(
-            Id: null, distance, azimuth, ShotType.Permanent, note, LineMarkers: arrows ?? [],
+            Id: null, distance, azimuth, ShotType.Permanent, note, LineMarkers: lineMarkers ?? [],
             UnsurveyedLines: unsurveyedLines ?? []);
     }
 
@@ -99,7 +106,24 @@ public static class SampleProject
     private static ValidLineMarker Arrow(
         double position, LineMarkerDirection direction, LineMarkerColor color, string? note = null)
     {
-        return new ValidLineMarker(Id: null, position, direction, color, note);
+        return new ValidLineMarker(Id: null, position, LineMarkerType.Arrow, direction, color, note);
+    }
+
+    private static ValidLineMarker Cookie(double position, LineMarkerColor color, string? note = null)
+    {
+        return WithoutDirection(LineMarkerType.Cookie, position, color, note);
+    }
+
+    private static ValidLineMarker Rem(double position, LineMarkerColor color, string? note = null)
+    {
+        return WithoutDirection(LineMarkerType.Rem, position, color, note);
+    }
+
+    // A cookie or a REM, which points neither way.
+    private static ValidLineMarker WithoutDirection(
+        LineMarkerType type, double position, LineMarkerColor color, string? note)
+    {
+        return new ValidLineMarker(Id: null, position, type, Direction: null, color, note);
     }
 
     private static ValidShot JumpShot(decimal distance, decimal azimuth)

@@ -8,27 +8,30 @@
         "name": "Main line upstream",
         "note": "Visibility about 40 ft, light flow against us. Started at the T where the main line meets the upstream tunnel.",
         "stations": [
-          { "depth": 52, "note": "Tie-off at the T", "openWater": false },
-          { "depth": 54, "openWater": false },
-          { "depth": 57, "openWater": false },
-          { "depth": 61, "note": "line arrow", "openWater": false },
-          { "depth": 63, "openWater": false },
-          { "depth": 60, "note": "jump left", "openWater": false },
-          { "depth": 62, "openWater": false }
+          { "depth": 52, "note": "Tie-off at the T", "openWater": false, "endOfLine": false },
+          { "depth": 54, "openWater": false, "endOfLine": false },
+          { "depth": 57, "openWater": false, "endOfLine": false },
+          { "depth": 61, "note": "line arrow", "openWater": false, "endOfLine": false },
+          { "depth": 63, "openWater": false, "endOfLine": false },
+          { "depth": 60, "note": "jump left", "openWater": false, "endOfLine": false },
+          { "depth": 62, "openWater": false, "endOfLine": false }
         ],
         "shots": [
           {
             "distance": 40,
             "azimuth": 45,
             "type": "permanent",
-            "lineMarkers": [{ "position": 0.4, "direction": "towardsFrom", "color": "red", "note": "Exit via the T" }]
+            "lineMarkers": [
+              { "position": 0.4, "type": "arrow", "direction": "towardsFrom", "color": "red", "note": "Exit via the T" },
+              { "position": 0.2, "type": "cookie", "color": "white", "note": "KR" }
+            ]
           },
           { "distance": 30, "azimuth": 62, "type": "permanent" },
           {
             "distance": 50,
             "azimuth": 78,
             "type": "permanent",
-            "lineMarkers": [{ "position": 0.75, "direction": "towardsFrom", "color": "yellow" }],
+            "lineMarkers": [{ "position": 0.75, "type": "arrow", "direction": "towardsFrom", "color": "yellow" }],
             "unsurveyedLines": [
               {
                 "position": 0.72,
@@ -44,10 +47,18 @@
             "distance": 40,
             "azimuth": 95,
             "type": "permanent",
-            "lineMarkers": [{ "position": 0.5, "direction": "towardsTo", "color": "blue" }],
+            "lineMarkers": [
+              { "position": 0.5, "type": "arrow", "direction": "towardsTo", "color": "blue" },
+              { "position": 0.82, "type": "cookie", "color": "orange", "note": "Team Kraken, in the jump" }
+            ],
             "unsurveyedLines": [{ "position": 0.55, "offsetDistance": 8, "offsetDirection": 188, "direction": 197 }]
           },
-          { "distance": 20, "azimuth": 70, "type": "permanent" }
+          {
+            "distance": 20,
+            "azimuth": 70,
+            "type": "permanent",
+            "lineMarkers": [{ "position": 0.3, "type": "rem", "color": "yellow", "note": "Exit downstream, past the jump to the T" }]
+          }
         ]
       },
       {
@@ -55,10 +66,10 @@
         "name": null,
         "note": null,
         "stations": [
-          { "depth": 60, "note": "Jump from the main line", "openWater": false },
-          { "depth": 64, "openWater": false },
-          { "depth": 66, "openWater": false },
-          { "depth": 65, "note": "line ends, passage continues", "openWater": false }
+          { "depth": 60, "note": "Jump from the main line", "openWater": false, "endOfLine": false },
+          { "depth": 64, "openWater": false, "endOfLine": true },
+          { "depth": 66, "openWater": false, "endOfLine": false },
+          { "depth": 65, "note": "line ends, passage continues", "openWater": false, "endOfLine": true }
         ],
         "shots": [
           { "distance": 20, "azimuth": 350, "type": "jump" },
@@ -71,15 +82,25 @@
         "name": "Downstream to the sump",
         "note": "Second dive of the resurvey. Silted out on the way back, so the last shot was checked on the next dive.",
         "stations": [
-          { "depth": 52, "openWater": false },
-          { "depth": 48, "openWater": false },
-          { "depth": 45, "note": "cookie", "openWater": false },
-          { "depth": 41, "openWater": false },
-          { "depth": 38, "note": "Sump pool, surface above", "openWater": true }
+          { "depth": 52, "openWater": false, "endOfLine": false },
+          { "depth": 48, "openWater": false, "endOfLine": false },
+          { "depth": 45, "note": "cookie", "openWater": false, "endOfLine": false },
+          { "depth": 41, "openWater": false, "endOfLine": false },
+          { "depth": 38, "note": "Sump pool, surface above", "openWater": true, "endOfLine": true }
         ],
         "shots": [
-          { "distance": 50, "azimuth": 225, "type": "permanent" },
-          { "distance": 40, "azimuth": 210, "type": "permanent" },
+          {
+            "distance": 50,
+            "azimuth": 225,
+            "type": "permanent",
+            "lineMarkers": [{ "position": 0.15, "type": "rem", "color": "red", "note": "Exit via the T" }]
+          },
+          {
+            "distance": 40,
+            "azimuth": 210,
+            "type": "permanent",
+            "lineMarkers": [{ "position": 0.85, "type": "cookie", "color": "green", "note": "AL" }]
+          },
           { "distance": 60, "azimuth": 238, "type": "permanent" },
           { "distance": 33, "azimuth": 190, "type": "permanent", "note": "restriction" }
         ]
@@ -95,12 +116,12 @@
         "name": "Sump 1 main line",
         "note": "Surveyed on the way out after the push dive. Visibility 15 m.",
         "stations": [
-          { "depth": 3.5, "note": "Primary tie-off in the basin", "openWater": true },
-          { "depth": 9, "openWater": false },
-          { "depth": 14.5, "openWater": false },
-          { "depth": 18.5, "note": "line arrow", "openWater": false },
-          { "depth": 21, "openWater": false },
-          { "depth": 21.5, "openWater": false }
+          { "depth": 3.5, "note": "Primary tie-off in the basin", "openWater": true, "endOfLine": true },
+          { "depth": 9, "openWater": false, "endOfLine": false },
+          { "depth": 14.5, "openWater": false, "endOfLine": false },
+          { "depth": 18.5, "note": "line arrow", "openWater": false, "endOfLine": false },
+          { "depth": 21, "openWater": false, "endOfLine": false },
+          { "depth": 21.5, "openWater": false, "endOfLine": false }
         ],
         "shots": [
           { "distance": 12, "azimuth": 160, "type": "permanent" },
@@ -111,8 +132,8 @@
             "type": "permanent",
             "note": "restriction",
             "lineMarkers": [
-              { "position": 0.8, "direction": "towardsFrom", "color": "orange" },
-              { "position": 0.8, "direction": "towardsFrom", "color": "white", "note": "Team B" }
+              { "position": 0.8, "type": "arrow", "direction": "towardsFrom", "color": "orange" },
+              { "position": 0.8, "type": "arrow", "direction": "towardsFrom", "color": "white", "note": "Team B" }
             ],
             "unsurveyedLines": [
               {
@@ -133,15 +154,25 @@
         "name": null,
         "note": null,
         "stations": [
-          { "depth": 21.5, "openWater": false },
-          { "depth": 23, "openWater": false },
-          { "depth": 24.5, "note": "jump right", "openWater": false },
-          { "depth": 26, "openWater": false }
+          { "depth": 21.5, "openWater": false, "endOfLine": false },
+          { "depth": 23, "openWater": false, "endOfLine": false },
+          { "depth": 24.5, "note": "jump right", "openWater": false, "endOfLine": false },
+          { "depth": 26, "openWater": false, "endOfLine": false }
         ],
         "shots": [
           { "distance": 15, "azimuth": 128, "type": "permanent" },
-          { "distance": 6.5, "azimuth": 99, "type": "permanent" },
-          { "distance": 12, "azimuth": 117, "type": "permanent" }
+          {
+            "distance": 6.5,
+            "azimuth": 99,
+            "type": "permanent",
+            "lineMarkers": [{ "position": 0.6, "type": "cookie", "color": "pink", "note": "MB" }]
+          },
+          {
+            "distance": 12,
+            "azimuth": 117,
+            "type": "permanent",
+            "lineMarkers": [{ "position": 0.25, "type": "rem", "color": "white", "note": "Exit back past the jump, to the basin" }]
+          }
         ]
       }
     ]

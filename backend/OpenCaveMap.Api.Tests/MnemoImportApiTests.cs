@@ -43,6 +43,8 @@ public class MnemoImportApiTests(WebApplicationFactory<Program> factory)
         Assert.Null((string?)b03["note"]);
         Assert.All(b03["shots"]!.AsArray(), shot => Assert.Empty(shot!["lineMarkers"]!.AsArray()));
         Assert.All(b03["shots"]!.AsArray(), shot => Assert.Empty(shot!["unsurveyedLines"]!.AsArray()));
+        // Where the recording stops is no sign that the line ends there, so not even its last station is an end of line.
+        Assert.All(b03["stations"]!.AsArray(), station => Assert.False((bool)station!["endOfLine"]!));
 
         // B52 was recorded at the surface, and still no station is in open water until the surveyor marks it.
         var b52 = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created[0]!["id"]}");
