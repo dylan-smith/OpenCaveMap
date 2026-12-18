@@ -41,6 +41,7 @@ function draft(lineMarkers: LineMarker[]) {
     ],
   })
 }
+
 describe('lineMarkerText', () => {
   it.each([
     [

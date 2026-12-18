@@ -246,22 +246,13 @@ test.describe('Accessibility', () => {
     }
   })
 
-  // A yellow line marker of each type, with the test id the segment map draws it with and its panel's name.
+  // A yellow line marker of each type, which the segment map draws with the test id segment-map-<type>, and whose panel
+  // is headed with its type.
   for (const marker of [
-    {
-      type: 'arrow',
-      direction: 'towardsFrom',
-      testId: 'segment-map-arrow',
-      panel: 'Arrow on Shot 1.1',
-    },
-    {
-      type: 'cookie',
-      direction: null,
-      testId: 'segment-map-cookie',
-      panel: 'Cookie on Shot 1.1',
-    },
+    { type: 'arrow', direction: 'towardsFrom' },
+    { type: 'cookie', direction: null },
   ] as const) {
-    test(`map mode with ${marker.type === 'arrow' ? 'an' : 'a'} ${marker.type}'s panel open has no detectable accessibility violations`, async ({
+    test(`map mode with a line marker's panel open, for a ${marker.type}, has no detectable accessibility violations`, async ({
       page,
       request,
     }) => {
@@ -303,10 +294,12 @@ test.describe('Accessibility', () => {
         )
         await page
           .getByRole('img', { name: 'Segment map of segment 1' })
-          .getByTestId(marker.testId)
+          .getByTestId(`segment-map-${marker.type}`)
           .click()
         await expect(
-          page.getByRole('dialog', { name: marker.panel }),
+          page.getByRole('dialog', {
+            name: new RegExp(`^${marker.type} on Shot 1.1$`, 'i'),
+          }),
         ).toBeVisible()
         // The panel fades in, and colors measured part-way through fail the contrast check.
         await expect(page.locator('.MuiPopover-paper')).toHaveCSS(
