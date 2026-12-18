@@ -42,6 +42,7 @@ public static class SegmentReplacement
             station.Depth = row.Depth;
             station.Note = row.Note;
             station.OpenWater = row.OpenWater;
+            station.EndOfLine = row.EndOfLine;
         }
 
         var shots = Keep(segment.Shots, shot => shot.Id, input.Shots.Select(row => row.Id));
@@ -58,6 +59,7 @@ public static class SegmentReplacement
             {
                 var lineMarker = Match(shot.LineMarkers, lineMarkers, lineMarkerRow.Id);
                 lineMarker.Position = lineMarkerRow.Position;
+                lineMarker.Type = lineMarkerRow.Type;
                 lineMarker.Direction = lineMarkerRow.Direction;
                 lineMarker.Color = lineMarkerRow.Color;
                 lineMarker.Note = lineMarkerRow.Note;
