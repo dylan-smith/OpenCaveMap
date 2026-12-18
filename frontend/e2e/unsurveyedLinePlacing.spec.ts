@@ -89,8 +89,9 @@ test.describe('Placing an unsurveyed line', () => {
     expect(reloaded.x1).toBeCloseTo(placed.x1, 0)
     expect(reloaded.y1).toBeCloseTo(placed.y1, 0)
 
-    // Its panel opens on a click.
-    await lines.first().click()
+    // Its panel opens on a click at the middle of its stub, which the drawing takes, as it takes every click on it.
+    const stub = (await lines.first().boundingBox())!
+    await page.mouse.click(stub.x + stub.width / 2, stub.y + stub.height / 2)
     await expect(
       page.getByRole('dialog', { name: 'Unsurveyed line off Shot 1.2' }),
     ).toBeVisible()
