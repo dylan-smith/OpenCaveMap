@@ -6,8 +6,10 @@ import { placedArrows } from './arrowPlace'
 import type { MapLineMarker } from './arrowPlace'
 import { useBoxSize } from './boxSize'
 import { fitToBox } from './fitToBox'
+import MapButtons from './MapButtons'
+import { usePlacingPointer } from './placingPointer'
+import { usePointerState } from './pointerState'
 import type { SegmentMapTarget } from './pointerTarget'
-import ViewportButtons from './ViewportButtons'
 import { useSegmentMapDrag } from './segmentMapDrag'
 import { useSegmentMapPointer } from './segmentMapPointer'
 import { useSegmentViewport } from './segmentViewport'
@@ -134,7 +136,8 @@ function SegmentMap({
   const placing = useUnsurveyedLinePlacing(
     points,
     scale,
-    controls === null ? undefined : unsurveyedLinePlacing,
+    unsurveyedLinePlacing,
+    zoomable,
   )
   const drag = useSegmentMapDrag(
     gestures,
@@ -142,15 +145,21 @@ function SegmentMap({
     points,
     onArrowClick === undefined ? undefined : arrowMoves,
   )
+  const pointerState = usePointerState({ onHover, onHoverEnd })
   const pointer = useSegmentMapPointer(
     points,
     onArrowClick === undefined ? [] : arrows,
     { width, height },
     drag,
     { onHover, onHoverEnd, onStationClick, onShotClick, onArrowClick },
-    placing?.pointer,
+    pointerState,
   )
-  const cursor = placing?.pointer ? 'crosshair' : drag?.cursor
+  const placingPointer = usePlacingPointer(
+    placing?.pointer ?? null,
+    { width, height },
+    pointerState,
+  )
+  const cursor = placing?.cursor ?? drag?.cursor
 
   const drawing = (
     <svg
@@ -164,7 +173,7 @@ function SegmentMap({
       {...(drag && {
         style: { cursor, userSelect: 'none', touchAction: 'none' },
       })}
-      {...pointer}
+      {...(placingPointer ?? pointer)}
     >
       {points.map(
         (point, index) =>
@@ -267,7 +276,7 @@ function SegmentMap({
         // Shown and hidden by the hover the segment map reports, not by the tooltip's own listeners.
         <Tooltip
           title={tooltip ?? ''}
-          open={tooltip !== undefined && !placing?.pointer}
+          open={tooltip !== undefined && !placing?.hidesTooltip}
           followCursor
           disableHoverListener
           disableFocusListener
@@ -281,7 +290,7 @@ function SegmentMap({
         </Tooltip>
       )}
       {controls !== null && (
-        <ViewportButtons controls={controls} placing={placing?.button} />
+        <MapButtons controls={controls} placing={placing?.button} />
       )}
     </Box>
   )

@@ -39,10 +39,10 @@ function ViewButton({
   )
 }
 
-// The segment map's "Zoom in", "Zoom out" and "Fit to view" buttons, stacked in its bottom-right corner over the
-// drawing. Each is disabled where it would do nothing. With placing, the "Add unsurveyed line" button is above them,
+// The segment map's buttons, stacked in its bottom-right corner over the drawing: "Zoom in", "Zoom out" and "Fit to
+// view", each disabled where it would do nothing, and with placing, the "Add unsurveyed line" button above them,
 // pressed while placing is under way (see useUnsurveyedLinePlacing).
-function ViewportButtons({
+function MapButtons({
   controls,
   placing,
 }: {
@@ -90,4 +90,4 @@ function ViewportButtons({
   )
 }
 
-export default ViewportButtons
+export default MapButtons
