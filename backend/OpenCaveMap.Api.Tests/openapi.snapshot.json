@@ -574,13 +574,17 @@
             "format": "double",
             "type": "number"
           },
+          "endOfLine": {
+            "type": "boolean"
+          },
           "openWater": {
             "type": "boolean"
           }
         },
         "required": [
           "depth",
-          "openWater"
+          "openWater",
+          "endOfLine"
         ],
         "type": "object"
       },
@@ -591,6 +595,12 @@
             "type": [
               "null",
               "number"
+            ]
+          },
+          "endOfLine": {
+            "type": [
+              "null",
+              "boolean"
             ]
           },
           "id": {
@@ -615,7 +625,8 @@
         },
         "required": [
           "depth",
-          "openWater"
+          "openWater",
+          "endOfLine"
         ],
         "type": "object"
       },
@@ -627,6 +638,9 @@
               "null",
               "number"
             ]
+          },
+          "endOfLine": {
+            "type": "boolean"
           },
           "id": {
             "format": "int32",
@@ -649,7 +663,8 @@
           "id",
           "depth",
           "note",
-          "openWater"
+          "openWater",
+          "endOfLine"
         ],
         "type": "object"
       },

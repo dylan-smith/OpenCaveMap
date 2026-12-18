@@ -32,6 +32,7 @@ public static class RecordingConversion
             {
                 Depth = station.Depth,
                 OpenWater = station.OpenWater,
+                EndOfLine = station.EndOfLine,
             })],
             Shots = [.. ShotsInMetres(recording).Select(shot => new ShotRequest
             {
@@ -55,10 +56,11 @@ public static class RecordingConversion
     }
 
     // Each station's depth in metres. A recording doesn't say which stations are in open water, and one started above
-    // water says nothing about it either, so no station is until the surveyor marks it.
+    // water says nothing about it either, so no station is until the surveyor marks it. Nor does a recording say where
+    // the line ends, and where the surveyor stopped recording is no sign of it, so no station is an end of line either.
     private static IEnumerable<StationInMetres> StationsInMetres(Recording recording)
     {
-        return StationDepths(recording).Select(depth => new StationInMetres(depth, OpenWater: false));
+        return StationDepths(recording).Select(depth => new StationInMetres(depth, OpenWater: false, EndOfLine: false));
     }
 
     // Each shot's distance in metres and its azimuth, the mean of the headings the device read at its two ends. A
