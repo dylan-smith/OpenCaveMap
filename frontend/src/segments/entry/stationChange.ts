@@ -30,9 +30,29 @@ function arrowsOn(draft: Draft, index: number) {
     : { subject: `The ${count} arrows on ${shot}`, pronoun: 'them' }
 }
 
-function arrowsRemoved(draft: Draft, index: number) {
-  const arrows = arrowsOn(draft, index)
-  return arrows ? [`${arrows.subject} will be removed.`] : []
+// Unsurveyed lines are held on their shot's row as arrows are, so they too go with a shot that is removed, and stay
+// on one that is re-routed. The words for those off the shot at this index, as a sentence's subject, or null when it
+// has none.
+function unsurveyedLinesOff(draft: Draft, index: number) {
+  const count = draft.shots[index].unsurveyedLines.length
+  const shot = shotLabel(draft, index)
+  if (count === 0) {
+    return null
+  }
+  return count === 1
+    ? `The unsurveyed line off ${shot}`
+    : `The ${count} unsurveyed lines off ${shot}`
+}
+
+// What goes with the shot at this index besides the shot itself: its arrows, then its unsurveyed lines.
+function removedWithShot(draft: Draft, index: number) {
+  const subjects = [
+    arrowsOn(draft, index)?.subject,
+    unsurveyedLinesOff(draft, index),
+  ]
+  return subjects.flatMap((subject) =>
+    subject ? [`${subject} will be removed.`] : [],
+  )
 }
 
 function arrowsRerouted(draft: Draft, index: number) {
@@ -72,7 +92,7 @@ function removal(draft: Draft, index: number) {
       title,
       effects: [
         `${station} will be removed, and so will ${shotLabel(draft, 0)}, the shot from it to ${next}.`,
-        ...arrowsRemoved(draft, 0),
+        ...removedWithShot(draft, 0),
         renumbered,
       ],
     }
@@ -80,7 +100,7 @@ function removal(draft: Draft, index: number) {
   const previous = stationLabel(draft, index - 1)
   const removed = [
     `${station} will be removed, and so will ${shotLabel(draft, index - 1)}, the shot from ${previous} to it.`,
-    ...arrowsRemoved(draft, index - 1),
+    ...removedWithShot(draft, index - 1),
   ]
   // The last station has no shot leaving it to join other stations, and nothing after it to renumber.
   if (index === draft.stations.length - 1) {

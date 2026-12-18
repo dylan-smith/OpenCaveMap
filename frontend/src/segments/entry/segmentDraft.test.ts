@@ -409,7 +409,7 @@ describe('inserting and removing stations', () => {
   )
 
   // Each shot's line markers by their notes. They are held on the shot's row, so they go where it goes, stay on it when
-  // it is flagged, and go only with it.
+  // it is flagged, and go only with it. Its unsurveyed lines are held the same way, and are checked beside them.
   it.each([
     [
       'inserting after station 0',
@@ -438,13 +438,34 @@ describe('inserting and removing stations', () => {
         changeShot(draft, draft.shots[1].key, { distance: '', azimuth: '' }),
       [[], ['Exit']],
     ],
-  ])("keeps each shot's line markers on it after %s", (_, change, notes) => {
-    const changed = change(toDraft(savedSegment()))
+  ])(
+    "keeps each shot's line markers and unsurveyed lines on it after %s",
+    (_, change, notes) => {
+      const segment = savedSegment()
+      segment.shots[1].unsurveyedLines = [
+        {
+          id: 401,
+          position: 0.25,
+          offsetDistance: 3,
+          offsetDirection: 90,
+          direction: 45,
+          note: 'Exit',
+        },
+      ]
+      const draft = toDraft(segment)
+      const unsurveyedLine = draft.shots[1].unsurveyedLines[0]
 
-    expect(
-      changed.shots.map((shot) => shot.lineMarkers.map(({ note }) => note)),
-    ).toEqual(notes)
-  })
+      const changed = change(draft)
+
+      expect(
+        changed.shots.map((shot) => shot.lineMarkers.map(({ note }) => note)),
+      ).toEqual(notes)
+      // Unchanged, so at the same fraction along the shot's new course, with the same distance and directions.
+      expect(changed.shots.map((shot) => shot.unsurveyedLines)).toEqual(
+        notes.map((onShot) => (onShot.length === 0 ? [] : [unsurveyedLine])),
+      )
+    },
+  )
 
   it('appends a shot and station at the end', () => {
     const draft = toDraft(savedSegment())
