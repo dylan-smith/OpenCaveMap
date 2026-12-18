@@ -1,11 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import type { ArrowGrab, DraggableArrow } from './arrowDrag'
+import type { DraggableArrow } from './arrowDrag'
 import { grabbed, pressDown, pressMove, pressPutBack } from './mapPress'
-import type { MapGrab, MapPress } from './mapPress'
+import type {
+  MapGrab,
+  MapMove,
+  MapPress,
+  PressStep,
+  SegmentMapMoves,
+} from './mapPress'
 import type { Point } from './stationPositions'
 import type {
   DraggableUnsurveyedLine,
-  UnsurveyedLineGrab,
+  UnsurveyedLineFrom,
 } from './unsurveyedLineDrag'
 
 // A segment drawn east 100 from (100, 100), then south 100, then a shot of no length: four stations and three shots.
@@ -22,12 +28,14 @@ const arrow: DraggableArrow = { key: 'a', x: 150, y: 100, start }
 
 // An unsurveyed line 3 east of halfway along the second shot, at 10 drawing units to one of the readings', heading
 // east: its stub runs east from (230, 150).
-const from = {
-  shot: 1,
-  position: 0.5,
-  offsetDistance: 3,
-  offsetDirection: 90,
-  direction: 90,
+const from: UnsurveyedLineFrom = {
+  line: {
+    shot: 1,
+    position: 0.5,
+    offsetDistance: 3,
+    offsetDirection: 90,
+    direction: 90,
+  },
   order: 0,
 }
 const line: DraggableUnsurveyedLine = {
@@ -42,16 +50,16 @@ describe('grabbed', () => {
     [
       'the arrow the pointer is over, with how far its centre is from the pointer',
       { x: 155, y: 103 },
-      { arrow: 'a', start, offset: { x: -5, y: -3 } },
+      { kind: 'arrow', arrow: 'a', start, offset: { x: -5, y: -3 } },
     ],
     [
       'the start of an unsurveyed line the pointer is over nearer its start, with how far that is from the pointer',
       { x: 232, y: 153 },
       {
+        kind: 'unsurveyedLine',
         unsurveyedLine: 'u',
         from,
         end: 'start',
-        start: line.start,
         offset: { x: -2, y: -3 },
       },
     ],
@@ -59,10 +67,10 @@ describe('grabbed', () => {
       'the far end of an unsurveyed line the pointer is over nearer its far end',
       { x: 255, y: 148 },
       {
+        kind: 'unsurveyedLine',
         unsurveyedLine: 'u',
         from,
         end: 'far',
-        start: line.start,
         offset: { x: 15, y: 2 },
       },
     ],
@@ -74,7 +82,19 @@ describe('grabbed', () => {
   })
 })
 
-const grab: ArrowGrab = { arrow: 'a', start, offset: { x: 3, y: -2 } }
+const arrowGrab: MapGrab = {
+  kind: 'arrow',
+  arrow: 'a',
+  start,
+  offset: { x: 3, y: -2 },
+}
+const lineGrab: MapGrab = {
+  kind: 'unsurveyedLine',
+  unsurveyedLine: 'u',
+  from,
+  end: 'start',
+  offset: { x: 0, y: 0 },
+}
 
 function press(
   taken: MapGrab | null,
@@ -95,29 +115,56 @@ describe('pressDown', () => {
   const at = { x: 100, y: 100 }
   const mouse = { pointerId: 1, pointerType: 'mouse', button: 0 }
   const secondFinger = { pointerId: 2, pointerType: 'touch', button: 0 }
+  const moved = () => undefined
+  const arrowsMove: SegmentMapMoves = { arrow: { moved } }
+  const linesMove: SegmentMapMoves = { unsurveyedLine: { moved } }
 
   it.each<
     [
       string,
       MapPress | null,
-      boolean,
+      { canPan: boolean; moves: SegmentMapMoves },
       MapGrab | null,
       typeof mouse,
       MapPress | null,
     ]
   >([
     [
-      'starts a press that drags what it takes, where nothing pans',
+      'starts a press that drags an arrow it takes where arrows move, though nothing pans',
       null,
-      false,
-      grab,
+      { canPan: false, moves: arrowsMove },
+      arrowGrab,
       mouse,
-      press(grab, false, false),
+      press(arrowGrab, false, false),
+    ],
+    [
+      'starts a press that drags an unsurveyed line it takes where unsurveyed lines move',
+      null,
+      { canPan: false, moves: linesMove },
+      lineGrab,
+      mouse,
+      press(lineGrab, false, false),
+    ],
+    [
+      'starts nothing on an arrow where arrows can’t be moved and nothing pans',
+      null,
+      { canPan: false, moves: linesMove },
+      arrowGrab,
+      mouse,
+      null,
+    ],
+    [
+      'starts a pan on an arrow where arrows can’t be moved',
+      null,
+      { canPan: true, moves: linesMove },
+      arrowGrab,
+      mouse,
+      press(null, false, false),
     ],
     [
       'starts nothing on nothing taken where nothing pans',
       null,
-      false,
+      { canPan: false, moves: arrowsMove },
       null,
       mouse,
       null,
@@ -125,15 +172,15 @@ describe('pressDown', () => {
     [
       'starts a pan on nothing taken where the view can pan',
       null,
-      true,
+      { canPan: true, moves: arrowsMove },
       null,
       mouse,
       press(null, false, false),
     ],
     [
       'turns a press on an arrow that hasn’t moved into a pan and zoom with a second finger',
-      press(grab, false),
-      false,
+      press(arrowGrab, false),
+      { canPan: false, moves: arrowsMove },
       null,
       secondFinger,
       {
@@ -148,87 +195,107 @@ describe('pressDown', () => {
     ],
     [
       'leaves out a second finger once the arrow has moved',
-      press(grab, true),
-      true,
+      press(arrowGrab, true),
+      { canPan: true, moves: arrowsMove },
       null,
       secondFinger,
       null,
     ],
-  ])('%s', (_, pressed, canPan, taken, pointer, expected) => {
-    expect(pressDown(pressed, canPan, taken, pointer, at)).toEqual(expected)
+  ])('%s', (_, pressed, options, taken, pointer, expected) => {
+    expect(pressDown(pressed, options, taken, pointer, at)).toEqual(expected)
   })
 })
 
 describe('pressMove', () => {
   const shown = (point: Point) => point
   const hidden = () => null
-  const lineStart: UnsurveyedLineGrab = {
-    unsurveyedLine: 'u',
-    from,
-    end: 'start',
-    start: line.start,
-    offset: { x: 0, y: 0 },
-  }
+  const step = (changes: Partial<PressStep>): PressStep => ({
+    gesture: null,
+    move: null,
+    guide: null,
+    ...changes,
+  })
 
-  it.each<
+  it.each<[string, MapPress, (point: Point) => Point | null, PressStep | null]>(
     [
-      string,
-      MapPress,
-      (point: Point) => Point | null,
-      ReturnType<typeof pressMove>,
-    ]
-  >([
-    [
-      'pans the view by what the pointer moved, for a press off an arrow',
-      press(null, true, false, { x: 100, y: 100 }, { x: 110, y: 90 }),
-      shown,
-      { gesture: { pan: { x: 10, y: -10 } } },
+      [
+        'pans the view by what the pointer moved, for a press that takes nothing',
+        press(null, true, false, { x: 100, y: 100 }, { x: 110, y: 90 }),
+        shown,
+        step({ gesture: { pan: { x: 10, y: -10 } } }),
+      ],
+      [
+        'drops the arrow as far from the pointer as it was when taken',
+        press(arrowGrab, true, false, { x: 140, y: 102 }, { x: 122, y: 98 }),
+        shown,
+        step({
+          move: {
+            kind: 'arrow',
+            arrow: 'a',
+            drop: { shot: 0, position: 0.25 },
+            start,
+          },
+        }),
+      ],
+      [
+        'moves the unsurveyed line, with where it was, and shows the guide',
+        press(lineGrab, true, false, line.start, { x: 150, y: 130 }),
+        shown,
+        step({
+          move: {
+            kind: 'unsurveyedLine',
+            unsurveyedLine: 'u',
+            from,
+            to: {
+              shot: 0,
+              position: 0.5,
+              offsetDistance: 3,
+              offsetDirection: 180,
+              direction: 90,
+            },
+          },
+          guide: {
+            step: 'start',
+            shot: 0,
+            nearest: { x: 150, y: 100 },
+            pointer: { x: 150, y: 130 },
+            offsetDistance: 3,
+          },
+        }),
+      ],
+      [
+        'changes nothing on a drawing that isn’t shown',
+        press(arrowGrab, true, false, { x: 140, y: 102 }, { x: 122, y: 98 }),
+        hidden,
+        null,
+      ],
     ],
-    [
-      'drops the arrow as far from the pointer as it was when taken',
-      press(grab, true, false, { x: 140, y: 102 }, { x: 122, y: 98 }),
-      shown,
-      { arrow: 'a', drop: { shot: 0, position: 0.25 }, start },
-    ],
-    [
-      'moves the unsurveyed line, with where it was and the guide',
-      press(lineStart, true, false, line.start, { x: 150, y: 130 }),
-      shown,
-      {
-        unsurveyedLine: 'u',
-        from,
-        to: {
-          shot: 0,
-          position: 0.5,
-          offsetDistance: 3,
-          offsetDirection: 180,
-          direction: 90,
-        },
-        guide: {
-          step: 'start',
-          shot: 0,
-          nearest: { x: 150, y: 100 },
-          pointer: { x: 150, y: 130 },
-          offsetDistance: 3,
-        },
-      },
-    ],
-    [
-      'does nothing on a drawing that isn’t shown',
-      press(grab, true, false, { x: 140, y: 102 }, { x: 122, y: 98 }),
-      hidden,
-      null,
-    ],
-  ])('%s', (_, moved, inDrawing, expected) => {
-    expect(pressMove(moved, inDrawing, points, 10)).toEqual(expected)
+  )('%s', (_, moving, inDrawing, expected) => {
+    expect(pressMove(moving, inDrawing, points, 10)).toEqual(expected)
   })
 })
 
 describe('pressPutBack', () => {
-  it.each<[string, MapPress | null, number, MapGrab | null]>([
-    ['puts back what a press has moved', press(grab, true), 1, grab],
-    ['not what hasn’t moved', press(grab, false), 1, null],
-    ['not for a pointer that isn’t the press’s', press(grab, true), 2, null],
+  it.each<[string, MapPress | null, number, MapMove | null]>([
+    [
+      'moves an arrow a press has moved back to where it started',
+      press(arrowGrab, true),
+      1,
+      { kind: 'arrow', arrow: 'a', drop: start, start },
+    ],
+    [
+      'moves an unsurveyed line a press has moved back to where it was',
+      press(lineGrab, true),
+      1,
+      { kind: 'unsurveyedLine', unsurveyedLine: 'u', to: from.line, from },
+    ],
+    ['not what hasn’t moved', press(arrowGrab, false), 1, null],
+    [
+      'not for a pointer that isn’t the press’s',
+      press(arrowGrab, true),
+      2,
+      null,
+    ],
     ['not for a press that pans', press(null, true), 1, null],
     ['not with no press', null, 1, null],
   ])('%s', (_, pressed, pointerId, expected) => {

@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
@@ -14,7 +14,6 @@ import {
   draggableDrawing,
   highlighted,
   moved,
-  pointerOn,
   shotMiddle,
 } from '../map/fixtures'
 
@@ -133,36 +132,5 @@ describe('dragging an unsurveyed line on the segment map in map mode', () => {
         ],
       },
     ])
-  })
-
-  it('opens its panel after a press on it that moves less than the drag threshold, leaving it where it was', async () => {
-    const user = userEvent.setup()
-    const drawing = await openWithUnsurveyedLine()
-    const before = stub()
-
-    await user.pointer([
-      { keys: '[MouseLeft>]', target: drawing, coords: before.start },
-      { coords: moved(before.start, 3, 0) },
-      { keys: '[/MouseLeft]' },
-    ])
-
-    expect(
-      screen.getByRole('dialog', { name: 'Unsurveyed line off Shot 3.2' }),
-    ).toBeInTheDocument()
-    expect(stub()).toEqual(before)
-  })
-
-  it('moves it with a finger, and puts it back where it was when the drag is cancelled', async () => {
-    const drawing = await openWithUnsurveyedLine()
-    const before = stub()
-    const finger = pointerOn(drawing, 'touch', 1)
-
-    finger.down(before.start)
-    finger.move(moved(before.start, 0, 30))
-    expect(stub().start.clientY).toBeCloseTo(before.start.clientY + 30)
-    fireEvent.pointerCancel(drawing, { pointerId: 1, pointerType: 'touch' })
-
-    expect(stub()).toEqual(before)
-    expect(wouldPrompt()).toBe(false)
   })
 })

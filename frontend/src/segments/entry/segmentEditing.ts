@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import type { ShotType } from '../api'
-import type { ArrowMoves } from '../map/arrowDrag'
+import type { SegmentMapMoves } from '../map/mapPress'
 import type { PlacedUnsurveyedLine } from '../map/placingSteps'
-import type { UnsurveyedLineMoves } from '../map/unsurveyedLineDrag'
 import {
   addLineMarker,
   changeLineMarker,
@@ -112,12 +111,21 @@ export function useSegmentEditing() {
     setDraft((previous) => previous && changeLineMarker(previous, key, changes))
   }
 
-  // The changes a drag of an arrow on map mode's segment map makes (see moveLineMarker).
-  const arrowMoves: ArrowMoves = {
-    moved: (key, drop, start) =>
-      setDraft(
-        (previous) => previous && moveLineMarker(previous, key, drop, start),
-      ),
+  // The changes a drag on map mode's segment map makes: of an arrow (see moveLineMarker), and of an unsurveyed line (see
+  // moveUnsurveyedLine).
+  const mapMoves: SegmentMapMoves = {
+    arrow: {
+      moved: (key, drop, start) =>
+        setDraft(
+          (previous) => previous && moveLineMarker(previous, key, drop, start),
+        ),
+    },
+    unsurveyedLine: {
+      moved: (key, to, from) =>
+        setDraft(
+          (previous) => previous && moveUnsurveyedLine(previous, key, to, from),
+        ),
+    },
   }
 
   function removeArrow(key: string) {
@@ -129,23 +137,14 @@ export function useSegmentEditing() {
     setDraft((previous) => previous && addUnsurveyedLine(previous, line))
   }
 
-  // The changes a drag of an unsurveyed line on map mode's segment map makes (see moveUnsurveyedLine).
-  const unsurveyedLineMoves: UnsurveyedLineMoves = {
-    moved: (key, to, from) =>
+  // The changes an unsurveyed line's panel makes (see useUnsurveyedLinePanel): giving it a note, and removing it.
+  const unsurveyedLineChanges = {
+    changeUnsurveyedLineNote: (key: string, note: string) =>
       setDraft(
-        (previous) => previous && moveUnsurveyedLine(previous, key, to, from),
+        (previous) => previous && changeUnsurveyedLineNote(previous, key, note),
       ),
-  }
-
-  // The changes an unsurveyed line's panel makes (see useUnsurveyedLinePanel).
-  function changeUnsurveyedLine(key: string, note: string) {
-    setDraft(
-      (previous) => previous && changeUnsurveyedLineNote(previous, key, note),
-    )
-  }
-
-  function removeUnsurveyed(key: string) {
-    setDraft((previous) => previous && removeUnsurveyedLine(previous, key))
+    removeUnsurveyedLine: (key: string) =>
+      setDraft((previous) => previous && removeUnsurveyedLine(previous, key)),
   }
 
   function message(field: string) {
@@ -206,12 +205,10 @@ export function useSegmentEditing() {
     updateOpenWater,
     addArrow,
     changeArrow,
-    arrowMoves,
+    mapMoves,
     removeArrow,
     placeUnsurveyedLine,
-    unsurveyedLineMoves,
-    changeUnsurveyedLine,
-    removeUnsurveyedLine: removeUnsurveyed,
+    ...unsurveyedLineChanges,
     addShotAndStation,
     stationChange,
     inputRef,

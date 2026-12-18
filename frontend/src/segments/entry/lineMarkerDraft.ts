@@ -8,6 +8,12 @@ import type { ArrowDrop, ArrowStart } from '../map/arrowDrag'
 import type { MapLineMarker } from '../map/arrowPlace'
 import { draftKeys } from './draftKeys'
 import type { Draft } from './segmentDraft'
+import {
+  changeOnShot,
+  findOnShot,
+  moveOnShot,
+  removeFromShot,
+} from './shotItems'
 
 // A line marker as it is being entered, held on its shot's row (see DraftShot), so it follows the shot wherever the
 // shot goes. key identifies it to React, since one added here has no id until it's saved. position is a fraction along
@@ -79,15 +85,10 @@ export function addLineMarker(
     : draft
 }
 
-// The line marker with this key, and its shot's position along the segment, or null where it has gone from the draft.
+// The line marker with this key, as item, and its shot's position along the segment, or null where it has gone from
+// the draft.
 export function findLineMarker(draft: Draft, key: string) {
-  for (const [shot, row] of draft.shots.entries()) {
-    const lineMarker = row.lineMarkers.find((found) => found.key === key)
-    if (lineMarker) {
-      return { shot, lineMarker }
-    }
-  }
-  return null
+  return findOnShot(draft, 'lineMarkers', key)
 }
 
 // What an arrow's panel changes of it.
@@ -102,86 +103,23 @@ export function changeLineMarker(
   key: string,
   changes: LineMarkerChange,
 ): Draft {
-  const found = findLineMarker(draft, key)
-  if (
-    found === null ||
-    Object.entries(changes).every(
-      ([field, value]) =>
-        found.lineMarker[field as keyof LineMarkerChange] === value,
-    )
-  ) {
-    return draft
-  }
-  return withShotLineMarkers(draft, found.shot, (lineMarkers) =>
-    lineMarkers.map((lineMarker) =>
-      lineMarker.key === key ? { ...lineMarker, ...changes } : lineMarker,
-    ),
-  )
+  return changeOnShot(draft, 'lineMarkers', key, changes)
 }
 
 // Removes the line marker with this key. One that has gone leaves the draft as it was.
 export function removeLineMarker(draft: Draft, key: string): Draft {
-  const found = findLineMarker(draft, key)
-  return found === null
-    ? draft
-    : withShotLineMarkers(draft, found.shot, (lineMarkers) =>
-        lineMarkers.filter((lineMarker) => lineMarker.key !== key),
-      )
+  return removeFromShot(draft, 'lineMarkers', key)
 }
 
-// Moves the line marker with this key to where a drag dropped it, given where the drag took it from. Along its own
-// shot only its position changes, and it keeps its place among the others there. Onto another shot it is added after
-// the others there, except on the shot the drag took it from, where it goes back to its place among them, so a drag
-// away and back leaves the draft as it was. It keeps its id, so a saved one moved to another shot is saved there. A
-// move to where it already is, of a line marker that has gone, or to a shot the draft doesn't have, leaves the draft as
-// it was. A cancelled drag is put back by a move to where it started.
+// Moves the line marker with this key to where a drag dropped it, given where the drag took it from (see moveOnShot):
+// along its own shot only its position changes. A cancelled drag is put back by a move to where it started.
 export function moveLineMarker(
   draft: Draft,
   key: string,
   { shot, position }: ArrowDrop,
   start: ArrowStart,
 ): Draft {
-  const found = findLineMarker(draft, key)
-  if (
-    found === null ||
-    draft.shots[shot] === undefined ||
-    (found.shot === shot && found.lineMarker.position === position)
-  ) {
-    return draft
-  }
-  const moved = { ...found.lineMarker, position }
-  if (found.shot === shot) {
-    return withShotLineMarkers(draft, shot, (lineMarkers) =>
-      lineMarkers.map((lineMarker) =>
-        lineMarker.key === key ? moved : lineMarker,
-      ),
-    )
-  }
-  const taken = withShotLineMarkers(draft, found.shot, (lineMarkers) =>
-    lineMarkers.filter((lineMarker) => lineMarker.key !== key),
-  )
-  return withShotLineMarkers(taken, shot, (lineMarkers) =>
-    shot === start.shot
-      ? [
-          ...lineMarkers.slice(0, start.order),
-          moved,
-          ...lineMarkers.slice(start.order),
-        ]
-      : [...lineMarkers, moved],
-  )
-}
-
-function withShotLineMarkers(
-  draft: Draft,
-  index: number,
-  change: (lineMarkers: DraftLineMarker[]) => DraftLineMarker[],
-): Draft {
-  return {
-    ...draft,
-    shots: draft.shots.map((shot, at) =>
-      at === index ? { ...shot, lineMarkers: change(shot.lineMarkers) } : shot,
-    ),
-  }
+  return moveOnShot(draft, 'lineMarkers', key, shot, { position }, start)
 }
 
 // The line markers the segment map draws, each with its shot's position along the segment, shot by shot.

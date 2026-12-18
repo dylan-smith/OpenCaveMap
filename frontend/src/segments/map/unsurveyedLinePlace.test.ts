@@ -146,19 +146,19 @@ describe('placedUnsurveyedLines', () => {
     ).toEqual([
       {
         key: 'b',
-        from: { shot: 1, position: 0.5, ...line, order: 0 },
+        from: { line: { shot: 1, position: 0.5, ...line }, order: 0 },
         start: { x: 200, y: 50 },
         end: { x: 200 + stub, y: 50 },
       },
       {
         key: 'a',
-        from: { shot: 0, position: 0, ...line, order: 0 },
+        from: { line: { shot: 0, position: 0, ...line }, order: 0 },
         start: origin,
         end: { x: 100 + stub, y: 100 },
       },
       {
         key: 'c',
-        from: { shot: 1, position: 0, ...line, order: 1 },
+        from: { line: { shot: 1, position: 0, ...line }, order: 1 },
         start: { x: 200, y: 100 },
         end: { x: 200 + stub, y: 100 },
       },

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
+  placingButtonEnabled,
   placingCommitted,
   placingGuide,
   placingMoved,
@@ -12,6 +13,7 @@ import type {
   PlacingGuide,
 } from './placingSteps'
 import type { SegmentMapTarget } from './pointerTarget'
+import type { ViewportButton } from './segmentViewport'
 import type { Point } from './stationPositions'
 
 // What a segment map that places unsurveyed lines is given: placed reports each one placed, and guideText words what
@@ -21,7 +23,7 @@ export type UnsurveyedLinePlacingProps = {
   guideText: (guide: PlacingGuide) => string
 }
 
-// What the pointer does on the drawing while placing, for useSegmentMapPointer to call, each with where the pointer is
+// What the pointer does on the drawing while placing, for usePlacingPointer to call, each with where the pointer is
 // on the drawing, in its units. target is the shot placing would highlight with the pointer there, move follows the
 // pointer, or takes it off the drawing for null, and commit takes a click or a finger's lift there.
 export type PlacingPointer = {
@@ -30,23 +32,20 @@ export type PlacingPointer = {
   commit: (pointer: Point) => void
 }
 
-// The button that starts and ends placing: whether it can be pressed, which it can while a shot is drawn or placing is
-// under way, whether placing is under way, and what pressing it does.
-export type PlacingButton = {
-  enabled: boolean
-  pressed: boolean
-  press: () => void
-}
+// The button that starts and ends placing (see placingButtonEnabled), and whether placing is under way.
+export type PlacingButton = ViewportButton & { pressed: boolean }
 
 // Placing an unsurveyed line on a segment map by eye, given where each station is drawn and scale, how many of the
 // drawing's units one of the readings' is (see drawingScale): its button, which starts placing and, pressed again,
-// ends it, the guide it shows, and, while it is under way, what the pointer does (see placingSteps). Escape ends it
-// too, at either step, leaving nothing placed. One press of the button places one line, through props.placed, and
-// ends placing. Null without props, for a segment map that doesn't place them.
+// ends it, the guide it shows, and, while it is under way, what the pointer does (see placingSteps), the drawing's
+// crosshair cursor, and that the segment map's tooltip is hidden. Escape ends it too, at either step, leaving nothing
+// placed. One press of the button places one line, through props.placed, and ends placing. Placing is offered only on
+// a segment map that is zoomable, whose buttons the button joins, and given props; otherwise this is null.
 export function useUnsurveyedLinePlacing(
   points: Point[],
   scale: number,
   props: UnsurveyedLinePlacingProps | undefined,
+  zoomable: boolean,
 ) {
   const [placing, setPlacing] = useState<Placing | null>(null)
   const active = placing !== null
@@ -66,12 +65,12 @@ export function useUnsurveyedLinePlacing(
     return () => document.removeEventListener('keydown', cancel, true)
   }, [active])
 
-  if (props === undefined) {
+  if (props === undefined || !zoomable) {
     return null
   }
   const guide = placing && placingGuide(placing, points, scale)
   const button: PlacingButton = {
-    enabled: active || points.length > 1,
+    enabled: placingButtonEnabled(placing, points),
     pressed: active,
     press: () => setPlacing(placingPressed),
   }
@@ -93,5 +92,7 @@ export function useUnsurveyedLinePlacing(
     pointer,
     guide,
     guideText: guide ? props.guideText(guide) : '',
+    cursor: active ? ('crosshair' as const) : undefined,
+    hidesTooltip: active,
   }
 }

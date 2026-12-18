@@ -78,7 +78,7 @@ export function placedUnsurveyedLines(
           {
             key,
             from: {
-              ...line,
+              line,
               order: lines
                 .slice(0, index)
                 .filter((before) => before.shot === line.shot).length,

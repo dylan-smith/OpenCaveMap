@@ -40,8 +40,8 @@ const at = { x: 40, y: 60 }
 describe('arrowPanel', () => {
   // Its heading and directions are worded by arrowWording.
   it('shows the arrow, its shot’s row and where it is anchored', () => {
-    expect(arrowPanel(draft, { arrow, at })).toMatchObject({
-      arrow,
+    expect(arrowPanel(draft, { key: arrow, at })).toMatchObject({
+      key: arrow,
       shotRow: draft.shots[0].key,
       direction: 'towardsTo',
       color: 'white',
@@ -52,8 +52,8 @@ describe('arrowPanel', () => {
 
   it.each([
     ['no panel is open', draft, null],
-    ['its arrow has gone', draft, { arrow: 'line-marker-removed', at }],
-    ['no segment is loaded', null, { arrow, at }],
+    ['its arrow has gone', draft, { key: 'line-marker-removed', at }],
+    ['no segment is loaded', null, { key: arrow, at }],
   ])('shows nothing when %s', (_, from, place) => {
     expect(arrowPanel(from, place)).toBeNull()
   })

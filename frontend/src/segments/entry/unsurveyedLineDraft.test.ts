@@ -157,14 +157,14 @@ const places = (moved: Draft) =>
 
 describe('moveUnsurveyedLine', () => {
   // Where the first unsurveyed line off shot 3.2 is, where a drag takes it from.
-  const from = {
+  const was = {
     shot: 1,
     position: 0.123456789,
     offsetDistance: 9.876543211,
     offsetDirection: 360,
     direction: 12.5,
-    order: 0,
   }
+  const from = { line: was, order: 0 }
 
   function first() {
     const draft = toDraft(segment)
@@ -174,24 +174,24 @@ describe('moveUnsurveyedLine', () => {
   it.each([
     [
       're-aims it, keeping its place among the others off its shot',
-      [{ ...from, direction: 90 }],
+      [{ ...was, direction: 90 }],
       [[], ['401 0.123456789 90', '402 1 270']],
     ],
     [
       'moves it along its shot, keeping its place among the others there',
-      [{ ...from, position: 0.9 }],
+      [{ ...was, position: 0.9 }],
       [[], ['401 0.9 12.5', '402 1 270']],
     ],
     [
       'moves it onto another shot, with its id, keeping its direction',
-      [{ ...from, shot: 0, position: 0.5 }],
+      [{ ...was, shot: 0, position: 0.5 }],
       [['401 0.5 12.5'], ['402 1 270']],
     ],
     [
       'moves it back onto the shot it was taken from, in its place there',
       [
-        { ...from, shot: 0, position: 0.5 },
-        { ...from, position: 0.3 },
+        { ...was, shot: 0, position: 0.5 },
+        { ...was, position: 0.3 },
       ],
       [[], ['401 0.3 12.5', '402 1 270']],
     ],
@@ -212,7 +212,7 @@ describe('moveUnsurveyedLine', () => {
     const moved = moveUnsurveyedLine(
       draft,
       key,
-      { ...from, shot: 0, offsetDistance: 2, offsetDirection: 45 },
+      { ...was, shot: 0, offsetDistance: 2, offsetDirection: 45 },
       from,
     )
 
@@ -222,8 +222,8 @@ describe('moveUnsurveyedLine', () => {
   })
 
   it.each([
-    ['along its shot', { ...from, position: 0.8 }],
-    ['onto another shot', { ...from, shot: 0 }],
+    ['along its shot', { ...was, position: 0.8 }],
+    ['onto another shot', { ...was, shot: 0 }],
   ])(
     'leaves the draft equal to what it was once moved %s and back to where it was',
     (_, away) => {
@@ -231,14 +231,14 @@ describe('moveUnsurveyedLine', () => {
 
       const moved = moveUnsurveyedLine(draft, key, away, from)
 
-      expect(moveUnsurveyedLine(moved, key, from, from)).toEqual(draft)
+      expect(moveUnsurveyedLine(moved, key, was, from)).toEqual(draft)
     },
   )
 
   it.each([
-    ['a move to where it already is', true, from],
-    ['an unsurveyed line that has gone', false, from],
-    ['a shot the draft doesn’t have', true, { ...from, shot: 2 }],
+    ['a move to where it already is', true, was],
+    ['an unsurveyed line that has gone', false, was],
+    ['a shot the draft doesn’t have', true, { ...was, shot: 2 }],
   ])('leaves the draft as it was for %s', (_, there, to) => {
     const { draft, key } = first()
 

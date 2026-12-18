@@ -190,6 +190,19 @@ describe('pointerTarget', () => {
       ).toEqual(expected)
     },
   )
+
+  it('finds a station nearer than an arrow that is nearer than an unsurveyed line, all within reach', () => {
+    // The arrow is 6 from the pointer and the stub 7, so the arrow is the only one left, and the station, 4 away,
+    // wins over it.
+    expect(
+      pointerTarget(
+        { x: 104, y: 100 },
+        points,
+        [{ key: 'a', x: 110, y: 100 }],
+        [{ key: 'u', start: { x: 104, y: 107 }, end: { x: 104, y: 135 } }],
+      ),
+    ).toEqual({ station: 0 })
+  })
 })
 
 describe('clickedTarget', () => {

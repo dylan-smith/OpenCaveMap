@@ -14,11 +14,13 @@ const scale = 10
 
 // An unsurveyed line 3 east of halfway along the second shot, heading east: its stub runs east from (230, 150).
 const from = {
-  shot: 1,
-  position: 0.5,
-  offsetDistance: 3,
-  offsetDirection: 90,
-  direction: 90,
+  line: {
+    shot: 1,
+    position: 0.5,
+    offsetDistance: 3,
+    offsetDirection: 90,
+    direction: 90,
+  },
   order: 1,
 }
 const start = { x: 230, y: 150 }
@@ -39,7 +41,6 @@ describe('unsurveyedLineDragged', () => {
     unsurveyedLine: 'u',
     from,
     end,
-    start,
     offset: { x: 2, y: -1 },
   })
 
@@ -71,6 +72,28 @@ describe('unsurveyedLineDragged', () => {
           nearest: { x: 200, y: 170 },
           pointer: { x: 200, y: 170 },
           offsetDistance: 0,
+        },
+      },
+    ],
+    [
+      'moves it onto another shot, off the side its start is taken to, keeping its direction',
+      grab('start'),
+      { x: 138, y: 121 },
+      points,
+      {
+        to: {
+          shot: 0,
+          position: 0.4,
+          offsetDistance: 2,
+          offsetDirection: 180,
+          direction: 90,
+        },
+        guide: {
+          step: 'start',
+          shot: 0,
+          nearest: { x: 140, y: 100 },
+          pointer: { x: 140, y: 120 },
+          offsetDistance: 2,
         },
       },
     ],

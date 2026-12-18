@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
-import type { ArrowMoves } from './arrowDrag'
 import {
   dragCursor,
   dragFollowed,
@@ -9,23 +8,15 @@ import {
   gestureChange,
   holdsPrimary,
 } from './drag'
-import { pressDown, pressMove, pressPutBack } from './mapPress'
-import type { MapGrab, MapPress } from './mapPress'
+import { pressDown, pressMove, pressPutBack, sendMove } from './mapPress'
+import type { MapGrab, MapPress, SegmentMapMoves } from './mapPress'
 import { placingTarget } from './placingSteps'
 import type { PlacingGuide } from './placingSteps'
 import { drawingPoint, pagePoint } from './pointerTarget'
 import type { SegmentMapTarget } from './pointerTarget'
 import type { ViewportGestures } from './segmentViewport'
 import type { Point } from './stationPositions'
-import type { UnsurveyedLineMoves } from './unsurveyedLineDrag'
 import { pastDragThreshold } from './viewport'
-
-// What a segment map's drag reports moving: arrows through arrows, and unsurveyed lines through unsurveyedLines. One
-// left out isn't taken by a press, which pans instead.
-export type SegmentMapMoves = {
-  arrows?: ArrowMoves
-  unsurveyedLines?: UnsurveyedLineMoves
-}
 
 // A drag on a segment map, for useSegmentMapPointer to call from the drawing's handlers. down takes what the pointer
 // has taken, or null (see grabbed), and says whether the pointer starts a new gesture, with no press under way. move
@@ -46,13 +37,13 @@ export type SegmentMapDrag = {
 
 // Pans and zooms a segment map's viewport by a drag on it (see drag), move by move from the view shown, through
 // gestures.show. The primary mouse or pen button, or one finger, pans it by the distance moved once past the drag
-// threshold (see viewport), and two fingers pan and zoom it together (see twoFingerView). A press that takes an arrow or
-// an unsurveyed line, given moves for it, drags that instead, at any zoom (see pressDown): past the threshold, each move
-// reports the arrow onto the shot nearest it among points, where the stations are drawn, or the unsurveyed line moved
-// or re-aimed, showing placing's guide and highlighting the shot it is off (see pressMove). scale is how many of the
-// drawing's units one of the readings' is (see drawingScale). A drag of either that is cancelled, or loses the
-// drawing's capture, reports a move back to where it was. The drawing captures each pointer, so a drag carries on
-// outside it until the pointer is lifted or the capture lost. Null where nothing pans.
+// threshold (see viewport), and two fingers pan and zoom it together (see twoFingerView). A press that takes something
+// of a kind moves has a handler for drags that instead, at any zoom (see pressDown): past the threshold, each move is
+// reported through moves (see pressMove), an arrow onto the shot nearest it among points, where the stations are drawn,
+// and an unsurveyed line moved or re-aimed, showing placing's guide and highlighting the shot it is off. scale is how
+// many of the drawing's units one of the readings' is (see drawingScale). A drag that is cancelled, or loses the
+// drawing's capture, reports a move back to where it was (see pressPutBack). The drawing captures each pointer, so a
+// drag carries on outside it until the pointer is lifted or the capture lost. Null where nothing pans.
 export function useSegmentMapDrag(
   gestures: ViewportGestures | null,
   drawing: { width: number; height: number },
@@ -78,17 +69,13 @@ export function useSegmentMapDrag(
       setGuide(null)
     }
   }
-  const takes = (grab: MapGrab) =>
-    'arrow' in grab
-      ? moves.arrows !== undefined
-      : moves.unsurveyedLines !== undefined
   return {
     down: (event, grab) => {
       const starts = press.current === null
       const next = pressDown(
         press.current,
-        gestures.canPan,
-        grab && takes(grab) ? grab : null,
+        { canPan: gestures.canPan, moves },
+        grab,
         event,
         pagePoint(event),
       )
@@ -128,30 +115,24 @@ export function useSegmentMapDrag(
         scale,
       )
       press.current = dragFollowed(moved)
-      if (step && 'gesture' in step) {
-        gestures.show(gestureChange(step.gesture))
-      } else if (step && 'arrow' in step) {
-        moves.arrows?.moved(step.arrow, step.drop, step.start)
-      } else if (step) {
-        moves.unsurveyedLines?.moved(step.unsurveyedLine, step.to, step.from)
-        setGuide(step.guide)
-        return { highlight: placingTarget(step.guide) }
+      if (step === null) {
+        // An unsurveyed line that stays where it was, as its far end comes onto its start, keeps its shot highlighted.
+        return { highlight: placingTarget(guide) }
       }
-      // An unsurveyed line that stays where it was, as its far end comes onto its start, keeps its shot highlighted.
-      const line = moved.grab !== null && !('arrow' in moved.grab)
-      return { highlight: line ? placingTarget(guide) : undefined }
+      if (step.gesture) {
+        gestures.show(gestureChange(step.gesture))
+      }
+      if (step.move) {
+        sendMove(step.move, moves)
+      }
+      setGuide(step.guide)
+      return { highlight: placingTarget(step.guide) }
     },
     up: (event) => lift(event.pointerId),
     cancel: (event) => {
       const putBack = pressPutBack(press.current, event.pointerId)
-      if (putBack && 'arrow' in putBack) {
-        moves.arrows?.moved(putBack.arrow, putBack.start, putBack.start)
-      } else if (putBack) {
-        moves.unsurveyedLines?.moved(
-          putBack.unsurveyedLine,
-          putBack.from,
-          putBack.from,
-        )
+      if (putBack) {
+        sendMove(putBack, moves)
       }
       lift(event.pointerId)
     },

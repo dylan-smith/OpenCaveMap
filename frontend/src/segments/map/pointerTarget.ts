@@ -1,11 +1,44 @@
-import type { SegmentMapHighlight } from './SegmentMap'
 import { distance, distanceToShot } from './shotFraction'
 import type { Point } from './stationPositions'
 
-// What the pointer can be over on a segment map: a station or a shot, by its position along the segment, or an arrow
-// or an unsurveyed line, by the key it was given with (see MapLineMarker and MapUnsurveyedLine).
-export type SegmentMapTarget =
-  SegmentMapHighlight | { arrow: string } | { unsurveyedLine: string }
+// Each kind of thing the pointer can be over on a segment map, with what names one: a station or a shot by its
+// position along the segment, and an arrow or an unsurveyed line by the key it was given with (see MapLineMarker and
+// MapUnsurveyedLine). A new kind is added here, and the type checker then asks for it wherever targets are told apart
+// (see byTarget).
+type SegmentMapTargets = {
+  station: number
+  shot: number
+  arrow: string
+  unsurveyedLine: string
+}
+
+export type TargetKind = keyof SegmentMapTargets
+
+// What the pointer is over on a segment map: one of the kinds above, as an object with that one key, such as
+// { shot: 1 } or { arrow: 'line-marker-3' }.
+export type SegmentMapTarget = {
+  [K in TargetKind]: Pick<SegmentMapTargets, K>
+}[TargetKind]
+
+// What is done with a target of each kind, given what names it.
+export type ByTarget<R> = {
+  [K in TargetKind]: (value: SegmentMapTargets[K]) => R
+}
+
+// The kind of a target (see SegmentMapTarget).
+function targetKind(target: SegmentMapTarget): TargetKind {
+  return Object.keys(target)[0] as TargetKind
+}
+
+// What the handler for a target's kind gives for what names it.
+export function byTarget<R>(
+  target: SegmentMapTarget,
+  handlers: ByTarget<R>,
+): R {
+  const kind = targetKind(target)
+  const handler = handlers[kind] as (value: string | number) => R
+  return handler((target as Record<TargetKind, string | number>)[kind])
+}
 
 // An arrow, by its key, where it is drawn.
 export type ArrowAt = Point & { key: string }
@@ -51,12 +84,12 @@ function nearestKeyed<T extends { key: string }>(
 
 // The arrow, unsurveyed line, station or shot the pointer is over, given where the pointer is, where each station is
 // drawn, and where each arrow and each unsurveyed line's stub is, in the order they are drawn, all in the drawing's
-// units. An unsurveyed line within reach wins over any station or shot, and over an arrow within reach where the
-// pointer is nearer its stub than the arrow, so where the two overlap the nearer wins, and the arrow, drawn on top,
-// where they are as near. An arrow within reach wins over a station within reach where the pointer is at least as near
-// the arrow, so an arrow on a station wins and a station beside an arrow can still be reached, and over any shot, as it
-// is drawn over them. A station within reach wins over any shot, so a station at the end of a shot can be picked out,
-// and the nearest wins among several, so stacked stations can each be reached. Nothing within reach gives nothing.
+// units. Of an arrow and an unsurveyed line both within reach, the one nearer the pointer is the only one left, and the
+// arrow where they are as near, as it is drawn on top. An unsurveyed line left wins over any station or shot. An arrow
+// left wins over a station within reach where the pointer is at least as near the arrow, so an arrow on a station wins
+// and a station beside an arrow can still be reached, and over any shot, as it is drawn over them. A station within
+// reach wins over any shot, so a station at the end of a shot can be picked out, and the nearest wins among several, so
+// stacked stations can each be reached. Nothing within reach gives nothing.
 export function pointerTarget(
   pointer: Point,
   points: Point[],
@@ -80,9 +113,6 @@ export function pointerTarget(
   ) {
     return { arrow: arrow.key }
   }
-  if (line !== null) {
-    return { unsurveyedLine: line.key }
-  }
   if (station !== null) {
     return { station }
   }
@@ -101,9 +131,8 @@ export function hovers(pointerType: string) {
   return pointerType !== 'touch'
 }
 
-// The station, shot, arrow or unsurveyed line a click or tap on the drawing picks, given what it is over (see pointerTarget) and whether
-// it ends a drag of the drawing. A click that ends a drag picks nothing, wherever the drag let go, and so does one on
-// nothing.
+// What a click or tap on the drawing picks, given what it is over (see pointerTarget) and whether it ends a drag of the
+// drawing. A click that ends a drag picks nothing, wherever the drag let go, and so does one on nothing.
 export function clickedTarget(
   target: SegmentMapTarget | undefined,
   endsDrag: boolean,
@@ -111,7 +140,7 @@ export function clickedTarget(
   return endsDrag || target === undefined ? null : target
 }
 
-// Whether two targets are the same station, shot, arrow or unsurveyed line, or both nothing.
+// Whether two targets are the same one, of the same kind, or both nothing.
 export function sameTarget(
   a: SegmentMapTarget | undefined,
   b: SegmentMapTarget | undefined,
@@ -119,15 +148,12 @@ export function sameTarget(
   if (a === undefined || b === undefined) {
     return a === b
   }
-  if ('station' in a) {
-    return 'station' in b && a.station === b.station
-  }
-  if ('shot' in a) {
-    return 'shot' in b && a.shot === b.shot
-  }
-  return 'arrow' in a
-    ? 'arrow' in b && a.arrow === b.arrow
-    : 'unsurveyedLine' in b && a.unsurveyedLine === b.unsurveyedLine
+  const kind = targetKind(a)
+  return (
+    kind === targetKind(b) &&
+    (a as Record<TargetKind, unknown>)[kind] ===
+      (b as Record<TargetKind, unknown>)[kind]
+  )
 }
 
 // Where a pointer event was on the page, in pixels.

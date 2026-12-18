@@ -1,50 +1,41 @@
 import Box from '@mui/material/Box'
 import SegmentMap from '../map/SegmentMap'
-import type { ArrowMoves } from '../map/arrowDrag'
+import type { SegmentMapMoves } from '../map/mapPress'
 import type { PlacedUnsurveyedLine } from '../map/placingSteps'
-import type { UnsurveyedLineMoves } from '../map/unsurveyedLineDrag'
 import ArrowPanel from './ArrowPanel'
-import type { ArrowPanelState } from './arrowPanelState'
 import DenseReadings from './DenseReadings'
 import { draftLineMarkers } from './lineMarkerDraft'
+import type { MapPopups } from './mapPopups'
 import { placingGuideText } from './placingGuideText'
 import type { RowFocus } from './rowFocus'
 import SegmentButtons from './SegmentButtons'
 import { draftReadings } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 import ShotMenu from './ShotMenu'
-import type { ShotMenuState } from './shotMenuState'
 import StationMenu from './StationMenu'
-import type { StationMenuState } from './stationMenuState'
 import { draftUnsurveyedLines } from './unsurveyedLineDraft'
 import UnsurveyedLinePanel from './UnsurveyedLinePanel'
-import type { UnsurveyedLinePanelState } from './unsurveyedLinePanelState'
 
-// Map mode: the dense list in a column on the left, which scrolls on its own with the buttons under it, and the
-// segment map filling the rest of the width and about the height of the window, with the shots' arrows drawn on it. A
-// click or tap on a shot of the segment map opens its menu at the pointer (see useShotMenu), which can add an arrow
-// there, one on a station opens the station's menu there (see useStationMenu), which marks it as in open water, and one
-// on an arrow opens the arrow's panel there (see useArrowPanel), as adding one does, and one on an unsurveyed line opens
-// its panel there (see useUnsurveyedLinePanel). One on empty space does nothing. A drag that starts on an arrow moves
-// it, onto another shot if that is nearer, through arrowMoves, one that starts on an unsurveyed line's start moves it
-// beside the nearest point of the surveyed line, and one on its far end re-aims it, through unsurveyedLineMoves, and
-// one that starts elsewhere pans. An arrow or an
-// unsurveyed line wins the pointer over the station or shot under it, and the nearer of the two where they overlap. The segment map's "Add unsurveyed line"
-// button places one by eye, adding it to the draft through onUnsurveyedLinePlaced. The buttons are outside
-// the dense list, so a click on them doesn't switch to edit mode. onDelete is null for a segment that isn't saved yet.
-// Pointing at a station or shot on the dense list or the segment map highlights it on both (see useRowFocus), as
-// pointing at an arrow highlights its shot, and one pointed at on the segment map is worded beside the pointer. The
-// segment map zooms with its buttons, and is fitted again each time map mode opens. The dense list and the segment map
-// are named for the switch from edit mode, which moves each from its place there (see switchWithTransition).
+// Map mode: the dense list in a column on the left, which scrolls on its own with the buttons under it, and the segment
+// map filling the rest of the width and about the height of the window, with the shots' arrows drawn on it. popups are
+// what opens over the segment map (see MapPopups). A click or tap on a shot of the segment map opens its menu at the
+// pointer, which can add an arrow there, one on a station opens the station's menu there, which marks it as in open
+// water, one on an arrow opens the arrow's panel there, as adding one does, and one on an unsurveyed line opens its
+// panel there. One on empty space does nothing. Through moves, a drag that starts on an arrow moves it, onto another
+// shot if that is nearer, and one that starts on an unsurveyed line moves it by its start or re-aims it by its far end,
+// and one that starts elsewhere pans. An arrow or an unsurveyed line wins the pointer over
+// the station or shot under it, and the nearer of the two where they overlap. The segment map's "Add unsurveyed line"
+// button places one by eye, adding it to the draft through onUnsurveyedLinePlaced. The buttons are outside the dense
+// list, so a click on them doesn't switch to edit mode. onDelete is null for a segment that isn't saved yet. Pointing
+// at a station or shot on the dense list or the segment map highlights it on both (see useRowFocus), as pointing at an
+// arrow highlights its shot, and one pointed at on the segment map is worded beside the pointer. The segment map zooms
+// with its buttons, and is fitted again each time map mode opens. The dense list and the segment map are named for the
+// switch from edit mode, which moves each from its place there (see switchWithTransition).
 function MapMode({
   draft,
   rowFocus,
-  shotMenu,
-  stationMenu,
-  arrowPanel,
-  unsurveyedLinePanel,
-  arrowMoves,
-  unsurveyedLineMoves,
+  popups: { shotMenu, stationMenu, arrowPanel, unsurveyedLinePanel },
+  moves,
   onUnsurveyedLinePlaced,
   saving,
   deleting,
@@ -56,12 +47,8 @@ function MapMode({
 }: {
   draft: Draft
   rowFocus: RowFocus
-  shotMenu: ShotMenuState
-  stationMenu: StationMenuState
-  arrowPanel: ArrowPanelState
-  unsurveyedLinePanel: UnsurveyedLinePanelState
-  arrowMoves: ArrowMoves
-  unsurveyedLineMoves: UnsurveyedLineMoves
+  popups: MapPopups
+  moves: SegmentMapMoves
   onUnsurveyedLinePlaced: (line: PlacedUnsurveyedLine) => void
   saving: boolean
   deleting: boolean
@@ -131,8 +118,7 @@ function MapMode({
           onShotClick={shotMenu.shotClicked}
           onArrowClick={arrowPanel.opened}
           onUnsurveyedLineClick={unsurveyedLinePanel.opened}
-          arrowMoves={arrowMoves}
-          unsurveyedLineMoves={unsurveyedLineMoves}
+          moves={moves}
           unsurveyedLinePlacing={{
             placed: onUnsurveyedLinePlaced,
             guideText: (guide) => placingGuideText(guide, draft.unitSystem),
@@ -158,7 +144,7 @@ function MapMode({
         />
         <UnsurveyedLinePanel
           panel={unsurveyedLinePanel.panel}
-          onNoteChange={unsurveyedLinePanel.noteChanged}
+          onNoteChange={unsurveyedLinePanel.changed}
           onRemove={unsurveyedLinePanel.removed}
           onClose={unsurveyedLinePanel.closed}
         />
