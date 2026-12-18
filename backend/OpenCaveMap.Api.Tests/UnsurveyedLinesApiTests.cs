@@ -54,7 +54,7 @@ public class UnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
         body["unitSystem"] = "imperial";
         body["shots"]![0]!["unsurveyedLines"] = new JsonArray(UnsurveyedLine(null, 0.5, 10, 90, 45, null));
 
-        var created = await PostCreatedAsync(client, projectId, body);
+        var created = await PostCreatedAsync(client, $"/api/projects/{projectId}/segments", body);
 
         Assert.Equal(3.048, OffsetDistance(created), 9);
         await SetUnitSystemAsync(client, projectId, "imperial");
@@ -136,7 +136,7 @@ public class UnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
     // Shot 1 has two unsurveyed lines and shot 2 one.
     private static async Task<JsonNode> CreateWithUnsurveyedLinesAsync(HttpClient client, int projectId)
     {
-        return await PostCreatedAsync(client, projectId, new JsonObject
+        return await PostCreatedAsync(client, $"/api/projects/{projectId}/segments", new JsonObject
         {
             ["surveyDate"] = "2026-11-21",
             ["unitSystem"] = "metric",
@@ -151,13 +151,6 @@ public class UnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
                     : new JsonArray(UnsurveyedLine(null, 0.4, 2, 0, 45, null)),
             })]),
         });
-    }
-
-    private static async Task<JsonNode> PostCreatedAsync(HttpClient client, int projectId, JsonObject body)
-    {
-        var response = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", body);
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<JsonNode>())!;
     }
 
     private static JsonObject UnsurveyedLine(
