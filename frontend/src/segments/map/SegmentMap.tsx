@@ -13,7 +13,7 @@ import { useSegmentMapDrag } from './segmentMapDrag'
 import { useSegmentMapPointer } from './segmentMapPointer'
 import { useSegmentViewport } from './segmentViewport'
 import { shotDashes } from './shotStroke'
-import { stationPositions } from './stationPositions'
+import { shotDrawn, stationPositions } from './stationPositions'
 import type { Point, SegmentReadings } from './stationPositions'
 
 const stationRadius = 5
@@ -117,7 +117,7 @@ function SegmentMap({
     boxRef,
   )
   const shotEnds =
-    highlightedShot !== null && highlightedShot + 1 < points.length
+    highlightedShot !== null && shotDrawn(points, highlightedShot)
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
   const arrows = placedArrows(points, readings.shots, lineMarkers)

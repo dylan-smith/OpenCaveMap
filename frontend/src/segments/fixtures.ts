@@ -21,13 +21,13 @@ export const savedSegments = [
     // Unrounded, as the API sends it.
     totalLength: 15.504,
     unitSystem: 'metric',
-    // The first station is in open water.
+    // The first station is in open water, and the last is an end of line.
     readings: {
       stations: [
         { depth: 3, openWater: true, endOfLine: false },
         { depth: 9, openWater: false, endOfLine: false },
         { depth: 7, openWater: false, endOfLine: false },
-        { depth: 8, openWater: false, endOfLine: false },
+        { depth: 8, openWater: false, endOfLine: true },
       ],
       shots: [
         { distance: 10, azimuth: 45, type: 'permanent' },

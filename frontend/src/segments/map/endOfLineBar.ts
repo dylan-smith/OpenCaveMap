@@ -1,4 +1,6 @@
 import type { ShotType } from '../api'
+import { distance } from './shotFraction'
+import { shotDrawn } from './stationPositions'
 import type { Point } from './stationPositions'
 
 // The ends of the bar a segment map draws for an end-of-line station, in the drawing's units.
@@ -18,10 +20,27 @@ function crossedShot(station: number, shots: { type: ShotType }[]) {
     : before
 }
 
-// The bar for the station at points[station], of the length given and centred on it, at a right angle to the shot it
-// crosses (see crossedShot) as the drawing has it, where shots[i] runs from points[i] to points[i + 1]. When that shot
-// isn't drawn, or is drawn with no length, or the station has no shot, the bar runs east to west. It doesn't turn to
-// the station's other shot: that data is about to be fixed, and the simplest drawing serves until it is.
+// A unit step along the bar for a station: at a right angle to the shot it crosses as the drawing has it, where
+// shots[i] runs from points[i] to points[i + 1]. It is east when the station has no shot, or the shot it crosses isn't
+// drawn or is drawn with no length, whatever the station's other shot.
+function barStep(
+  points: Point[],
+  shots: { type: ShotType }[],
+  station: number,
+) {
+  const shot = crossedShot(station, shots)
+  if (shot === null || !shotDrawn(points, shot)) {
+    return { x: 1, y: 0 }
+  }
+  const from = points[shot]
+  const to = points[shot + 1]
+  const length = distance(from, to)
+  return length === 0
+    ? { x: 1, y: 0 }
+    : { x: -(to.y - from.y) / length, y: (to.x - from.x) / length }
+}
+
+// The bar for the station at points[station], of the length given and centred on it, along barStep.
 export function endOfLineBar(
   points: Point[],
   shots: { type: ShotType }[],
@@ -29,18 +48,7 @@ export function endOfLineBar(
   length: number,
 ): EndOfLineBar {
   const centre = points[station]
-  const shot = crossedShot(station, shots)
-  const from = shot === null ? undefined : points.at(shot)
-  const to = shot === null ? undefined : points.at(shot + 1)
-  const along =
-    from === undefined || to === undefined
-      ? 0
-      : Math.hypot(to.x - from.x, to.y - from.y)
-  // A unit step along the bar: across the shot, or east when there is no shot to cross.
-  const step =
-    from === undefined || to === undefined || along === 0
-      ? { x: 1, y: 0 }
-      : { x: -(to.y - from.y) / along, y: (to.x - from.x) / along }
+  const step = barStep(points, shots, station)
   const half = length / 2
   return {
     from: { x: centre.x - step.x * half, y: centre.y - step.y * half },

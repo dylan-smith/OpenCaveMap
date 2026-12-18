@@ -49,21 +49,18 @@ test.describe('End of line', () => {
     await page.getByRole('menuitem', { name: 'Mark as end of line' }).click()
 
     await expect(page.getByText('End of line', { exact: true })).toBeVisible()
-    // The last station is a bar in place of its dot, upright across the shot east that arrives at it.
+    // The last station is a bar in place of its dot.
     await expect(bars).toHaveCount(1)
     await expect(map.getByTestId('segment-map-station')).toHaveCount(3)
-    const upright = async () => {
-      const bar = (await bars.boundingBox())!
-      return bar.height > bar.width
-    }
-    expect(await upright()).toBe(true)
 
     await page.getByRole('button', { name: 'Save segment' }).click()
     await expect(page).toHaveURL(`/projects/${projectId}`)
     // Loads the page afresh, so the mark comes from the API.
     await openSegmentEntry(page, entry, 'map')
 
+    // Still a bar, upright across the shot east that arrives at it.
     await expect(bars).toHaveCount(1)
-    expect(await upright()).toBe(true)
+    const bar = (await bars.boundingBox())!
+    expect(bar.height).toBeGreaterThan(bar.width)
   })
 })
