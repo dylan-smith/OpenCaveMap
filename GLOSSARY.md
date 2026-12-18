@@ -69,8 +69,16 @@ _Avoid_: Marker (alone), tag
 A line marker that points along the line, one way or the other. It sits between its shot's two stations, never at one. It has a color, and may have a note.
 _Avoid_: Line arrow, directional marker
 
+**Unsurveyed line**:
+A line the surveyor saw off to the side of the line they were surveying, and did not survey. It has a place beside the surveyed line and a direction, both put on the segment map by eye, and may have a note. It is not a line marker, and nothing links it to a segment that surveys it later.
+_Avoid_: Lead, side line, future jump, branch
+
+**Direction** (of an unsurveyed line):
+The compass direction an unsurveyed line heads from where it starts. It is set by eye and is distinct from a shot's azimuth, which is a reading.
+_Avoid_: Azimuth, bearing, heading
+
 **Note**:
-Free text the surveyor recorded about a segment, a station, a shot or a line marker. An arrow's note is where text written on the arrow goes.
+Free text the surveyor recorded about a segment, a station, a shot, a line marker or an unsurveyed line. An arrow's note is where text written on the arrow goes.
 _Avoid_: Comment, remark, annotation
 
 **Unit system**:

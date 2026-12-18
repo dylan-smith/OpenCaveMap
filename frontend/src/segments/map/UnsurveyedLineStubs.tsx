@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import type { UnsurveyedLinePlace } from './unsurveyedLinePlace'
 
-const stubWidth = 2.5
+const stubWidth = 3
 
 // The unsurveyed lines on a segment map, each a dotted stub from its start, fading to nothing at its far end, so it
 // reads as a line that goes on and was not surveyed. Dots, not a jump shot's dashes, so the two can't be confused.
