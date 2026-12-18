@@ -1,4 +1,4 @@
-import { act, screen } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
@@ -83,9 +83,14 @@ describe('placing an unsurveyed line on the segment map in map mode', () => {
     expect(addButton()).toHaveAttribute('aria-pressed', 'false')
     expect(wouldPrompt()).toBe(true)
 
-    // Placing has ended, so another click places nothing.
+    // Placing has ended, so another click places nothing: on the new line's far end it opens its panel.
     await user.pointer({ keys: '[MouseLeft]', target: drawing, coords: aim })
     expect(stubs()).toHaveLength(1)
+    expect(
+      screen.getByRole('dialog', { name: 'Unsurveyed line off Shot 3.2' }),
+    ).toBeVisible()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
     expect(sent).toMatchObject([

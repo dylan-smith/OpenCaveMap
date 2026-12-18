@@ -8,6 +8,7 @@ import {
   stationNumber,
 } from './segmentDraft'
 import type { Draft } from './segmentDraft'
+import { oneLine } from './oneLine'
 
 // A reading on a line of the dense list, as shown, and the field it was typed in. A blank one is a dash.
 export type DenseReading = {
@@ -139,9 +140,6 @@ export function readingTitle(reading: DenseReading | undefined) {
 // The read-only line above the dense list: its text, the survey date, or that there is none, and the name, then the
 // segment note, which the list shows as an icon, or '' when there is none.
 export function segmentLine(draft: Draft) {
-  const text = [draft.surveyDate || 'No survey date', draft.name]
-    .map((part) => part.trim())
-    .filter((part) => part !== '')
-    .join(' · ')
+  const text = oneLine([draft.surveyDate || 'No survey date', draft.name])
   return { text, note: draft.note.trim() }
 }

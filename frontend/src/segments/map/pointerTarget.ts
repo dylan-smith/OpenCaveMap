@@ -1,19 +1,58 @@
-import type { SegmentMapHighlight } from './SegmentMap'
 import { distance, distanceToShot } from './shotFraction'
 import type { Point } from './stationPositions'
 
-// What the pointer can be over on a segment map: a station or a shot, by its position along the segment, or a line
-// marker, by the key it was given with (see MapLineMarker).
-export type SegmentMapTarget = SegmentMapHighlight | { lineMarker: string }
+// Each kind of thing the pointer can be over on a segment map, with what names one: a station or a shot by its
+// position along the segment, and a line marker or an unsurveyed line by the key it was given with (see MapLineMarker
+// and MapUnsurveyedLine). A new kind is added here, and the type checker then asks for it wherever targets are told
+// apart (see byTarget).
+type SegmentMapTargets = {
+  station: number
+  shot: number
+  lineMarker: string
+  unsurveyedLine: string
+}
+
+export type TargetKind = keyof SegmentMapTargets
+
+// What the pointer is over on a segment map: one of the kinds above, as an object with that one key, such as
+// { shot: 1 } or { lineMarker: 'line-marker-3' }.
+export type SegmentMapTarget = {
+  [K in TargetKind]: Pick<SegmentMapTargets, K>
+}[TargetKind]
+
+// What is done with a target of each kind, given what names it.
+export type ByTarget<R> = {
+  [K in TargetKind]: (value: SegmentMapTargets[K]) => R
+}
+
+// The kind of a target (see SegmentMapTarget).
+function targetKind(target: SegmentMapTarget): TargetKind {
+  return Object.keys(target)[0] as TargetKind
+}
+
+// What the handler for a target's kind gives for what names it.
+export function byTarget<R>(
+  target: SegmentMapTarget,
+  handlers: ByTarget<R>,
+): R {
+  const kind = targetKind(target)
+  const handler = handlers[kind] as (value: string | number) => R
+  return handler((target as Record<TargetKind, string | number>)[kind])
+}
 
 // A line marker, by its key, where it is drawn.
 export type LineMarkerAt = Point & { key: string }
 
-// How far from a station's or a line marker's centre, and from a shot's line, the pointer is over it, in the drawing's
-// units. Each is wider than what is drawn, so a small dot, line marker or thin line is easy to point at, or touch.
+// An unsurveyed line, by its key, where its stub is drawn, from its start to its far end.
+export type UnsurveyedLineAt = { key: string; start: Point; end: Point }
+
+// How far from a station's or a line marker's centre, and from a shot's or an unsurveyed line's stub, the pointer is
+// over it, in the drawing's units. Each is wider than what is drawn, so a small dot, line marker or thin line is easy to
+// point at, or touch.
 export const stationReach = 12
 export const lineMarkerReach = 12
 export const shotReach = 8
+export const unsurveyedLineReach = 8
 
 // The index of the smallest distance within reach, the first of equals, or null where none is.
 function nearest(distances: number[], reach: number) {
@@ -26,31 +65,50 @@ function nearest(distances: number[], reach: number) {
   return found
 }
 
-// The line marker nearest the pointer within reach, with how far it is, or null where none is. Of line markers as near
-// as each other, as two at one spot are, the last given wins, as it is drawn on top.
-function nearestLineMarker(pointer: Point, lineMarkers: LineMarkerAt[]) {
+// The key of the item nearest the pointer within reach, by how far away each is, with how far it is, or null where none
+// is. Of items as near as each other, as two line markers at one spot are, the last given wins, as it is drawn on top.
+function nearestKeyed<T extends { key: string }>(
+  items: T[],
+  away: (item: T) => number,
+  reach: number,
+) {
   let found: { key: string; away: number } | null = null
-  for (const lineMarker of lineMarkers) {
-    const away = distance(pointer, lineMarker)
-    if (away <= (found?.away ?? lineMarkerReach)) {
-      found = { key: lineMarker.key, away }
+  for (const item of items) {
+    const distanceAway = away(item)
+    if (distanceAway <= (found?.away ?? reach)) {
+      found = { key: item.key, away: distanceAway }
     }
   }
   return found
 }
 
-// The line marker, station or shot the pointer is over, given where the pointer is, where each station is drawn and
-// where each line marker is, in the order they are drawn, all in the drawing's units. A line marker within reach wins
-// over a station within reach where the pointer is at least as near the line marker, so a line marker on a station
-// wins and a station beside a line marker can still be reached, and over any shot, as it is drawn over them. A station
-// within reach wins over any shot, so a station at the end of a shot can be picked out, and the nearest wins among
-// several, so stacked stations can each be reached. Nothing within reach gives nothing.
+// The line marker, unsurveyed line, station or shot the pointer is over, given where the pointer is, where each
+// station is drawn, and where each line marker and each unsurveyed line's stub is, in the order they are drawn, all in
+// the drawing's units. Of a line marker and an unsurveyed line both within reach, the one nearer the pointer is the
+// only one left, and the line marker where they are as near, as it is drawn on top. An unsurveyed line left wins over
+// any station or shot. A line marker left wins over a station within reach where the pointer is at least as near the line marker,
+// so a line marker on a station wins and a station beside a line marker can still be reached, and over any shot, as it
+// is drawn over them. A station within reach wins over any shot, so a station at the end of a shot can be picked out,
+// and the nearest wins among several, so stacked stations can each be reached. Nothing within reach gives nothing.
 export function pointerTarget(
   pointer: Point,
   points: Point[],
   lineMarkers: LineMarkerAt[] = [],
+  unsurveyedLines: UnsurveyedLineAt[] = [],
 ): SegmentMapTarget | undefined {
-  const lineMarker = nearestLineMarker(pointer, lineMarkers)
+  const lineMarker = nearestKeyed(
+    lineMarkers,
+    (at) => distance(pointer, at),
+    lineMarkerReach,
+  )
+  const line = nearestKeyed(
+    unsurveyedLines,
+    ({ start, end }) => distanceToShot(pointer, start, end),
+    unsurveyedLineReach,
+  )
+  if (line !== null && (lineMarker === null || line.away < lineMarker.away)) {
+    return { unsurveyedLine: line.key }
+  }
   const stationDistances = points.map((point) => distance(pointer, point))
   const station = nearest(stationDistances, stationReach)
   if (
@@ -77,9 +135,8 @@ export function hovers(pointerType: string) {
   return pointerType !== 'touch'
 }
 
-// The station, shot or line marker a click or tap on the drawing picks, given what it is over (see pointerTarget) and
-// whether it ends a drag of the drawing. A click that ends a drag picks nothing, wherever the drag let go, and so does
-// one on nothing.
+// What a click or tap on the drawing picks, given what it is over (see pointerTarget) and whether it ends a drag of the
+// drawing. A click that ends a drag picks nothing, wherever the drag let go, and so does one on nothing.
 export function clickedTarget(
   target: SegmentMapTarget | undefined,
   endsDrag: boolean,
@@ -87,7 +144,7 @@ export function clickedTarget(
   return endsDrag || target === undefined ? null : target
 }
 
-// Whether two targets are the same station, shot or line marker, or both nothing.
+// Whether two targets are the same one, of the same kind, or both nothing.
 export function sameTarget(
   a: SegmentMapTarget | undefined,
   b: SegmentMapTarget | undefined,
@@ -95,12 +152,12 @@ export function sameTarget(
   if (a === undefined || b === undefined) {
     return a === b
   }
-  if ('station' in a) {
-    return 'station' in b && a.station === b.station
-  }
-  return 'shot' in a
-    ? 'shot' in b && a.shot === b.shot
-    : 'lineMarker' in b && a.lineMarker === b.lineMarker
+  const kind = targetKind(a)
+  return (
+    kind === targetKind(b) &&
+    (a as Record<TargetKind, unknown>)[kind] ===
+      (b as Record<TargetKind, unknown>)[kind]
+  )
 }
 
 // Where a pointer event was on the page, in pixels.

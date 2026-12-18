@@ -4,6 +4,7 @@ import type {
   LineMarkerType,
 } from '../api'
 import { findLineMarker } from './lineMarkerDraft'
+import { oneLine } from './oneLine'
 import { shotLabel, stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
@@ -72,15 +73,13 @@ export function lineMarkerText(draft: Draft, key: string) {
   if (found === null) {
     return undefined
   }
-  const { shot, lineMarker } = found
-  return [
+  const { shot, item: lineMarker } = found
+  return oneLine([
     `${colorNames[lineMarker.color]} ${typeNames[lineMarker.type]}`,
     shotLabel(draft, shot),
     lineMarker.direction === null
       ? ''
       : directionText(draft, shot, lineMarker.direction),
-    lineMarker.note.trim(),
-  ]
-    .filter((part) => part !== '')
-    .join(' · ')
+    lineMarker.note,
+  ])
 }

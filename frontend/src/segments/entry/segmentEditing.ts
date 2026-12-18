@@ -33,7 +33,11 @@ import type { Draft, DraftShot, DraftStation } from './segmentDraft'
 import { useStationChange } from './stationChange'
 import { markStation } from './stationMarks'
 import type { StationMark } from './stationMarks'
-import { addUnsurveyedLine } from './unsurveyedLineDraft'
+import {
+  addUnsurveyedLine,
+  changeUnsurveyedLineNote,
+  removeUnsurveyedLine,
+} from './unsurveyedLineDraft'
 
 // The segment as it is being entered, and every change the entry screen makes to it: typing in a field, and adding,
 // inserting and removing stations with their shots. The messages from a refused save are here too, since a change
@@ -130,6 +134,16 @@ export function useSegmentEditing() {
     setDraft((previous) => previous && addUnsurveyedLine(previous, line))
   }
 
+  // The changes an unsurveyed line's panel makes (see useUnsurveyedLinePanel): giving it a note, and removing it.
+  const unsurveyedLineChanges = {
+    changeUnsurveyedLineNote: (key: string, note: string) =>
+      setDraft(
+        (previous) => previous && changeUnsurveyedLineNote(previous, key, note),
+      ),
+    removeUnsurveyedLine: (key: string) =>
+      setDraft((previous) => previous && removeUnsurveyedLine(previous, key)),
+  }
+
   function message(field: string) {
     return messages?.fields[field]
   }
@@ -191,6 +205,7 @@ export function useSegmentEditing() {
     lineMarkerMoves,
     removeLineMarker,
     placeUnsurveyedLine,
+    ...unsurveyedLineChanges,
     addShotAndStation,
     stationChange,
     inputRef,

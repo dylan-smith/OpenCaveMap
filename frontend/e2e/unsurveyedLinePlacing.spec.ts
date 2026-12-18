@@ -89,5 +89,16 @@ test.describe('Placing an unsurveyed line', () => {
     const reloaded = await drawn()
     expect(reloaded.x1).toBeCloseTo(placed.x1, 0)
     expect(reloaded.y1).toBeCloseTo(placed.y1, 0)
+
+    // Its panel opens on a click at the middle of its stub, which the drawing takes, as it takes every click on it.
+    const stub = (await lines.first().boundingBox())!
+    await page.mouse.click(stub.x + stub.width / 2, stub.y + stub.height / 2)
+    await expect(
+      page.getByRole('dialog', { name: 'Unsurveyed line off Shot 1.2' }),
+    ).toBeVisible()
+    // The panel fades in, and colors measured part-way through fail the contrast check.
+    await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
+    const panelResults = await new AxeBuilder({ page }).analyze()
+    expect(panelResults.violations).toEqual([])
   })
 })

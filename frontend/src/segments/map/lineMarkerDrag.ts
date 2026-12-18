@@ -2,7 +2,7 @@ import { dragDown, dragGesture } from './drag'
 import type { DragGesture, DragPress } from './drag'
 import { nearestPoint } from './nearestPoint'
 import { pointerTarget } from './pointerTarget'
-import type { LineMarkerAt } from './pointerTarget'
+import type { LineMarkerAt, UnsurveyedLineAt } from './pointerTarget'
 import type { Point } from './stationPositions'
 
 // Where a dragged line marker goes: shot, the shot's index along the segment counting from 0, and position, the
@@ -47,14 +47,17 @@ function lineMarkerDrop(point: Point, points: Point[]): LineMarkerDrop | null {
 }
 
 // The line marker a press takes, given where the pointer is, in the drawing's units, or null for a drawing that isn't
-// shown, and where the stations and the line markers are drawn: the line marker the pointer is over (see
-// pointerTarget), with how far its centre is from the pointer. Null where it isn't over one.
+// shown, and where the stations, the line markers and the unsurveyed lines are drawn: the line marker the pointer is
+// over (see pointerTarget), with how far its centre is from the pointer. Null where it isn't over one, as where an
+// unsurveyed line nearer the pointer wins it.
 export function grabbedLineMarker(
   pointer: Point | null,
   points: Point[],
   lineMarkers: DraggableLineMarker[],
+  unsurveyedLines: UnsurveyedLineAt[] = [],
 ): LineMarkerGrab | null {
-  const target = pointer && pointerTarget(pointer, points, lineMarkers)
+  const target =
+    pointer && pointerTarget(pointer, points, lineMarkers, unsurveyedLines)
   const lineMarker =
     target && 'lineMarker' in target
       ? lineMarkers.find((found) => found.key === target.lineMarker)
