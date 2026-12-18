@@ -26,8 +26,8 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
             {
               "id": null, "number": 1, "surveyDate": null, "name": null, "note": null, "unitSystem": "metric",
               "stations": [
-                { "id": null, "depth": null, "note": null, "openWater": false },
-                { "id": null, "depth": null, "note": null, "openWater": false }
+                { "id": null, "depth": null, "note": null, "openWater": false, "endOfLine": false },
+                { "id": null, "depth": null, "note": null, "openWater": false, "endOfLine": false }
               ],
               "shots": [
                 { "id": null, "distance": null, "azimuth": null, "type": "permanent", "note": null, "lineMarkers": [] }
@@ -50,9 +50,9 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
             ["name"] = "  Main line upstream  ",
             ["note"] = "Good visibility",
             ["stations"] = new JsonArray(
-                new JsonObject { ["id"] = null, ["openWater"] = true, ["depth"] = 3, ["note"] = "Line arrow" },
-                new JsonObject { ["id"] = null, ["openWater"] = false, ["depth"] = 12.50m, ["note"] = "   " },
-                new JsonObject { ["id"] = null, ["openWater"] = false, ["depth"] = 0, ["note"] = null }),
+                new JsonObject { ["id"] = null, ["openWater"] = true, ["endOfLine"] = true, ["depth"] = 3, ["note"] = "Line arrow" },
+                new JsonObject { ["id"] = null, ["openWater"] = false, ["endOfLine"] = false, ["depth"] = 12.50m, ["note"] = "   " },
+                new JsonObject { ["id"] = null, ["openWater"] = false, ["endOfLine"] = true, ["depth"] = 0, ["note"] = null }),
             ["shots"] = new JsonArray(
                 new JsonObject { ["id"] = null, ["distance"] = 30.00m, ["azimuth"] = 45, ["type"] = "permanent", ["note"] = "Restriction" },
                 new JsonObject { ["id"] = null, ["distance"] = 18.125, ["azimuth"] = 359.5, ["type"] = "jump", ["note"] = null }),
@@ -73,9 +73,9 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
             {
               "number": 1, "surveyDate": "2026-11-21", "name": "Main line upstream", "note": "Good visibility", "unitSystem": "metric",
               "stations": [
-                { "depth": 3, "note": "Line arrow", "openWater": true },
-                { "depth": 12.5, "note": null, "openWater": false },
-                { "depth": 0, "note": null, "openWater": false }
+                { "depth": 3, "note": "Line arrow", "openWater": true, "endOfLine": true },
+                { "depth": 12.5, "note": null, "openWater": false, "endOfLine": false },
+                { "depth": 0, "note": null, "openWater": false, "endOfLine": true }
               ],
               "shots": [
                 { "distance": 30, "azimuth": 45, "type": "permanent", "note": "Restriction", "lineMarkers": [] },
@@ -128,11 +128,11 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
             $$"""
             [
               { "id": {{addedLateSurveyedEarly["id"]}}, "number": 3, "name": "Side passage", "surveyDate": "2026-02-14", "stationCount": 4, "totalLength": 15, "unitSystem": "metric",
-                "readings": { "stations": [{ "depth": 10, "openWater": false }, { "depth": 10, "openWater": false }, { "depth": 10, "openWater": false }, { "depth": 10, "openWater": false }], "shots": [{ "distance": 4, "azimuth": 90, "type": "permanent" }, { "distance": 5, "azimuth": 90, "type": "permanent" }, { "distance": 6, "azimuth": 90, "type": "permanent" }] } },
+                "readings": { "stations": [{ "depth": 10, "openWater": false, "endOfLine": false }, { "depth": 10, "openWater": false, "endOfLine": false }, { "depth": 10, "openWater": false, "endOfLine": false }, { "depth": 10, "openWater": false, "endOfLine": false }], "shots": [{ "distance": 4, "azimuth": 90, "type": "permanent" }, { "distance": 5, "azimuth": 90, "type": "permanent" }, { "distance": 6, "azimuth": 90, "type": "permanent" }] } },
               { "id": {{second["id"]}}, "number": 2, "name": null, "surveyDate": null, "stationCount": 2, "totalLength": 30, "unitSystem": "metric",
-                "readings": { "stations": [{ "depth": 10, "openWater": false }, { "depth": 10, "openWater": false }], "shots": [{ "distance": 30, "azimuth": 90, "type": "permanent" }] } },
+                "readings": { "stations": [{ "depth": 10, "openWater": false, "endOfLine": false }, { "depth": 10, "openWater": false, "endOfLine": false }], "shots": [{ "distance": 30, "azimuth": 90, "type": "permanent" }] } },
               { "id": {{first["id"]}}, "number": 1, "name": "Downstream", "surveyDate": "2026-03-02", "stationCount": 3, "totalLength": 12.504, "unitSystem": "metric",
-                "readings": { "stations": [{ "depth": 10, "openWater": false }, { "depth": 10, "openWater": false }, { "depth": 10, "openWater": false }], "shots": [{ "distance": 10.004, "azimuth": 90, "type": "permanent" }, { "distance": 2.5, "azimuth": 90, "type": "permanent" }] } }
+                "readings": { "stations": [{ "depth": 10, "openWater": false, "endOfLine": false }, { "depth": 10, "openWater": false, "endOfLine": false }, { "depth": 10, "openWater": false, "endOfLine": false }], "shots": [{ "distance": 10.004, "azimuth": 90, "type": "permanent" }, { "distance": 2.5, "azimuth": 90, "type": "permanent" }] } }
             ]
             """,
             segments);
@@ -140,10 +140,10 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
 
     // Saved in metres, and listed after the project has switched to feet: 3.048 metres is 10 feet. The station
     // inserted in the middle is stored after the others, so the list must order the readings along the line. The
-    // shot added is a jump shot and the station inserted is in open water, so the list gives each shot's type and each
-    // station's open water for its thumbnail to draw.
+    // shot added is a jump shot, the station inserted is in open water and the last station is an end of line, so the
+    // list gives each shot's type and each station's marks for its thumbnail to draw.
     [Fact]
-    public async Task List_GivesEachSegmentsReadings_InOrderAlongTheLineAndInTheProjectsUnitSystem_WithEachShotsTypeAndStationsOpenWater()
+    public async Task List_GivesEachSegmentsReadings_InOrderAlongTheLineAndInTheProjectsUnitSystem_WithEachShotsTypeAndStationsMarks()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
@@ -152,15 +152,15 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
             ["surveyDate"] = "2026-11-21",
             ["unitSystem"] = "metric",
             ["stations"] = new JsonArray(
-                new JsonObject { ["openWater"] = false, ["depth"] = 3.048m, ["note"] = "Line arrow" },
-                new JsonObject { ["openWater"] = false, ["depth"] = 6.096m }),
+                new JsonObject { ["openWater"] = false, ["endOfLine"] = false, ["depth"] = 3.048m, ["note"] = "Line arrow" },
+                new JsonObject { ["openWater"] = false, ["endOfLine"] = true, ["depth"] = 6.096m }),
             ["shots"] = new JsonArray(
                 new JsonObject { ["distance"] = 9.144m, ["azimuth"] = 359.5m, ["type"] = "permanent", ["note"] = "Restriction" }),
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var created = (await response.Content.ReadFromJsonAsync<JsonNode>())!;
         var inserted = created.DeepClone();
-        inserted["stations"]!.AsArray().Insert(1, new JsonObject { ["openWater"] = true, ["depth"] = 7.62m });
+        inserted["stations"]!.AsArray().Insert(1, new JsonObject { ["openWater"] = true, ["endOfLine"] = false, ["depth"] = 7.62m });
         inserted["shots"]!.AsArray().Add(new JsonObject { ["distance"] = 1.524m, ["azimuth"] = 45, ["type"] = "jump" });
         await PutJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}", inserted);
         await SetUnitSystemAsync(client, projectId, "imperial");
@@ -170,7 +170,7 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
         AssertJson(
             """
             {
-              "stations": [{ "depth": 10, "openWater": false }, { "depth": 25, "openWater": true }, { "depth": 20, "openWater": false }],
+              "stations": [{ "depth": 10, "openWater": false, "endOfLine": false }, { "depth": 25, "openWater": true, "endOfLine": false }, { "depth": 20, "openWater": false, "endOfLine": true }],
               "shots": [
                 { "distance": 30, "azimuth": 359.5, "type": "permanent" },
                 { "distance": 5, "azimuth": 45, "type": "jump" }
@@ -211,9 +211,9 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
             {
               "id": {{created["id"]}}, "number": 1, "surveyDate": "2026-11-21", "name": "Main line", "note": null, "unitSystem": "metric",
               "stations": [
-                { "id": {{created["stations"]![0]!["id"]}}, "depth": 10, "note": null, "openWater": false },
-                { "id": {{created["stations"]![1]!["id"]}}, "depth": 10, "note": null, "openWater": false },
-                { "id": {{created["stations"]![2]!["id"]}}, "depth": 10, "note": null, "openWater": false }
+                { "id": {{created["stations"]![0]!["id"]}}, "depth": 10, "note": null, "openWater": false, "endOfLine": false },
+                { "id": {{created["stations"]![1]!["id"]}}, "depth": 10, "note": null, "openWater": false, "endOfLine": false },
+                { "id": {{created["stations"]![2]!["id"]}}, "depth": 10, "note": null, "openWater": false, "endOfLine": false }
               ],
               "shots": [
                 { "id": {{created["shots"]![0]!["id"]}}, "distance": 8.125, "azimuth": 90, "type": "permanent", "note": null, "lineMarkers": [] },

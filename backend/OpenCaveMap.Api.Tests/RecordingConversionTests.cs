@@ -29,7 +29,7 @@ public class RecordingConversionTests
         Assert.Equal("B03", segment.Name);
         Assert.Null(segment.Note);
         Assert.Equal(
-            [new ValidStation(null, 0.49m, null, false), new ValidStation(null, 5.1m, null, false), new ValidStation(null, 6.99m, null, false)],
+            [new ValidStation(null, 0.49m, null, false, false), new ValidStation(null, 5.1m, null, false, false), new ValidStation(null, 6.99m, null, false, false)],
             segment.Stations);
         Assert.Equivalent(new[] { new ValidShot(null, 9.21m, 174.8m, ShotType.Permanent, null, []), new ValidShot(null, 6.63m, 82.95m, ShotType.Permanent, null, []) }, segment.Shots, strict: true);
     }
@@ -122,7 +122,7 @@ public class RecordingConversionTests
                 Shot(length: 1.524m, depthIn: 3.096m, depthOut: 6.096m, headingIn: 359m, headingOut: 1m)),
             UnitSystem.Imperial);
 
-        Assert.Equal([new StationReadings(0m, false), new StationReadings(10m, false), new StationReadings(20m, false)], readings.Stations);
+        Assert.Equal([new StationReadings(0m, false, false), new StationReadings(10m, false, false), new StationReadings(20m, false, false)], readings.Stations);
         Assert.Equal([new ShotReadings(10m, 90m, ShotType.Permanent), new ShotReadings(5m, 0m, ShotType.Permanent)], readings.Shots);
     }
 
