@@ -19,10 +19,10 @@ import type { StationMenuState } from './stationMenuState'
 // click or tap on a shot of the segment map opens its menu at the pointer (see useShotMenu), which can add an arrow
 // there, one on a station opens the station's menu there (see useStationMenu), which marks it as in open water or an
 // end of line, and one on an arrow opens the arrow's panel there (see useArrowPanel), as adding one does. One on empty
-// space does nothing. A
-// drag that starts on an arrow moves it, onto another shot if that is nearer, through arrowMoves, and one that starts
-// elsewhere pans. An arrow wins the pointer over the station or shot under it. The buttons are outside
-// the dense list, so a click on them doesn't switch to edit mode. onDelete is null for a segment that isn't saved yet.
+// space does nothing. A drag that starts on an arrow moves it, onto another shot if that is nearer, through arrowMoves,
+// and one that starts elsewhere pans. An arrow wins the pointer over the station or shot under it. The buttons are
+// outside the dense list, so a click on them doesn't switch to edit mode. onDelete is null for a segment that isn't
+// saved yet.
 // Pointing at a station or shot on the dense list or the segment map highlights it on both (see useRowFocus), as
 // pointing at an arrow highlights its shot, and one pointed at on the segment map is worded beside the pointer. The
 // segment map zooms with its buttons, and is fitted again each time map mode opens. The dense list and the segment map

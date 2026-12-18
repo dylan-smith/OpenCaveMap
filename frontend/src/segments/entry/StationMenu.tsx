@@ -3,7 +3,8 @@ import MenuList from '@mui/material/MenuList'
 import Popover from '@mui/material/Popover'
 import Typography from '@mui/material/Typography'
 import { useId } from 'react'
-import type { StationMenuContents, StationMenuItem } from './stationMenuState'
+import type { StationMarkItem } from './stationMarks'
+import type { StationMenuContents } from './stationMenuState'
 
 // The station's menu, open at the pointer on a station of the segment map: headed with the station's label, which names
 // the menu, and holding the items edit mode's station menu holds for open water, focused, and for end of line under it,
@@ -15,7 +16,7 @@ function StationMenu({
   onClose,
 }: {
   menu: StationMenuContents | null
-  onChoose: (item: StationMenuItem) => void
+  onChoose: (item: StationMarkItem) => void
   onClose: () => void
 }) {
   const headingId = useId()
