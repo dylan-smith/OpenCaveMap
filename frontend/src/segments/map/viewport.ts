@@ -144,13 +144,18 @@ export function fitView() {
   return fittedViewport
 }
 
-// Which buttons can act from a view: each is disabled where it would do nothing.
-export function viewportActions(view: Viewport, frame: ViewportFrame) {
+// Which buttons can act from a view: each is disabled where it would do nothing. stale says whether fitting again
+// would change the fitted view itself (see segmentFit), so "Fit to view" can act at it.
+export function viewportActions(
+  view: Viewport,
+  frame: ViewportFrame,
+  stale = false,
+) {
   const zoomable = frame.bounds !== null
   return {
     zoomIn: zoomable && view.zoom < maxZoom,
     zoomOut: zoomable && view.zoom > 1,
-    fit: zoomable && !isFitted(view),
+    fit: (zoomable && !isFitted(view)) || stale,
   }
 }
 
