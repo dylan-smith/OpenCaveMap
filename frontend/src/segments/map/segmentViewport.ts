@@ -67,7 +67,7 @@ export function useSegmentViewport(
   if (!zoomable) {
     return { points: fitted, controls: null, gestures: null, drawingRef }
   }
-  const enabled = viewportActions(target, frame)
+  const enabled = viewportActions(target, frame, stale)
   const button = (can: boolean, change: ViewportChange): ViewportButton => ({
     enabled: can,
     press: () => step(change),
@@ -78,7 +78,7 @@ export function useSegmentViewport(
       zoomIn: button(enabled.zoomIn, zoomIn),
       zoomOut: button(enabled.zoomOut, zoomOut),
       fit: {
-        enabled: enabled.fit || stale,
+        enabled: enabled.fit,
         press: () => {
           refit()
           step(fitView)

@@ -257,6 +257,10 @@ describe('the buttons', () => {
     expect(viewportActions(fittedViewport, lineFrame).zoomIn).toBe(true)
   })
 
+  it('can fit at the fitted view when the fit is stale', () => {
+    expect(viewportActions(fittedViewport, frame, true).fit).toBe(true)
+  })
+
   it.each(noExtent)('can do nothing with nothing to zoom', (flat) => {
     expect(viewportActions(fittedViewport, flat)).toEqual({
       zoomIn: false,

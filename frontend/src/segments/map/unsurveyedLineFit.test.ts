@@ -37,7 +37,7 @@ const rounded = (points: Point[]) =>
   }))
 
 describe('fitWithUnsurveyedLines', () => {
-  it.each<[string, Point[], MapUnsurveyedLine[], Point[]]>([
+  it.each<[string, Point[], MapUnsurveyedLine[], Point[], Box?]>([
     [
       'no lines, as fitToBox fits them',
       oneShot,
@@ -111,8 +111,20 @@ describe('fitWithUnsurveyedLines', () => {
         { x: 100, y: 70 },
       ],
     ],
-  ])('fits %s', (_, positions, lines, fitted) => {
-    expect(rounded(fitWithUnsurveyedLines(positions, lines, box))).toEqual(
+    // In a box 40 high inside its margin, stubs north and south from one start, 80 from end to end, can't both fit at
+    // any scale, so there is none, and they are centred.
+    [
+      'stubs too long for the box at any scale',
+      oneShot,
+      [line(0, 0.5, 0), line(0, 0.5, 180)],
+      [
+        { x: 100, y: 30 },
+        { x: 100, y: 30 },
+      ],
+      { width: 200, height: 60, margin: 10 },
+    ],
+  ])('fits %s', (_, positions, lines, fitted, given = box) => {
+    expect(rounded(fitWithUnsurveyedLines(positions, lines, given))).toEqual(
       fitted,
     )
   })

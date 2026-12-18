@@ -18,9 +18,26 @@ function samePoints(one: Point[], other: Point[]) {
   )
 }
 
-// The positions fitted to the box with the unsurveyed lines in it. A segment map that pans and zooms keeps the lines it
-// was fitted to, from when it opens until refit, so placing, moving or re-aiming one never moves the view under the
-// pointer, while one that doesn't is fitted to the lines it is given. Either is fitted to the stations as they are.
+// The positions fitted to the box with the unsurveyed lines in it. A segment map that pans and zooms is fitted to the
+// lines it kept, and is stale where the lines it is given would fit it differently. One that doesn't is fitted to the
+// lines it is given, and never stale. Either is fitted to the stations as they are.
+export function segmentFit(
+  positions: Point[],
+  kept: MapUnsurveyedLine[],
+  lines: MapUnsurveyedLine[],
+  box: Box,
+  zoomable: boolean,
+): { points: Point[]; stale: boolean } {
+  const current = fitWithUnsurveyedLines(positions, lines, box)
+  if (!zoomable) {
+    return { points: current, stale: false }
+  }
+  const points = fitWithUnsurveyedLines(positions, kept, box)
+  return { points, stale: !samePoints(points, current) }
+}
+
+// A segment map's fit (see segmentFit), keeping the lines it was fitted to from when it opens until refit, so placing,
+// moving or re-aiming one never moves the view under the pointer.
 export function useSegmentFit(
   positions: Point[],
   lines: MapUnsurveyedLine[],
@@ -28,14 +45,8 @@ export function useSegmentFit(
   zoomable: boolean,
 ): SegmentFit {
   const [kept, setKept] = useState(lines)
-  const current = fitWithUnsurveyedLines(positions, lines, box)
-  if (!zoomable) {
-    return { points: current, stale: false, refit: () => {} }
-  }
-  const points = fitWithUnsurveyedLines(positions, kept, box)
   return {
-    points,
-    stale: !samePoints(points, current),
+    ...segmentFit(positions, kept, lines, box, zoomable),
     refit: () => setKept(lines),
   }
 }
