@@ -8,7 +8,7 @@
         "name": "Main line upstream",
         "note": "Visibility about 40 ft, light flow against us. Started at the T where the main line meets the upstream tunnel.",
         "stations": [
-          { "depth": 52, "note": "Tie-off at the T", "openWater": false, "stationType": "none" },
+          { "depth": 52, "note": "Tie-off at the T", "openWater": false, "stationType": "t" },
           { "depth": 54, "openWater": false, "stationType": "none" },
           { "depth": 57, "openWater": false, "stationType": "none" },
           { "depth": 61, "note": "line arrow", "openWater": false, "stationType": "none" },

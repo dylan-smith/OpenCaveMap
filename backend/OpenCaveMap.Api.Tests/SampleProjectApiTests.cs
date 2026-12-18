@@ -53,7 +53,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
             ["Tie-off at the T", null, null, "line arrow", null, "jump left", null],
             Notes(main["stations"]));
         Assert.All(Flags(main, "openWater"), Assert.False);
-        Assert.All(StationTypes(main), type => Assert.Equal("none", type));
+        Assert.Equal(["t", "none", "none", "none", "none", "none", "none"], StationTypes(main));
         Assert.Equal([12, 9, 15, 11.5m, 12, 6], Distances(main));
         Assert.Equal([45, 62, 78, 110, 95, 70], Azimuths(main));
         Assert.Equal([null, null, null, "restriction", null, null], Notes(main["shots"]));

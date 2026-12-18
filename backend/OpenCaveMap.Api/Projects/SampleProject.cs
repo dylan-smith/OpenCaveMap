@@ -26,8 +26,8 @@ public static class SampleProject
             new DateOnly(2026, 3, 14),
             "Main line upstream",
             "Visibility about 12 m, light flow against us. Started at the T where the main line meets the upstream tunnel.",
-            [Station(16, "Tie-off at the T"), Station(16.5m), Station(17.5m), Station(18.5m, "line arrow"), Station(19),
-                Station(18.5m, "jump left"), Station(19)],
+            [Station(16, "Tie-off at the T", type: StationType.T), Station(16.5m), Station(17.5m),
+                Station(18.5m, "line arrow"), Station(19), Station(18.5m, "jump left"), Station(19)],
             [Shot(12, 45, lineMarkers: [
                     Arrow(0.4, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red, "Exit via the T"),
                     Cookie(0.2, LineMarkerColor.White, "KR")]),
