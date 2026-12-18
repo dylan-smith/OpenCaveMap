@@ -17,9 +17,7 @@ public static class FieldRules
     public static string? OptionalText(
         string? text, string key, string label, int maxLength, ModelStateDictionary errors)
     {
-        var trimmed = text?.Trim();
-
-        if (string.IsNullOrEmpty(trimmed))
+        if (Trimmed(text) is not { } trimmed)
         {
             return null;
         }
@@ -31,6 +29,16 @@ public static class FieldRules
         }
 
         return trimmed;
+    }
+
+    /// <summary>
+    /// The text trimmed, or null when it's blank, for text whose length the contract has already checked.
+    /// </summary>
+    public static string? Trimmed(string? text)
+    {
+        var trimmed = text?.Trim();
+
+        return string.IsNullOrEmpty(trimmed) ? null : trimmed;
     }
 
     /// <summary>

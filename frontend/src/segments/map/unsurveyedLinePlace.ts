@@ -1,17 +1,12 @@
+import type { UnsurveyedLinePlacement } from '../api'
 import { distance, pointAlong } from './shotFraction'
 import type { Point } from './stationPositions'
 
 // An unsurveyed line as a segment map draws it: the shot it is off, by its position along the segment counting from
-// 0, the fraction along that shot of the point it is placed against (see shotFraction), how far its start is from that
-// point, in the readings' unit, and the compass directions, in degrees, its start lies in from that point and it heads
-// in (ADR 0005). key names it.
-export type MapUnsurveyedLine = {
+// 0, and its placement beside that shot, its offset distance in the readings' unit (ADR 0005). key names it.
+export type MapUnsurveyedLine = UnsurveyedLinePlacement & {
   key: string
   shot: number
-  position: number
-  offsetDistance: number
-  offsetDirection: number
-  direction: number
 }
 
 // Where an unsurveyed line is drawn, in the drawing's units: from its start to the far end of its stub.
@@ -39,7 +34,7 @@ export function stubEnd(start: Point, direction: number): Point {
 export function unsurveyedLinePlace(
   from: Point,
   to: Point,
-  line: Omit<MapUnsurveyedLine, 'key' | 'shot'>,
+  line: UnsurveyedLinePlacement,
   scale: number,
 ): UnsurveyedLinePlace {
   const point = pointAlong(from, to, line.position)
