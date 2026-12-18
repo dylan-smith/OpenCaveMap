@@ -40,9 +40,9 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // under the shots and the dots. With a label it is an image of that name. Without
 // one it is hidden from assistive technology, as a thumbnail beside text that already names the segment would be.
 // lineMarkers are drawn over the stations, each as an arrowhead on its shot in its color (see placedLineMarkers), and
-// one on a shot that isn't drawn isn't drawn either. width and height are the drawing's own units, which set its shape: it
-// fills the width it is given. With fill it fills its container's width and height instead, and takes its shape from
-// them. highlight is a station or shot to pick out, and one that isn't drawn picks out nothing. Without bordered it
+// one on a shot that isn't drawn isn't drawn either. width and height are the drawing's own units, which set its
+// shape: it fills the width it is given. With fill it fills its container's width and height instead, and takes its
+// shape from them. highlight is a station or shot to pick out, and one that isn't drawn picks out nothing. Without bordered it
 // leaves its border to the box it is in, the same width as its own. onHover and onHoverEnd report the station or shot
 // the pointer comes over and leaves, each with a hover area wider than what is drawn (see useSegmentMapPointer). A
 // segment map that reports hover shows tooltip, while there is one, beside the pointer, which it follows. The tooltip
@@ -53,11 +53,12 @@ const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 // a click or tap on one, by its key, with where on the page the pointer was, and hover over one, which wins over the
 // station or shot under it. Without it the pointer finds the stations and shots under them. With it and zoomable,
 // lineMarkerMoves reports a drag that starts on a line marker, at any zoom, as it moves the line marker onto the
-// nearest shot (see lineMarkerDrop), and a move back to where it was when the drag is cancelled (see LineMarkerMoves). With zoomable it can be
-// zoomed, with buttons in its corner outside the drawing and with the wheel over it (see useSegmentViewport): the
-// stations spread apart while what is drawn, line markers included, and the hover areas, keep their size. Zoomed, it
-// pans with a drag that doesn't start on a line marker (see useSegmentMapDrag), under a grab cursor. A touch on it is
-// its own and never scrolls the page: one finger pans it, or drags a line marker it lands on, and two pan and zoom it.
+// nearest shot (see lineMarkerDrop), and a move back to where it was when the drag is cancelled (see LineMarkerMoves).
+// With zoomable it can be zoomed, with buttons in its corner outside the drawing and with the wheel over it (see
+// useSegmentViewport): the stations spread apart while what is drawn, line markers included, and the hover areas, keep
+// their size. Zoomed, it pans with a drag that doesn't start on a line marker (see useSegmentMapDrag), under a grab
+// cursor. A touch on it is its own and never scrolls the page: one finger pans it, or drags a line marker it lands on,
+// and two pan and zoom it.
 function SegmentMap({
   readings,
   lineMarkers = [],
@@ -113,7 +114,11 @@ function SegmentMap({
     highlightedShot !== null && highlightedShot + 1 < points.length
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
-  const placed = placedLineMarkers(points, readings.shots, lineMarkers)
+  const drawnLineMarkers = placedLineMarkers(
+    points,
+    readings.shots,
+    lineMarkers,
+  )
   const drag = useSegmentMapDrag(
     gestures,
     { width, height },
@@ -122,7 +127,7 @@ function SegmentMap({
   )
   const pointer = useSegmentMapPointer(
     points,
-    onLineMarkerClick === undefined ? [] : placed,
+    onLineMarkerClick === undefined ? [] : drawnLineMarkers,
     { width, height },
     drag,
     { onHover, onHoverEnd, onStationClick, onShotClick, onLineMarkerClick },
@@ -192,7 +197,7 @@ function SegmentMap({
           data-highlighted={index === highlightedStation || undefined}
         />
       ))}
-      {placed.map(({ key, x, y, rotation, color }) => (
+      {drawnLineMarkers.map(({ key, x, y, rotation, color }) => (
         <path
           key={key}
           data-testid="segment-map-arrow"

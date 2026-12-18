@@ -42,9 +42,10 @@ export function lineMarkerPlace(
   }
 }
 
-// The line markers a segment map draws, in the order given, each with its place: those on a shot it draws, which runs from
-// points[shot] to points[shot + 1]. shots gives each shot's azimuth in degrees. Each has start too, where it is on the
-// segment for a drag to take it from (see LineMarkerStart), its order counting the line markers given before it on its shot.
+// The line markers a segment map draws, in the order given, each with its place: those on a shot it draws, which runs
+// from points[shot] to points[shot + 1]. shots gives each shot's azimuth in degrees. Each has start too, where it is on
+// the segment for a drag to take it from (see LineMarkerStart), its order counting the line markers given before it on
+// its shot.
 export function placedLineMarkers(
   points: Point[],
   shots: { azimuth: number | null }[],

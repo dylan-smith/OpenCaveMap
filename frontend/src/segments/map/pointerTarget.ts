@@ -77,9 +77,9 @@ export function hovers(pointerType: string) {
   return pointerType !== 'touch'
 }
 
-// The station, shot or line marker a click or tap on the drawing picks, given what it is over (see pointerTarget) and whether
-// it ends a drag of the drawing. A click that ends a drag picks nothing, wherever the drag let go, and so does one on
-// nothing.
+// The station, shot or line marker a click or tap on the drawing picks, given what it is over (see pointerTarget) and
+// whether it ends a drag of the drawing. A click that ends a drag picks nothing, wherever the drag let go, and so does
+// one on nothing.
 export function clickedTarget(
   target: SegmentMapTarget | undefined,
   endsDrag: boolean,

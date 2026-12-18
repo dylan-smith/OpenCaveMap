@@ -6,7 +6,7 @@ import {
   changeLineMarker,
   moveLineMarker,
   newArrow,
-  removeLineMarker,
+  removeLineMarker as removeDraftLineMarker,
 } from './lineMarkerDraft'
 import type { LineMarkerChange } from './lineMarkerDraft'
 import {
@@ -112,8 +112,8 @@ export function useSegmentEditing() {
       ),
   }
 
-  function deleteLineMarker(key: string) {
-    setDraft((previous) => previous && removeLineMarker(previous, key))
+  function removeLineMarker(key: string) {
+    setDraft((previous) => previous && removeDraftLineMarker(previous, key))
   }
 
   function message(field: string) {
@@ -175,7 +175,7 @@ export function useSegmentEditing() {
     addArrow,
     updateLineMarker,
     lineMarkerMoves,
-    deleteLineMarker,
+    removeLineMarker,
     addShotAndStation,
     stationChange,
     inputRef,

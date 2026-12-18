@@ -36,7 +36,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
     draft,
     mode.mode,
     editing.updateLineMarker,
-    editing.deleteLineMarker,
+    editing.removeLineMarker,
   )
   const shotMenu = useShotMenu(
     draft,
