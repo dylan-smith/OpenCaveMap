@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { toDraft } from './segmentDraft'
 import { stationMenu } from './stationMenuState'
 
-// Two stations, the second in open water, and the shot between them. Row keys come from a counter, so the table names
-// the stations by position.
+// Two stations, the second in open water and an end of line, and the shot between them. Row keys come from a counter,
+// so the table names the stations by position.
 const draft = toDraft({
   id: 12,
   number: 3,
@@ -13,7 +13,7 @@ const draft = toDraft({
   unitSystem: 'metric',
   stations: [
     { id: 101, depth: 3, note: null, openWater: false, endOfLine: false },
-    { id: 102, depth: 12, note: null, openWater: true, endOfLine: false },
+    { id: 102, depth: 12, note: null, openWater: true, endOfLine: true },
   ],
   shots: [
     {
@@ -34,24 +34,26 @@ describe('stationMenu', () => {
     ['nothing with no draft', null, { row: first, at }, null],
     ['nothing with no menu opened', draft, null, null],
     [
-      'the opened station’s label and its item to mark it, where it was opened',
+      'the opened station’s label and its items to mark it, where it was opened',
       draft,
       { row: first, at },
       {
         row: first,
         label: 'Station 3.0',
-        item: { text: 'Mark as open water', openWater: true },
+        openWater: { text: 'Mark as open water', openWater: true },
+        endOfLine: { text: 'Mark as end of line', endOfLine: true },
         at,
       },
     ],
     [
-      'the item to unmark a station in open water',
+      'the items to unmark a station in open water and an end of line',
       draft,
       { row: second, at },
       {
         row: second,
         label: 'Station 3.1',
-        item: { text: 'Unmark as open water', openWater: false },
+        openWater: { text: 'Unmark as open water', openWater: false },
+        endOfLine: { text: 'Unmark as end of line', endOfLine: false },
         at,
       },
     ],

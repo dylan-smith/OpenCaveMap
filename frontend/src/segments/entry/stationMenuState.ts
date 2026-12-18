@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Point } from '../map/stationPositions'
+import { endOfLineToggle } from './endOfLineToggle'
 import type { EntryMode } from './entryMode'
 import { useModeChange } from './modeChange'
 import { openWaterToggle } from './openWaterToggle'
@@ -11,8 +12,9 @@ import type { Draft } from './segmentDraft'
 // page.
 export type StationMenuPlace = { row: string; at: Point }
 
-// What an open station's menu shows: the station's label, its item for open water (see openWaterToggle), and where it
-// is anchored. Null when no menu is open, or its station has gone from the draft.
+// What an open station's menu shows: the station's label, its item for open water (see openWaterToggle) and its item
+// for end of line (see endOfLineToggle), and where it is anchored. Null when no menu is open, or its station has gone
+// from the draft.
 export function stationMenu(
   draft: Draft | null,
   place: StationMenuPlace | null,
@@ -26,7 +28,8 @@ export function stationMenu(
     : {
         row: place.row,
         label: stationLabel(draft, index),
-        item: openWaterToggle(draft.stations[index].openWater),
+        openWater: openWaterToggle(draft.stations[index].openWater),
+        endOfLine: endOfLineToggle(draft.stations[index].endOfLine),
         at: place.at,
       }
 }
@@ -34,13 +37,15 @@ export function stationMenu(
 export type StationMenuContents = NonNullable<ReturnType<typeof stationMenu>>
 
 // The menu map mode opens on a station clicked or tapped on the segment map. stationClicked opens it on the station, by
-// its position along the segment, where the pointer was. chosen marks or unmarks the menu's station as in open water,
-// as its item says, through markOpenWater (see updateOpenWater), and closes the menu. closed closes it with no change.
-// The menu is map mode's, so any change of mode closes it (see useModeChange).
+// its position along the segment, where the pointer was. openWaterChosen marks or unmarks the menu's station as in open
+// water, as its item says, through markOpenWater (see updateOpenWater), and endOfLineChosen as an end of line, through
+// markEndOfLine (see updateEndOfLine), and each closes the menu. closed closes it with no change. The menu is map
+// mode's, so any change of mode closes it (see useModeChange).
 export function useStationMenu(
   draft: Draft | null,
   mode: EntryMode,
   markOpenWater: (row: string, openWater: boolean) => void,
+  markEndOfLine: (row: string, endOfLine: boolean) => void,
 ) {
   const [place, setPlace] = useState<StationMenuPlace | null>(null)
   useModeChange(mode, () => setPlace(null))
@@ -54,9 +59,15 @@ export function useStationMenu(
         setPlace({ row, at })
       }
     },
-    chosen: () => {
+    openWaterChosen: () => {
       if (menu !== null) {
-        markOpenWater(menu.row, menu.item.openWater)
+        markOpenWater(menu.row, menu.openWater.openWater)
+      }
+      setPlace(null)
+    },
+    endOfLineChosen: () => {
+      if (menu !== null) {
+        markEndOfLine(menu.row, menu.endOfLine.endOfLine)
       }
       setPlace(null)
     },

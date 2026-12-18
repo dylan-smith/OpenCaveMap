@@ -69,7 +69,10 @@ describe('marking a station as in open water from the segment map in map mode', 
     await clickOn(stationAt(1))
 
     const menu = screen.getByRole('menu', { name: 'Station 3.1' })
-    expect(menuItems(menu)).toEqual(['Mark as open water'])
+    expect(menuItems(menu)).toEqual([
+      'Mark as open water',
+      'Mark as end of line',
+    ])
     expect(highlightedRows()).toEqual(['Station 3.1'])
     await user.click(
       within(menu).getByRole('menuitem', { name: 'Mark as open water' }),
@@ -81,7 +84,7 @@ describe('marking a station as in open water from the segment map in map mode', 
     await clickOn(stationAt(1))
     expect(
       menuItems(screen.getByRole('menu', { name: 'Station 3.1' })),
-    ).toEqual(['Unmark as open water'])
+    ).toEqual(['Unmark as open water', 'Mark as end of line'])
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
@@ -109,7 +112,10 @@ describe('marking a station as in open water from the segment map in map mode', 
     })
 
     const menu = screen.getByRole('menu', { name: 'Station 3.1' })
-    expect(menuItems(menu)).toEqual(['Unmark as open water'])
+    expect(menuItems(menu)).toEqual([
+      'Unmark as open water',
+      'Mark as end of line',
+    ])
     await user.click(
       within(menu).getByRole('menuitem', { name: 'Unmark as open water' }),
     )

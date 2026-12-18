@@ -17,8 +17,9 @@ import type { StationMenuState } from './stationMenuState'
 // Map mode: the dense list in a column on the left, which scrolls on its own with the buttons under it, and the
 // segment map filling the rest of the width and about the height of the window, with the shots' arrows drawn on it. A
 // click or tap on a shot of the segment map opens its menu at the pointer (see useShotMenu), which can add an arrow
-// there, one on a station opens the station's menu there (see useStationMenu), which marks it as in open water, and one
-// on an arrow opens the arrow's panel there (see useArrowPanel), as adding one does. One on empty space does nothing. A
+// there, one on a station opens the station's menu there (see useStationMenu), which marks it as in open water or an
+// end of line, and one on an arrow opens the arrow's panel there (see useArrowPanel), as adding one does. One on empty
+// space does nothing. A
 // drag that starts on an arrow moves it, onto another shot if that is nearer, through arrowMoves, and one that starts
 // elsewhere pans. An arrow wins the pointer over the station or shot under it. The buttons are outside
 // the dense list, so a click on them doesn't switch to edit mode. onDelete is null for a segment that isn't saved yet.
@@ -124,7 +125,8 @@ function MapMode({
         />
         <StationMenu
           menu={stationMenu.menu}
-          onChoose={stationMenu.chosen}
+          onOpenWater={stationMenu.openWaterChosen}
+          onEndOfLine={stationMenu.endOfLineChosen}
           onClose={stationMenu.closed}
         />
         <ArrowPanel
