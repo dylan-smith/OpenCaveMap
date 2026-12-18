@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { toDraft } from './segmentDraft'
-import { markEndOfLine, markOpenWater } from './stationMarks'
+import { markStation } from './stationMarks'
+import type { StationMark } from './stationMarks'
 
 // Stations 3.0 to 3.2: 3.1 is in open water and 3.2 is an end of line. Row keys come from a counter, so the tables name
 // the stations by position.
@@ -46,11 +47,12 @@ function marks(changed: ReturnType<typeof draft>) {
   ])
 }
 
-describe('markOpenWater', () => {
-  it.each([
+describe('markStation', () => {
+  it.each<[string, number, StationMark, boolean, boolean[][]]>([
     [
-      'marks station 3.0',
+      'marks station 3.0 as in open water',
       0,
+      'openWater',
       true,
       [
         [true, false],
@@ -59,8 +61,9 @@ describe('markOpenWater', () => {
       ],
     ],
     [
-      'marks station 3.2, which stays an end of line',
+      'marks end of line station 3.2 as in open water, keeping its end of line',
       2,
+      'openWater',
       true,
       [
         [false, false],
@@ -69,8 +72,9 @@ describe('markOpenWater', () => {
       ],
     ],
     [
-      'unmarks station 3.1',
+      'unmarks station 3.1 as in open water',
       1,
+      'openWater',
       false,
       [
         [false, false],
@@ -78,41 +82,10 @@ describe('markOpenWater', () => {
         [false, true],
       ],
     ],
-  ])('%s, and no other station', (_, index, openWater, expected) => {
-    const opened = draft()
-
-    expect(
-      marks(markOpenWater(opened, opened.stations[index].key, openWater)),
-    ).toEqual(expected)
-  })
-
-  it.each([
-    ['station 3.1, already in open water', 1, true],
-    ['station 3.2, already not in open water', 2, false],
-  ])('leaves the draft as it was for %s', (_, index, openWater) => {
-    const opened = draft()
-
-    expect(markOpenWater(opened, opened.stations[index].key, openWater)).toBe(
-      opened,
-    )
-  })
-})
-
-describe('markEndOfLine', () => {
-  it.each([
     [
-      'marks station 3.0',
-      0,
-      true,
-      [
-        [false, true],
-        [true, false],
-        [false, true],
-      ],
-    ],
-    [
-      'marks station 3.1, which stays in open water',
+      'marks open water station 3.1 as an end of line, keeping its open water',
       1,
+      'endOfLine',
       true,
       [
         [false, false],
@@ -121,8 +94,9 @@ describe('markEndOfLine', () => {
       ],
     ],
     [
-      'unmarks station 3.2',
+      'unmarks station 3.2 as an end of line',
       2,
+      'endOfLine',
       false,
       [
         [false, false],
@@ -130,21 +104,23 @@ describe('markEndOfLine', () => {
         [false, false],
       ],
     ],
-  ])('%s, and no other station', (_, index, endOfLine, expected) => {
+  ])('%s, and no other station', (_, index, mark, value, expected) => {
     const opened = draft()
 
     expect(
-      marks(markEndOfLine(opened, opened.stations[index].key, endOfLine)),
+      marks(markStation(opened, opened.stations[index].key, mark, value)),
     ).toEqual(expected)
   })
 
-  it.each([
-    ['station 3.2, already an end of line', 2, true],
-    ['station 3.0, already not an end of line', 0, false],
-  ])('leaves the draft as it was for %s', (_, index, endOfLine) => {
+  it.each<[string, number, StationMark, boolean]>([
+    ['station 3.1, already in open water', 1, 'openWater', true],
+    ['station 3.2, already not in open water', 2, 'openWater', false],
+    ['station 3.2, already an end of line', 2, 'endOfLine', true],
+    ['station 3.0, already not an end of line', 0, 'endOfLine', false],
+  ])('leaves the draft as it was for %s', (_, index, mark, value) => {
     const opened = draft()
 
-    expect(markEndOfLine(opened, opened.stations[index].key, endOfLine)).toBe(
+    expect(markStation(opened, opened.stations[index].key, mark, value)).toBe(
       opened,
     )
   })
