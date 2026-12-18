@@ -127,27 +127,28 @@ public static class SegmentValidator
                 ValidateLineMarker(lineMarker, FieldRules.ItemKey($"{path}.lineMarkers", index), errors))
             .ToList();
 
-        return distance is decimal value
-            ? new ValidShot(shot.Id, value, StoredAzimuth(shot.Azimuth!.Value), shot.Type!.Value, note, lineMarkers)
+        // Every line marker is present when none was rejected.
+        return distance is decimal value && !lineMarkers.Contains(null)
+            ? new ValidShot(shot.Id, value, StoredAzimuth(shot.Azimuth!.Value), shot.Type!.Value, note, lineMarkers!)
             : null;
     }
 
     // The contract has every other rule a line marker has. Only an arrow points a way, so it alone has a direction.
-    private static ValidLineMarker ValidateLineMarker(
+    private static ValidLineMarker? ValidateLineMarker(
         LineMarkerRequest lineMarker, string path, ModelStateDictionary errors)
     {
         var type = lineMarker.Type!.Value;
         var directionProblem = (type, lineMarker.Direction) switch
         {
             (LineMarkerType.Arrow, null) => "Direction is required for an arrow.",
-            (LineMarkerType.Cookie, not null) => "A cookie has no direction.",
-            (LineMarkerType.Rem, not null) => "A REM has no direction.",
+            (not LineMarkerType.Arrow, not null) => $"A {TypeName(type)} has no direction.",
             _ => null,
         };
 
         if (directionProblem is not null)
         {
             errors.AddModelError($"{path}.direction", directionProblem);
+            return null;
         }
 
         var note = lineMarker.Note?.Trim();
@@ -159,6 +160,17 @@ public static class SegmentValidator
             lineMarker.Direction,
             lineMarker.Color!.Value,
             string.IsNullOrEmpty(note) ? null : note);
+    }
+
+    // A line marker's type by its name, as a message writes it within a sentence.
+    private static string TypeName(LineMarkerType type)
+    {
+        return type switch
+        {
+            LineMarkerType.Arrow => "arrow",
+            LineMarkerType.Cookie => "cookie",
+            _ => "REM",
+        };
     }
 
     // A shot can't be shorter than the depth change between its stations, compared as stored. A shot is checked only

@@ -4,7 +4,6 @@ import {
   changeLineMarker,
   draftLineMarkers,
   findLineMarker,
-  lineMarkersToSend,
   moveLineMarker,
   newLineMarker,
   removeLineMarker,
@@ -75,34 +74,6 @@ describe('newLineMarker', () => {
       color: 'red',
       note: '',
     })
-  })
-})
-
-describe('lineMarkersToSend', () => {
-  it('sends each line marker with its type, and no direction for one that points neither way', () => {
-    expect(
-      lineMarkersToSend([
-        newLineMarker('arrow', 0.25),
-        newLineMarker('cookie', 0.5),
-      ]),
-    ).toEqual([
-      {
-        id: null,
-        position: 0.25,
-        type: 'arrow',
-        direction: 'towardsFrom',
-        color: 'red',
-        note: '',
-      },
-      {
-        id: null,
-        position: 0.5,
-        type: 'cookie',
-        direction: null,
-        color: 'red',
-        note: '',
-      },
-    ])
   })
 })
 

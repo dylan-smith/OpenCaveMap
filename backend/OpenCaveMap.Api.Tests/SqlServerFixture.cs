@@ -102,6 +102,15 @@ public sealed class SqlServerFixture : IAsyncLifetime, IDisposable
         return rows;
     }
 
+    // Runs SQL that returns no rows, on the database given.
+    public static async Task ExecuteAsync(string connectionString, string sql)
+    {
+        await using var connection = new SqlConnection(connectionString);
+        await connection.OpenAsync();
+        await using var command = new SqlCommand(sql, connection);
+        await command.ExecuteNonQueryAsync();
+    }
+
     // The connection string of a database on the server, which has no tables: it is dropped if it's there, and DbUp
     // creates it again when it first runs on it.
     public async Task<string> EmptyDatabaseAsync(string name)
