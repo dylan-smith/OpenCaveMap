@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import {
-  grabbedArrow,
-  pressDown,
-  pressMove,
-  pressPutBack,
-} from './arrowDrag'
-import type {
-  ArrowGrab,
-  ArrowPress,
-  DraggableArrow,
-} from './arrowDrag'
+import { grabbedArrow, pressDown, pressMove, pressPutBack } from './arrowDrag'
+import type { ArrowGrab, ArrowPress, DraggableArrow } from './arrowDrag'
 import type { Point } from './stationPositions'
 
 // A segment drawn east 100 from (100, 100), then south 100, then a shot of no length: four stations and three shots.

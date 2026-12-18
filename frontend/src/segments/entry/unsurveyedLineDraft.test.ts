@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Segment } from '../api'
 import { toDraft, toRequest } from './segmentDraft'
-import { draftUnsurveyedLines } from './unsurveyedLineDraft'
+import { addUnsurveyedLine, draftUnsurveyedLines } from './unsurveyedLineDraft'
 
 // Three stations and the two shots between them, in feet. Shot 3.2 has two unsurveyed lines, the first with a note.
 const segment: Segment = {
@@ -80,6 +80,38 @@ describe('unsurveyed lines in the draft', () => {
         },
       ],
     ])
+  })
+
+  it('adds one placed on the segment map to its shot, after the others there, new and with no note', () => {
+    const placed = {
+      position: 0.5,
+      offsetDistance: 3.25,
+      offsetDirection: 80,
+      direction: 45,
+    }
+
+    const draft = addUnsurveyedLine(toDraft(segment), { shot: 1, ...placed })
+
+    expect(draft.shots[0].unsurveyedLines).toEqual([])
+    expect(draft.shots[1].unsurveyedLines).toEqual([
+      expect.objectContaining({ id: 401 }),
+      expect.objectContaining({ id: 402 }),
+      { ...placed, key: expect.any(String) as string, id: null, note: '' },
+    ])
+  })
+
+  it('leaves the draft as it was for a shot it doesn’t have', () => {
+    const draft = toDraft(segment)
+
+    expect(
+      addUnsurveyedLine(draft, {
+        shot: 2,
+        position: 0,
+        offsetDistance: 0,
+        offsetDirection: 0,
+        direction: 0,
+      }),
+    ).toBe(draft)
   })
 
   it("gives the segment map each unsurveyed line with its shot's position along the segment", () => {
