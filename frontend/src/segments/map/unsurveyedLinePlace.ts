@@ -65,17 +65,24 @@ export function drawingScale(positions: Point[], drawn: Point[]) {
 }
 
 // The unsurveyed lines a segment map draws, in the order given, each with its place: those off a shot it draws, which
-// runs from points[shot] to points[shot + 1].
+// runs from points[shot] to points[shot + 1]. Each has from too, where it is kept, for a drag to take it from (see
+// UnsurveyedLineFrom), its order counting the unsurveyed lines given before it off its shot.
 export function placedUnsurveyedLines(
   points: Point[],
   scale: number,
   lines: MapUnsurveyedLine[],
 ) {
-  return lines.flatMap((line) =>
+  return lines.flatMap(({ key, ...line }, index) =>
     line.shot + 1 < points.length
       ? [
           {
-            key: line.key,
+            key,
+            from: {
+              line,
+              order: lines
+                .slice(0, index)
+                .filter((before) => before.shot === line.shot).length,
+            },
             ...unsurveyedLinePlace(
               points[line.shot],
               points[line.shot + 1],

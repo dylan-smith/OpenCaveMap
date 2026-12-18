@@ -4,12 +4,14 @@ import type {
   UnsurveyedLineRequest,
 } from '../api'
 import type { PlacedUnsurveyedLine } from '../map/placingSteps'
+import type { UnsurveyedLineFrom } from '../map/unsurveyedLineDrag'
 import type { MapUnsurveyedLine } from '../map/unsurveyedLinePlace'
 import { draftKeys } from './draftKeys'
 import type { Draft } from './segmentDraft'
 import {
   changeOnShot,
   findOnShot,
+  moveOnShot,
   removeFromShot,
   withShotItems,
 } from './shotItems'
@@ -93,6 +95,21 @@ export function changeUnsurveyedLineNote(
   note: string,
 ): Draft {
   return changeOnShot(draft, 'unsurveyedLines', key, { note })
+}
+
+// Moves or re-aims the unsurveyed line with this key to where a drag left it, given where the drag took it from (see
+// unsurveyedLineDragged and moveOnShot): it takes the new placement, and keeps its id and note. A cancelled drag is put
+// back by a move to where it was.
+export function moveUnsurveyedLine(
+  draft: Draft,
+  key: string,
+  to: PlacedUnsurveyedLine,
+  from: UnsurveyedLineFrom,
+): Draft {
+  return moveOnShot(draft, 'unsurveyedLines', key, to.shot, placementOf(to), {
+    shot: from.line.shot,
+    order: from.order,
+  })
 }
 
 // Removes the unsurveyed line with this key. One that has gone leaves the draft as it was.

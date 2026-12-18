@@ -3,11 +3,11 @@ import Tooltip from '@mui/material/Tooltip'
 import { useBoxSize } from './boxSize'
 import { endOfLineBar } from './endOfLineBar'
 import { fitToBox } from './fitToBox'
-import type { LineMarkerMoves } from './lineMarkerDrag'
 import { placedLineMarkers } from './lineMarkerPlace'
 import type { MapLineMarker } from './lineMarkerPlace'
 import LineMarkerShape from './LineMarkerShape'
 import MapButtons from './MapButtons'
+import type { SegmentMapMoves } from './mapPress'
 import { usePlacingPointer } from './placingPointer'
 import { usePointerState } from './pointerState'
 import type { SegmentMapTarget } from './pointerTarget'
@@ -67,15 +67,18 @@ const highlightedEndOfLineBar = { length: 24, width: 5 }
 // click or tap on one reported, with where on the page the pointer was: without it a click finds the station or shot
 // under it. Only with onLineMarkerClick are the line markers reported: a click or tap on one, by its key, with where on
 // the page the pointer was, and hover over one, which wins over the station or shot under it. Without it the pointer
-// finds the stations and shots under them. With onLineMarkerClick and zoomable, lineMarkerMoves reports a drag that
-// starts on a line marker, at any zoom, as it moves the line marker onto the nearest shot (see lineMarkerDrop), and a
-// move back to where it was when the drag is cancelled (see LineMarkerMoves). With zoomable it can be zoomed, with
-// buttons in its corner outside the drawing and with the wheel over it (see useSegmentViewport): the stations spread
-// apart while what is drawn, line markers included, and the hover areas, keep their size. Zoomed, it pans with a drag
-// that doesn't start on a line marker (see useSegmentMapDrag), under a grab cursor. A touch on it is its own and never
-// scrolls the page: one finger pans it, or drags a line marker it lands on, and two pan and zoom it. With
-// unsurveyedLinePlacing and zoomable, an "Add unsurveyed line" button above the zoom buttons places one by eye (see
-// useUnsurveyedLinePlacing), showing its guide on the drawing in place of the tooltip, and nothing pans meanwhile.
+// finds the stations and shots under them. With zoomable, moves reports a drag, at any zoom (see SegmentMapMoves): with
+// onLineMarkerClick, one that starts on a line marker, as it moves the line marker onto the nearest shot, and with
+// onUnsurveyedLineClick, one that starts on an unsurveyed line's start, as it moves the line, or on its far end, as it
+// re-aims it, showing placing's guide in place of the tooltip (see unsurveyedLineDragged). A drag that is cancelled
+// reports a move back to where it was. With zoomable it can be zoomed, with buttons in its corner outside the drawing
+// and with the wheel over it (see useSegmentViewport): the stations spread apart while what is drawn, line markers
+// included, and the hover areas, keep their size. Zoomed, it pans with a drag that doesn't start on what moves takes
+// (see useSegmentMapDrag), under a grab cursor. A touch on it is its own and never scrolls the page: one finger pans
+// it, or drags what it lands on, and two pan and zoom it. With unsurveyedLinePlacing and zoomable, an "Add unsurveyed
+// line" button above the zoom buttons places one by eye (see useUnsurveyedLinePlacing), showing its guide on the
+// drawing in place of the tooltip, and nothing pans meanwhile. The guide's text, placing or dragging, is
+// unsurveyedLinePlacing's.
 function SegmentMap({
   readings,
   lineMarkers = [],
@@ -93,7 +96,7 @@ function SegmentMap({
   onShotClick,
   onLineMarkerClick,
   onUnsurveyedLineClick,
-  lineMarkerMoves,
+  moves,
   unsurveyedLinePlacing,
   zoomable = false,
 }: {
@@ -113,7 +116,7 @@ function SegmentMap({
   onShotClick?: (shot: number, at: Point, fraction: number) => void
   onLineMarkerClick?: (lineMarker: string, at: Point) => void
   onUnsurveyedLineClick?: (line: string, at: Point) => void
-  lineMarkerMoves?: LineMarkerMoves
+  moves?: SegmentMapMoves
   unsurveyedLinePlacing?: UnsurveyedLinePlacingProps
   zoomable?: boolean
 }) {
@@ -151,12 +154,13 @@ function SegmentMap({
     unsurveyedLinePlacing,
     zoomable,
   )
-  const drag = useSegmentMapDrag(
-    gestures,
-    { width, height },
-    points,
-    onLineMarkerClick === undefined ? undefined : lineMarkerMoves,
-  )
+  const drag = useSegmentMapDrag(gestures, { width, height }, points, scale, {
+    lineMarker: onLineMarkerClick && moves?.lineMarker,
+    unsurveyedLine: onUnsurveyedLineClick && moves?.unsurveyedLine,
+  })
+  // Placing's guide, or the same guide while an unsurveyed line is dragged, worded as placing words it.
+  const guide = placing?.guide ?? drag?.guide ?? null
+  const guideText = guide && unsurveyedLinePlacing?.guideText(guide)
   const pointerState = usePointerState({ onHover, onHoverEnd })
   const pointer = useSegmentMapPointer(
     points,
@@ -291,9 +295,7 @@ function SegmentMap({
           strokeWidth={2}
         />
       ))}
-      {placing?.guide && (
-        <PlacingGuideMarks guide={placing.guide} text={placing.guideText} />
-      )}
+      {guide && <PlacingGuideMarks guide={guide} text={guideText ?? ''} />}
     </svg>
   )
 
@@ -315,7 +317,7 @@ function SegmentMap({
         // Shown and hidden by the hover the segment map reports, not by the tooltip's own listeners.
         <Tooltip
           title={tooltip ?? ''}
-          open={tooltip !== undefined && !placing?.hidesTooltip}
+          open={tooltip !== undefined && !placing?.hidesTooltip && !drag?.guide}
           followCursor
           disableHoverListener
           disableFocusListener

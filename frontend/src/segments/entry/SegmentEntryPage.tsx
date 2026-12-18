@@ -79,7 +79,7 @@ function SegmentEntry({
                 draft={draft}
                 rowFocus={rowFocus}
                 popups={popups}
-                lineMarkerMoves={editing.lineMarkerMoves}
+                moves={editing.mapMoves}
                 onUnsurveyedLinePlaced={editing.placeUnsurveyedLine}
                 saving={saving}
                 deleting={deleting}

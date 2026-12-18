@@ -183,10 +183,12 @@ describe('placing an unsurveyed line on the segment map in map mode', () => {
     expect(guide()).toBeNull()
     expect(stations()).toEqual(zoomed)
 
+    // Off the line just placed, which a press on would drag.
     const panning = pointerOn(drawing, 'touch', 2)
-    panning.down(start)
-    panning.move(moved(start, 20, -30))
-    panning.up(moved(start, 20, -30))
+    const off = shotMiddle(0)
+    panning.down(off)
+    panning.move(moved(off, 20, -30))
+    panning.up(moved(off, 20, -30))
 
     expect(stations()).toEqual(shifted(zoomed, 20, -30))
   })
