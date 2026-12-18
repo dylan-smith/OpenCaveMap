@@ -60,6 +60,13 @@ public class StationRequest
     /// </summary>
     [Required(ErrorMessage = "Open water is required.")]
     public bool? OpenWater { get; set; }
+
+    /// <summary>
+    /// Whether the station is an end of line. Required, since a save replaces the whole segment and a missing value
+    /// would clear the mark.
+    /// </summary>
+    [Required(ErrorMessage = "End of line is required.")]
+    public bool? EndOfLine { get; set; }
 }
 
 public class ShotRequest
@@ -120,7 +127,12 @@ public class LineMarkerRequest
     [Range(0.0, 1.0, ErrorMessage = "Position must be from 0 to 1.")]
     public double? Position { get; set; }
 
-    [Required(ErrorMessage = "Direction is required.")]
+    [Required(ErrorMessage = "Type is required.")]
+    public LineMarkerType? Type { get; set; }
+
+    /// <summary>
+    /// Which way an arrow points. An arrow must have one, and a cookie or a REM must not.
+    /// </summary>
     public LineMarkerDirection? Direction { get; set; }
 
     [Required(ErrorMessage = "Color is required.")]

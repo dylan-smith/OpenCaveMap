@@ -84,6 +84,7 @@ describe('arrows on the segment entry screen', () => {
             {
               id: null,
               position: expect.closeTo(0.25) as number,
+              type: 'arrow',
               direction: 'towardsFrom',
               color: 'red',
               note: '',

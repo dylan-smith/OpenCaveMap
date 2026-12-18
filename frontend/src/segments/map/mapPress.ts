@@ -1,11 +1,11 @@
-import { arrowDragged, arrowGrab } from './arrowDrag'
+import { lineMarkerDragged, lineMarkerGrab } from './lineMarkerDrag'
 import type {
-  ArrowDrop,
-  ArrowGrab,
-  ArrowMoves,
-  ArrowStart,
-  DraggableArrow,
-} from './arrowDrag'
+  LineMarkerDrop,
+  LineMarkerGrab,
+  LineMarkerMoves,
+  LineMarkerStart,
+  DraggableLineMarker,
+} from './lineMarkerDrag'
 import { dragDown, dragGesture } from './drag'
 import type { DragGesture, DragPress } from './drag'
 import type { PlacedUnsurveyedLine, PlacingGuide } from './placingSteps'
@@ -21,17 +21,22 @@ import type {
 
 // Each kind of thing a press on a segment map can take to drag, with what it holds once taken. A new kind is added
 // here, and the type checker then asks for it wherever kinds are told apart (see byKind).
-type Grabs = { arrow: ArrowGrab; unsurveyedLine: UnsurveyedLineGrab }
+type Grabs = { lineMarker: LineMarkerGrab; unsurveyedLine: UnsurveyedLineGrab }
 
 type GrabKind = keyof Grabs
 
 // What a press has taken: one of the kinds above, named by kind.
 export type MapGrab = { [K in GrabKind]: { kind: K } & Grabs[K] }[GrabKind]
 
-// A move a drag reports, of the kind it took: an arrow dropped onto a shot, or an unsurveyed line moved or re-aimed,
-// each with where the drag took it from.
+// A move a drag reports, of the kind it took: a line marker dropped onto a shot, or an unsurveyed line moved or
+// re-aimed, each with where the drag took it from.
 export type MapMove =
-  | { kind: 'arrow'; arrow: string; drop: ArrowDrop; start: ArrowStart }
+  | {
+      kind: 'lineMarker'
+      lineMarker: string
+      drop: LineMarkerDrop
+      start: LineMarkerStart
+    }
   | {
       kind: 'unsurveyedLine'
       unsurveyedLine: string
@@ -41,7 +46,7 @@ export type MapMove =
 
 // What a segment map's drag reports moving, of each kind. A kind left out isn't taken by a press, which pans instead.
 export type SegmentMapMoves = {
-  arrow?: ArrowMoves
+  lineMarker?: LineMarkerMoves
   unsurveyedLine?: UnsurveyedLineMoves
 }
 
@@ -57,26 +62,28 @@ function byKind<T extends { kind: GrabKind }, R>(
 }
 
 // What a press takes, given where the pointer is, in the drawing's units, or null for a drawing that isn't shown, and
-// where the stations, the arrows and the unsurveyed lines are drawn: the arrow or the unsurveyed line the pointer is
-// over (see pointerTarget), and of an unsurveyed line the end nearer the pointer (see unsurveyedLineGrab). Null where it
-// is over neither.
+// where the stations, the line markers and the unsurveyed lines are drawn: the line marker or the unsurveyed line the
+// pointer is over (see pointerTarget), and of an unsurveyed line the end nearer the pointer (see unsurveyedLineGrab).
+// Null where it is over neither.
 export function grabbed(
   pointer: Point | null,
   points: Point[],
-  arrows: DraggableArrow[],
+  lineMarkers: DraggableLineMarker[],
   unsurveyedLines: DraggableUnsurveyedLine[],
 ): MapGrab | null {
   const target =
-    pointer && pointerTarget(pointer, points, arrows, unsurveyedLines)
+    pointer && pointerTarget(pointer, points, lineMarkers, unsurveyedLines)
   if (!pointer || !target) {
     return null
   }
   return byTarget<MapGrab | null>(target, {
     station: () => null,
     shot: () => null,
-    arrow: (key) => {
-      const arrow = arrows.find((found) => found.key === key)
-      return arrow ? { kind: 'arrow', ...arrowGrab(pointer, arrow) } : null
+    lineMarker: (key) => {
+      const lineMarker = lineMarkers.find((found) => found.key === key)
+      return lineMarker
+        ? { kind: 'lineMarker', ...lineMarkerGrab(pointer, lineMarker) }
+        : null
     },
     unsurveyedLine: (key) => {
       const line = unsurveyedLines.find((found) => found.key === key)
@@ -122,11 +129,11 @@ export type PressStep = {
 const nothing: PressStep = { gesture: null, move: null, guide: null }
 
 // What a move of a press past the drag threshold does (see PressStep): pans or pinches the view for a press that takes
-// nothing (see dragGesture), drops an arrow onto the shot nearest it (see arrowDragged), or moves or re-aims an
-// unsurveyed line, showing placing's guide (see unsurveyedLineDragged). inDrawing takes a point on the page into the
-// drawing's units, and gives null for a drawing that isn't shown. points are where the stations are drawn, and scale how
-// many of the drawing's units one of the readings' is (see drawingScale). Null where nothing changes: for a pan with
-// nothing to show, and where what the press drags stays as the last move left it, guide and all, on a drawing that
+// nothing (see dragGesture), drops a line marker onto the shot nearest it (see lineMarkerDragged), or moves or re-aims
+// an unsurveyed line, showing placing's guide (see unsurveyedLineDragged). inDrawing takes a point on the page into the
+// drawing's units, and gives null for a drawing that isn't shown. points are where the stations are drawn, and scale
+// how many of the drawing's units one of the readings' is (see drawingScale). Null where nothing changes: for a pan
+// with nothing to show, and where what the press drags stays as the last move left it, guide and all, on a drawing that
 // isn't shown and where the drag can't take it anywhere.
 export function pressMove(
   press: MapPress,
@@ -144,10 +151,15 @@ export function pressMove(
     return null
   }
   return byKind<MapGrab, PressStep | null>(grab, {
-    arrow: (taken) => {
-      const drop = arrowDragged(taken, pointer, points)
-      const { arrow, start } = taken
-      return drop && { ...nothing, move: { kind: 'arrow', arrow, drop, start } }
+    lineMarker: (taken) => {
+      const drop = lineMarkerDragged(taken, pointer, points)
+      const { lineMarker, start } = taken
+      return (
+        drop && {
+          ...nothing,
+          move: { kind: 'lineMarker', lineMarker, drop, start },
+        }
+      )
     },
     unsurveyedLine: (taken) => {
       const dragged = unsurveyedLineDragged(taken, pointer, points, scale)
@@ -182,7 +194,12 @@ export function pressPutBack(
     return null
   }
   return byKind<MapGrab, MapMove>(press.grab, {
-    arrow: ({ arrow, start }) => ({ kind: 'arrow', arrow, drop: start, start }),
+    lineMarker: ({ lineMarker, start }) => ({
+      kind: 'lineMarker',
+      lineMarker,
+      drop: start,
+      start,
+    }),
     unsurveyedLine: ({ unsurveyedLine, from }) => ({
       kind: 'unsurveyedLine',
       unsurveyedLine,
@@ -195,7 +212,8 @@ export function pressPutBack(
 // Reports a move through what moves its kind.
 export function sendMove(move: MapMove, moves: SegmentMapMoves) {
   byKind(move, {
-    arrow: ({ arrow, drop, start }) => moves.arrow?.moved(arrow, drop, start),
+    lineMarker: ({ lineMarker, drop, start }) =>
+      moves.lineMarker?.moved(lineMarker, drop, start),
     unsurveyedLine: ({ unsurveyedLine, to, from }) =>
       moves.unsurveyedLine?.moved(unsurveyedLine, to, from),
   })

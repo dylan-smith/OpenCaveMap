@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  arrowReach,
+  lineMarkerReach,
   clickedTarget,
   drawingPoint,
   hovers,
@@ -84,9 +84,9 @@ describe('pointerTarget', () => {
     expect(pointerTarget({ x: 100, y: 100 }, [])).toBeUndefined()
   })
 
-  // Arrows in the order drawn: one halfway along the first shot, one on the station between the shots, one on the
-  // second shot drawn first, and two on top of each other just before it, of which the last is drawn on top.
-  const arrows = [
+  // Line markers in the order drawn: one halfway along the first shot, one on the station between the shots, one on
+  // the second shot drawn first, and two on top of each other just before it, of which the last is drawn on top.
+  const lineMarkers = [
     { key: 'middle', x: 150, y: 100 },
     { key: 'station', x: 200, y: 100 },
     { key: 'beside', x: 200, y: 160 },
@@ -95,35 +95,51 @@ describe('pointerTarget', () => {
   ]
 
   it.each([
-    ['on an arrow over a shot', { x: 150, y: 100 }, { arrow: 'middle' }],
     [
-      'just within reach of an arrow, beyond what is drawn',
-      { x: 150, y: 100 + arrowReach },
-      { arrow: 'middle' },
+      'on a line marker over a shot',
+      { x: 150, y: 100 },
+      { lineMarker: 'middle' },
     ],
     [
-      'just out of reach of an arrow, but on its shot',
-      { x: 150 + arrowReach + 1, y: 100 },
+      'just within reach of a line marker, beyond what is drawn',
+      { x: 150, y: 100 + lineMarkerReach },
+      { lineMarker: 'middle' },
+    ],
+    [
+      'just out of reach of a line marker, but on its shot',
+      { x: 150 + lineMarkerReach + 1, y: 100 },
       { shot: 0 },
     ],
-    ['on an arrow over a station', { x: 200, y: 100 }, { arrow: 'station' }],
     [
-      'nearer an arrow drawn under others within reach',
-      { x: 200, y: 157 },
-      { arrow: 'beside' },
+      'on a line marker over a station',
+      { x: 200, y: 100 },
+      { lineMarker: 'station' },
     ],
-    ['on two arrows at one spot', { x: 200, y: 150 }, { arrow: 'over' }],
-    ['out of reach of every arrow', { x: 100, y: 100 }, { station: 0 }],
+    [
+      'nearer a line marker drawn under others within reach',
+      { x: 200, y: 157 },
+      { lineMarker: 'beside' },
+    ],
+    [
+      'on two line markers at one spot',
+      { x: 200, y: 150 },
+      { lineMarker: 'over' },
+    ],
+    ['out of reach of every line marker', { x: 100, y: 100 }, { station: 0 }],
   ])('finds what is %s', (_, pointer, expected) => {
-    expect(pointerTarget(pointer, points, arrows)).toEqual(expected)
+    expect(pointerTarget(pointer, points, lineMarkers)).toEqual(expected)
   })
 
   it.each([
     ['nearer the station', { x: 102, y: 100 }, { station: 0 }],
-    ['as near the arrow as the station', { x: 106.5, y: 100 }, { arrow: 'a' }],
-    ['nearer the arrow', { x: 107, y: 100 }, { arrow: 'a' }],
+    [
+      'as near the line marker as the station',
+      { x: 106.5, y: 100 },
+      { lineMarker: 'a' },
+    ],
+    ['nearer the line marker', { x: 107, y: 100 }, { lineMarker: 'a' }],
   ])(
-    'finds a station or an arrow 13 units from it, both within reach, for a pointer %s',
+    'finds a station or a line marker 13 units from it, both within reach, for a pointer %s',
     (_, pointer, expected) => {
       expect(
         pointerTarget(pointer, points, [{ key: 'a', x: 113, y: 100 }]),
@@ -175,10 +191,10 @@ describe('pointerTarget', () => {
       { x: 153, y: 120 },
       { unsurveyedLine: 'off' },
     ],
-    ['as near both', { x: 155, y: 120 }, { arrow: 'a' }],
-    ['nearer the arrow', { x: 158, y: 120 }, { arrow: 'a' }],
+    ['as near both', { x: 155, y: 120 }, { lineMarker: 'a' }],
+    ['nearer the line marker', { x: 158, y: 120 }, { lineMarker: 'a' }],
   ])(
-    'finds an unsurveyed line or an arrow 10 units from its stub, both within reach, for a pointer %s',
+    'finds an unsurveyed line or a line marker 10 units from its stub, both within reach, for a pointer %s',
     (_, pointer, expected) => {
       expect(
         pointerTarget(
@@ -191,9 +207,9 @@ describe('pointerTarget', () => {
     },
   )
 
-  it('finds a station nearer than an arrow that is nearer than an unsurveyed line, all within reach', () => {
-    // The arrow is 6 from the pointer and the stub 7, so the arrow is the only one left, and the station, 4 away,
-    // wins over it.
+  it('finds a station nearer than a line marker that is nearer than an unsurveyed line, all within reach', () => {
+    // The line marker is 6 from the pointer and the stub 7, so the line marker is the only one left, and the station,
+    // 4 away, wins over it.
     expect(
       pointerTarget(
         { x: 104, y: 100 },
@@ -208,11 +224,16 @@ describe('pointerTarget', () => {
 describe('clickedTarget', () => {
   it.each([
     ['a shot for a click on it', { shot: 1 }, false, { shot: 1 }],
-    ['an arrow for a click on it', { arrow: 'a' }, false, { arrow: 'a' }],
+    [
+      'a line marker for a click on it',
+      { lineMarker: 'a' },
+      false,
+      { lineMarker: 'a' },
+    ],
     ['nothing for a click on a shot that ends a drag', { shot: 1 }, true, null],
     [
-      'nothing for a click on an arrow that ends a drag',
-      { arrow: 'a' },
+      'nothing for a click on a line marker that ends a drag',
+      { lineMarker: 'a' },
       true,
       null,
     ],
@@ -240,9 +261,10 @@ describe('sameTarget', () => {
       { shot: 0 },
       false,
     ],
-    ['the same arrow', { arrow: 'a' }, { arrow: 'a' }, true],
-    ['two arrows', { arrow: 'a' }, { arrow: 'b' }, false],
-    ['an arrow and a shot', { arrow: 'a' }, { shot: 0 }, false],
+    ['the same line marker', { lineMarker: 'a' }, { lineMarker: 'a' }, true],
+    ['two line markers', { lineMarker: 'a' }, { lineMarker: 'b' }, false],
+    ['a line marker and a shot', { lineMarker: 'a' }, { shot: 0 }, false],
+    ['nothing and nothing', undefined, undefined, true],
     [
       'the same unsurveyed line',
       { unsurveyedLine: 'u' },
@@ -256,12 +278,11 @@ describe('sameTarget', () => {
       false,
     ],
     [
-      'an unsurveyed line and an arrow of the same key',
+      'an unsurveyed line and a line marker of the same key',
       { unsurveyedLine: 'a' },
-      { arrow: 'a' },
+      { lineMarker: 'a' },
       false,
     ],
-    ['nothing and nothing', undefined, undefined, true],
     ['a station and nothing', { station: 0 }, undefined, false],
   ])('finds %s', (_, a, b, expected) => {
     expect(sameTarget(a, b)).toBe(expected)

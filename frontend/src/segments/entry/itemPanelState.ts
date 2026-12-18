@@ -4,8 +4,8 @@ import type { EntryMode } from './entryMode'
 import { useModeChange } from './modeChange'
 import type { Draft } from './segmentDraft'
 
-// Where a panel on an item of the segment map, such as an arrow, was opened: the item's key, and the place on the page
-// it is anchored at.
+// Where a panel on an item of the segment map, such as a line marker, was opened: the item's key, and the place on the
+// page it is anchored at.
 export type PanelPlace = { key: string; at: Point }
 
 // The panel map mode opens on an item of the segment map, to change or remove it. contents gives what the open panel

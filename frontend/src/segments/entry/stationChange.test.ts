@@ -7,6 +7,7 @@ function arrows(count: number): LineMarker[] {
   return Array.from({ length: count }, (_, index) => ({
     id: 300 + index,
     position: 0.5,
+    type: 'arrow',
     direction: 'towardsTo',
     color: 'red',
     note: null,
@@ -27,6 +28,7 @@ function draftWithArrows(onShots: readonly number[] = [0, 0]) {
       depth: 3,
       note: null,
       openWater: false,
+      endOfLine: false,
     })),
     shots: onShots.map((count, index) => ({
       id: 201 + index,

@@ -17,9 +17,9 @@ const draft = toDraft({
   note: null,
   unitSystem: 'metric',
   stations: [
-    { id: 101, depth: 3, note: null, openWater: false },
-    { id: 102, depth: 12, note: null, openWater: false },
-    { id: 103, depth: 7, note: null, openWater: false },
+    { id: 101, depth: 3, note: null, openWater: false, endOfLine: false },
+    { id: 102, depth: 12, note: null, openWater: false, endOfLine: false },
+    { id: 103, depth: 7, note: null, openWater: false, endOfLine: false },
   ],
   shots: [
     {
@@ -51,6 +51,7 @@ const draft = toDraft({
         {
           id: 301,
           position: 0.5,
+          type: 'arrow',
           direction: 'towardsTo',
           color: 'white',
           note: null,
@@ -81,11 +82,15 @@ describe('mapTargetRow', () => {
     ['a station the draft hasn’t got', { station: 3 }, null],
     ['a shot the draft hasn’t got', { shot: 2 }, null],
     [
-      'the shot an arrow is on',
-      { arrow: draft.shots[1].lineMarkers[0].key },
+      'the shot a line marker is on',
+      { lineMarker: draft.shots[1].lineMarkers[0].key },
       draft.shots[1].key,
     ],
-    ['an arrow the draft hasn’t got', { arrow: 'line-marker-removed' }, null],
+    [
+      'a line marker the draft hasn’t got',
+      { lineMarker: 'line-marker-removed' },
+      null,
+    ],
     [
       'the shot an unsurveyed line is off',
       { unsurveyedLine: draft.shots[1].unsurveyedLines[0].key },
@@ -102,12 +107,12 @@ describe('mapTargetRow', () => {
 })
 
 describe('mapTargetText', () => {
-  // Each is worded in full by its own wording's tests (see rowText, arrowText and unsurveyedLineText).
+  // Each is worded in full by its own wording's tests (see rowText, lineMarkerText and unsurveyedLineText).
   it.each([
     ['a shot by its row', { shot: 1 }, 'Shot 3.2 · 8 m · 350°'],
     [
-      'an arrow by itself',
-      { arrow: draft.shots[1].lineMarkers[0].key },
+      'a line marker by itself',
+      { lineMarker: draft.shots[1].lineMarkers[0].key },
       'White arrow · Shot 3.2 · Points towards Station 3.2',
     ],
     [
