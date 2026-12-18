@@ -23,7 +23,9 @@ import {
   shifted,
   stationAt,
   stations,
+  tLabels,
 } from '../map/fixtures'
+import { stationReach } from '../map/pointerTarget'
 import { highlightedRows, row } from './fixtures'
 
 vi.mock('../../telemetry', () => ({
@@ -56,7 +58,44 @@ async function clickOn(at: { clientX: number; clientY: number }) {
 }
 
 describe('marking a station from its menu on the segment map in map mode', () => {
-  it('opens a menu on a clicked station, with open water above end of line, marks it in open water, drawing its disc at once, offers to unmark it then, and saves it so', async () => {
+  it('marks a clicked station in open water as a T, drawing its "T" at once, opens its menu from a click on the "T", highlighting both, and unmarks it', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi({ saved: segmentInOpenWater() })
+    await openSavedSegment()
+
+    await clickOn(stationAt(1))
+    await user.click(
+      within(stationMenu()).getByRole('menuitem', { name: 'Mark as T' }),
+    )
+
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(tLabels()).toHaveLength(1)
+    expect(wouldPrompt()).toBe(true)
+    // Outside the open-water disc, out of reach of the station's dot, so only the "T" finds the station.
+    const [label] = tLabels()
+    const station = stationAt(1)
+    expect(
+      Math.hypot(
+        label.clientX - station.clientX,
+        label.clientY - station.clientY,
+      ),
+    ).toBeGreaterThan(stationReach)
+    await clickOn(label)
+    expect(highlightedRows()).toEqual(['Station 3.1'])
+    expect(screen.getByTestId('segment-map-t')).toHaveAttribute(
+      'data-highlighted',
+    )
+    await user.click(
+      within(stationMenu()).getByRole('menuitem', { name: 'Unmark as T' }),
+    )
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+
+    expect(tLabels()).toEqual([])
+    expect(openWaterDiscs()).toEqual([stationAt(1)])
+  })
+
+  it('opens a menu on a clicked station, with open water, end of line and T in order, marks it in open water, drawing its disc at once, offers to unmark it then, and saves it so', async () => {
     const user = userEvent.setup()
     let replaced: unknown
     wideScreen()
@@ -74,6 +113,7 @@ describe('marking a station from its menu on the segment map in map mode', () =>
     expect(menuItems(menu)).toEqual([
       'Mark as open water',
       'Mark as end of line',
+      'Mark as T',
     ])
     expect(highlightedRows()).toEqual(['Station 3.1'])
     await user.click(

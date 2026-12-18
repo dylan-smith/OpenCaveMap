@@ -13,13 +13,15 @@ export type StationMarkItem = {
 }
 
 // The items a station's menu holds for its marks, in edit mode's row menu and map mode's station menu alike: open water
-// first, then one for each station type, "Mark as …" on a station without it and "Unmark as …" on one with it.
+// first, then one for each station type, end of line and then T, "Mark as …" on a station without it and "Unmark as …"
+// on one with it.
 export function stationMarkItems(station: StationMarks): StationMarkItem[] {
   return [
     station.openWater
       ? { text: 'Unmark as open water', change: { openWater: false } }
       : { text: 'Mark as open water', change: { openWater: true } },
     stationTypeItem(station, 'endOfLine', 'end of line'),
+    stationTypeItem(station, 't', 'T'),
   ]
 }
 

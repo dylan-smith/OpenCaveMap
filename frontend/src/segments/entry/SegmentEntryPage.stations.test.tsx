@@ -139,6 +139,7 @@ describe('inserting and removing stations', () => {
     ).toEqual([
       'Mark as open water',
       'Mark as end of line',
+      'Mark as T',
       'Insert station',
       'Remove station',
     ])

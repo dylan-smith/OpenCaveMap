@@ -111,6 +111,48 @@ test.describe('Accessibility', () => {
     }
   })
 
+  test('segment entry screen in map mode with a T, one in open water, has no detectable accessibility violations', async ({
+    page,
+    request,
+  }) => {
+    const { id } = await postProject(request, {
+      name: `A11y T project ${Date.now()}`,
+    })
+
+    try {
+      const segment = await postSegment(request, id, {
+        surveyDate: '2026-11-21',
+        unitSystem: 'metric',
+        name: 'Main line',
+        stations: [
+          { depth: 3, openWater: true, stationType: 't' },
+          { depth: 7, openWater: false, stationType: 'none' },
+          { depth: 9, openWater: false, stationType: 't' },
+        ],
+        shots: [
+          { distance: 12.5, azimuth: 45, type: 'permanent' },
+          { distance: 8, azimuth: 120, type: 'permanent' },
+        ],
+      })
+
+      await openSegmentEntry(
+        page,
+        `/projects/${id}/segments/${segment.id}`,
+        'map',
+      )
+      await expect(
+        page
+          .getByRole('img', { name: 'Segment map of segment 1' })
+          .getByTestId('segment-map-t'),
+      ).toHaveCount(2)
+      const results = await new AxeBuilder({ page }).analyze()
+
+      expect(results.violations).toEqual([])
+    } finally {
+      await request.delete(`${projectsApiUrl}/${id}`)
+    }
+  })
+
   test('segment entry screen showing validation messages has no detectable accessibility violations', async ({
     page,
     request,

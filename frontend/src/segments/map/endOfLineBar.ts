@@ -20,24 +20,36 @@ function crossedShot(station: number, shots: { type: ShotType }[]) {
     : before
 }
 
-// A unit step along the bar for a station: at a right angle to the shot it crosses as the drawing has it, where
-// shots[i] runs from points[i] to points[i + 1]. It is east when the station has no shot, or the shot it crosses isn't
-// drawn or is drawn with no length, whatever the station's other shot.
-function barStep(
+// A unit step along the shot an end-of-line bar would cross at a station (see crossedShot), in its direction of travel
+// as the drawing has it, where shots[i] runs from points[i] to points[i + 1]. Null when the station has no shot, or the
+// shot it crosses isn't drawn or is drawn with no length, whatever the station's other shot. A T beside a station is
+// placed from it too (see tLabel).
+export function crossedShotDirection(
   points: Point[],
   shots: { type: ShotType }[],
   station: number,
-) {
+): Point | null {
   const shot = crossedShot(station, shots)
   if (shot === null || !shotDrawn(points, shot)) {
-    return { x: 1, y: 0 }
+    return null
   }
   const from = points[shot]
   const to = points[shot + 1]
   const length = distance(from, to)
   return length === 0
-    ? { x: 1, y: 0 }
-    : { x: -(to.y - from.y) / length, y: (to.x - from.x) / length }
+    ? null
+    : { x: (to.x - from.x) / length, y: (to.y - from.y) / length }
+}
+
+// A unit step along the bar for a station: at a right angle to the shot it crosses, and east when there is none (see
+// crossedShotDirection).
+function barStep(
+  points: Point[],
+  shots: { type: ShotType }[],
+  station: number,
+) {
+  const along = crossedShotDirection(points, shots, station)
+  return along === null ? { x: 1, y: 0 } : { x: -along.y, y: along.x }
 }
 
 // The bar for the station at points[station], of the length given and centred on it, along barStep.

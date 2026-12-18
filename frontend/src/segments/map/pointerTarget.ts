@@ -46,6 +46,9 @@ export type LineMarkerAt = Point & { key: string }
 // An unsurveyed line, by its key, where its stub is drawn, from its start to its far end.
 export type UnsurveyedLineAt = { key: string; start: Point; end: Point }
 
+// A label drawn beside a station, as a T's "T" is, by the station's position along the segment, where its middle is.
+export type StationLabelAt = Point & { station: number }
+
 // How far from a station's or a line marker's centre, and from a shot's or an unsurveyed line's stub, the pointer is
 // over it, in the drawing's units. Each is wider than what is drawn, so a small dot, line marker or thin line is easy to
 // point at, or touch.
@@ -89,12 +92,15 @@ function nearestKeyed<T extends { key: string }>(
 // any station or shot. A line marker left wins over a station within reach where the pointer is at least as near the line marker,
 // so a line marker on a station wins and a station beside a line marker can still be reached, and over any shot, as it
 // is drawn over them. A station within reach wins over any shot, so a station at the end of a shot can be picked out,
-// and the nearest wins among several, so stacked stations can each be reached. Nothing within reach gives nothing.
+// and the nearest wins among several, so stacked stations can each be reached. A label beside a station is part of it:
+// the pointer within reach of the label's middle is as near the station as it is to the label. Nothing within reach
+// gives nothing.
 export function pointerTarget(
   pointer: Point,
   points: Point[],
   lineMarkers: LineMarkerAt[] = [],
   unsurveyedLines: UnsurveyedLineAt[] = [],
+  stationLabels: StationLabelAt[] = [],
 ): SegmentMapTarget | undefined {
   const lineMarker = nearestKeyed(
     lineMarkers,
@@ -109,7 +115,14 @@ export function pointerTarget(
   if (line !== null && (lineMarker === null || line.away < lineMarker.away)) {
     return { unsurveyedLine: line.key }
   }
-  const stationDistances = points.map((point) => distance(pointer, point))
+  const stationDistances = points.map((point, index) =>
+    Math.min(
+      distance(pointer, point),
+      ...stationLabels
+        .filter(({ station }) => station === index)
+        .map((label) => distance(pointer, label)),
+    ),
+  )
   const station = nearest(stationDistances, stationReach)
   if (
     lineMarker !== null &&

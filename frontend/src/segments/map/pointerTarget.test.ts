@@ -80,6 +80,23 @@ describe('pointerTarget', () => {
     expect(pointerTarget({ x: 100, y: 100 }, stacked)).toEqual({ station: 0 })
   })
 
+  it.each([
+    ['on the label', { x: 100, y: 80 }, { station: 0 }],
+    [
+      'just within reach of the label',
+      { x: 100, y: 80 - stationReach },
+      { station: 0 },
+    ],
+    ['out of reach of the label', { x: 100, y: 79 - stationReach }, undefined],
+  ])(
+    'finds a station by a label beside it, as a T’s, %s',
+    (_, pointer, expected) => {
+      expect(
+        pointerTarget(pointer, points, [], [], [{ station: 0, x: 100, y: 80 }]),
+      ).toEqual(expected)
+    },
+  )
+
   it('finds nothing on a segment map with nothing drawn', () => {
     expect(pointerTarget({ x: 100, y: 100 }, [])).toBeUndefined()
   })

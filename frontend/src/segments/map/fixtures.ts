@@ -82,6 +82,14 @@ export function openWaterDiscs() {
   }))
 }
 
+// Where the segment map draws the "T" beside each T station, by its text's position, in the drawing's units.
+export function tLabels() {
+  return screen.queryAllByTestId('segment-map-t').map((label) => ({
+    clientX: Number(label.getAttribute('x')),
+    clientY: Number(label.getAttribute('y')),
+  }))
+}
+
 // The arrows the segment map draws. While a menu or panel is open the rest of the screen is hidden from assistive
 // technology, so they are found by test id.
 export const arrows = () => screen.queryAllByTestId('segment-map-arrow')
