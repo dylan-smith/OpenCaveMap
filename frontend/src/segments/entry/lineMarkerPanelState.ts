@@ -10,9 +10,9 @@ import type { Draft } from './segmentDraft'
 // Where a line marker's panel was opened: the line marker's key, and the place on the page it is anchored at.
 export type PanelPlace = { lineMarker: string; at: Point }
 
-// What an open line marker's panel shows: its heading, the line marker's direction, color and note, the two directions
-// it offers (see directionChoices), the row of the line marker's shot, and where it is anchored. Null when no panel is
-// open, or its line marker has gone from the draft.
+// What an open line marker's panel shows: its heading, an arrow's direction with the two it offers (see
+// directionChoices), or null for a line marker with none, the line marker's color and note, the row of its shot, and
+// where it is anchored. Null when no panel is open, or its line marker has gone from the draft.
 export function lineMarkerPanel(draft: Draft | null, place: PanelPlace | null) {
   const found = draft && place && findLineMarker(draft, place.lineMarker)
   if (!draft || !place || !found) {
@@ -22,11 +22,16 @@ export function lineMarkerPanel(draft: Draft | null, place: PanelPlace | null) {
   return {
     lineMarker: lineMarker.key,
     shotRow: draft.shots[shot].key,
-    heading: lineMarkerHeading(draft, shot),
-    direction: lineMarker.direction,
+    heading: lineMarkerHeading(draft, shot, lineMarker.type),
+    direction:
+      lineMarker.direction === null
+        ? null
+        : {
+            value: lineMarker.direction,
+            choices: directionChoices(draft, shot),
+          },
     color: lineMarker.color,
     note: lineMarker.note,
-    directions: directionChoices(draft, shot),
     at: place.at,
   }
 }

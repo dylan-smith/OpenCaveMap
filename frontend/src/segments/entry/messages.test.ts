@@ -12,7 +12,8 @@ import type { Messages } from './messages'
 import { rowField, toDraft } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
-// A saved segment of three stations and the two shots between them.
+// A saved segment of three stations and the two shots between them, with an arrow on shot 3.1 and a cookie on shot
+// 3.2.
 function savedDraft(): Draft {
   return toDraft({
     id: 12,
@@ -33,7 +34,16 @@ function savedDraft(): Draft {
         azimuth: 45,
         type: 'permanent',
         note: 'A',
-        lineMarkers: [],
+        lineMarkers: [
+          {
+            id: 301,
+            position: 0.5,
+            type: 'arrow',
+            direction: 'towardsTo',
+            color: 'red',
+            note: null,
+          },
+        ],
       },
       {
         id: 202,
@@ -41,7 +51,16 @@ function savedDraft(): Draft {
         azimuth: 359.5,
         type: 'permanent',
         note: 'B',
-        lineMarkers: [],
+        lineMarkers: [
+          {
+            id: 302,
+            position: 0.5,
+            type: 'cookie',
+            direction: null,
+            color: 'red',
+            note: null,
+          },
+        ],
       },
     ],
   })
@@ -86,8 +105,10 @@ describe('placeMessages', () => {
   })
 
   it.each([
-    ['shots[1].lineMarkers[0].note', 'Arrow on Shot 3.2'],
-    ['shots[0].lineMarkers[3].color', 'Arrow on Shot 3.1'],
+    ['shots[1].lineMarkers[0].note', 'Cookie on Shot 3.2'],
+    ['shots[0].lineMarkers[0].direction', 'Arrow on Shot 3.1'],
+    // A line marker the shot that was sent hasn't got.
+    ['shots[0].lineMarkers[3].color', 'Shot 3.1'],
     ['shots[1].lineMarkers', 'Shot 3.2'],
   ])(
     'keeps the messages for %s as general, naming what they belong to',

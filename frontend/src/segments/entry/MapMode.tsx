@@ -16,10 +16,10 @@ import type { StationMenuState } from './stationMenuState'
 
 // Map mode: the dense list in a column on the left, which scrolls on its own with the buttons under it, and the
 // segment map filling the rest of the width and about the height of the window, with the shots' line markers drawn on
-// it. A click or tap on a shot of the segment map opens its menu at the pointer (see useShotMenu), which can add an
-// arrow there, one on a station opens the station's menu there (see useStationMenu), which marks it as in open water,
-// and one on a line marker opens the line marker's panel there (see useLineMarkerPanel), as adding one does. One on
-// empty space does nothing. A drag that starts on a line marker moves it, onto another shot if that is nearer, through
+// it. A click or tap on a shot of the segment map opens its menu at the pointer (see useShotMenu), which can add a
+// line marker there, one on a station opens the station's menu there (see useStationMenu), which marks it as in open
+// water, and one on a line marker opens the line marker's panel there (see useLineMarkerPanel), as adding one does.
+// One on empty space does nothing. A drag that starts on a line marker moves it, onto another shot if that is nearer, through
 // lineMarkerMoves, and one that starts elsewhere pans. A line marker wins the pointer over the station or shot under
 // it. The buttons are outside the dense list, so a click on them doesn't switch to edit mode. onDelete is null for a
 // segment that isn't saved yet. Pointing at a station or shot on the dense list or the segment map highlights it on
@@ -120,7 +120,7 @@ function MapMode({
         <ShotMenu
           menu={shotMenu.menu}
           onChoose={shotMenu.chosen}
-          onAddArrow={shotMenu.arrowChosen}
+          onAddLineMarker={shotMenu.lineMarkerChosen}
           onClose={shotMenu.closed}
         />
         <StationMenu

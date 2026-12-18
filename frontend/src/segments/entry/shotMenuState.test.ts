@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { toDraft } from './segmentDraft'
+import { lineMarkerAdditions } from './lineMarkerWording'
 import { shotMenu } from './shotMenuState'
 
 // Two stations and the jump shot between them. Row keys come from a counter, so the table names the shot by position.
@@ -41,6 +42,7 @@ describe('shotMenu', () => {
         row: shot,
         label: 'Shot 3.1',
         item: { text: 'Mark as permanent shot', type: 'permanent' },
+        additions: lineMarkerAdditions,
         at,
         fraction,
       },

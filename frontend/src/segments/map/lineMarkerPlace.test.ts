@@ -54,12 +54,23 @@ describe('lineMarkerPlace', () => {
       90,
       { x: 100, y: 100, rotation: 180 },
     ],
-  ])('places an arrow %s', (_, to, position, direction, azimuth, expected) => {
-    const place = lineMarkerPlace(origin, to, position, direction, azimuth)
-    expect(place.x).toBeCloseTo(expected.x)
-    expect(place.y).toBeCloseTo(expected.y)
-    expect(place.rotation).toBeCloseTo(expected.rotation)
-  })
+    [
+      'halfway along a shot south-west, with no direction, turned towards the station it runs to',
+      { x: 0, y: 200 },
+      0.5,
+      null,
+      225,
+      { x: 50, y: 150, rotation: 135 },
+    ],
+  ])(
+    'places a line marker %s',
+    (_, to, position, direction, azimuth, expected) => {
+      const place = lineMarkerPlace(origin, to, position, direction, azimuth)
+      expect(place.x).toBeCloseTo(expected.x)
+      expect(place.y).toBeCloseTo(expected.y)
+      expect(place.rotation).toBeCloseTo(expected.rotation)
+    },
+  )
 })
 
 describe('placedLineMarkers', () => {
@@ -74,6 +85,7 @@ describe('placedLineMarkers', () => {
           key: 'a',
           shot: 1,
           position: 0.5,
+          type: 'arrow',
           direction: 'towardsTo',
           color: 'blue',
         },
@@ -81,6 +93,7 @@ describe('placedLineMarkers', () => {
           key: 'b',
           shot: 2,
           position: 0.5,
+          type: 'arrow',
           direction: 'towardsTo',
           color: 'red',
         },
@@ -88,13 +101,15 @@ describe('placedLineMarkers', () => {
           key: 'c',
           shot: 0,
           position: 0,
-          direction: 'towardsFrom',
+          type: 'cookie',
+          direction: null,
           color: 'white',
         },
       ]),
     ).toEqual([
       {
         key: 'a',
+        type: 'arrow',
         color: 'blue',
         start: { shot: 1, position: 0.5, order: 0 },
         x: 200,
@@ -103,11 +118,12 @@ describe('placedLineMarkers', () => {
       },
       {
         key: 'c',
+        type: 'cookie',
         color: 'white',
         start: { shot: 0, position: 0, order: 0 },
         x: 100,
         y: 100,
-        rotation: 180,
+        rotation: 0,
       },
     ])
   })

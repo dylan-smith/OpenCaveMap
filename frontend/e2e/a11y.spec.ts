@@ -272,6 +272,7 @@ test.describe('Accessibility', () => {
               {
                 id: null,
                 position: 0.5,
+                type: 'arrow',
                 direction: 'towardsFrom',
                 color: 'yellow',
                 note: 'Exit',

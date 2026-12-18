@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import type { ShotType } from '../api'
+import type { LineMarkerType, ShotType } from '../api'
 import type { LineMarkerMoves } from '../map/lineMarkerDrag'
 import {
   addLineMarker,
   changeLineMarker,
   moveLineMarker,
-  newArrow,
+  newLineMarker,
   removeLineMarker,
 } from './lineMarkerDraft'
 import type { LineMarkerChange } from './lineMarkerDraft'
@@ -91,12 +91,18 @@ export function useSegmentEditing() {
     }
   }
 
-  // The change map mode's shot menu makes to add an arrow, a fraction along the shot with this row key. Returns the new
-  // arrow's key, so its panel can open on it.
-  function addArrow(shotKey: string, position: number) {
-    const arrow = newArrow(position)
-    setDraft((previous) => previous && addLineMarker(previous, shotKey, arrow))
-    return arrow.key
+  // The change map mode's shot menu makes to add a line marker of this type, a fraction along the shot with this row
+  // key. Returns the new line marker's key, so its panel can open on it.
+  function addNewLineMarker(
+    shotKey: string,
+    type: LineMarkerType,
+    position: number,
+  ) {
+    const lineMarker = newLineMarker(type, position)
+    setDraft(
+      (previous) => previous && addLineMarker(previous, shotKey, lineMarker),
+    )
+    return lineMarker.key
   }
 
   // The changes a line marker's panel makes (see useLineMarkerPanel).
@@ -172,7 +178,7 @@ export function useSegmentEditing() {
     updateShot,
     updateShotType,
     updateOpenWater,
-    addArrow,
+    addLineMarker: addNewLineMarker,
     updateLineMarker,
     lineMarkerMoves,
     deleteLineMarker,

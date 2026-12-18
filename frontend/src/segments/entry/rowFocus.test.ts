@@ -35,6 +35,7 @@ const draft = toDraft({
         {
           id: 301,
           position: 0.5,
+          type: 'arrow',
           direction: 'towardsTo',
           color: 'white',
           note: null,

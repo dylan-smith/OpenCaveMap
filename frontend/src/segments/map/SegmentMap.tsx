@@ -2,10 +2,10 @@ import Box from '@mui/material/Box'
 import Tooltip from '@mui/material/Tooltip'
 import { useBoxSize } from './boxSize'
 import { fitToBox } from './fitToBox'
-import { lineMarkerColors } from './lineMarkerColors'
 import type { LineMarkerMoves } from './lineMarkerDrag'
 import { placedLineMarkers } from './lineMarkerPlace'
 import type { MapLineMarker } from './lineMarkerPlace'
+import LineMarkerShape from './LineMarkerShape'
 import type { SegmentMapTarget } from './pointerTarget'
 import ViewportButtons from './ViewportButtons'
 import { useSegmentMapDrag } from './segmentMapDrag'
@@ -32,15 +32,12 @@ const highlightedShotWidth = 5
 const openWaterRadius = stationRadius * 3
 const openWaterColor = '#9fd4f5'
 
-// An arrowhead pointing east, centred on its place, in the drawing's units.
-const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
-
 // A segment map: the segment seen from above with north up, a dot for each station that can be placed and a line for
 // each shot between them, dashed for a jump shot, fitted to the box. A station in open water has a disc behind its dot,
 // under the shots and the dots. With a label it is an image of that name. Without
 // one it is hidden from assistive technology, as a thumbnail beside text that already names the segment would be.
-// lineMarkers are drawn over the stations, each as an arrowhead on its shot in its color (see placedLineMarkers), and
-// one on a shot that isn't drawn isn't drawn either. width and height are the drawing's own units, which set its shape: it
+// lineMarkers are drawn over the stations, each in its type's shape on its shot in its color (see placedLineMarkers and
+// LineMarkerShape), and one on a shot that isn't drawn isn't drawn either. width and height are the drawing's own units, which set its shape: it
 // fills the width it is given. With fill it fills its container's width and height instead, and takes its shape from
 // them. highlight is a station or shot to pick out, and one that isn't drawn picks out nothing. Without bordered it
 // leaves its border to the box it is in, the same width as its own. onHover and onHoverEnd report the station or shot
@@ -192,17 +189,14 @@ function SegmentMap({
           data-highlighted={index === highlightedStation || undefined}
         />
       ))}
-      {placed.map(({ key, x, y, rotation, color }) => (
-        <path
+      {placed.map(({ key, type, color, x, y, rotation }) => (
+        <LineMarkerShape
           key={key}
-          data-testid="segment-map-arrow"
-          data-color={color}
-          d={arrowhead}
-          transform={`translate(${x} ${y}) rotate(${rotation})`}
-          fill={lineMarkerColors[color].fill}
-          stroke={lineMarkerColors[color].outline}
-          strokeWidth={1}
-          strokeLinejoin="round"
+          type={type}
+          color={color}
+          x={x}
+          y={y}
+          rotation={rotation}
         />
       ))}
       {shotEnds.map((point, index) => (

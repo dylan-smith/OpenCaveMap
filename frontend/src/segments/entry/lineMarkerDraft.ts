@@ -3,6 +3,7 @@ import type {
   LineMarkerColor,
   LineMarkerDirection,
   LineMarkerRequest,
+  LineMarkerType,
 } from '../api'
 import type { LineMarkerDrop, LineMarkerStart } from '../map/lineMarkerDrag'
 import type { MapLineMarker } from '../map/lineMarkerPlace'
@@ -15,7 +16,8 @@ export type DraftLineMarker = {
   key: string
   id: number | null
   position: number
-  direction: LineMarkerDirection
+  type: LineMarkerType
+  direction: LineMarkerDirection | null
   color: LineMarkerColor
   note: string
 }
@@ -34,6 +36,7 @@ export function toDraftLineMarkers(
     key: nextLineMarkerKey(),
     id: lineMarker.id,
     position: lineMarker.position,
+    type: lineMarker.type,
     direction: lineMarker.direction,
     color: lineMarker.color,
     note: lineMarker.note ?? '',
@@ -43,22 +46,28 @@ export function toDraftLineMarkers(
 export function lineMarkersToSend(
   lineMarkers: DraftLineMarker[],
 ): LineMarkerRequest[] {
-  return lineMarkers.map(({ id, position, direction, color, note }) => ({
+  return lineMarkers.map(({ id, position, type, direction, color, note }) => ({
     id,
     position,
+    type,
     direction,
     color,
     note,
   }))
 }
 
-// A new arrow is red and points towards the station its shot runs from, with no note, until the surveyor changes it.
-export function newArrow(position: number): DraftLineMarker {
+// A new line marker of this type is red with no note, and a new arrow points towards the station its shot runs from,
+// until the surveyor changes it. A cookie or a REM points neither way.
+export function newLineMarker(
+  type: LineMarkerType,
+  position: number,
+): DraftLineMarker {
   return {
     key: nextLineMarkerKey(),
     id: null,
     position,
-    direction: 'towardsFrom',
+    type,
+    direction: type === 'arrow' ? 'towardsFrom' : null,
     color: 'red',
     note: '',
   }
@@ -191,10 +200,11 @@ function withShotLineMarkers(
 // The line markers the segment map draws, each with its shot's position along the segment, shot by shot.
 export function draftLineMarkers(draft: Draft): MapLineMarker[] {
   return draft.shots.flatMap((shot, index) =>
-    shot.lineMarkers.map(({ key, position, direction, color }) => ({
+    shot.lineMarkers.map(({ key, position, type, direction, color }) => ({
       key,
       shot: index,
       position,
+      type,
       direction,
       color,
     })),
