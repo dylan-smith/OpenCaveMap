@@ -30,9 +30,11 @@ public static class SampleProject
                 Station(18.5m, "jump left"), Station(19)],
             [Shot(12, 45, arrows: [Arrow(0.4, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red, "Exit via the T")]),
                 Shot(9, 62),
-                Shot(15, 78, arrows: [Arrow(0.75, LineMarkerDirection.TowardsFrom, LineMarkerColor.Yellow)]),
+                Shot(15, 78, arrows: [Arrow(0.75, LineMarkerDirection.TowardsFrom, LineMarkerColor.Yellow)],
+                    unsurveyedLines: [UnsurveyedLine(0.72, 3, 345, 338, "Gold line, tight")]),
                 Shot(11.5m, 110, "restriction"),
-                Shot(12, 95, arrows: [Arrow(0.5, LineMarkerDirection.TowardsTo, LineMarkerColor.Blue)]),
+                Shot(12, 95, arrows: [Arrow(0.5, LineMarkerDirection.TowardsTo, LineMarkerColor.Blue)],
+                    unsurveyedLines: [UnsurveyedLine(0.55, 2.5, 188, 197)]),
                 Shot(6, 70)]),
         new(
             new DateOnly(2026, 3, 14),
@@ -47,7 +49,9 @@ public static class SampleProject
             "Second dive of the resurvey. Silted out on the way back, so the last shot was checked on the next dive.",
             [Station(16), Station(14.5m), Station(13.5m, "cookie"), Station(12.5m),
                 Station(11.5m, "Sump pool, surface above", openWater: true)],
-            [Shot(15, 225), Shot(12, 210, arrows: [Arrow(0.6, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red)]),
+            [Shot(15, 225),
+                Shot(12, 210, arrows: [Arrow(0.6, LineMarkerDirection.TowardsFrom, LineMarkerColor.Red)],
+                    unsurveyedLines: [UnsurveyedLine(0.63, 4, 122, 114, "Drops down a slope")]),
                 Shot(18, 238), Shot(10, 190, "restriction")]),
     ];
 
@@ -74,9 +78,22 @@ public static class SampleProject
     }
 
     private static ValidShot Shot(
-        decimal distance, decimal azimuth, string? note = null, IReadOnlyList<ValidLineMarker>? arrows = null)
+        decimal distance,
+        decimal azimuth,
+        string? note = null,
+        IReadOnlyList<ValidLineMarker>? arrows = null,
+        IReadOnlyList<ValidUnsurveyedLine>? unsurveyedLines = null)
     {
-        return new ValidShot(Id: null, distance, azimuth, ShotType.Permanent, note, LineMarkers: arrows ?? [], UnsurveyedLines: []);
+        return new ValidShot(
+            Id: null, distance, azimuth, ShotType.Permanent, note, LineMarkers: arrows ?? [],
+            UnsurveyedLines: unsurveyedLines ?? []);
+    }
+
+    // An unsurveyed line seen beside an arrow, offsetDistance metres off the shot.
+    private static ValidUnsurveyedLine UnsurveyedLine(
+        double position, double offsetDistance, double offsetDirection, double direction, string? note = null)
+    {
+        return new ValidUnsurveyedLine(Id: null, position, offsetDistance, offsetDirection, direction, note);
     }
 
     private static ValidLineMarker Arrow(
