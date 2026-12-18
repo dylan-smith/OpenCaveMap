@@ -32,7 +32,7 @@ public static class RecordingConversion
             {
                 Depth = station.Depth,
                 OpenWater = station.OpenWater,
-                StationType = station.Type,
+                StationType = station.StationType,
             })],
             Shots = [.. ShotsInMetres(recording).Select(shot => new ShotRequest
             {
@@ -60,7 +60,7 @@ public static class RecordingConversion
     // the line ends, and where the surveyor stopped recording is no sign of it, so every station is neither an end of line nor a T.
     private static IEnumerable<StationInMetres> StationsInMetres(Recording recording)
     {
-        return StationDepths(recording).Select(depth => new StationInMetres(depth, OpenWater: false, StationType.None));
+        return StationDepths(recording).Select(depth => new StationInMetres(Depth: depth, OpenWater: false, StationType: StationType.None));
     }
 
     // Each shot's distance in metres and its azimuth, the mean of the headings the device read at its two ends. A

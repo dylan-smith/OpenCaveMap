@@ -41,11 +41,11 @@ public class StationTypeScriptTests(SqlServerFixture sql)
         Assert.Equal(
             ["0 | None | True", "1 | EndOfLine | True"],
             await SqlServerFixture.QueryRowsAsync(
-                connectionString, "SELECT Position, Type, OpenWater FROM Stations ORDER BY Position"));
+                connectionString, "SELECT Position, StationType, OpenWater FROM Stations ORDER BY Position"));
         await Assert.ThrowsAsync<SqlException>(() => SqlServerFixture.ExecuteAsync(
             connectionString,
             """
-            INSERT INTO Stations (SegmentId, Position, Depth, Type)
+            INSERT INTO Stations (SegmentId, Position, Depth, StationType)
             SELECT SegmentId, 2, 7, N'Junction' FROM Stations WHERE Position = 0
             """));
     }
