@@ -32,7 +32,7 @@ export type ArrowPress = DragPress & { grab: ArrowGrab | null }
 // Where an arrow dragged to a point goes, given where each station is drawn, both in the drawing's units: the point on
 // the surveyed line nearest it (see nearestPoint). So near a station two shots share, the arrow is on whichever of them
 // the point is nearer. Null where no shot is drawn.
-export function arrowDrop(point: Point, points: Point[]): ArrowDrop | null {
+function arrowDrop(point: Point, points: Point[]): ArrowDrop | null {
   const nearest = nearestPoint(point, points)
   return nearest && { shot: nearest.shot, position: nearest.position }
 }

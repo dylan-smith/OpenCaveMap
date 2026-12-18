@@ -63,7 +63,9 @@ function PlacingGuideMarks({
   return (
     <g data-testid="segment-map-placing-guide">
       {aim && (
-        <UnsurveyedLineStubs lines={[{ key: 'placing', start, end: aim.end }]} />
+        <UnsurveyedLineStubs
+          lines={[{ key: 'placing', start, end: aim.end }]}
+        />
       )}
       <circle cx={start.x} cy={start.y} r={3} fill="currentColor" />
       {aim && text !== '' && <GuideText pointer={aim.pointer} text={text} />}

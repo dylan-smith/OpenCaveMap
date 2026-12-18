@@ -32,7 +32,11 @@ export type PlacingPointer = {
 
 // The button that starts and ends placing: whether it can be pressed, which it can while a shot is drawn or placing is
 // under way, whether placing is under way, and what pressing it does.
-export type PlacingButton = { enabled: boolean; pressed: boolean; press: () => void }
+export type PlacingButton = {
+  enabled: boolean
+  pressed: boolean
+  press: () => void
+}
 
 // Placing an unsurveyed line on a segment map by eye, given where each station is drawn and scale, how many of the
 // drawing's units one of the readings' is (see drawingScale): its button, which starts placing and, pressed again,
@@ -51,13 +55,15 @@ export function useUnsurveyedLinePlacing(
     if (!active) {
       return
     }
+    // Taken as it comes down, before the screen's own Escape, which leaves map mode, and kept from it.
     const cancel = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.defaultPrevented) {
+        event.preventDefault()
         setPlacing(null)
       }
     }
-    document.addEventListener('keydown', cancel)
-    return () => document.removeEventListener('keydown', cancel)
+    document.addEventListener('keydown', cancel, true)
+    return () => document.removeEventListener('keydown', cancel, true)
   }, [active])
 
   if (props === undefined) {
@@ -89,7 +95,3 @@ export function useUnsurveyedLinePlacing(
     guideText: guide ? props.guideText(guide) : '',
   }
 }
-
-export type UnsurveyedLinePlacing = NonNullable<
-  ReturnType<typeof useUnsurveyedLinePlacing>
->
