@@ -46,9 +46,9 @@
         "note": null,
         "stations": [
           { "depth": 60, "note": "Jump from the main line", "openWater": false, "endOfLine": false },
-          { "depth": 64, "openWater": false, "endOfLine": false },
+          { "depth": 64, "openWater": false, "endOfLine": true },
           { "depth": 66, "openWater": false, "endOfLine": false },
-          { "depth": 65, "note": "line ends, passage continues", "openWater": false, "endOfLine": false }
+          { "depth": 65, "note": "line ends, passage continues", "openWater": false, "endOfLine": true }
         ],
         "shots": [
           { "distance": 20, "azimuth": 350, "type": "jump" },
@@ -65,7 +65,7 @@
           { "depth": 48, "openWater": false, "endOfLine": false },
           { "depth": 45, "note": "cookie", "openWater": false, "endOfLine": false },
           { "depth": 41, "openWater": false, "endOfLine": false },
-          { "depth": 38, "note": "Sump pool, surface above", "openWater": true, "endOfLine": false }
+          { "depth": 38, "note": "Sump pool, surface above", "openWater": true, "endOfLine": true }
         ],
         "shots": [
           { "distance": 50, "azimuth": 225, "type": "permanent" },
@@ -85,7 +85,7 @@
         "name": "Sump 1 main line",
         "note": "Surveyed on the way out after the push dive. Visibility 15 m.",
         "stations": [
-          { "depth": 3.5, "note": "Primary tie-off in the basin", "openWater": true, "endOfLine": false },
+          { "depth": 3.5, "note": "Primary tie-off in the basin", "openWater": true, "endOfLine": true },
           { "depth": 9, "openWater": false, "endOfLine": false },
           { "depth": 14.5, "openWater": false, "endOfLine": false },
           { "depth": 18.5, "note": "line arrow", "openWater": false, "endOfLine": false },
