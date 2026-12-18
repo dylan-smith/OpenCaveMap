@@ -68,7 +68,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
               []
             ]
             """,
-            WithoutIds(main, "lineMarkers"));
+            ShotListsWithoutIds(main, "lineMarkers"));
         AssertJson(
             """
             [
@@ -81,7 +81,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
               []
             ]
             """,
-            WithoutIds(main, "unsurveyedLines"));
+            ShotListsWithoutIds(main, "unsurveyedLines"));
 
         var jump = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segments[1]!["id"]}");
         Assert.Null((string?)jump["note"]);
@@ -93,8 +93,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([350, 5, 330], Azimuths(jump));
         Assert.Equal([null, "low bedding plane", null], Notes(jump["shots"]));
         Assert.Equal(["jump", "permanent", "permanent"], Types(jump));
-        AssertJson("[[], [], []]", WithoutIds(jump, "lineMarkers"));
-        AssertJson("[[], [], []]", WithoutIds(jump, "unsurveyedLines"));
+        AssertJson("[[], [], []]", ShotListsWithoutIds(jump, "lineMarkers"));
 
         var downstream = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segments[0]!["id"]}");
         Assert.Equal(
@@ -109,7 +108,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal(["permanent", "permanent", "permanent", "permanent"], Types(downstream));
         AssertJson(
             """[[], [{ "position": 0.6, "direction": "towardsFrom", "color": "red", "note": null }], [], []]""",
-            WithoutIds(downstream, "lineMarkers"));
+            ShotListsWithoutIds(downstream, "lineMarkers"));
         AssertJson(
             """
             [
@@ -120,7 +119,7 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
               []
             ]
             """,
-            WithoutIds(downstream, "unsurveyedLines"));
+            ShotListsWithoutIds(downstream, "unsurveyedLines"));
     }
 
     [Fact]
@@ -179,9 +178,8 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
         return segment["shots"]!.AsArray().Select(row => (string?)row!["type"]);
     }
 
-    // Each shot's list (its line markers or its unsurveyed lines), without their identities, which differ from user to
-    // user.
-    private static JsonArray WithoutIds(JsonNode segment, string list)
+    // Identities differ from user to user.
+    private static JsonArray ShotListsWithoutIds(JsonNode segment, string list)
     {
         var shots = segment["shots"]!.AsArray().Select(shot => shot![list]!.DeepClone().AsArray());
         var result = new JsonArray([.. shots]);
