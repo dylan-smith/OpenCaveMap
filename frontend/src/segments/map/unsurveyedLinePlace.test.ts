@@ -132,7 +132,7 @@ describe('drawingScale', () => {
 })
 
 describe('placedUnsurveyedLines', () => {
-  it('places each line off a drawn shot, in the order given, and leaves out one off a shot not drawn', () => {
+  it('places each line off a drawn shot, in the order given, with its order off its shot, and leaves out one off a shot not drawn', () => {
     const points = [origin, { x: 200, y: 100 }, { x: 200, y: 0 }]
     const line = { offsetDistance: 0, offsetDirection: 0, direction: 90 }
 
@@ -141,14 +141,27 @@ describe('placedUnsurveyedLines', () => {
         { key: 'b', shot: 1, position: 0.5, ...line },
         { key: 'gone', shot: 2, position: 0.5, ...line },
         { key: 'a', shot: 0, position: 0, ...line },
+        { key: 'c', shot: 1, position: 0, ...line },
       ]),
     ).toEqual([
       {
         key: 'b',
+        from: { line: { shot: 1, position: 0.5, ...line }, order: 0 },
         start: { x: 200, y: 50 },
         end: { x: 200 + stub, y: 50 },
       },
-      { key: 'a', start: origin, end: { x: 100 + stub, y: 100 } },
+      {
+        key: 'a',
+        from: { line: { shot: 0, position: 0, ...line }, order: 0 },
+        start: origin,
+        end: { x: 100 + stub, y: 100 },
+      },
+      {
+        key: 'c',
+        from: { line: { shot: 1, position: 0, ...line }, order: 1 },
+        start: { x: 200, y: 100 },
+        end: { x: 200 + stub, y: 100 },
+      },
     ])
   })
 })

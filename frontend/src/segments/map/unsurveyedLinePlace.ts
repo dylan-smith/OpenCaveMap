@@ -43,11 +43,25 @@ export function unsurveyedLinePlace(
   return { start, end: stubEnd(start, line.direction) }
 }
 
+// Whether a segment map draws the shot at a position along the segment, counting from 0, with these stations: it runs
+// from the station at that position to the next.
+export function drawsShot(stations: Point[], shot: number) {
+  return shot + 1 < stations.length
+}
+
+// Whether every station is in one place, where a drawing has no scale (see drawingScale).
+export function allInOnePlace(positions: Point[]) {
+  return positions.every((position) => distance(positions[0], position) === 0)
+}
+
 // How many of the drawing's units one of the readings' is, from where the stations lie seen from above (see
 // stationPositions) and where they are drawn. Fitting and zooming keep the segment's shape, so it is the same between
 // any two stations, and it is found from the station farthest from the first. With every station in one place there
 // is no scale, and it is 0.
 export function drawingScale(positions: Point[], drawn: Point[]) {
+  if (allInOnePlace(positions)) {
+    return 0
+  }
   let farthest = 0
   let scale = 0
   for (
@@ -65,17 +79,24 @@ export function drawingScale(positions: Point[], drawn: Point[]) {
 }
 
 // The unsurveyed lines a segment map draws, in the order given, each with its place: those off a shot it draws, which
-// runs from points[shot] to points[shot + 1].
+// runs from points[shot] to points[shot + 1]. Each has from too, where it is kept, for a drag to take it from (see
+// UnsurveyedLineFrom), its order counting the unsurveyed lines given before it off its shot.
 export function placedUnsurveyedLines(
   points: Point[],
   scale: number,
   lines: MapUnsurveyedLine[],
 ) {
-  return lines.flatMap((line) =>
-    line.shot + 1 < points.length
+  return lines.flatMap(({ key, ...line }, index) =>
+    drawsShot(points, line.shot)
       ? [
           {
-            key: line.key,
+            key,
+            from: {
+              line,
+              order: lines
+                .slice(0, index)
+                .filter((before) => before.shot === line.shot).length,
+            },
             ...unsurveyedLinePlace(
               points[line.shot],
               points[line.shot + 1],

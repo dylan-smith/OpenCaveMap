@@ -39,6 +39,16 @@ export function withShotItems<L extends ShotList>(
   }
 }
 
+// Whether an item already has each of the changed values.
+function unchanged<L extends ShotList>(
+  item: ShotItem<L>,
+  changes: Partial<ShotItem<L>>,
+) {
+  return Object.entries(changes).every(
+    ([field, value]) => item[field as keyof ShotItem<L>] === (value as unknown),
+  )
+}
+
 // Changes the item with this key in a list of the shots' rows, keeping its place among the others on its shot. A
 // change to what it already is, or to an item that has gone, leaves the draft as it was.
 export function changeOnShot<L extends ShotList>(
@@ -48,17 +58,53 @@ export function changeOnShot<L extends ShotList>(
   changes: Partial<ShotItem<L>>,
 ): Draft {
   const found = findOnShot(draft, list, key)
-  if (
-    found === null ||
-    Object.entries(changes).every(
-      ([field, value]) =>
-        found.item[field as keyof ShotItem<L>] === (value as unknown),
-    )
-  ) {
+  if (found === null || unchanged(found.item, changes)) {
     return draft
   }
   return withShotItems(draft, list, found.shot, (items) =>
     items.map((item) => (item.key === key ? { ...item, ...changes } : item)),
+  )
+}
+
+// Where a drag took an item from: its shot's position along the segment, and order, its place among the others in its
+// list on that shot, counting from 0.
+export type TakenFrom = { shot: number; order: number }
+
+// Moves the item with this key in a list of the shots' rows to the shot at this position along the segment, with
+// changes, given where a drag took it from. On its own shot it keeps its place among the others there. Onto another
+// shot it is added after the others there, except on the shot the drag took it from, where it goes back to its place
+// among them, so a drag away and back leaves the draft as it was. It keeps the rest, its id among them, so a saved one
+// moved to another shot is saved there. A move to where it already is, of an item that has gone, or to a shot the draft
+// doesn't have, leaves the draft as it was.
+export function moveOnShot<L extends ShotList>(
+  draft: Draft,
+  list: L,
+  key: string,
+  shot: number,
+  changes: Partial<ShotItem<L>>,
+  from: TakenFrom,
+): Draft {
+  const found = findOnShot(draft, list, key)
+  if (
+    found === null ||
+    draft.shots[shot] === undefined ||
+    (found.shot === shot && unchanged(found.item, changes))
+  ) {
+    return draft
+  }
+  const moved = { ...found.item, ...changes }
+  if (found.shot === shot) {
+    return withShotItems(draft, list, shot, (items) =>
+      items.map((item) => (item.key === key ? moved : item)),
+    )
+  }
+  const taken = withShotItems(draft, list, found.shot, (items) =>
+    items.filter((item) => item.key !== key),
+  )
+  return withShotItems(taken, list, shot, (items) =>
+    shot === from.shot
+      ? [...items.slice(0, from.order), moved, ...items.slice(from.order)]
+      : [...items, moved],
   )
 }
 

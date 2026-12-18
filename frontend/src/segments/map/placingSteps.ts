@@ -57,8 +57,8 @@ export function placingMoved(placing: Placing, pointer: Point | null): Placing {
 
 // The start a pointer at a point chooses, given where each station is drawn and scale, how many of the drawing's units
 // one of the readings' is (see drawingScale): beside the point on the surveyed line nearest the pointer, at the
-// pointer, with that point. Null where no shot is drawn.
-function startFrom(pointer: Point, points: Point[], scale: number) {
+// pointer, with that point. Null where no shot is drawn. A drag of a placed line's start moves it by this too.
+export function startFrom(pointer: Point, points: Point[], scale: number) {
   const nearest = nearestPoint(pointer, points)
   return (
     nearest && {
@@ -73,8 +73,9 @@ function startFrom(pointer: Point, points: Point[], scale: number) {
 }
 
 // Where a start is drawn, given where each station is drawn and the drawing's scale, and the direction from it to the
-// pointer, or null with the pointer off the drawing or on the start. Null where the start's shot isn't drawn.
-function aimFrom(
+// pointer, or null with the pointer off the drawing or on the start. Null where the start's shot isn't drawn. A drag
+// of a placed line's far end re-aims it by this too.
+export function aimFrom(
   start: PlacingStart,
   pointer: Point | null,
   points: Point[],
