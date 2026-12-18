@@ -70,7 +70,7 @@ test.describe('Cookies and REMs', () => {
       .getByRole('menuitem', { name: 'Add REM here' })
       .click()
     const remPanel = page.getByRole('dialog', { name: 'REM on Shot 1.2' })
-    await expect(remPanel.getByRole('radio')).toHaveCount(0)
+    await expect(remPanel).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(remPanel).toBeHidden()
     await page.getByRole('button', { name: 'Save segment' }).click()

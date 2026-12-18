@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { lineMarkerPanel } from './lineMarkerPanelState'
 import { toDraft } from './segmentDraft'
 
-// Segment 3: two stations and the shot between them, with a white arrow and a red cookie on it.
+// Segment 3: two stations and the shot between them, with a white arrow, a red cookie and a yellow REM on it.
 const draft = toDraft({
   id: 12,
   number: 3,
@@ -38,11 +38,19 @@ const draft = toDraft({
           color: 'red',
           note: null,
         },
+        {
+          id: 303,
+          position: 0.9,
+          type: 'rem',
+          direction: null,
+          color: 'yellow',
+          note: 'Exit side up',
+        },
       ],
     },
   ],
 })
-const [arrow, cookie] = draft.shots[0].lineMarkers.map(({ key }) => key)
+const [arrow, cookie, rem] = draft.shots[0].lineMarkers.map(({ key }) => key)
 const at = { x: 40, y: 60 }
 
 describe('lineMarkerPanel', () => {
@@ -58,12 +66,15 @@ describe('lineMarkerPanel', () => {
     })
   })
 
-  it('shows a cookie with no direction', () => {
-    expect(lineMarkerPanel(draft, { lineMarker: cookie, at })).toMatchObject({
-      lineMarker: cookie,
+  it.each([
+    ['a cookie', cookie, 'red', ''],
+    ['a REM', rem, 'yellow', 'Exit side up'],
+  ])('shows %s with no direction', (_, lineMarker, color, note) => {
+    expect(lineMarkerPanel(draft, { lineMarker, at })).toMatchObject({
+      lineMarker,
       direction: null,
-      color: 'red',
-      note: '',
+      color,
+      note,
     })
   })
 
