@@ -2,7 +2,6 @@ import Box from '@mui/material/Box'
 import Tooltip from '@mui/material/Tooltip'
 import { useBoxSize } from './boxSize'
 import { endOfLineBar } from './endOfLineBar'
-import { fitToBox } from './fitToBox'
 import { placedLineMarkers } from './lineMarkerPlace'
 import type { MapLineMarker } from './lineMarkerPlace'
 import LineMarkerShape from './LineMarkerShape'
@@ -12,6 +11,7 @@ import { usePlacingPointer } from './placingPointer'
 import { usePointerState } from './pointerState'
 import type { SegmentMapTarget } from './pointerTarget'
 import { useSegmentMapDrag } from './segmentMapDrag'
+import { useSegmentFit } from './segmentFit'
 import { useSegmentMapPointer } from './segmentMapPointer'
 import { useSegmentViewport } from './segmentViewport'
 import { shotDashes } from './shotStroke'
@@ -47,38 +47,38 @@ const endOfLineBarSize = { length: 16, width: 3 }
 const highlightedEndOfLineBar = { length: 24, width: 5 }
 
 // A segment map: the segment seen from above with north up, a dot for each station that can be placed and a line for
-// each shot between them, dashed for a jump shot, fitted to the box. An end-of-line station is a bar across its shot in
-// place of its dot. A station in open water has a disc behind its dot or bar, under the shots and the stations. With a
-// label it is an image of that name. Without one it is hidden from assistive technology, as a thumbnail beside text
-// that already names the segment would be. lineMarkers are drawn over the stations, each in its type's shape on its
-// shot in its color (see placedLineMarkers and LineMarkerShape), and one on a shot that isn't drawn isn't drawn either.
-// unsurveyedLines are drawn over the shots and under the stations, each as a stub of one length at every zoom beside
-// the shot it is off (see placedUnsurveyedLines). width and height are the drawing's own units, which set its shape: it
-// fills the width it is given. With fill it fills its container's width and height instead, and takes its shape from
-// them. highlight is a station or shot to pick out, and one that isn't drawn picks out nothing. Without bordered it
-// leaves its border to the box it is in, the same width as its own. onHover and onHoverEnd report the station or shot
-// the pointer comes over and leaves, each with a hover area wider than what is drawn (see useSegmentMapPointer). A
-// segment map that reports hover shows tooltip, while there is one, beside the pointer, which it follows. The tooltip
-// is hidden from assistive technology: it repeats what the screen around the segment map says in full. onStationClick
-// reports a click or tap on a station, found as hover finds it, with where on the page the pointer was, and onShotClick
-// one on a shot, with where the pointer was and the fraction along the shot nearest it. A click on empty space reports
-// nothing. Hover over an unsurveyed line is reported, by its key, and wins over the station or shot under it, and the
-// nearer of it and a line marker wins where the two overlap (see pointerTarget). Only with onUnsurveyedLineClick is a
-// click or tap on one reported, with where on the page the pointer was: without it a click finds the station or shot
-// under it. Only with onLineMarkerClick are the line markers reported: a click or tap on one, by its key, with where on
-// the page the pointer was, and hover over one, which wins over the station or shot under it. Without it the pointer
-// finds the stations and shots under them. With zoomable, moves reports a drag, at any zoom (see SegmentMapMoves): with
-// onLineMarkerClick, one that starts on a line marker, as it moves the line marker onto the nearest shot, and with
-// onUnsurveyedLineClick, one that starts on an unsurveyed line's start, as it moves the line, or on its far end, as it
-// re-aims it, showing placing's guide in place of the tooltip (see unsurveyedLineDragged). A drag that is cancelled
-// reports a move back to where it was. With zoomable it can be zoomed, with buttons in its corner outside the drawing
-// and with the wheel over it (see useSegmentViewport): the stations spread apart while what is drawn, line markers
-// included, and the hover areas, keep their size. Zoomed, it pans with a drag that doesn't start on what moves takes
-// (see useSegmentMapDrag), under a grab cursor. A touch on it is its own and never scrolls the page: one finger pans
-// it, or drags what it lands on, and two pan and zoom it. With unsurveyedLinePlacing and zoomable, an "Add unsurveyed
-// line" button above the zoom buttons places one by eye (see useUnsurveyedLinePlacing), showing its guide on the
-// drawing in place of the tooltip, and nothing pans meanwhile. The guide's text, placing or dragging, is
-// unsurveyedLinePlacing's.
+// each shot between them, dashed for a jump shot, fitted to the box with its unsurveyed lines (see useSegmentFit). An
+// end-of-line station is a bar across its shot in place of its dot. A station in open water has a disc behind its dot
+// or bar, under the shots and the stations. With a label it is an image of that name. Without one it is hidden from
+// assistive technology, as a thumbnail beside text that already names the segment would be. lineMarkers are drawn over
+// the stations, each in its type's shape on its shot in its color (see placedLineMarkers and LineMarkerShape), and one
+// on a shot that isn't drawn isn't drawn either. unsurveyedLines are drawn over the shots and under the stations, each
+// as a stub of one length at every zoom beside the shot it is off (see placedUnsurveyedLines). width and height are the
+// drawing's own units, which set its shape: it fills the width it is given. With fill it fills its container's width
+// and height instead, and takes its shape from them. highlight is a station or shot to pick out, and one that isn't
+// drawn picks out nothing. Without bordered it leaves its border to the box it is in, the same width as its own.
+// onHover and onHoverEnd report the station or shot the pointer comes over and leaves, each with a hover area wider
+// than what is drawn (see useSegmentMapPointer). A segment map that reports hover shows tooltip, while there is one,
+// beside the pointer, which it follows. The tooltip is hidden from assistive technology: it repeats what the screen
+// around the segment map says in full. onStationClick reports a click or tap on a station, found as hover finds it,
+// with where on the page the pointer was, and onShotClick one on a shot, with where the pointer was and the fraction
+// along the shot nearest it. A click on empty space reports nothing. Hover over an unsurveyed line is reported, by its
+// key, and wins over the station or shot under it, and the nearer of it and a line marker wins where the two overlap
+// (see pointerTarget). Only with onUnsurveyedLineClick is a click or tap on one reported, with where on the page the
+// pointer was: without it a click finds the station or shot under it. Only with onLineMarkerClick are the line markers
+// reported: a click or tap on one, by its key, with where on the page the pointer was, and hover over one, which wins
+// over the station or shot under it. Without it the pointer finds the stations and shots under them. With zoomable,
+// moves reports a drag, at any zoom (see SegmentMapMoves): with onLineMarkerClick, one that starts on a line marker, as
+// it moves the line marker onto the nearest shot, and with onUnsurveyedLineClick, one that starts on an unsurveyed
+// line's start, as it moves the line, or on its far end, as it re-aims it, showing placing's guide in place of the
+// tooltip (see unsurveyedLineDragged). A drag that is cancelled reports a move back to where it was. With zoomable it
+// can be zoomed, with buttons in its corner outside the drawing and with the wheel over it (see useSegmentViewport):
+// the stations spread apart while what is drawn, line markers included, and the hover areas, keep their size. Zoomed,
+// it pans with a drag that doesn't start on what moves takes (see useSegmentMapDrag), under a grab cursor. A touch on
+// it is its own and never scrolls the page: one finger pans it, or drags what it lands on, and two pan and zoom it.
+// With unsurveyedLinePlacing and zoomable, an "Add unsurveyed line" button above the zoom buttons places one by eye
+// (see useUnsurveyedLinePlacing), showing its guide on the drawing in place of the tooltip, and nothing pans meanwhile.
+// The guide's text, placing or dragging, is unsurveyedLinePlacing's.
 function SegmentMap({
   readings,
   lineMarkers = [],
@@ -131,8 +131,9 @@ function SegmentMap({
     highlight && 'shot' in highlight ? highlight.shot : null
   const box = { width, height, margin: openWaterRadius }
   const positions = stationPositions(readings)
+  const fit = useSegmentFit(positions, unsurveyedLines, box, zoomable)
   const { points, controls, gestures, drawingRef } = useSegmentViewport(
-    fitToBox(positions, box),
+    fit,
     box,
     zoomable,
     boxRef,

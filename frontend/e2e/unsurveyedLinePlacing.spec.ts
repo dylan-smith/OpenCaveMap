@@ -69,7 +69,8 @@ test.describe('Placing an unsurveyed line', () => {
 
     await expect(guideText).toBeHidden()
     await expect(lines).toHaveCount(1)
-    // The stub starts where the first click was.
+    // The segment map opens fitted to its unsurveyed lines, so it is fitted to the new one before it is measured.
+    await page.getByRole('button', { name: 'Fit to view' }).click()
     const drawn = async () => {
       const line = lines.first()
       const [x1, y1] = await Promise.all([
