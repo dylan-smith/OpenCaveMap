@@ -4,13 +4,13 @@ import { arrowColors } from './arrowColors'
 import { placedArrows } from './arrowPlace'
 import type { MapLineMarker } from './arrowPlace'
 import { useBoxSize } from './boxSize'
-import { fitToBox } from './fitToBox'
 import MapButtons from './MapButtons'
 import type { SegmentMapMoves } from './mapPress'
 import { usePlacingPointer } from './placingPointer'
 import { usePointerState } from './pointerState'
 import type { SegmentMapTarget } from './pointerTarget'
 import { useSegmentMapDrag } from './segmentMapDrag'
+import { useSegmentFit } from './segmentFit'
 import { useSegmentMapPointer } from './segmentMapPointer'
 import { useSegmentViewport } from './segmentViewport'
 import { shotDashes } from './shotStroke'
@@ -44,9 +44,10 @@ const openWaterColor = '#9fd4f5'
 const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
 
 // A segment map: the segment seen from above with north up, a dot for each station that can be placed and a line for
-// each shot between them, dashed for a jump shot, fitted to the box. A station in open water has a disc behind its dot,
-// under the shots and the dots. With a label it is an image of that name. Without one it is hidden from assistive
-// technology, as a thumbnail beside text that already names the segment would be. lineMarkers are drawn over the
+// each shot between them, dashed for a jump shot, fitted to the box with its unsurveyed lines (see useSegmentFit). A
+// station in open water has a disc behind its dot, under the shots and the dots. With a label it is an image of that
+// name. Without one it is hidden from assistive technology, as a thumbnail beside text that already names the segment
+// would be. lineMarkers are drawn over the
 // stations, each as an arrowhead on its shot in its color (see placedArrows), and one on a shot that isn't drawn isn't
 // drawn either. unsurveyedLines are drawn over the shots and under the stations, each as a stub of one length at every
 // zoom beside the shot it is off (see placedUnsurveyedLines). width and height are the drawing's own units, which set
@@ -127,8 +128,9 @@ function SegmentMap({
     highlight && 'shot' in highlight ? highlight.shot : null
   const box = { width, height, margin: openWaterRadius }
   const positions = stationPositions(readings)
+  const fit = useSegmentFit(positions, unsurveyedLines, box, zoomable)
   const { points, controls, gestures, drawingRef } = useSegmentViewport(
-    fitToBox(positions, box),
+    fit,
     box,
     zoomable,
     boxRef,

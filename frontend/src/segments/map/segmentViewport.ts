@@ -1,6 +1,7 @@
 import type { RefObject } from 'react'
 import { useAnimatedViewport } from './animatedViewport'
 import type { Box } from './fitToBox'
+import type { SegmentFit } from './segmentFit'
 import {
   canPan,
   fitView,
@@ -39,10 +40,11 @@ export type ViewportGestures = {
 // viewport shows them, the buttons that change it, and what the gestures change. It starts at the fitted view, and keeps
 // its zoom and centre as the drawing is resized. A wheel over map, the element that holds the drawing and the buttons,
 // zooms about the point under the pointer on the drawing, given drawingRef (see useViewportWheel). A press of a button
-// and a wheel's notch move to the new view over a transition, and the buttons are for the view it is moving to. Without
+// and a wheel's notch move to the new view over a transition, and the buttons are for the view it is moving to. "Fit to
+// view" fits the segment again too (see useSegmentFit), so it can act at the fitted view when that fit is stale. Without
 // zoomable the positions stay fitted, and there are no buttons, no gestures and no wheel.
 export function useSegmentViewport(
-  fitted: Point[],
+  { points: fitted, stale, refit }: SegmentFit,
   box: Box,
   zoomable: boolean,
   map: RefObject<HTMLElement | null>,
@@ -75,7 +77,13 @@ export function useSegmentViewport(
     controls: {
       zoomIn: button(enabled.zoomIn, zoomIn),
       zoomOut: button(enabled.zoomOut, zoomOut),
-      fit: button(enabled.fit, fitView),
+      fit: {
+        enabled: enabled.fit || stale,
+        press: () => {
+          refit()
+          step(fitView)
+        },
+      },
     },
     gestures: { canPan: canPan(target, frame), show, hold },
     drawingRef,

@@ -9,10 +9,17 @@ import {
   mockApi,
   openSavedSegment,
   savedSegment,
+  segmentWithLineOffShot,
   segmentWithUnsurveyedLine,
   wideScreen,
 } from '../fixtures'
-import { shotMiddle } from '../map/fixtures'
+import {
+  draggableDrawing,
+  mapDrawing,
+  shotMiddle,
+  stations,
+  unsurveyedLines,
+} from '../map/fixtures'
 
 vi.mock('../../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -75,5 +82,74 @@ describe('unsurveyed lines on the segment entry screen', () => {
         { id: 202, unsurveyedLines: [] },
       ],
     })
+  })
+
+  it('fits the segment map in map mode to a far-off unsurveyed line', async () => {
+    wideScreen()
+    // 100 m east of the middle of shot 3.2, far past the stations, which span about 30 m.
+    const segment = segmentWithLineOffShot()
+    const [line] = segment.shots[1].unsurveyedLines
+    mockApi({
+      saved: {
+        ...segment,
+        shots: [
+          segment.shots[0],
+          {
+            ...segment.shots[1],
+            unsurveyedLines: [{ ...line, offsetDistance: 100 }],
+          },
+        ],
+      },
+    })
+    await openSavedSegment()
+
+    expect(inMapMode()).toBe(true)
+    const [, , width, height] = mapDrawing(3)
+      .getAttribute('viewBox')!
+      .split(' ')
+      .map(Number)
+    const [stub] = unsurveyedLines()
+    const at = (name: string) => Number(stub.getAttribute(name))
+    for (const x of [at('x1'), at('x2')]) {
+      expect(x).toBeGreaterThanOrEqual(0)
+      expect(x).toBeLessThanOrEqual(width)
+    }
+    for (const y of [at('y1'), at('y2')]) {
+      expect(y).toBeGreaterThanOrEqual(0)
+      expect(y).toBeLessThanOrEqual(height)
+    }
+  })
+
+  it('keeps the fitted view while one is placed past it, and takes it in when fitted again', async () => {
+    const user = userEvent.setup()
+    wideScreen()
+    mockApi()
+    await openSavedSegment()
+    const drawing = draggableDrawing(3)
+    const fit = screen.getByRole('button', { name: 'Fit to view' })
+    const fitted = stations()
+    expect(fit).toBeDisabled()
+
+    // Started in the drawing's top-right corner and heading north, its stub runs off the top.
+    const start = { clientX: 395, clientY: 5 }
+    const aim = { clientX: 395, clientY: 1 }
+    await user.click(
+      screen.getByRole('button', { name: 'Add unsurveyed line' }),
+    )
+    await user.pointer({ keys: '[MouseLeft]', target: drawing, coords: start })
+    await user.pointer({ keys: '[MouseLeft]', target: drawing, coords: aim })
+
+    expect(unsurveyedLines()).toHaveLength(1)
+    expect(stations()).toEqual(fitted)
+    expect(Number(unsurveyedLines()[0].getAttribute('y2'))).toBeLessThan(0)
+    expect(fit).toBeEnabled()
+
+    await user.click(fit)
+
+    expect(stations()).not.toEqual(fitted)
+    expect(
+      Number(unsurveyedLines()[0].getAttribute('y2')),
+    ).toBeGreaterThanOrEqual(0)
+    expect(fit).toBeDisabled()
   })
 })
