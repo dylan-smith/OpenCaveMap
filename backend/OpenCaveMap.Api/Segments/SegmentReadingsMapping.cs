@@ -18,7 +18,7 @@ public static class SegmentReadingsMapping
     {
         return new SegmentReadings(
             [.. stations.Select(station => new StationReadings(
-                LengthUnits.FromMetres(station.Depth, unitSystem), station.OpenWater, station.Type))],
+                LengthUnits.FromMetres(station.Depth, unitSystem), station.OpenWater, station.StationType))],
             [.. shots.Select(shot => new ShotReadings(LengthUnits.FromMetres(shot.Distance, unitSystem), shot.Azimuth, shot.Type))]);
     }
 }
