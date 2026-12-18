@@ -244,7 +244,7 @@ describe('clickedTarget', () => {
       true,
       null,
     ],
-    ['empty space for a click on nothing', undefined, false, 'empty'],
+    ['empty space for a click on nothing', undefined, false, { empty: true }],
     [
       'nothing for a click on empty space that ends a drag',
       undefined,

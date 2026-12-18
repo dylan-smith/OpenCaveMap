@@ -130,6 +130,7 @@ function MapMode({
           onEmptyClick={emptySpaceMenu.emptyClicked}
           moves={moves}
           unsurveyedLinePlacing={{
+            state: emptySpaceMenu.placing,
             placed: onUnsurveyedLinePlaced,
             guideText: (guide) => placingGuideText(guide, draft.unitSystem),
           }}

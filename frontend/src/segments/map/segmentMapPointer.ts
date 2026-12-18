@@ -144,10 +144,6 @@ export function useSegmentMapPointer(
         if (pointer === null || target === null) {
           return
         }
-        if (target === 'empty') {
-          onEmptyClick?.(at)
-          return
-        }
         byTarget(target, {
           station: (station) => onStationClick?.(station, at),
           shot: (shot) =>
@@ -158,6 +154,7 @@ export function useSegmentMapPointer(
             ),
           lineMarker: (lineMarker) => onLineMarkerClick?.(lineMarker, at),
           unsurveyedLine: (line) => onUnsurveyedLineClick?.(line, at),
+          empty: () => onEmptyClick?.(at),
         })
       },
     }),

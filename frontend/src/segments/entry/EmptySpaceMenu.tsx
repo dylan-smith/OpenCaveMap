@@ -1,9 +1,7 @@
 import MenuItem from '@mui/material/MenuItem'
-import MenuList from '@mui/material/MenuList'
-import Popover from '@mui/material/Popover'
+import { addUnsurveyedLine } from '../map/unsurveyedLinePlacing'
 import type { EmptySpaceMenuContents } from './emptySpaceMenuState'
-
-const name = 'Segment map'
+import PointerMenu from './PointerMenu'
 
 // The menu open at the pointer on the segment map's empty space, named for the segment map, holding one item, focused,
 // "Add unsurveyed line", which starts placing one as the segment map's button does, and is disabled where the button
@@ -19,20 +17,16 @@ function EmptySpaceMenu({
 }) {
   return (
     menu && (
-      <Popover
-        open
-        anchorReference="anchorPosition"
-        anchorPosition={{ top: menu.at.y, left: menu.at.x }}
+      <PointerMenu
+        at={menu.at}
+        label="Segment map"
+        labelHidden
         onClose={onClose}
-        // A popup outside the page's landmarks, named like its menu.
-        slotProps={{ paper: { role: 'dialog', 'aria-label': name } }}
       >
-        <MenuList aria-label={name} autoFocusItem dense>
-          <MenuItem disabled={!menu.placing.enabled} onClick={onChoose}>
-            Add unsurveyed line
-          </MenuItem>
-        </MenuList>
-      </Popover>
+        <MenuItem disabled={!menu.placing.enabled} onClick={onChoose}>
+          {addUnsurveyedLine}
+        </MenuItem>
+      </PointerMenu>
     )
   )
 }

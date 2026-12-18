@@ -1,32 +1,53 @@
-import { useState } from 'react'
+import { stationPositions } from '../map/stationPositions'
 import type { Point } from '../map/stationPositions'
-import type { PlacingButton } from '../map/unsurveyedLinePlacing'
+import { placingButton, usePlacingState } from '../map/unsurveyedLinePlacing'
+import type { PlacingState } from '../map/unsurveyedLinePlacing'
 import type { EntryMode } from './entryMode'
 import { useModeChange } from './modeChange'
+import { usePopupPlace } from './popupPlace'
+import { draftReadings } from './segmentDraft'
+import type { Draft } from './segmentDraft'
 
-// An open empty space menu: the pointer's place on the page, where it is anchored, and the segment map's button that
-// places an unsurveyed line, whose rule the menu's item is enabled by and whose press it makes.
-export type EmptySpaceMenuContents = { at: Point; placing: PlacingButton }
+// What an open empty space menu shows: where it is anchored, the pointer's place on the page, and the segment map's
+// button that places an unsurveyed line (see placingButton), whose rule enables the menu's item and whose press it
+// makes. Null when no menu is open.
+function emptySpaceMenu(
+  draft: Draft | null,
+  at: Point | null,
+  placing: PlacingState,
+) {
+  return draft === null || at === null
+    ? null
+    : {
+        at,
+        placing: placingButton(placing, stationPositions(draftReadings(draft))),
+      }
+}
 
-// The menu map mode opens on a click or tap on the segment map's empty space. emptyClicked opens it where the pointer
-// was, with the segment map's placing button. placingChosen presses that button, which starts placing an unsurveyed
-// line as the button itself does, and closes the menu. closed closes it with no change. The menu is map mode's, so any
-// change of mode closes it (see useModeChange).
-export function useEmptySpaceMenu(mode: EntryMode) {
-  const [menu, setMenu] = useState<EmptySpaceMenuContents | null>(null)
-  useModeChange(mode, () => setMenu(null))
+export type EmptySpaceMenuContents = NonNullable<
+  ReturnType<typeof emptySpaceMenu>
+>
+
+// The menu map mode opens on a click or tap on the segment map's empty space, and the placing of an unsurveyed line it
+// starts, which the segment map's own button shares (see usePlacingState). emptyClicked opens the menu where the
+// pointer was. placingChosen presses the segment map's button, starting placing as the button does, and closes the
+// menu. closed closes it with no change. Both are map mode's, so any change of mode closes the menu and ends placing.
+export function useEmptySpaceMenu(draft: Draft | null, mode: EntryMode) {
+  const placing = usePlacingState()
+  const [, setPlacing] = placing
+  useModeChange(mode, () => setPlacing(null))
+  const { place, open, close } = usePopupPlace<Point>(mode)
+  const menu = emptySpaceMenu(draft, place, placing)
 
   return {
     menu,
-    emptyClicked: (at: Point, placing: PlacingButton) =>
-      setMenu({ at, placing }),
+    placing,
+    emptyClicked: open,
     placingChosen: () => {
-      if (menu?.placing.enabled) {
-        menu.placing.press()
-      }
-      setMenu(null)
+      menu?.placing.press()
+      close()
     },
-    closed: () => setMenu(null),
+    closed: close,
   }
 }
 

@@ -58,7 +58,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
     editing.changeUnsurveyedLineNote,
     editing.removeUnsurveyedLine,
   )
-  const emptySpaceMenu = useEmptySpaceMenu(mode.mode)
+  const emptySpaceMenu = useEmptySpaceMenu(draft, mode.mode)
   const popups = {
     shotMenu,
     stationMenu,
