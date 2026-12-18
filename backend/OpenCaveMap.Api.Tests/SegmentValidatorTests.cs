@@ -24,7 +24,7 @@ public class SegmentValidatorTests
         Assert.Equal(new DateOnly(2026, 11, 21), segment!.SurveyDate);
         Assert.Equal("Main line", segment.Name);
         Assert.Equal("Good visibility", segment.Note);
-        Assert.Equal([new ValidStation(null, 3m, null, false), new ValidStation(null, 12.5m, null, false)], segment.Stations);
+        Assert.Equal([new ValidStation(null, 3m, null, false, false), new ValidStation(null, 12.5m, null, false, false)], segment.Stations);
         Assert.Equivalent(new[] { new ValidShot(null, 30m, 45m, ShotType.Permanent, null, [], []) }, segment.Shots, strict: true);
     }
 
@@ -41,7 +41,7 @@ public class SegmentValidatorTests
                 UnitSystem = UnitSystem.Metric,
                 Name = sample.Name,
                 Note = sample.Note,
-                Stations = [.. sample.Stations.Select(row => new StationRequest { OpenWater = row.OpenWater, Depth = row.Depth, Note = row.Note })],
+                Stations = [.. sample.Stations.Select(row => new StationRequest { OpenWater = row.OpenWater, EndOfLine = row.EndOfLine, Depth = row.Depth, Note = row.Note })],
                 Shots = [.. sample.Shots.Select(row => new ShotRequest
                 {
                     Distance = row.Distance,
@@ -51,6 +51,7 @@ public class SegmentValidatorTests
                     LineMarkers = [.. row.LineMarkers.Select(marker => new LineMarkerRequest
                     {
                         Position = marker.Position,
+                        Type = marker.Type,
                         Direction = marker.Direction,
                         Color = marker.Color,
                         Note = marker.Note,
@@ -316,6 +317,42 @@ public class SegmentValidatorTests
         Assert.Null(GetText(segment!, key));
     }
 
+    // Only an arrow points a way. Each row is the second line marker's type and the direction sent with it.
+    public static TheoryData<LineMarkerType, LineMarkerDirection?> LineMarkersWithTheirDirection => new()
+    {
+        { LineMarkerType.Arrow, LineMarkerDirection.TowardsTo },
+        { LineMarkerType.Cookie, null },
+        { LineMarkerType.Rem, null },
+    };
+
+    [Theory]
+    [MemberData(nameof(LineMarkersWithTheirDirection))]
+    public void Validate_StoresALineMarker_WithADirectionOnlyWhenItIsAnArrow(
+        LineMarkerType type, LineMarkerDirection? direction)
+    {
+        var (segment, errors) = Validate(WithLineMarker(type, direction));
+
+        Assert.Empty(errors);
+        Assert.Equal(
+            new ValidLineMarker(null, 0.5, type, direction, LineMarkerColor.Red, "Exit"),
+            segment!.Shots[0].LineMarkers[1]);
+    }
+
+    public static TheoryData<LineMarkerType, LineMarkerDirection?, string> RejectedLineMarkerDirections => new()
+    {
+        { LineMarkerType.Arrow, null, "Direction is required for an arrow." },
+        { LineMarkerType.Cookie, LineMarkerDirection.TowardsFrom, "A cookie has no direction." },
+        { LineMarkerType.Rem, LineMarkerDirection.TowardsTo, "A REM has no direction." },
+    };
+
+    [Theory]
+    [MemberData(nameof(RejectedLineMarkerDirections))]
+    public void Validate_RejectsADirection_OnAnythingButAnArrow_AndAnArrowWithout(
+        LineMarkerType type, LineMarkerDirection? direction, string message)
+    {
+        AssertRejected(WithLineMarker(type, direction), new() { ["shots[0].lineMarkers[1].direction"] = [message] });
+    }
+
     // A missing list of shots is read as an empty one.
     [Theory]
     [InlineData(2, null)]
@@ -325,7 +362,7 @@ public class SegmentValidatorTests
     public void Validate_RejectsAnyNumberOfShotsButOneFewerThanTheStations(int stationCount, int? shotCount)
     {
         var request = ValidRequest();
-        request.Stations = [.. Enumerable.Range(0, stationCount).Select(_ => new StationRequest { OpenWater = false, Depth = 3 })];
+        request.Stations = [.. Enumerable.Range(0, stationCount).Select(_ => new StationRequest { OpenWater = false, EndOfLine = false, Depth = 3 })];
         request.Shots = shotCount is int count
             ? [.. Enumerable.Range(0, count).Select(_ => new ShotRequest { Distance = 5, Azimuth = 90, Type = ShotType.Permanent })]
             : null;
@@ -381,7 +418,7 @@ public class SegmentValidatorTests
             UnitSystem = unitSystem,
             Name = "Main line",
             Note = "Good visibility",
-            Stations = [new StationRequest { OpenWater = false, Depth = 3 }, new StationRequest { OpenWater = false, Depth = 12.5m }],
+            Stations = [new StationRequest { OpenWater = false, EndOfLine = false, Depth = 3 }, new StationRequest { OpenWater = false, EndOfLine = false, Depth = 12.5m }],
             Shots = [new ShotRequest { Distance = 30, Azimuth = 45, Type = ShotType.Permanent }],
         };
     }
@@ -430,6 +467,21 @@ public class SegmentValidatorTests
         };
     }
 
+    // An arrow, then the line marker given, on the shot.
+    private static SegmentRequest WithLineMarker(LineMarkerType type, LineMarkerDirection? direction)
+    {
+        var request = ValidRequest();
+        request.Shots![0].LineMarkers =
+        [
+            new LineMarkerRequest
+            {
+                Position = 0.2, Type = LineMarkerType.Arrow, Direction = LineMarkerDirection.TowardsFrom, Color = LineMarkerColor.Blue,
+            },
+            new LineMarkerRequest { Position = 0.5, Type = type, Direction = direction, Color = LineMarkerColor.Red, Note = "Exit" },
+        ];
+        return request;
+    }
+
     private static void SetText(SegmentRequest request, string key, string? text)
     {
         switch (key)
@@ -463,7 +515,7 @@ public class SegmentValidatorTests
     private static SegmentRequest WithIdentities(int?[] stationIds, int?[] shotIds)
     {
         var request = ValidRequest();
-        request.Stations = [.. stationIds.Select(id => new StationRequest { OpenWater = false, Id = id, Depth = 3 })];
+        request.Stations = [.. stationIds.Select(id => new StationRequest { OpenWater = false, EndOfLine = false, Id = id, Depth = 3 })];
         request.Shots = [.. shotIds.Select(id => new ShotRequest { Id = id, Distance = 5, Azimuth = 90, Type = ShotType.Permanent })];
         return request;
     }

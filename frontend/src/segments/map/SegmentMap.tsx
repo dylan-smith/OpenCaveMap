@@ -1,11 +1,12 @@
 import Box from '@mui/material/Box'
 import Tooltip from '@mui/material/Tooltip'
-import { arrowColors } from './arrowColors'
-import type { ArrowMoves } from './arrowDrag'
-import { placedArrows } from './arrowPlace'
-import type { MapLineMarker } from './arrowPlace'
 import { useBoxSize } from './boxSize'
+import { endOfLineBar } from './endOfLineBar'
 import { fitToBox } from './fitToBox'
+import type { LineMarkerMoves } from './lineMarkerDrag'
+import { placedLineMarkers } from './lineMarkerPlace'
+import type { MapLineMarker } from './lineMarkerPlace'
+import LineMarkerShape from './LineMarkerShape'
 import MapButtons from './MapButtons'
 import { usePlacingPointer } from './placingPointer'
 import { usePointerState } from './pointerState'
@@ -14,7 +15,7 @@ import { useSegmentMapDrag } from './segmentMapDrag'
 import { useSegmentMapPointer } from './segmentMapPointer'
 import { useSegmentViewport } from './segmentViewport'
 import { shotDashes } from './shotStroke'
-import { stationPositions } from './stationPositions'
+import { shotDrawn, stationPositions } from './stationPositions'
 import type { Point, SegmentReadings } from './stationPositions'
 import { drawingScale, placedUnsurveyedLines } from './unsurveyedLinePlace'
 import type { MapUnsurveyedLine } from './unsurveyedLinePlace'
@@ -40,36 +41,40 @@ const highlightedShotWidth = 5
 const openWaterRadius = stationRadius * 3
 const openWaterColor = '#9fd4f5'
 
-// An arrowhead pointing east, centred on its place, in the drawing's units.
-const arrowhead = 'M 7 0 L -6 -6.5 L -3 0 L -6 6.5 Z'
+// An end-of-line station is a bar across its shot in place of its dot (see endOfLineBar), longer than the dot is wide and
+// thicker than the shot, so it reads as the line stopping there. Highlighted, it is longer and thicker, as a dot is.
+const endOfLineBarSize = { length: 16, width: 3 }
+const highlightedEndOfLineBar = { length: 24, width: 5 }
 
 // A segment map: the segment seen from above with north up, a dot for each station that can be placed and a line for
-// each shot between them, dashed for a jump shot, fitted to the box. A station in open water has a disc behind its dot,
-// under the shots and the dots. With a label it is an image of that name. Without
-// one it is hidden from assistive technology, as a thumbnail beside text that already names the segment would be.
-// lineMarkers are drawn over the stations, each as an arrowhead on its shot in its color (see placedArrows), and one on
-// a shot that isn't drawn isn't drawn either. unsurveyedLines are drawn over the shots and under the stations, each as
-// a stub of one length at every zoom beside the shot it is off (see placedUnsurveyedLines), and take no pointer yet.
-// width and height are the drawing's own units, which set its shape: it
-// fills the width it is given. With fill it fills its container's width and height instead, and takes its shape from
-// them. highlight is a station or shot to pick out, and one that isn't drawn picks out nothing. Without bordered it
-// leaves its border to the box it is in, the same width as its own. onHover and onHoverEnd report the station or shot
-// the pointer comes over and leaves, each with a hover area wider than what is drawn (see useSegmentMapPointer). A
+// each shot between them, dashed for a jump shot, fitted to the box. An end-of-line station is a bar across its shot in
+// place of its dot. A station in open water has a disc behind its dot or bar, under the shots and the stations. With a
+// label it is an image of that name. Without one it is hidden from assistive technology, as a thumbnail beside text that
+// already names the segment would be.
+// lineMarkers are drawn over the stations, each in its type's shape on its shot in its color (see placedLineMarkers and
+// LineMarkerShape), and one on a shot that isn't drawn isn't drawn either. unsurveyedLines are drawn over the shots and
+// under the stations, each as a stub of one length at every zoom beside the shot it is off (see placedUnsurveyedLines),
+// and take no pointer yet. width and height are the drawing's own units, which set its shape: it fills the width it is
+// given. With fill it fills its container's width and height instead, and takes its shape from them. highlight is a
+// station or shot to pick out, and one that isn't drawn picks out nothing. Without bordered it leaves its border to the
+// box it is in, the same width as its own. onHover and onHoverEnd report the station or shot the pointer comes over and
+// leaves, each with a hover area wider than what is drawn (see useSegmentMapPointer). A
 // segment map that reports hover shows tooltip, while there is one, beside the pointer, which it follows. The tooltip
 // is hidden from assistive technology: it repeats what the screen around the segment map says in full. onStationClick
 // reports a click or tap on a station, found as hover finds it, with where on the page the pointer was, and onShotClick
 // one on a shot, with where the pointer was and the fraction along the shot nearest it. A click on empty space reports
-// nothing. Only with onArrowClick are the arrows reported:
+// nothing. Only with onLineMarkerClick are the line markers reported:
 // a click or tap on one, by its key, with where on the page the pointer was, and hover over one, which wins over the
 // station or shot under it. Without it the pointer finds the stations and shots under them. With it and zoomable,
-// arrowMoves reports a drag that starts on an arrow, at any zoom, as it moves the arrow onto the nearest shot (see
-// arrowDrop), and a move back to where it was when the drag is cancelled (see ArrowMoves). With zoomable it can be
-// zoomed, with buttons in its corner outside the drawing and with the wheel over it (see useSegmentViewport): the
-// stations spread apart while what is drawn, arrows included, and the hover areas, keep their size. Zoomed, it pans
-// with a drag that doesn't start on an arrow (see useSegmentMapDrag), under a grab cursor. A touch on it is its own and
-// never scrolls the page: one finger pans it, or drags an arrow it lands on, and two pan and zoom it. With
-// unsurveyedLinePlacing and zoomable, an "Add unsurveyed line" button above the zoom buttons places one by eye (see
-// useUnsurveyedLinePlacing), showing its guide on the drawing in place of the tooltip, and nothing pans meanwhile.
+// lineMarkerMoves reports a drag that starts on a line marker, at any zoom, as it moves the line marker onto the
+// nearest shot (see lineMarkerDrop), and a move back to where it was when the drag is cancelled (see LineMarkerMoves).
+// With zoomable it can be zoomed, with buttons in its corner outside the drawing and with the wheel over it (see
+// useSegmentViewport): the stations spread apart while what is drawn, line markers included, and the hover areas, keep
+// their size. Zoomed, it pans with a drag that doesn't start on a line marker (see useSegmentMapDrag), under a grab
+// cursor. A touch on it is its own and never scrolls the page: one finger pans it, or drags a line marker it lands on,
+// and two pan and zoom it. With unsurveyedLinePlacing and zoomable, an "Add unsurveyed line" button above the zoom
+// buttons places one by eye (see useUnsurveyedLinePlacing), showing its guide on the drawing in place of the tooltip,
+// and nothing pans meanwhile.
 function SegmentMap({
   readings,
   lineMarkers = [],
@@ -85,8 +90,8 @@ function SegmentMap({
   tooltip,
   onStationClick,
   onShotClick,
-  onArrowClick,
-  arrowMoves,
+  onLineMarkerClick,
+  lineMarkerMoves,
   unsurveyedLinePlacing,
   zoomable = false,
 }: {
@@ -104,8 +109,8 @@ function SegmentMap({
   tooltip?: string
   onStationClick?: (station: number, at: Point) => void
   onShotClick?: (shot: number, at: Point, fraction: number) => void
-  onArrowClick?: (arrow: string, at: Point) => void
-  arrowMoves?: ArrowMoves
+  onLineMarkerClick?: (lineMarker: string, at: Point) => void
+  lineMarkerMoves?: LineMarkerMoves
   unsurveyedLinePlacing?: UnsurveyedLinePlacingProps
   zoomable?: boolean
 }) {
@@ -127,10 +132,14 @@ function SegmentMap({
     boxRef,
   )
   const shotEnds =
-    highlightedShot !== null && highlightedShot + 1 < points.length
+    highlightedShot !== null && shotDrawn(points, highlightedShot)
       ? points.slice(highlightedShot, highlightedShot + 2)
       : []
-  const arrows = placedArrows(points, readings.shots, lineMarkers)
+  const drawnLineMarkers = placedLineMarkers(
+    points,
+    readings.shots,
+    lineMarkers,
+  )
   const scale = drawingScale(positions, points)
   const stubs = placedUnsurveyedLines(points, scale, unsurveyedLines)
   const placing = useUnsurveyedLinePlacing(
@@ -143,15 +152,15 @@ function SegmentMap({
     gestures,
     { width, height },
     points,
-    onArrowClick === undefined ? undefined : arrowMoves,
+    onLineMarkerClick === undefined ? undefined : lineMarkerMoves,
   )
   const pointerState = usePointerState({ onHover, onHoverEnd })
   const pointer = useSegmentMapPointer(
     points,
-    onArrowClick === undefined ? [] : arrows,
+    onLineMarkerClick === undefined ? [] : drawnLineMarkers,
     { width, height },
     drag,
-    { onHover, onHoverEnd, onStationClick, onShotClick, onArrowClick },
+    { onHover, onHoverEnd, onStationClick, onShotClick, onLineMarkerClick },
     pointerState,
   )
   const placingPointer = usePlacingPointer(
@@ -211,32 +220,49 @@ function SegmentMap({
         )
       })}
       <UnsurveyedLineStubs lines={stubs} />
-      {points.map((point, index) => (
-        <circle
-          key={index}
-          data-testid="segment-map-station"
-          cx={point.x}
-          cy={point.y}
-          r={
-            index === highlightedStation
-              ? highlightedStationRadius
-              : stationRadius
-          }
-          fill="currentColor"
-          data-highlighted={index === highlightedStation || undefined}
-        />
-      ))}
-      {arrows.map(({ key, x, y, rotation, color }) => (
-        <path
+      {points.map((point, index) => {
+        const highlighted = index === highlightedStation
+        if (!readings.stations[index].endOfLine) {
+          return (
+            <circle
+              key={index}
+              data-testid="segment-map-station"
+              cx={point.x}
+              cy={point.y}
+              r={highlighted ? highlightedStationRadius : stationRadius}
+              fill="currentColor"
+              data-highlighted={highlighted || undefined}
+            />
+          )
+        }
+        const { length, width } = highlighted
+          ? highlightedEndOfLineBar
+          : endOfLineBarSize
+        const { from, to } = endOfLineBar(points, readings.shots, index, length)
+        return (
+          <line
+            key={index}
+            data-testid="segment-map-station"
+            data-end-of-line
+            x1={from.x}
+            y1={from.y}
+            x2={to.x}
+            y2={to.y}
+            stroke="currentColor"
+            strokeWidth={width}
+            strokeLinecap="butt"
+            data-highlighted={highlighted || undefined}
+          />
+        )
+      })}
+      {drawnLineMarkers.map(({ key, type, color, x, y, rotation }) => (
+        <LineMarkerShape
           key={key}
-          data-testid="segment-map-arrow"
-          data-color={color}
-          d={arrowhead}
-          transform={`translate(${x} ${y}) rotate(${rotation})`}
-          fill={arrowColors[color].fill}
-          stroke={arrowColors[color].outline}
-          strokeWidth={1}
-          strokeLinejoin="round"
+          type={type}
+          color={color}
+          x={x}
+          y={y}
+          rotation={rotation}
         />
       ))}
       {shotEnds.map((point, index) => (

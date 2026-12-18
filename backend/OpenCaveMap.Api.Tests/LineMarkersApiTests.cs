@@ -20,8 +20,10 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         var projectId = await CreateProjectAsync(client);
         var body = ValidSegmentBody();
         body["shots"]![0]!["lineMarkers"] = new JsonArray(
-            LineMarker(null, 0.25, "towardsFrom", "red", "  Exit 300 m  "),
-            LineMarker(null, 1, "towardsTo", "white", "   "));
+            LineMarker(null, 0.25, "arrow", "towardsFrom", "red", "  Exit 300 m  "),
+            LineMarker(null, 1, "arrow", "towardsTo", "white", "   "),
+            LineMarker(null, 0.5, "cookie", null, "yellow", "Team A"),
+            LineMarker(null, 0.75, "rem", null, "pink", null));
 
         var response = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", body);
 
@@ -31,8 +33,10 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         var expected =
             $$"""
             [
-              { "id": {{ids[0]}}, "position": 0.25, "direction": "towardsFrom", "color": "red", "note": "Exit 300 m" },
-              { "id": {{ids[1]}}, "position": 1, "direction": "towardsTo", "color": "white", "note": null }
+              { "id": {{ids[0]}}, "position": 0.25, "type": "arrow", "direction": "towardsFrom", "color": "red", "note": "Exit 300 m" },
+              { "id": {{ids[1]}}, "position": 1, "type": "arrow", "direction": "towardsTo", "color": "white", "note": null },
+              { "id": {{ids[2]}}, "position": 0.5, "type": "cookie", "direction": null, "color": "yellow", "note": "Team A" },
+              { "id": {{ids[3]}}, "position": 0.75, "type": "rem", "direction": null, "color": "pink", "note": null }
             ]
             """;
         AssertJson(expected, created["shots"]![0]!["lineMarkers"]);
@@ -43,7 +47,7 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
     }
 
     // Shot 1 has two line markers and shot 2 one. The replacement changes the first, leaves out the second, moves shot
-    // 2's to shot 3, which is new, and adds one to shot 1.
+    // 2's to shot 3, which is new, and adds one to shot 1. The first, an arrow, is changed into a cookie.
     [Fact]
     public async Task Replace_UpdatesAddsRemovesAndMovesLineMarkers_KeepingTheirIdentities()
     {
@@ -53,7 +57,7 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
         var (first, second, moved) = (LineMarkerId(segment, 0, 0), LineMarkerId(segment, 0, 1), LineMarkerId(segment, 1, 0));
         var body = segment.DeepClone();
-        body["stations"]!.AsArray().Add(new JsonObject { ["id"] = null, ["openWater"] = false, ["depth"] = 10, ["note"] = null });
+        body["stations"]!.AsArray().Add(new JsonObject { ["id"] = null, ["openWater"] = false, ["endOfLine"] = false, ["depth"] = 10, ["note"] = null });
         body["shots"]!.AsArray().Add(new JsonObject
         {
             ["id"] = null,
@@ -61,12 +65,12 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
             ["azimuth"] = 0,
             ["type"] = "permanent",
             ["note"] = null,
-            ["lineMarkers"] = new JsonArray(LineMarker(moved, 0.9, "towardsTo", "blue", null)),
+            ["lineMarkers"] = new JsonArray(LineMarker(moved, 0.9, "arrow", "towardsTo", "blue", null)),
         });
         body["shots"]![1]!["lineMarkers"] = new JsonArray();
         body["shots"]![0]!["lineMarkers"] = new JsonArray(
-            LineMarker(first, 0.75, "towardsTo", "yellow", "Team B"),
-            LineMarker(null, 0, "towardsFrom", "black", null));
+            LineMarker(first, 0.75, "cookie", null, "yellow", "Team B"),
+            LineMarker(null, 0, "arrow", "towardsFrom", "black", null));
 
         var saved = await PutJsonAsync(client, url, body);
 
@@ -76,11 +80,11 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
             $$"""
             [
               [
-                { "id": {{first}}, "position": 0.75, "direction": "towardsTo", "color": "yellow", "note": "Team B" },
-                { "id": {{added}}, "position": 0, "direction": "towardsFrom", "color": "black", "note": null }
+                { "id": {{first}}, "position": 0.75, "type": "cookie", "direction": null, "color": "yellow", "note": "Team B" },
+                { "id": {{added}}, "position": 0, "type": "arrow", "direction": "towardsFrom", "color": "black", "note": null }
               ],
               [],
-              [{ "id": {{moved}}, "position": 0.9, "direction": "towardsTo", "color": "blue", "note": null }]
+              [{ "id": {{moved}}, "position": 0.9, "type": "arrow", "direction": "towardsTo", "color": "blue", "note": null }]
             ]
             """,
             LineMarkers(saved));
@@ -98,7 +102,7 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
         var moved = LineMarkerId(segment, 1, 0);
         var body = segment.DeepClone();
-        body["shots"]![2]!["lineMarkers"] = new JsonArray(LineMarker(moved, 0.5, "towardsFrom", "green", null));
+        body["shots"]![2]!["lineMarkers"] = new JsonArray(LineMarker(moved, 0.5, "arrow", "towardsFrom", "green", null));
         body["stations"]!.AsArray().RemoveAt(2);
         body["stations"]!.AsArray().RemoveAt(1);
         body["shots"]!.AsArray().RemoveAt(1);
@@ -107,7 +111,7 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         var saved = await PutJsonAsync(client, url, body);
 
         AssertJson(
-            $$"""[[{ "id": {{moved}}, "position": 0.5, "direction": "towardsFrom", "color": "green", "note": null }]]""",
+            $$"""[[{ "id": {{moved}}, "position": 0.5, "type": "arrow", "direction": "towardsFrom", "color": "green", "note": null }]]""",
             LineMarkers(saved));
         AssertJson(LineMarkers(saved).ToJsonString(), LineMarkers(await GetJsonAsync(client, url)));
     }
@@ -137,6 +141,26 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         AssertJson(segment.ToJsonString(), await GetJsonAsync(client, url));
     }
 
+    // Only an arrow has a direction. The rule's other cases are in SegmentValidatorTests.
+    [Fact]
+    public async Task Create_RejectsAnArrowWithoutADirection_AndACookieWithOne_AndSavesNothing()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var body = ValidSegmentBody();
+        body["shots"]![0]!["lineMarkers"] = new JsonArray(
+            LineMarker(null, 0.25, "arrow", null, "red", null),
+            LineMarker(null, 0.5, "cookie", "towardsTo", "red", null));
+
+        var response = await client.PostAsJsonAsync($"/api/projects/{projectId}/segments", body);
+
+        await AssertValidationErrorsAsync(response, new()
+        {
+            ["shots[0].lineMarkers[0].direction"] = ["Direction is required for an arrow."],
+            ["shots[0].lineMarkers[1].direction"] = ["A cookie has no direction."],
+        });
+        AssertJson("[]", await GetJsonAsync(client, $"/api/projects/{projectId}/segments"));
+    }
 
     // Shot 1 has two line markers and shot 2 one, and any later shots none.
     private static async Task<JsonNode> CreateWithLineMarkersAsync(HttpClient client, int projectId, decimal[]? distances = null)
@@ -146,7 +170,7 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         {
             ["surveyDate"] = "2026-11-21",
             ["unitSystem"] = "metric",
-            ["stations"] = new JsonArray([.. Enumerable.Range(0, distances.Length + 1).Select(_ => new JsonObject { ["openWater"] = false, ["depth"] = 10 })]),
+            ["stations"] = new JsonArray([.. Enumerable.Range(0, distances.Length + 1).Select(_ => new JsonObject { ["openWater"] = false, ["endOfLine"] = false, ["depth"] = 10 })]),
             ["shots"] = new JsonArray([.. distances.Select((distance, index) => new JsonObject
             {
                 ["distance"] = distance,
@@ -154,8 +178,8 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
                 ["type"] = "permanent",
                 ["lineMarkers"] = index switch
                 {
-                    0 => new JsonArray(LineMarker(null, 0.2, "towardsFrom", "red", null), LineMarker(null, 0.6, "towardsFrom", "red", "Exit")),
-                    1 => new JsonArray(LineMarker(null, 0.4, "towardsTo", "orange", null)),
+                    0 => new JsonArray(LineMarker(null, 0.2, "arrow", "towardsFrom", "red", null), LineMarker(null, 0.6, "arrow", "towardsFrom", "red", "Exit")),
+                    1 => new JsonArray(LineMarker(null, 0.4, "arrow", "towardsTo", "orange", null)),
                     _ => new JsonArray(),
                 },
             })]),
@@ -164,12 +188,13 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         return (await response.Content.ReadFromJsonAsync<JsonNode>())!;
     }
 
-    private static JsonObject LineMarker(int? id, double position, string direction, string color, string? note)
+    private static JsonObject LineMarker(int? id, double position, string type, string? direction, string color, string? note)
     {
         return new JsonObject
         {
             ["id"] = id,
             ["position"] = position,
+            ["type"] = type,
             ["direction"] = direction,
             ["color"] = color,
             ["note"] = note,

@@ -29,7 +29,7 @@ function SegmentEntry({
     rowFocus,
     shotMenu,
     stationMenu,
-    arrowPanel,
+    lineMarkerPanel,
     mode,
     notFound,
     loading,
@@ -82,8 +82,8 @@ function SegmentEntry({
                 rowFocus={rowFocus}
                 shotMenu={shotMenu}
                 stationMenu={stationMenu}
-                arrowPanel={arrowPanel}
-                arrowMoves={editing.arrowMoves}
+                lineMarkerPanel={lineMarkerPanel}
+                lineMarkerMoves={editing.lineMarkerMoves}
                 onUnsurveyedLinePlaced={editing.placeUnsurveyedLine}
                 saving={saving}
                 deleting={deleting}

@@ -1,11 +1,11 @@
 import type { ShotType } from '../api'
 
-// A segment's readings, as a segment map is drawn from them: each station's depth and whether it is in open water, in
-// order, and each shot's distance, azimuth and type, where shots[i] runs from station i to station i + 1. A reading is
-// null when it is missing, and NaN when what was typed isn't a number. Depths and distances only need to be in the same
-// unit, whichever it is.
+// A segment's readings, as a segment map is drawn from them: each station's depth, whether it is in open water and
+// whether it is an end of line, in order, and each shot's distance, azimuth and type, where shots[i] runs from station
+// i to station i + 1. A reading is null when it is missing, and NaN when what was typed isn't a number. Depths and
+// distances only need to be in the same unit, whichever it is.
 export type SegmentReadings = {
-  stations: { depth: number | null; openWater: boolean }[]
+  stations: { depth: number | null; openWater: boolean; endOfLine: boolean }[]
   shots: { distance: number | null; azimuth: number | null; type: ShotType }[]
 }
 
@@ -17,6 +17,12 @@ export type PositionReadings = {
 
 // A station's position seen from above, x east and y north of the first station, in the readings' unit.
 export type Point = { x: number; y: number }
+
+// Whether a shot, by its position along the segment, is drawn: whether both its stations are placed, as shots[i] runs
+// from points[i] to points[i + 1].
+export function shotDrawn(points: Point[], shot: number) {
+  return shot + 1 < points.length
+}
 
 function readable(reading: number | null | undefined): reading is number {
   return reading !== null && reading !== undefined && Number.isFinite(reading)

@@ -42,14 +42,18 @@ const readingNames = {
 const blank = '–'
 
 // What the screen says of a row's state wherever it describes the row in words, in the glossary's terms: "Jump shot" for
-// a jump shot, "Open water" for a station in open water, and nothing for a permanent shot or any other station.
+// a jump shot, "Open water" for a station in open water and "End of line" for an end of line, open water first when a
+// station is both, and nothing for a permanent shot or any other station.
 export function rowMarks(
-  row: { type: ShotType } | { openWater: boolean },
+  row: { type: ShotType } | { openWater: boolean; endOfLine: boolean },
 ): string[] {
   if ('type' in row) {
     return row.type === 'jump' ? ['Jump shot'] : []
   }
-  return row.openWater ? ['Open water'] : []
+  return [
+    ...(row.openWater ? ['Open water'] : []),
+    ...(row.endOfLine ? ['End of line'] : []),
+  ]
 }
 
 // What a row's info icon shows: its marks (see rowMarks), then the row's note on the lines beneath. A row with neither
@@ -112,8 +116,8 @@ function row({
 }
 
 // What the row with this key says on one line, as the segment map's tooltip shows it: its label, its marks, and its
-// readings, as the dense list words them, such as "Shot 3.2 · Jump shot · 12.4 m · 087°" or "Station 3.0 · Open water ·
-// 0.0 m". No row, or a row that has gone, says nothing.
+// readings, as the dense list words them, such as "Shot 3.2 · Jump shot · 12.4 m · 087°" or "Station 3.4 · Open water ·
+// End of line · 0.0 m". No row, or a row that has gone, says nothing.
 export function rowText(draft: Draft, rowKey: string | null) {
   const found = denseRows(draft).find((dense) => dense.key === rowKey)
   return (

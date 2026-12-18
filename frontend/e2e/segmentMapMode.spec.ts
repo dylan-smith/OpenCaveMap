@@ -31,12 +31,12 @@ test.describe('Map mode', () => {
       unitSystem: 'metric',
       // Long enough that the last station's row in the form is below the fold.
       stations: [
-        { depth: 3, openWater: false },
-        { depth: 7, note: 'Jump left', openWater: false },
-        { depth: 9, openWater: false },
-        { depth: 10, openWater: false },
-        { depth: 12, openWater: false },
-        { depth: 14, openWater: false },
+        { depth: 3, openWater: false, endOfLine: false },
+        { depth: 7, note: 'Jump left', openWater: false, endOfLine: false },
+        { depth: 9, openWater: false, endOfLine: false },
+        { depth: 10, openWater: false, endOfLine: false },
+        { depth: 12, openWater: false, endOfLine: false },
+        { depth: 14, openWater: false, endOfLine: false },
       ],
       shots: [
         { distance: 10, azimuth: 45, type: 'permanent' },
@@ -126,6 +126,7 @@ test.describe('Map mode', () => {
       stations: Array.from({ length: 5 }, () => ({
         depth: 5,
         openWater: false,
+        endOfLine: false,
       })),
       shots: Array.from({ length: 4 }, () => ({
         distance: 10,
@@ -278,6 +279,7 @@ test.describe('Map mode', () => {
       stations: Array.from({ length: 3 }, () => ({
         depth: 5,
         openWater: false,
+        endOfLine: false,
       })),
       shots: Array.from({ length: 2 }, () => ({
         distance: 10,
@@ -297,6 +299,8 @@ test.describe('Map mode', () => {
     await expect(menu.getByRole('menuitem')).toHaveText([
       'Mark as jump shot',
       'Add arrow here',
+      'Add cookie here',
+      'Add REM here',
     ])
     // The menu fades in, and colors measured part-way through fail the contrast check.
     await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
@@ -328,6 +332,7 @@ test.describe('Map mode', () => {
       stations: Array.from({ length: 40 }, () => ({
         depth: 5,
         openWater: false,
+        endOfLine: false,
       })),
       shots: Array.from({ length: 39 }, () => ({
         distance: 10,

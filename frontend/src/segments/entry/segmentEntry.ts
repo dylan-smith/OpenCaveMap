@@ -11,8 +11,8 @@ import {
 } from '../api'
 import { trackEvent, trackException } from '../../telemetry'
 import { useLeaveWarning } from '../unsaved/leaveWarning'
-import { useArrowPanel } from './arrowPanelState'
 import { useEntryMode } from './entryMode'
+import { useLineMarkerPanel } from './lineMarkerPanelState'
 import { placeMessages, unreadableEntries } from './messages'
 import { useModeChange } from './modeChange'
 import { useRowFocus } from './rowFocus'
@@ -23,8 +23,8 @@ import { useStationMenu } from './stationMenuState'
 
 // Enters a new segment when segmentId is null, and otherwise corrects that saved segment. This loads, saves and
 // deletes the segment, and gives the screen the row with focus (see useRowFocus) for the segment map to highlight, its
-// mode (see useEntryMode), and map mode's shot menu (see useShotMenu), station menu (see useStationMenu) and arrow's
-// panel (see useArrowPanel), which opens on an arrow as soon as the shot menu adds it.
+// mode (see useEntryMode), and map mode's shot menu (see useShotMenu), station menu (see useStationMenu) and line
+// marker's panel (see useLineMarkerPanel), which opens on an arrow as soon as the shot menu adds it.
 // The changes made in between are useSegmentEditing's, and the fields are SegmentForm's. remove is null for a segment
 // that isn't saved yet, which has nothing to delete.
 export function useSegmentEntry(projectId: number, segmentId: number | null) {
@@ -32,25 +32,29 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
   const editing = useSegmentEditing()
   const { draft, open, showMessages, refuseUntilReviewed } = editing
   const mode = useEntryMode(segmentId !== null, editing.focusOnceShown)
-  const arrowPanel = useArrowPanel(
+  const lineMarkerPanel = useLineMarkerPanel(
     draft,
     mode.mode,
-    editing.changeArrow,
-    editing.removeArrow,
+    editing.updateLineMarker,
+    editing.removeLineMarker,
   )
   const shotMenu = useShotMenu(
     draft,
     mode.mode,
     editing.updateShotType,
-    (row, position, at) =>
-      arrowPanel.opened(editing.addArrow(row, position), at),
+    (row, type, position, at) =>
+      lineMarkerPanel.opened(editing.addLineMarker(row, type, position), at),
   )
-  const stationMenu = useStationMenu(draft, mode.mode, editing.updateOpenWater)
+  const stationMenu = useStationMenu(
+    draft,
+    mode.mode,
+    editing.updateStationMark,
+  )
   const rowFocus = useRowFocus(
     draft,
     shotMenu.menu?.row ??
       stationMenu.menu?.row ??
-      arrowPanel.panel?.shotRow ??
+      lineMarkerPanel.panel?.shotRow ??
       null,
   )
   // A switch of mode takes away the segment map or the rows the pointer was over, before they can report it leaving, so
@@ -187,7 +191,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
     rowFocus,
     shotMenu,
     stationMenu,
-    arrowPanel,
+    lineMarkerPanel,
     mode,
     notFound,
     loading,

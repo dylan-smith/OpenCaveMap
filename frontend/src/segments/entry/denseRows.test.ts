@@ -27,8 +27,8 @@ function draft(
     note: null,
     unitSystem,
     stations: [
-      { id: 101, depth: null, note: 'Line arrow', openWater },
-      { id: 102, depth: null, note: null, openWater: false },
+      { id: 101, depth: null, note: 'Line arrow', openWater, endOfLine: false },
+      { id: 102, depth: null, note: null, openWater: false, endOfLine: false },
     ],
     shots: [
       {
@@ -195,11 +195,27 @@ describe('rowText', () => {
 })
 
 describe('rowMarks', () => {
-  it.each<[string, { type: ShotType } | { openWater: boolean }, string[]]>([
+  it.each<
+    [
+      string,
+      { type: ShotType } | { openWater: boolean; endOfLine: boolean },
+      string[],
+    ]
+  >([
     ['a jump shot', { type: 'jump' }, ['Jump shot']],
     ['a permanent shot', { type: 'permanent' }, []],
-    ['a station in open water', { openWater: true }, ['Open water']],
-    ['a station not in open water', { openWater: false }, []],
+    [
+      'a station in open water',
+      { openWater: true, endOfLine: false },
+      ['Open water'],
+    ],
+    ['an end of line', { openWater: false, endOfLine: true }, ['End of line']],
+    [
+      'an end of line in open water, open water first',
+      { openWater: true, endOfLine: true },
+      ['Open water', 'End of line'],
+    ],
+    ['a station with neither mark', { openWater: false, endOfLine: false }, []],
   ])('says %s', (_, row, expected) => {
     expect(rowMarks(row)).toEqual(expected)
   })
