@@ -69,17 +69,21 @@ function clampZoom(zoom: number) {
 }
 
 // The pan along one axis, kept so the segment can't leave the drawing. lo and hi are the segment's ends scaled by the
-// zoom, and inner the half of the drawing's length inside its margin, all from the drawing's centre. A segment longer
-// than that can move until an end reaches the margin, and a shorter one stays centred.
+// zoom, and inner the half of the drawing's length inside its margin, all from the drawing's centre. A segment no
+// longer than the room inside the margin stays centred. A longer one can move until an end comes in from the margin by
+// as much as the segment is longer than the room, and no further than the drawing's centre, so any part of it can be
+// moved out from under the buttons in the drawing's corner.
 function clampAxis(pan: number, lo: number, hi: number, inner: number) {
-  if (hi - lo <= 2 * inner) {
+  const over = hi - lo - 2 * inner
+  if (over <= 0) {
     return -(lo + hi) / 2
   }
-  return Math.min(-inner - lo, Math.max(inner - hi, pan))
+  const slack = Math.min(over, inner)
+  return Math.min(-inner - lo + slack, Math.max(inner - hi - slack, pan))
 }
 
 // The view kept within its limits: the zoom from the fitted view to 50 times it, and the pan so the segment's bounds
-// can't leave the drawing. At the fitted view there is no pan.
+// can't leave the drawing (see clampAxis). At the fitted view there is no pan.
 function clampViewport(view: Viewport, frame: ViewportFrame): Viewport {
   const { bounds, box } = frame
   const zoom = clampZoom(view.zoom)
