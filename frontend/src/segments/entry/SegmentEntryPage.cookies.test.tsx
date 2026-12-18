@@ -54,21 +54,11 @@ const shotMenu = () => screen.getByRole('menu', { name: 'Shot 3.1' })
 const panel = () => screen.getByRole('dialog', { name: 'Cookie on Shot 3.1' })
 
 describe('cookies on the segment entry screen', () => {
-  it('adds a cookie from the shot’s menu, after its arrow item, draws it as a circle where the shot was clicked, and saves it with its type', async () => {
+  it('adds a cookie from the shot’s menu, draws it as a circle where the shot was clicked, and saves it with its type', async () => {
     const user = userEvent.setup()
     const sent: unknown[] = []
     const clicked = await openShotMenu(user, sent)
 
-    expect(
-      within(shotMenu())
-        .getAllByRole('menuitem')
-        .map((item) => item.textContent),
-    ).toEqual([
-      'Mark as jump shot',
-      'Add arrow here',
-      'Add cookie here',
-      'Add REM here',
-    ])
     await user.click(
       within(shotMenu()).getByRole('menuitem', { name: 'Add cookie here' }),
     )

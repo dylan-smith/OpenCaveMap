@@ -246,62 +246,81 @@ test.describe('Accessibility', () => {
     }
   })
 
-  test("map mode with an arrow's panel open has no detectable accessibility violations", async ({
-    page,
-    request,
-  }) => {
-    const { id: projectId } = await postProject(request, {
-      name: `A11y arrow panel project ${Date.now()}`,
-    })
-
-    try {
-      const { id } = await postSegment(request, projectId, {
-        surveyDate: '2026-11-21',
-        unitSystem: 'metric',
-        name: 'Main line',
-        stations: [
-          { depth: 3, openWater: false },
-          { depth: 7, openWater: false },
-        ],
-        shots: [
-          {
-            distance: 12.5,
-            azimuth: 90,
-            type: 'permanent',
-            lineMarkers: [
-              {
-                id: null,
-                position: 0.5,
-                type: 'arrow',
-                direction: 'towardsFrom',
-                color: 'yellow',
-                note: 'Exit',
-              },
-            ],
-          },
-        ],
+  // A yellow line marker of each type, with the test id the segment map draws it with and its panel's name.
+  for (const marker of [
+    {
+      type: 'arrow',
+      direction: 'towardsFrom',
+      testId: 'segment-map-arrow',
+      panel: 'Arrow on Shot 1.1',
+    },
+    {
+      type: 'cookie',
+      direction: null,
+      testId: 'segment-map-cookie',
+      panel: 'Cookie on Shot 1.1',
+    },
+  ] as const) {
+    test(`map mode with ${marker.type === 'arrow' ? 'an' : 'a'} ${marker.type}'s panel open has no detectable accessibility violations`, async ({
+      page,
+      request,
+    }) => {
+      const { id: projectId } = await postProject(request, {
+        name: `A11y ${marker.type} panel project ${Date.now()}`,
       })
-      await openSegmentEntry(
-        page,
-        `/projects/${projectId}/segments/${id}`,
-        'map',
-      )
-      await page
-        .getByRole('img', { name: 'Segment map of segment 1' })
-        .getByTestId('segment-map-arrow')
-        .click()
-      await expect(
-        page.getByRole('dialog', { name: 'Arrow on Shot 1.1' }),
-      ).toBeVisible()
-      // The panel fades in, and colors measured part-way through fail the contrast check.
-      await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
-      const results = await new AxeBuilder({ page }).analyze()
 
-      expect(results.violations).toEqual([])
-    } finally {
-      await request.delete(`${projectsApiUrl}/${projectId}`)
-    }
-  })
+      try {
+        const { id } = await postSegment(request, projectId, {
+          surveyDate: '2026-11-21',
+          unitSystem: 'metric',
+          name: 'Main line',
+          stations: [
+            { depth: 3, openWater: false },
+            { depth: 7, openWater: false },
+          ],
+          shots: [
+            {
+              distance: 12.5,
+              azimuth: 90,
+              type: 'permanent',
+              lineMarkers: [
+                {
+                  id: null,
+                  position: 0.5,
+                  type: marker.type,
+                  direction: marker.direction,
+                  color: 'yellow',
+                  note: 'Exit',
+                },
+              ],
+            },
+          ],
+        })
+        await openSegmentEntry(
+          page,
+          `/projects/${projectId}/segments/${id}`,
+          'map',
+        )
+        await page
+          .getByRole('img', { name: 'Segment map of segment 1' })
+          .getByTestId(marker.testId)
+          .click()
+        await expect(
+          page.getByRole('dialog', { name: marker.panel }),
+        ).toBeVisible()
+        // The panel fades in, and colors measured part-way through fail the contrast check.
+        await expect(page.locator('.MuiPopover-paper')).toHaveCSS(
+          'opacity',
+          '1',
+        )
+        const results = await new AxeBuilder({ page }).analyze()
+
+        expect(results.violations).toEqual([])
+      } finally {
+        await request.delete(`${projectsApiUrl}/${projectId}`)
+      }
+    })
+  }
 
   test('import screen showing why a file was refused has no detectable accessibility violations', async ({
     page,
