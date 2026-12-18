@@ -80,6 +80,13 @@ internal static class SegmentApiHelpers
         return (await response.Content.ReadFromJsonAsync<JsonNode>())!;
     }
 
+    public static async Task<JsonNode> PostCreatedAsync(HttpClient client, string url, JsonNode body)
+    {
+        var response = await client.PostAsJsonAsync(url, body);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await response.Content.ReadFromJsonAsync<JsonNode>())!;
+    }
+
     public static async Task<JsonNode> PutJsonAsync(HttpClient client, string url, JsonNode body)
     {
         var response = await client.PutAsJsonAsync(url, body);

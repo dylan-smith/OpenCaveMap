@@ -75,6 +75,7 @@ export function blankSegment(unitSystem = 'metric') {
         azimuth: null,
         type: 'permanent',
         note: null,
+        unsurveyedLines: [],
         lineMarkers: [],
       },
     ],
@@ -115,6 +116,7 @@ export function savedSegment(unitSystem = 'metric') {
         azimuth: 45,
         type: 'permanent',
         note: null,
+        unsurveyedLines: [],
         lineMarkers: [],
       },
       {
@@ -123,6 +125,7 @@ export function savedSegment(unitSystem = 'metric') {
         azimuth: 359.5,
         type: 'jump',
         note: 'Restriction',
+        unsurveyedLines: [],
         lineMarkers: [],
       },
     ],
@@ -150,6 +153,7 @@ export function segmentWithArrow() {
       segment.shots[0],
       {
         ...segment.shots[1],
+        unsurveyedLines: [],
         lineMarkers: [
           {
             id: 301,
@@ -161,6 +165,30 @@ export function segmentWithArrow() {
           },
         ],
       },
+    ],
+  }
+}
+
+// Saved segment 3, with an unsurveyed line leaving shot 3.1 as a T halfway along it, heading north.
+export function segmentWithUnsurveyedLine() {
+  const segment = savedSegment()
+  return {
+    ...segment,
+    shots: [
+      {
+        ...segment.shots[0],
+        unsurveyedLines: [
+          {
+            id: 401,
+            position: 0.5,
+            offsetDistance: 0,
+            offsetDirection: 90,
+            direction: 0,
+            note: 'Red line',
+          },
+        ],
+      },
+      segment.shots[1],
     ],
   }
 }

@@ -167,6 +167,7 @@ describe('reopening a saved segment', () => {
           azimuth: 45,
           type: 'permanent',
           note: 'Low',
+          unsurveyedLines: [],
           lineMarkers: [],
         },
         {
@@ -175,6 +176,7 @@ describe('reopening a saved segment', () => {
           azimuth: 359.5,
           type: 'jump',
           note: 'Restriction',
+          unsurveyedLines: [],
           lineMarkers: [],
         },
       ],
@@ -221,6 +223,7 @@ describe('reopening a saved segment', () => {
       azimuth: 180,
       type: 'permanent',
       note: '',
+      unsurveyedLines: [],
       lineMarkers: [],
     })
   })

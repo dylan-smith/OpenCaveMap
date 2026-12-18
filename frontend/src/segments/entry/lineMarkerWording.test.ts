@@ -28,6 +28,7 @@ function draft(lineMarkers: LineMarker[]) {
         azimuth: 45,
         type: 'permanent',
         note: null,
+        unsurveyedLines: [],
         lineMarkers: [],
       },
       {
@@ -36,6 +37,7 @@ function draft(lineMarkers: LineMarker[]) {
         azimuth: 350,
         type: 'permanent',
         note: null,
+        unsurveyedLines: [],
         lineMarkers,
       },
     ],

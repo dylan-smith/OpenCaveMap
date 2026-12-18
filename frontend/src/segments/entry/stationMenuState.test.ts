@@ -22,6 +22,7 @@ const draft = toDraft({
       azimuth: 45,
       type: 'permanent',
       note: null,
+      unsurveyedLines: [],
       lineMarkers: [],
     },
   ],

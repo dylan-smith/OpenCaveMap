@@ -40,6 +40,7 @@ function savedDraft(): Draft {
         azimuth: 45,
         type: 'permanent',
         note: 'A',
+        unsurveyedLines: [],
         lineMarkers: [
           {
             id: 301,
@@ -57,6 +58,7 @@ function savedDraft(): Draft {
         azimuth: 359.5,
         type: 'permanent',
         note: 'B',
+        unsurveyedLines: [],
         lineMarkers: [
           {
             id: 302,

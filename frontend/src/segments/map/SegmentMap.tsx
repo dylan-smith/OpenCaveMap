@@ -15,6 +15,9 @@ import { useSegmentViewport } from './segmentViewport'
 import { shotDashes } from './shotStroke'
 import { shotDrawn, stationPositions } from './stationPositions'
 import type { Point, SegmentReadings } from './stationPositions'
+import { drawingScale, placedUnsurveyedLines } from './unsurveyedLinePlace'
+import type { MapUnsurveyedLine } from './unsurveyedLinePlace'
+import UnsurveyedLineStubs from './UnsurveyedLineStubs'
 
 const stationRadius = 5
 const shotWidth = 2
@@ -44,12 +47,13 @@ const highlightedEndOfLineBar = { length: 24, width: 5 }
 // label it is an image of that name. Without one it is hidden from assistive technology, as a thumbnail beside text that
 // already names the segment would be.
 // lineMarkers are drawn over the stations, each in its type's shape on its shot in its color (see placedLineMarkers and
-// LineMarkerShape), and one on a shot that isn't drawn isn't drawn either. width and height are the drawing's own
-// units, which set its shape: it fills the width it is given. With fill it fills its container's width and height
-// instead, and takes its shape from them. highlight is a station or shot to pick out, and one that isn't drawn picks
-// out nothing. Without bordered it leaves its border to the box it is in, the same width as its own. onHover and
-// onHoverEnd report the station or shot the pointer comes over and leaves, each with a hover area wider than what is
-// drawn (see useSegmentMapPointer). A
+// LineMarkerShape), and one on a shot that isn't drawn isn't drawn either. unsurveyedLines are drawn over the shots and
+// under the stations, each as a stub of one length at every zoom beside the shot it is off (see placedUnsurveyedLines),
+// and take no pointer yet. width and height are the drawing's own units, which set its shape: it fills the width it is
+// given. With fill it fills its container's width and height instead, and takes its shape from them. highlight is a
+// station or shot to pick out, and one that isn't drawn picks out nothing. Without bordered it leaves its border to the
+// box it is in, the same width as its own. onHover and onHoverEnd report the station or shot the pointer comes over and
+// leaves, each with a hover area wider than what is drawn (see useSegmentMapPointer). A
 // segment map that reports hover shows tooltip, while there is one, beside the pointer, which it follows. The tooltip
 // is hidden from assistive technology: it repeats what the screen around the segment map says in full. onStationClick
 // reports a click or tap on a station, found as hover finds it, with where on the page the pointer was, and onShotClick
@@ -67,6 +71,7 @@ const highlightedEndOfLineBar = { length: 24, width: 5 }
 function SegmentMap({
   readings,
   lineMarkers = [],
+  unsurveyedLines = [],
   label,
   width: givenWidth = 400,
   height: givenHeight = 300,
@@ -84,6 +89,7 @@ function SegmentMap({
 }: {
   readings: SegmentReadings
   lineMarkers?: MapLineMarker[]
+  unsurveyedLines?: MapUnsurveyedLine[]
   label?: string
   width?: number
   height?: number
@@ -109,8 +115,9 @@ function SegmentMap({
   const highlightedShot =
     highlight && 'shot' in highlight ? highlight.shot : null
   const box = { width, height, margin: openWaterRadius }
+  const positions = stationPositions(readings)
   const { points, controls, gestures, drawingRef } = useSegmentViewport(
-    fitToBox(stationPositions(readings), box),
+    fitToBox(positions, box),
     box,
     zoomable,
     boxRef,
@@ -123,6 +130,11 @@ function SegmentMap({
     points,
     readings.shots,
     lineMarkers,
+  )
+  const stubs = placedUnsurveyedLines(
+    points,
+    drawingScale(positions, points),
+    unsurveyedLines,
   )
   const drag = useSegmentMapDrag(
     gestures,
@@ -187,6 +199,7 @@ function SegmentMap({
           />
         )
       })}
+      <UnsurveyedLineStubs lines={stubs} />
       {points.map((point, index) => {
         const highlighted = index === highlightedStation
         if (!readings.stations[index].endOfLine) {

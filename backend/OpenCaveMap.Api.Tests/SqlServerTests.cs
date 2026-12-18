@@ -171,11 +171,12 @@ public class SqlServerTests(SqlServerFixture sql)
         Assert.Equal(0, await CountRowsAsync("Shots", first, second));
     }
 
-    // A position with every digit a double holds, and a note at its limit in characters that must be held as Unicode,
-    // are read back exactly, and so are a cookie and a REM, which have no direction. Deleting the project leaves the
-    // deletion of the shots' line markers to the database's cascade, since the API doesn't load them.
+    // Values with every digit a double holds, a distance past what a reading may be, and notes at their limit in
+    // characters that must be held as Unicode, are read back exactly, and so are a cookie and a REM, which have no
+    // direction. Deleting the project leaves the deletion of the shots' line markers and unsurveyed lines to the
+    // database's cascade, since the API doesn't load them.
     [Fact]
-    public async Task LineMarker_IsReadBackAsSent_AndIsDeletedWithItsShot()
+    public async Task LineMarkerAndUnsurveyedLine_AreReadBackAsSent_AndAreDeletedWithTheirShot()
     {
         using var client = TestApi.SignInAsNewUser(sql.Api);
         var projectId = await CreateProjectAsync(client);
@@ -192,6 +193,15 @@ public class SqlServerTests(SqlServerFixture sql)
             },
             new JsonObject { ["id"] = null, ["position"] = 0.5, ["type"] = "cookie", ["direction"] = null, ["color"] = "red", ["note"] = null },
             new JsonObject { ["id"] = null, ["position"] = 0.75, ["type"] = "rem", ["direction"] = null, ["color"] = "white", ["note"] = null });
+        body["shots"]![0]!["unsurveyedLines"] = new JsonArray(new JsonObject
+        {
+            ["id"] = null,
+            ["position"] = 0.12345678901234568,
+            ["offsetDistance"] = 123456.78901234567,
+            ["offsetDirection"] = 359.99999999999994,
+            ["direction"] = 0.30000000000000004,
+            ["note"] = new string('ß', 500),
+        });
 
         var created = await PostCreatedAsync(client, $"/api/projects/{projectId}/segments", body);
 
@@ -201,20 +211,24 @@ public class SqlServerTests(SqlServerFixture sql)
             expected["shots"]![0]!["lineMarkers"]![index]!["id"] = created["shots"]![0]!["lineMarkers"]![index]!["id"]!.DeepClone();
         }
 
+        expected["shots"]![0]!["unsurveyedLines"]![0]!["id"] = created["shots"]![0]!["unsurveyedLines"]![0]!["id"]!.DeepClone();
+
         AssertJson(expected.ToJsonString(), await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{created["id"]}"));
-        var shotId = new SqlParameter("shotId", (int)created["shots"]![0]!["id"]!);
-        Assert.Equal(3, await sql.QueryScalarAsync<int>("SELECT COUNT(*) FROM LineMarkers WHERE ShotId = @shotId", shotId));
+        var shotId = (int)created["shots"]![0]!["id"]!;
+        Assert.Equal(3, await CountLineMarkersAsync(shotId));
+        Assert.Equal(1, await CountUnsurveyedLinesAsync(shotId));
 
         Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/projects/{projectId}")).StatusCode);
 
-        Assert.Equal(0, await sql.QueryScalarAsync<int>(
-            "SELECT COUNT(*) FROM LineMarkers WHERE ShotId = @shotId", new SqlParameter("shotId", shotId.Value)));
+        Assert.Equal(0, await CountLineMarkersAsync(shotId));
+        Assert.Equal(0, await CountUnsurveyedLinesAsync(shotId));
     }
 
-    // Shot 1.2's line marker is sent under shot 1.3 in the same replacement that removes shot 1.2. The database deletes a
-    // removed shot's line markers by its cascade, so the line marker survives only if it is moved off the shot first.
+    // Shot 1.2's line marker and unsurveyed line are sent under shot 1.3 in the same replacement that removes shot 1.2.
+    // The database deletes a removed shot's line markers and unsurveyed lines by its cascade, so each survives only if
+    // it is moved off the shot first.
     [Fact]
-    public async Task LineMarker_MovedOffAShotRemovedInTheSameSave_IsKept()
+    public async Task LineMarkerAndUnsurveyedLine_MovedOffAShotRemovedInTheSameSave_AreKept()
     {
         using var client = TestApi.SignInAsNewUser(sql.Api);
         var projectId = await CreateProjectAsync(client);
@@ -230,17 +244,34 @@ public class SqlServerTests(SqlServerFixture sql)
             ["color"] = "red",
             ["note"] = null,
         });
-        var withLineMarker = await PutJsonAsync(client, url, body);
-        var lineMarker = withLineMarker["shots"]![1]!["lineMarkers"]![0]!;
-        body = withLineMarker.DeepClone();
-        body["shots"]![2]!["lineMarkers"] = new JsonArray(lineMarker.DeepClone());
+        body["shots"]![1]!["unsurveyedLines"] = new JsonArray(new JsonObject
+        {
+            ["id"] = null,
+            ["position"] = 0.5,
+            ["offsetDistance"] = 3,
+            ["offsetDirection"] = 0,
+            ["direction"] = 45,
+            ["note"] = null,
+        });
+        var withBoth = await PutJsonAsync(client, url, body);
+        body = withBoth.DeepClone();
+        foreach (var list in new[] { "lineMarkers", "unsurveyedLines" })
+        {
+            body["shots"]![2]![list] = withBoth["shots"]![1]![list]!.DeepClone();
+        }
+
         body["stations"]!.AsArray().RemoveAt(2);
         body["shots"]!.AsArray().RemoveAt(1);
 
         await PutJsonAsync(client, url, body);
 
         var shots = (await GetJsonAsync(client, url))["shots"]!.AsArray();
-        AssertJson($"[[], [{lineMarker.ToJsonString()}]]", new JsonArray([.. shots.Select(shot => shot!["lineMarkers"]!.DeepClone())]));
+        foreach (var list in new[] { "lineMarkers", "unsurveyedLines" })
+        {
+            AssertJson(
+                $"[[], {withBoth["shots"]![1]![list]!.ToJsonString()}]",
+                new JsonArray([.. shots.Select(shot => shot![list]!.DeepClone())]));
+        }
     }
 
     [Fact]
@@ -295,20 +326,14 @@ public class SqlServerTests(SqlServerFixture sql)
             }
         }
 
-        // A shot sent without line markers has none.
+        // A shot sent without line markers or unsurveyed lines has none.
         foreach (var shot in expected["shots"]!.AsArray())
         {
             shot!["lineMarkers"] ??= new JsonArray();
+            shot["unsurveyedLines"] ??= new JsonArray();
         }
 
         return expected;
-    }
-
-    private static async Task<JsonNode> PostCreatedAsync(HttpClient client, string url, JsonNode body)
-    {
-        var response = await client.PostAsJsonAsync(url, body);
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<JsonNode>())!;
     }
 
     private Task<int> CountRowsAsync(string table, int firstSegmentId, int secondSegmentId)
@@ -322,6 +347,18 @@ public class SqlServerTests(SqlServerFixture sql)
 
         return sql.QueryScalarAsync<int>(
             sqlText, new SqlParameter("first", firstSegmentId), new SqlParameter("second", secondSegmentId));
+    }
+
+    private Task<int> CountLineMarkersAsync(int shotId)
+    {
+        return sql.QueryScalarAsync<int>(
+            "SELECT COUNT(*) FROM LineMarkers WHERE ShotId = @shotId", new SqlParameter("shotId", shotId));
+    }
+
+    private Task<int> CountUnsurveyedLinesAsync(int shotId)
+    {
+        return sql.QueryScalarAsync<int>(
+            "SELECT COUNT(*) FROM UnsurveyedLines WHERE ShotId = @shotId", new SqlParameter("shotId", shotId));
     }
 
     // The schema, down to each column's type, size and constraints, the scripts DbUp has run, and how many rows each
@@ -343,7 +380,8 @@ public class SqlServerTests(SqlServerFixture sql)
             "SELECT ScriptName, Applied FROM SchemaVersions ORDER BY ScriptName",
             """
             SELECT (SELECT COUNT(*) FROM Users), (SELECT COUNT(*) FROM Projects), (SELECT COUNT(*) FROM Segments),
-                (SELECT COUNT(*) FROM Stations), (SELECT COUNT(*) FROM Shots), (SELECT COUNT(*) FROM LineMarkers)
+                (SELECT COUNT(*) FROM Stations), (SELECT COUNT(*) FROM Shots), (SELECT COUNT(*) FROM LineMarkers),
+                (SELECT COUNT(*) FROM UnsurveyedLines)
             """,
         ];
 

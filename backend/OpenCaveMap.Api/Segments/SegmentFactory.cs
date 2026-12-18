@@ -8,8 +8,8 @@ namespace OpenCaveMap.Api.Segments;
 public static class SegmentFactory
 {
     /// <summary>
-    /// The segment with its stations, shots and their line markers, in the order given. Identities in the input are
-    /// ignored: every station, shot and line marker of a new segment is new. It still needs its project and a number
+    /// The segment with its stations, shots and their line markers and unsurveyed lines, in the order given. Identities
+    /// in the input are ignored: every row of a new segment is new. It still needs its project and a number
     /// (<see cref="IssueNextNumber"/>).
     /// </summary>
     public static Segment Create(ValidSegment input)
@@ -41,6 +41,14 @@ public static class SegmentFactory
                     Direction = lineMarker.Direction,
                     Color = lineMarker.Color,
                     Note = lineMarker.Note,
+                })],
+                UnsurveyedLines = [.. shot.UnsurveyedLines.Select(unsurveyedLine => new UnsurveyedLine
+                {
+                    Position = unsurveyedLine.Position,
+                    OffsetDistance = unsurveyedLine.OffsetDistance,
+                    OffsetDirection = unsurveyedLine.OffsetDirection,
+                    Direction = unsurveyedLine.Direction,
+                    Note = unsurveyedLine.Note,
                 })],
             })],
         };

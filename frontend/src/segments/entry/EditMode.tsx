@@ -9,6 +9,7 @@ import { controlBox } from './controlBox'
 import { draftLineMarkers } from './lineMarkerDraft'
 import { draftReadings } from './segmentDraft'
 import type { Draft } from './segmentDraft'
+import { draftUnsurveyedLines } from './unsurveyedLineDraft'
 
 // Edit mode: the form, given as children, with the small segment map, which draws the shots' line markers. The segment
 // map is above the readings on a narrow screen, no wider than it is beside them, and beside them on a wide one, where
@@ -45,6 +46,7 @@ function EditMode({
     <SegmentMap
       readings={draftReadings(draft)}
       lineMarkers={draftLineMarkers(draft)}
+      unsurveyedLines={draftUnsurveyedLines(draft)}
       label={`Segment map of segment ${draft.number}`}
       highlight={highlight}
       onHover={onHover}

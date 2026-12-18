@@ -57,6 +57,7 @@ type Shot = {
   type: ShotType
   note: string | null
   lineMarkers: LineMarker[]
+  unsurveyedLines: UnsurveyedLine[]
 }
 
 // Which of its shot's stations an arrow points towards: the one the shot runs from, or the one it runs to.
@@ -76,6 +77,23 @@ export type LineMarker = {
   type: LineMarkerType
   direction: LineMarkerDirection | null
   color: LineMarkerColor
+  note: string | null
+}
+
+// Where a line seen off to the side of a shot and not surveyed is, placed relative to a point on the shot with compass
+// directions (ADR 0005). position is a fraction along the shot, from 0 at the station it runs from to 1 at the one it
+// runs to. Its start is offsetDistance, in the segment's unit system, from that point in the compass direction
+// offsetDirection, and it heads in the compass direction direction. Directions are in degrees, and every value is
+// unrounded.
+export type UnsurveyedLinePlacement = {
+  position: number
+  offsetDistance: number
+  offsetDirection: number
+  direction: number
+}
+
+export type UnsurveyedLine = UnsurveyedLinePlacement & {
+  id: number
   note: string | null
 }
 
@@ -101,6 +119,7 @@ export type SegmentRequest = {
     type: ShotType
     note: string
     lineMarkers: LineMarkerRequest[]
+    unsurveyedLines: UnsurveyedLineRequest[]
   }[]
 }
 
@@ -111,6 +130,13 @@ export type LineMarkerRequest = {
   type: LineMarkerType
   direction: LineMarkerDirection | null
   color: LineMarkerColor
+  note: string
+}
+
+// An unsurveyed line with an id that was off another shot of the segment moves to the shot it is sent under.
+// offsetDistance is in the request's unit system.
+export type UnsurveyedLineRequest = UnsurveyedLinePlacement & {
+  id: number | null
   note: string
 }
 
@@ -183,8 +209,8 @@ export function createSegment(
   return saveSegment(segmentsUrl(projectId), 'POST', segment)
 }
 
-// Replaces the whole saved segment. Rows with an id update that station, shot or line marker, rows without one are
-// new, and saved rows left out are removed.
+// Replaces the whole saved segment. Rows with an id update that station, shot, line marker or unsurveyed line, rows
+// without one are new, and saved rows left out are removed.
 export function replaceSegment(
   projectId: number,
   segmentId: number,

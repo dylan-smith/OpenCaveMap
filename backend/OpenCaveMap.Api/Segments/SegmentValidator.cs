@@ -19,7 +19,13 @@ public sealed record ValidSegment(
 public sealed record ValidStation(int? Id, decimal Depth, string? Note, bool OpenWater, bool EndOfLine);
 
 public sealed record ValidShot(
-    int? Id, decimal Distance, decimal Azimuth, ShotType Type, string? Note, IReadOnlyList<ValidLineMarker> LineMarkers);
+    int? Id,
+    decimal Distance,
+    decimal Azimuth,
+    ShotType Type,
+    string? Note,
+    IReadOnlyList<ValidLineMarker> LineMarkers,
+    IReadOnlyList<ValidUnsurveyedLine> UnsurveyedLines);
 
 /// <param name="Id">
 /// One of the saved segment's line markers, on this shot or another of its shots, or null for a new one.
@@ -27,6 +33,13 @@ public sealed record ValidShot(
 /// <param name="Direction">An arrow's direction, or null for a cookie or a REM.</param>
 public sealed record ValidLineMarker(
     int? Id, double Position, LineMarkerType Type, LineMarkerDirection? Direction, LineMarkerColor Color, string? Note);
+
+/// <param name="Id">
+/// One of the saved segment's unsurveyed lines, off this shot or another of its shots, or null for a new one.
+/// </param>
+/// <param name="OffsetDistance">In metres, unrounded.</param>
+public sealed record ValidUnsurveyedLine(
+    int? Id, double Position, double OffsetDistance, double OffsetDirection, double Direction, string? Note);
 
 /// <summary>
 /// Validates a segment request and turns it into a <see cref="ValidSegment"/>: the rules the contract can't express,
@@ -100,6 +113,13 @@ public static class SegmentValidator
                 replacing.Shots.SelectMany(shot => shot.LineMarkers).Select(lineMarker => lineMarker.Id),
                 "line marker",
                 errors);
+            // So may an unsurveyed line.
+            CheckIdentities(
+                shotRequests.SelectMany((shot, shotIndex) => (shot.UnsurveyedLines ?? []).Select((unsurveyedLine, index) =>
+                    (unsurveyedLine.Id, FieldRules.ItemKey($"{FieldRules.ItemKey("shots", shotIndex)}.unsurveyedLines", index)))),
+                replacing.Shots.SelectMany(shot => shot.UnsurveyedLines).Select(unsurveyedLine => unsurveyedLine.Id),
+                "unsurveyed line",
+                errors);
         }
 
         // Every station and shot is present when nothing was rejected.
@@ -131,7 +151,14 @@ public static class SegmentValidator
 
         // Every line marker is present when none was rejected.
         return distance is decimal value && !lineMarkers.Contains(null)
-            ? new ValidShot(shot.Id, value, StoredAzimuth(shot.Azimuth!.Value), shot.Type!.Value, note, lineMarkers!)
+            ? new ValidShot(
+                shot.Id,
+                value,
+                StoredAzimuth(shot.Azimuth!.Value),
+                shot.Type!.Value,
+                note,
+                lineMarkers!,
+                [.. (shot.UnsurveyedLines ?? []).Select(unsurveyedLine => ToUnsurveyedLine(unsurveyedLine, unitSystem))])
             : null;
     }
 
@@ -153,15 +180,26 @@ public static class SegmentValidator
             return null;
         }
 
-        var note = lineMarker.Note?.Trim();
-
         return new ValidLineMarker(
             lineMarker.Id,
             lineMarker.Position!.Value,
             type,
             lineMarker.Direction,
             lineMarker.Color!.Value,
-            string.IsNullOrEmpty(note) ? null : note);
+            FieldRules.Trimmed(lineMarker.Note));
+    }
+
+    // Every rule an unsurveyed line has is the contract's, so it only needs its distance in metres and its note
+    // trimmed. Nothing is rounded, since every value was set by eye.
+    private static ValidUnsurveyedLine ToUnsurveyedLine(UnsurveyedLineRequest unsurveyedLine, UnitSystem unitSystem)
+    {
+        return new ValidUnsurveyedLine(
+            unsurveyedLine.Id,
+            unsurveyedLine.Position!.Value,
+            LengthUnits.ToMetres(unsurveyedLine.OffsetDistance!.Value, unitSystem),
+            unsurveyedLine.OffsetDirection!.Value,
+            unsurveyedLine.Direction!.Value,
+            FieldRules.Trimmed(unsurveyedLine.Note));
     }
 
     // A line marker's type by its name, as a message writes it within a sentence.

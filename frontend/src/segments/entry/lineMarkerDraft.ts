@@ -7,6 +7,7 @@ import type {
 } from '../api'
 import type { LineMarkerDrop, LineMarkerStart } from '../map/lineMarkerDrag'
 import type { MapLineMarker } from '../map/lineMarkerPlace'
+import { draftKeys } from './draftKeys'
 import type { Draft } from './segmentDraft'
 
 // A line marker as it is being entered, held on its shot's row (see DraftShot), so it follows the shot wherever the
@@ -22,12 +23,7 @@ export type DraftLineMarker = {
   note: string
 }
 
-let lastLineMarkerKey = 0
-
-function nextLineMarkerKey() {
-  lastLineMarkerKey += 1
-  return `line-marker-${lastLineMarkerKey}`
-}
+const nextLineMarkerKey = draftKeys('line-marker')
 
 export function toDraftLineMarkers(
   lineMarkers: LineMarker[],

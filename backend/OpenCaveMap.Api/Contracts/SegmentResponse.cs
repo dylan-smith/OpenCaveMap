@@ -28,8 +28,17 @@ public record StationResponse(int? Id, decimal? Depth, string? Note, bool OpenWa
 /// <param name="LineMarkers">
 /// What is fixed to the line along the shot, in the order they were added. A new shot has none.
 /// </param>
+/// <param name="UnsurveyedLines">
+/// The lines seen off to the side of the shot and not surveyed, in the order they were added. A new shot has none.
+/// </param>
 public record ShotResponse(
-    int? Id, decimal? Distance, decimal? Azimuth, ShotType Type, string? Note, IReadOnlyList<LineMarkerResponse> LineMarkers);
+    int? Id,
+    decimal? Distance,
+    decimal? Azimuth,
+    ShotType Type,
+    string? Note,
+    IReadOnlyList<LineMarkerResponse> LineMarkers,
+    IReadOnlyList<UnsurveyedLineResponse> UnsurveyedLines);
 
 /// <param name="Position">
 /// A fraction along the shot, from 0 at the station it runs from to 1 at the one it runs to, unrounded.
@@ -37,3 +46,17 @@ public record ShotResponse(
 /// <param name="Direction">Which way an arrow points, or null for a cookie or a REM.</param>
 public record LineMarkerResponse(
     int Id, double Position, LineMarkerType Type, LineMarkerDirection? Direction, LineMarkerColor Color, string? Note);
+
+/// <summary>
+/// A line seen off to the side of a shot and not surveyed, placed relative to a point on the shot with compass
+/// directions (ADR 0005). Every value is unrounded.
+/// </summary>
+/// <param name="Position">
+/// The point on the shot it is placed against: a fraction along it, from 0 at the station it runs from to 1 at the one
+/// it runs to.
+/// </param>
+/// <param name="OffsetDistance">How far its start is from that point, in the segment's unit system.</param>
+/// <param name="OffsetDirection">The compass direction its start lies in from that point, in degrees.</param>
+/// <param name="Direction">The compass direction it heads from its start, in degrees.</param>
+public record UnsurveyedLineResponse(
+    int Id, double Position, double OffsetDistance, double OffsetDirection, double Direction, string? Note);

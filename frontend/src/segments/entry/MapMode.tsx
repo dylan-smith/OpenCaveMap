@@ -13,6 +13,7 @@ import ShotMenu from './ShotMenu'
 import type { ShotMenuState } from './shotMenuState'
 import StationMenu from './StationMenu'
 import type { StationMenuState } from './stationMenuState'
+import { draftUnsurveyedLines } from './unsurveyedLineDraft'
 
 // Map mode: the dense list in a column on the left, which scrolls on its own with the buttons under it, and the
 // segment map filling the rest of the width and about the height of the window, with the shots' line markers drawn on
@@ -105,6 +106,7 @@ function MapMode({
         <SegmentMap
           readings={draftReadings(draft)}
           lineMarkers={draftLineMarkers(draft)}
+          unsurveyedLines={draftUnsurveyedLines(draft)}
           label={`Segment map of segment ${draft.number}`}
           fill
           highlight={rowFocus.highlight}

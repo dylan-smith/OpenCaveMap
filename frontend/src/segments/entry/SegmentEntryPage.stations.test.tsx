@@ -297,6 +297,7 @@ describe('inserting and removing stations', () => {
           azimuth: 90,
           type: 'permanent',
           note: 'New',
+          unsurveyedLines: [],
           lineMarkers: [],
         },
         {
@@ -305,6 +306,7 @@ describe('inserting and removing stations', () => {
           azimuth: 359.5,
           type: 'jump',
           note: 'Restriction',
+          unsurveyedLines: [],
           lineMarkers: [],
         },
       ],

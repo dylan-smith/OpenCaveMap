@@ -533,6 +533,16 @@
                 "$ref": "#/components/schemas/ShotType"
               }
             ]
+          },
+          "unsurveyedLines": {
+            "items": {
+              "$ref": "#/components/schemas/UnsurveyedLineRequest"
+            },
+            "maxItems": 50,
+            "type": [
+              "null",
+              "array"
+            ]
           }
         },
         "required": [
@@ -579,6 +589,12 @@
           },
           "type": {
             "$ref": "#/components/schemas/ShotType"
+          },
+          "unsurveyedLines": {
+            "items": {
+              "$ref": "#/components/schemas/UnsurveyedLineResponse"
+            },
+            "type": "array"
           }
         },
         "required": [
@@ -587,7 +603,8 @@
           "azimuth",
           "type",
           "note",
-          "lineMarkers"
+          "lineMarkers",
+          "unsurveyedLines"
         ],
         "type": "object"
       },
@@ -702,6 +719,105 @@
           "metric",
           "imperial"
         ]
+      },
+      "UnsurveyedLineRequest": {
+        "properties": {
+          "direction": {
+            "format": "double",
+            "maximum": 360,
+            "minimum": 0,
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "id": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "note": {
+            "maxLength": 500,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offsetDirection": {
+            "format": "double",
+            "maximum": 360,
+            "minimum": 0,
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "offsetDistance": {
+            "format": "double",
+            "minimum": 0,
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "position": {
+            "format": "double",
+            "maximum": 1,
+            "minimum": 0,
+            "type": [
+              "null",
+              "number"
+            ]
+          }
+        },
+        "required": [
+          "position",
+          "offsetDistance",
+          "offsetDirection",
+          "direction"
+        ],
+        "type": "object"
+      },
+      "UnsurveyedLineResponse": {
+        "properties": {
+          "direction": {
+            "format": "double",
+            "type": "number"
+          },
+          "id": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offsetDirection": {
+            "format": "double",
+            "type": "number"
+          },
+          "offsetDistance": {
+            "format": "double",
+            "type": "number"
+          },
+          "position": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "offsetDistance",
+          "offsetDirection",
+          "direction",
+          "note"
+        ],
+        "type": "object"
       }
     }
   },

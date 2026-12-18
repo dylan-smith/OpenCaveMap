@@ -5,6 +5,11 @@ import { roundLength } from '../readings'
 import { lineMarkersToSend, toDraftLineMarkers } from './lineMarkerDraft'
 import type { DraftLineMarker } from './lineMarkerDraft'
 import { localDate } from './localDate'
+import {
+  toDraftUnsurveyedLines,
+  unsurveyedLinesToSend,
+} from './unsurveyedLineDraft'
+import type { DraftUnsurveyedLine } from './unsurveyedLineDraft'
 
 // What the user has typed. Readings are kept as text, and read as numbers when the segment is saved. key identifies a
 // row to React, since rows added here have no id until they're saved. shots[i] runs from stations[i] to
@@ -33,6 +38,7 @@ export type DraftShot = {
   review: boolean
   // Held on the shot's row, so they stay with it as stations are inserted and removed, and go when it does.
   lineMarkers: DraftLineMarker[]
+  unsurveyedLines: DraftUnsurveyedLine[]
 }
 
 // unitSystem is the one the API sent the readings in. It goes back with them unchanged, so the API converts what was
@@ -79,6 +85,7 @@ export function newShot(): DraftShot {
     note: '',
     review: false,
     lineMarkers: [],
+    unsurveyedLines: [],
   }
 }
 
@@ -152,6 +159,7 @@ export function toDraft(
       note: shot.note ?? '',
       review: false,
       lineMarkers: toDraftLineMarkers(shot.lineMarkers),
+      unsurveyedLines: toDraftUnsurveyedLines(shot.unsurveyedLines),
     })),
   }
 }
@@ -276,13 +284,23 @@ export function toRequest(draft: Draft): SegmentRequest {
       }),
     ),
     shots: draft.shots.map(
-      ({ id, distance, savedDistance, azimuth, type, note, lineMarkers }) => ({
+      ({
+        id,
+        distance,
+        savedDistance,
+        azimuth,
+        type,
+        note,
+        lineMarkers,
+        unsurveyedLines,
+      }) => ({
         id,
         distance: lengthToSend(distance, savedDistance, draft.unitSystem),
         azimuth: readNumber(azimuth),
         type,
         note,
         lineMarkers: lineMarkersToSend(lineMarkers),
+        unsurveyedLines: unsurveyedLinesToSend(unsurveyedLines),
       }),
     ),
   }

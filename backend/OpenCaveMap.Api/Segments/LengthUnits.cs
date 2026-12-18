@@ -20,4 +20,15 @@ public static class LengthUnits
     {
         return unitSystem == UnitSystem.Imperial ? metres / MetresPerFoot : metres;
     }
+
+    // A length set by eye on the segment map, such as an unsurveyed line's offset distance, is a double.
+    public static double ToMetres(double value, UnitSystem unitSystem)
+    {
+        return unitSystem == UnitSystem.Imperial ? value * (double)MetresPerFoot : value;
+    }
+
+    public static double FromMetres(double metres, UnitSystem unitSystem)
+    {
+        return unitSystem == UnitSystem.Imperial ? metres / (double)MetresPerFoot : metres;
+    }
 }

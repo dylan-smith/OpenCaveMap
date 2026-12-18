@@ -42,6 +42,7 @@ public class MnemoImportApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([9.21m, 6.63m], Distances(b03));
         Assert.Null((string?)b03["note"]);
         Assert.All(b03["shots"]!.AsArray(), shot => Assert.Empty(shot!["lineMarkers"]!.AsArray()));
+        Assert.All(b03["shots"]!.AsArray(), shot => Assert.Empty(shot!["unsurveyedLines"]!.AsArray()));
         // Where the recording stops is no sign that the line ends there, so not even its last station is an end of line.
         Assert.All(b03["stations"]!.AsArray(), station => Assert.False((bool)station!["endOfLine"]!));
 

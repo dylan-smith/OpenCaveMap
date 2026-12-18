@@ -59,6 +59,7 @@ function draft() {
         azimuth: 45,
         type: 'permanent',
         note: null,
+        unsurveyedLines: [],
         lineMarkers: [],
       },
       {
@@ -67,6 +68,7 @@ function draft() {
         azimuth: 90,
         type: 'permanent',
         note: null,
+        unsurveyedLines: [],
         lineMarkers: [],
       },
     ],
