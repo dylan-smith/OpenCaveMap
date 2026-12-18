@@ -98,16 +98,6 @@ describe('marking a shot’s type from the segment map in map mode', () => {
     })
   })
 
-  it('opens nothing on a click on empty space', async () => {
-    await openInMapMode()
-
-    // The drawing's corner, beyond the margin it keeps around the stations, and so out of reach of them and the shots.
-    await clickOn({ clientX: 1, clientY: 1 })
-
-    expect(screen.queryByRole('menu')).toBeNull()
-    expect(inMapMode()).toBe(true)
-  })
-
   it('offers to mark a tapped jump shot as a permanent shot, closes on Escape, staying in map mode, and switches to edit mode on a second', async () => {
     const user = userEvent.setup()
     await openInMapMode()

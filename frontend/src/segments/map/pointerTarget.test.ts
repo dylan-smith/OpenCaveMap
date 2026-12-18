@@ -244,7 +244,13 @@ describe('clickedTarget', () => {
       true,
       null,
     ],
-    ['nothing for a click on nothing', undefined, false, null],
+    ['empty space for a click on nothing', undefined, false, 'empty'],
+    [
+      'nothing for a click on empty space that ends a drag',
+      undefined,
+      true,
+      null,
+    ],
   ])('picks %s', (_, target, endsDrag, expected) => {
     expect(clickedTarget(target, endsDrag)).toEqual(expected)
   })

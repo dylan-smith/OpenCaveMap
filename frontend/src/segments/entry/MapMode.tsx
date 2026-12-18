@@ -3,6 +3,7 @@ import SegmentMap from '../map/SegmentMap'
 import type { SegmentMapMoves } from '../map/mapPress'
 import type { PlacedUnsurveyedLine } from '../map/placingSteps'
 import DenseReadings from './DenseReadings'
+import EmptySpaceMenu from './EmptySpaceMenu'
 import { draftLineMarkers } from './lineMarkerDraft'
 import LineMarkerPanel from './LineMarkerPanel'
 import type { MapPopups } from './mapPopups'
@@ -21,7 +22,8 @@ import UnsurveyedLinePanel from './UnsurveyedLinePanel'
 // popups are what opens over the segment map (see MapPopups). A click or tap on a shot of the segment map opens its
 // menu at the pointer, which can add a line marker there, one on a station opens the station's menu there, which marks
 // it as in open water or an end of line, one on a line marker opens the line marker's panel there, as adding one does,
-// and one on an unsurveyed line opens its panel there. One on empty space does nothing. Through moves, a drag that
+// and one on an unsurveyed line opens its panel there. One on empty space opens a menu there whose "Add unsurveyed
+// line" starts placing one, as the segment map's button does. Through moves, a drag that
 // starts on a line marker moves it, onto another shot if that is nearer, and one that starts on an unsurveyed line
 // moves it by its start or re-aims it by its far end, and one that starts elsewhere pans. A line marker or an
 // unsurveyed line wins the pointer over the station or shot under it, and the nearer of the two where they overlap. The
@@ -35,7 +37,13 @@ import UnsurveyedLinePanel from './UnsurveyedLinePanel'
 function MapMode({
   draft,
   rowFocus,
-  popups: { shotMenu, stationMenu, lineMarkerPanel, unsurveyedLinePanel },
+  popups: {
+    shotMenu,
+    stationMenu,
+    lineMarkerPanel,
+    unsurveyedLinePanel,
+    emptySpaceMenu,
+  },
   moves,
   onUnsurveyedLinePlaced,
   saving,
@@ -119,6 +127,7 @@ function MapMode({
           onShotClick={shotMenu.shotClicked}
           onLineMarkerClick={lineMarkerPanel.opened}
           onUnsurveyedLineClick={unsurveyedLinePanel.opened}
+          onEmptyClick={emptySpaceMenu.emptyClicked}
           moves={moves}
           unsurveyedLinePlacing={{
             placed: onUnsurveyedLinePlaced,
@@ -148,6 +157,11 @@ function MapMode({
           onNoteChange={unsurveyedLinePanel.changed}
           onRemove={unsurveyedLinePanel.removed}
           onClose={unsurveyedLinePanel.closed}
+        />
+        <EmptySpaceMenu
+          menu={emptySpaceMenu.menu}
+          onChoose={emptySpaceMenu.placingChosen}
+          onClose={emptySpaceMenu.closed}
         />
       </Box>
     </Box>

@@ -20,7 +20,10 @@ import type { Point, SegmentReadings } from './stationPositions'
 import { drawingScale, placedUnsurveyedLines } from './unsurveyedLinePlace'
 import type { MapUnsurveyedLine } from './unsurveyedLinePlace'
 import { useUnsurveyedLinePlacing } from './unsurveyedLinePlacing'
-import type { UnsurveyedLinePlacingProps } from './unsurveyedLinePlacing'
+import type {
+  PlacingButton,
+  UnsurveyedLinePlacingProps,
+} from './unsurveyedLinePlacing'
 import UnsurveyedLineStubs from './UnsurveyedLineStubs'
 import PlacingGuideMarks from './PlacingGuideMarks'
 
@@ -62,7 +65,9 @@ const highlightedEndOfLineBar = { length: 24, width: 5 }
 // beside the pointer, which it follows. The tooltip is hidden from assistive technology: it repeats what the screen
 // around the segment map says in full. onStationClick reports a click or tap on a station, found as hover finds it,
 // with where on the page the pointer was, and onShotClick one on a shot, with where the pointer was and the fraction
-// along the shot nearest it. A click on empty space reports nothing. Hover over an unsurveyed line is reported, by its
+// along the shot nearest it. A click on empty space reports nothing, unless with onEmptyClick on a segment map that
+// places unsurveyed lines, which reports it with where the pointer was and placing's button, to start placing as the
+// button does. Hover over an unsurveyed line is reported, by its
 // key, and wins over the station or shot under it, and the nearer of it and a line marker wins where the two overlap
 // (see pointerTarget). Only with onUnsurveyedLineClick is a click or tap on one reported, with where on the page the
 // pointer was: without it a click finds the station or shot under it. Only with onLineMarkerClick are the line markers
@@ -96,6 +101,7 @@ function SegmentMap({
   onShotClick,
   onLineMarkerClick,
   onUnsurveyedLineClick,
+  onEmptyClick,
   moves,
   unsurveyedLinePlacing,
   zoomable = false,
@@ -116,6 +122,7 @@ function SegmentMap({
   onShotClick?: (shot: number, at: Point, fraction: number) => void
   onLineMarkerClick?: (lineMarker: string, at: Point) => void
   onUnsurveyedLineClick?: (line: string, at: Point) => void
+  onEmptyClick?: (at: Point, placing: PlacingButton) => void
   moves?: SegmentMapMoves
   unsurveyedLinePlacing?: UnsurveyedLinePlacingProps
   zoomable?: boolean
@@ -178,6 +185,10 @@ function SegmentMap({
       onShotClick,
       onLineMarkerClick,
       onUnsurveyedLineClick,
+      onEmptyClick:
+        placing === null || onEmptyClick === undefined
+          ? undefined
+          : (at) => onEmptyClick(at, placing.button),
     },
     pointerState,
   )

@@ -57,6 +57,18 @@ test.describe('Placing an unsurveyed line', () => {
     }
     const aim = { x: start.x + 50, y: start.y - 50 }
 
+    // A click on the segment map's empty space, at its corner, offers the same placing in a menu.
+    const corner = (await map.boundingBox())!
+    await page.mouse.click(corner.x + 5, corner.y + 5)
+    const menu = page.getByRole('menu', { name: 'Segment map' })
+    await expect(menu.getByRole('menuitem')).toHaveText(['Add unsurveyed line'])
+    // The menu fades in, and colors measured part-way through fail the contrast check.
+    await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
+    const menuResults = await new AxeBuilder({ page }).analyze()
+    expect(menuResults.violations).toEqual([])
+    await page.keyboard.press('Escape')
+    await expect(menu).toBeHidden()
+
     await page.getByRole('button', { name: 'Add unsurveyed line' }).click()
     await page.mouse.move(start.x, start.y)
     await expect(guideText).toHaveText(/^\d+(\.\d+)? m$/)

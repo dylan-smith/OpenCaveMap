@@ -25,6 +25,7 @@ export type SegmentMapPointerCallbacks = {
   onShotClick?: (shot: number, at: Point, fraction: number) => void
   onLineMarkerClick?: (lineMarker: string, at: Point) => void
   onUnsurveyedLineClick?: (line: string, at: Point) => void
+  onEmptyClick?: (at: Point) => void
 }
 
 // What the pointer can be over on a segment map besides its stations and shots, in the order drawn (see
@@ -48,8 +49,8 @@ export type SegmentMapItems = {
 // ends. A click or tap is found as hover finds it (see clickedTarget): onLineMarkerClick reports one on a line marker,
 // onUnsurveyedLineClick one on an unsurveyed line, and onStationClick one on a station, each with where on the page the
 // pointer was, and onShotClick one on a shot, with where the pointer was and the fraction along the shot nearest it
-// (see shotFraction). A touch reports them too, though it doesn't hover. With no callbacks and no drag the drawing gets
-// no handlers.
+// (see shotFraction), and onEmptyClick one on the drawing's empty space, with where the pointer was. A touch reports
+// them too, though it doesn't hover. With no callbacks and no drag the drawing gets no handlers.
 export function useSegmentMapPointer(
   points: Point[],
   { lineMarkers, unsurveyedLines }: SegmentMapItems,
@@ -62,6 +63,7 @@ export function useSegmentMapPointer(
     onShotClick,
     onLineMarkerClick,
     onUnsurveyedLineClick,
+    onEmptyClick,
   }: SegmentMapPointerCallbacks,
   { report, restingRef, draggedRef }: PointerState,
 ) {
@@ -102,7 +104,8 @@ export function useSegmentMapPointer(
     onStationClick !== undefined ||
     onShotClick !== undefined ||
     onLineMarkerClick !== undefined ||
-    onUnsurveyedLineClick !== undefined
+    onUnsurveyedLineClick !== undefined ||
+    onEmptyClick !== undefined
   if (onHover === undefined && onHoverEnd === undefined && !drag && !clicks) {
     return {}
   }
@@ -139,6 +142,10 @@ export function useSegmentMapPointer(
           draggedRef.current,
         )
         if (pointer === null || target === null) {
+          return
+        }
+        if (target === 'empty') {
+          onEmptyClick?.(at)
           return
         }
         byTarget(target, {

@@ -136,12 +136,16 @@ export function hovers(pointerType: string) {
 }
 
 // What a click or tap on the drawing picks, given what it is over (see pointerTarget) and whether it ends a drag of the
-// drawing. A click that ends a drag picks nothing, wherever the drag let go, and so does one on nothing.
+// drawing: what it is over, or 'empty' for one over nothing, on the drawing's empty space. A click that ends a drag
+// picks nothing, wherever the drag let go.
 export function clickedTarget(
   target: SegmentMapTarget | undefined,
   endsDrag: boolean,
-): SegmentMapTarget | null {
-  return endsDrag || target === undefined ? null : target
+): SegmentMapTarget | 'empty' | null {
+  if (endsDrag) {
+    return null
+  }
+  return target ?? 'empty'
 }
 
 // Whether two targets are the same one, of the same kind, or both nothing.
