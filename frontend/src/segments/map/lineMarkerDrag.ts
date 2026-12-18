@@ -1,8 +1,8 @@
 import { dragDown, dragGesture } from './drag'
 import type { DragGesture, DragPress } from './drag'
+import { nearestPoint } from './nearestPoint'
 import { pointerTarget } from './pointerTarget'
 import type { LineMarkerAt } from './pointerTarget'
-import { distanceToShot, shotFraction } from './shotFraction'
 import type { Point } from './stationPositions'
 
 // Where a dragged line marker goes: shot, the shot's index along the segment counting from 0, and position, the
@@ -38,26 +38,12 @@ export type LineMarkerGrab = {
 // A press on the drawing (see DragPress), with the line marker it drags, or null for one that pans and zooms.
 export type LineMarkerPress = DragPress & { grab: LineMarkerGrab | null }
 
-// Where a line marker dragged to a point goes, given where each station is drawn, both in the drawing's units: onto the
-// drawn shot nearest the point, the first of equals, at the fraction of it nearest the point. So near a station two
-// shots share, the line marker is on whichever of them the point is nearer. Null where no shot is drawn.
-export function lineMarkerDrop(
-  point: Point,
-  points: Point[],
-): LineMarkerDrop | null {
-  let shot: number | null = null
-  let shotDistance = Infinity
-  for (const [index, to] of points.slice(1).entries()) {
-    const away = distanceToShot(point, points[index], to)
-    if (away < shotDistance) {
-      shot = index
-      shotDistance = away
-    }
-  }
-  if (shot === null) {
-    return null
-  }
-  return { shot, position: shotFraction(point, points[shot], points[shot + 1]) }
+// Where a line marker dragged to a point goes, given where each station is drawn, both in the drawing's units: the
+// point on the surveyed line nearest it (see nearestPoint). So near a station two shots share, the line marker is on
+// whichever of them the point is nearer. Null where no shot is drawn.
+function lineMarkerDrop(point: Point, points: Point[]): LineMarkerDrop | null {
+  const nearest = nearestPoint(point, points)
+  return nearest && { shot: nearest.shot, position: nearest.position }
 }
 
 // The line marker a press takes, given where the pointer is, in the drawing's units, or null for a drawing that isn't

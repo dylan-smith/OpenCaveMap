@@ -7,8 +7,10 @@ import type { LineMarkerMoves } from './lineMarkerDrag'
 import { placedLineMarkers } from './lineMarkerPlace'
 import type { MapLineMarker } from './lineMarkerPlace'
 import LineMarkerShape from './LineMarkerShape'
+import MapButtons from './MapButtons'
+import { usePlacingPointer } from './placingPointer'
+import { usePointerState } from './pointerState'
 import type { SegmentMapTarget } from './pointerTarget'
-import ViewportButtons from './ViewportButtons'
 import { useSegmentMapDrag } from './segmentMapDrag'
 import { useSegmentMapPointer } from './segmentMapPointer'
 import { useSegmentViewport } from './segmentViewport'
@@ -17,7 +19,10 @@ import { shotDrawn, stationPositions } from './stationPositions'
 import type { Point, SegmentReadings } from './stationPositions'
 import { drawingScale, placedUnsurveyedLines } from './unsurveyedLinePlace'
 import type { MapUnsurveyedLine } from './unsurveyedLinePlace'
+import { useUnsurveyedLinePlacing } from './unsurveyedLinePlacing'
+import type { UnsurveyedLinePlacingProps } from './unsurveyedLinePlacing'
 import UnsurveyedLineStubs from './UnsurveyedLineStubs'
+import PlacingGuideMarks from './PlacingGuideMarks'
 
 const stationRadius = 5
 const shotWidth = 2
@@ -67,7 +72,9 @@ const highlightedEndOfLineBar = { length: 24, width: 5 }
 // useSegmentViewport): the stations spread apart while what is drawn, line markers included, and the hover areas, keep
 // their size. Zoomed, it pans with a drag that doesn't start on a line marker (see useSegmentMapDrag), under a grab
 // cursor. A touch on it is its own and never scrolls the page: one finger pans it, or drags a line marker it lands on,
-// and two pan and zoom it.
+// and two pan and zoom it. With unsurveyedLinePlacing and zoomable, an "Add unsurveyed line" button above the zoom
+// buttons places one by eye (see useUnsurveyedLinePlacing), showing its guide on the drawing in place of the tooltip,
+// and nothing pans meanwhile.
 function SegmentMap({
   readings,
   lineMarkers = [],
@@ -85,6 +92,7 @@ function SegmentMap({
   onShotClick,
   onLineMarkerClick,
   lineMarkerMoves,
+  unsurveyedLinePlacing,
   zoomable = false,
 }: {
   readings: SegmentReadings
@@ -103,6 +111,7 @@ function SegmentMap({
   onShotClick?: (shot: number, at: Point, fraction: number) => void
   onLineMarkerClick?: (lineMarker: string, at: Point) => void
   lineMarkerMoves?: LineMarkerMoves
+  unsurveyedLinePlacing?: UnsurveyedLinePlacingProps
   zoomable?: boolean
 }) {
   const { ref: boxRef, size: boxSize } = useBoxSize<HTMLDivElement>(fill)
@@ -131,10 +140,13 @@ function SegmentMap({
     readings.shots,
     lineMarkers,
   )
-  const stubs = placedUnsurveyedLines(
+  const scale = drawingScale(positions, points)
+  const stubs = placedUnsurveyedLines(points, scale, unsurveyedLines)
+  const placing = useUnsurveyedLinePlacing(
     points,
-    drawingScale(positions, points),
-    unsurveyedLines,
+    scale,
+    unsurveyedLinePlacing,
+    zoomable,
   )
   const drag = useSegmentMapDrag(
     gestures,
@@ -142,13 +154,21 @@ function SegmentMap({
     points,
     onLineMarkerClick === undefined ? undefined : lineMarkerMoves,
   )
+  const pointerState = usePointerState({ onHover, onHoverEnd })
   const pointer = useSegmentMapPointer(
     points,
     onLineMarkerClick === undefined ? [] : drawnLineMarkers,
     { width, height },
     drag,
     { onHover, onHoverEnd, onStationClick, onShotClick, onLineMarkerClick },
+    pointerState,
   )
+  const placingPointer = usePlacingPointer(
+    placing?.pointer ?? null,
+    { width, height },
+    pointerState,
+  )
+  const cursor = placing?.cursor ?? drag?.cursor
 
   const drawing = (
     <svg
@@ -160,9 +180,9 @@ function SegmentMap({
         ? { 'aria-hidden': true }
         : { role: 'img', 'aria-label': label })}
       {...(drag && {
-        style: { cursor: drag.cursor, userSelect: 'none', touchAction: 'none' },
+        style: { cursor, userSelect: 'none', touchAction: 'none' },
       })}
-      {...pointer}
+      {...(placingPointer ?? pointer)}
     >
       {points.map(
         (point, index) =>
@@ -258,6 +278,9 @@ function SegmentMap({
           strokeWidth={2}
         />
       ))}
+      {placing?.guide && (
+        <PlacingGuideMarks guide={placing.guide} text={placing.guideText} />
+      )}
     </svg>
   )
 
@@ -279,7 +302,7 @@ function SegmentMap({
         // Shown and hidden by the hover the segment map reports, not by the tooltip's own listeners.
         <Tooltip
           title={tooltip ?? ''}
-          open={tooltip !== undefined}
+          open={tooltip !== undefined && !placing?.hidesTooltip}
           followCursor
           disableHoverListener
           disableFocusListener
@@ -292,7 +315,9 @@ function SegmentMap({
           {drawing}
         </Tooltip>
       )}
-      {controls !== null && <ViewportButtons controls={controls} />}
+      {controls !== null && (
+        <MapButtons controls={controls} placing={placing?.button} />
+      )}
     </Box>
   )
 }
