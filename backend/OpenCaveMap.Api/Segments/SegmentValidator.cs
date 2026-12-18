@@ -16,7 +16,7 @@ public sealed record ValidSegment(
     IReadOnlyList<ValidStation> Stations,
     IReadOnlyList<ValidShot> Shots);
 
-public sealed record ValidStation(int? Id, decimal Depth, string? Note, bool OpenWater, StationType Type);
+public sealed record ValidStation(int? Id, decimal Depth, string? Note, bool OpenWater, StationType StationType);
 
 public sealed record ValidShot(
     int? Id,

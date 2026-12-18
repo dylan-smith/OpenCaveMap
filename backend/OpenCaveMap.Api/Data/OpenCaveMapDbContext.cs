@@ -158,7 +158,7 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
                 .HasPrecision(11, 6);
 
             // Stored by name, as a shot's type is.
-            station.Property(item => item.Type)
+            station.Property(item => item.StationType)
                 .HasConversion<string>()
                 .HasMaxLength(10);
 

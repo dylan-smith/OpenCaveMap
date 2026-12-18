@@ -2,14 +2,14 @@
 -- end-of-line flag, so a station is never both. Existing ends of line keep their mark, and every other station is
 -- neither. The default only fills the existing rows: every station the API saves is given its type.
 ALTER TABLE [dbo].[Stations]
-    ADD [Type] NVARCHAR(10) NOT NULL
-        CONSTRAINT [DF_Stations_Type] DEFAULT N'None'
-        CONSTRAINT [CK_Stations_Type] CHECK ([Type] IN (N'None', N'EndOfLine', N'T'));
+    ADD [StationType] NVARCHAR(10) NOT NULL
+        CONSTRAINT [DF_Stations_StationType] DEFAULT N'None'
+        CONSTRAINT [CK_Stations_StationType] CHECK ([StationType] IN (N'None', N'EndOfLine', N'T'));
 GO
 
-UPDATE [dbo].[Stations] SET [Type] = N'EndOfLine' WHERE [EndOfLine] = 1;
+UPDATE [dbo].[Stations] SET [StationType] = N'EndOfLine' WHERE [EndOfLine] = 1;
 
-ALTER TABLE [dbo].[Stations] DROP CONSTRAINT [DF_Stations_Type];
+ALTER TABLE [dbo].[Stations] DROP CONSTRAINT [DF_Stations_StationType];
 
 ALTER TABLE [dbo].[Stations] DROP CONSTRAINT [DF_Stations_EndOfLine];
 

@@ -28,5 +28,5 @@ public class Station
     /// Whether the station is an end of line, where the permanent line stops, a T, where another line is tied into this
     /// one, or neither. Marked by the surveyor, never worked out from where the segment stops.
     /// </summary>
-    public StationType Type { get; set; }
+    public StationType StationType { get; set; }
 }
