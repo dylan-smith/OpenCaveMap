@@ -2,10 +2,11 @@ import type { Browser, BrowserContext, Locator, Page } from '@playwright/test'
 import { sessionStorageEntry } from '../e2e/fixtures'
 import { webUrl } from '../e2e/urls'
 import { readFileSync } from 'node:fs'
+import { narrate } from './narration'
 import { installOverlay, type Logo } from './overlay'
 
 // Uses the app as a person would, slowly enough to follow on video: the pointer glides to what it clicks, text is
-// typed a key at a time, and a caption stays up long enough to read. The tour (tour.spec.ts) is written with these
+// typed a key at a time, and a caption stays up long enough to read and to hear read aloud. The tour (tour.spec.ts) is written with these
 // and never with the page's own click and fill, which act at once and leave the pointer where it was.
 
 // The window's size in CSS pixels. Map mode needs it at least 1200 wide, and the app's text is drawn larger than on a
@@ -18,7 +19,6 @@ type Point = { x: number; y: number }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-// How long a caption of this length takes to read, for someone seeing the screen for the first time.
 // The logo the app's header draws, read from the app's own files so the cards change when it does.
 function logo(): Logo {
   const image = (name: string) =>
@@ -26,6 +26,7 @@ function logo(): Logo {
   return { cave: image('cave-wide'), wordmark: image('wordmark') }
 }
 
+// How long a caption of this length takes to read, for someone seeing the screen for the first time.
 function readingTime(text: string) {
   return Math.max(2200, 900 + text.length * 55)
 }
@@ -35,25 +36,34 @@ export class Director {
   private captionUntil = 0
   readonly page: Page
   private readonly context: BrowserContext
-  // How much of the recording's start is from before the page was there to cover.
+  // When the recording started, and how much of its start is from before the page was there to cover.
+  private readonly recordingFrom: number
   private readonly leadInSeconds: number
+  private readonly narrationDir: string
+  // What is said, and how far into the recording each line starts.
+  private readonly spoken: { file: string; atSeconds: number }[] = []
 
   private constructor(
     page: Page,
     context: BrowserContext,
-    leadInSeconds: number,
+    recordingFrom: number,
+    narrationDir: string,
   ) {
     this.page = page
     this.context = context
-    this.leadInSeconds = leadInSeconds
+    this.recordingFrom = recordingFrom
+    this.leadInSeconds = (Date.now() - recordingFrom) / 1000
+    this.narrationDir = narrationDir
   }
 
   // Opens the app at path, signed in as a test user of that name, with the recording running and the card covering the
-  // page. A new user has the sample project and nothing else.
+  // page. A new user has the sample project and nothing else. The sound files of what is said are kept in
+  // narrationDir.
   static async start(
     browser: Browser,
     userName: string,
     videoDir: string,
+    narrationDir: string,
     path = '/',
   ) {
     const context = await browser.newContext({
@@ -71,19 +81,35 @@ export class Director {
     const recordingFrom = Date.now()
     const page = await context.newPage()
     await page.goto(path)
-    return new Director(page, context, (Date.now() - recordingFrom) / 1000)
+    return new Director(page, context, recordingFrom, narrationDir)
   }
 
   async pause(ms: number) {
     await sleep(ms)
   }
 
-  // Shows the card over the page, the logo with a line of text under it, for long enough to read. The video ends on one, and hideCard takes it away.
+  // Says the text from now, when there is a voice (see narration.ts), and returns how long that takes or the text
+  // takes to read, whichever is longer.
+  private say(text: string, clip: Awaited<ReturnType<typeof narrate>>) {
+    if (!clip) {
+      return readingTime(text)
+    }
+    this.spoken.push({
+      file: clip.file,
+      atSeconds: (Date.now() - this.recordingFrom) / 1000 - this.leadInSeconds,
+    })
+    return Math.max(readingTime(text), clip.seconds * 1000 + 500)
+  }
+
+  // Shows the card over the page, the logo with a line of text under it, for long enough to read. The video ends on
+  // one, and hideCard takes it away.
   async card(line: string) {
+    const text = `OpenCaveMap. ${line}`
+    const clip = await narrate(text, this.narrationDir)
     await this.caption('')
     await this.page.evaluate((line) => window.__demo?.card(line), line)
     await sleep(600)
-    await sleep(readingTime(`OpenCaveMap ${line}`))
+    await sleep(this.say(text, clip))
   }
 
   async hideCard() {
@@ -95,12 +121,16 @@ export class Director {
   // covers the bottom of the window, so put it at the top, under the header, when the bottom is where the scene
   // happens.
   async caption(text: string, at: 'bottom' | 'top' = 'bottom') {
-    await sleep(Math.max(0, this.captionUntil - Date.now()))
+    // Asked for while the caption before it is still up, so the wait for the voice is never on screen.
+    const [clip] = await Promise.all([
+      text ? narrate(text, this.narrationDir) : undefined,
+      sleep(Math.max(0, this.captionUntil - Date.now())),
+    ])
     await this.page.evaluate(
       ([text, atTop]) => window.__demo?.caption(text, atTop),
       [text, at === 'top'] as const,
     )
-    this.captionUntil = text ? Date.now() + readingTime(text) : 0
+    this.captionUntil = text ? Date.now() + this.say(text, clip) : 0
     await sleep(text ? 700 : 300)
   }
 
@@ -201,7 +231,7 @@ export class Director {
     await sleep(300)
   }
 
-  // Ends the recording and returns the video's path, and how much of its start to cut.
+  // Ends the recording and returns the video's path, how much of its start to cut, and what is said over the rest.
   async finish() {
     await this.caption('')
     const video = this.page.video()
@@ -212,6 +242,7 @@ export class Director {
     return {
       path: await video.path(),
       leadInSeconds: this.leadInSeconds,
+      spoken: this.spoken,
     }
   }
 }

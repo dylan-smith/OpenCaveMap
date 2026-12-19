@@ -5,6 +5,7 @@ import { importFromMnemo } from '../e2e/mnemoExcerpt'
 import { Director } from './director'
 import { encode } from './encode'
 import { mnemoSurvey } from './mnemoSurvey'
+import { narrated } from './narration'
 
 // The demo video's storyboard: what the video shows, in order, and what its captions say. Each scene is a function,
 // and the test at the end plays them. How to change it and record it again is in .claude/skills/demo-video/SKILL.md.
@@ -164,6 +165,7 @@ test('records the demo video', async ({ browser }, testInfo) => {
     browser,
     'Alex Rivera',
     testInfo.outputPath('recording'),
+    join(outDir, 'narration'),
   )
 
   try {
@@ -176,14 +178,20 @@ test('records the demo video', async ({ browser }, testInfo) => {
     await markTheLine(d)
     await switchUnitSystem(d)
     await d.card('Try it out at OpenCaveMap.com')
+    await d.pause(1200)
   } catch (error) {
     // What the screen showed when a step found nothing to act on.
     await d.page.screenshot({ path: join(outDir, 'failed.png') })
     throw error
   }
 
-  const { path, leadInSeconds } = await d.finish()
-  const made = encode(path, leadInSeconds, outDir)
+  const { path, leadInSeconds, spoken } = await d.finish()
+  const made = encode(path, leadInSeconds, spoken, outDir)
   console.log(`Demo video: ${made.video}`)
+  console.log(
+    narrated
+      ? 'Narrated by Azure text to speech.'
+      : 'Silent: AZURE_SPEECH_KEY and AZURE_SPEECH_REGION are not set.',
+  )
   console.log(`Stills: ${made.frames ?? 'none: ffmpeg is not installed'}`)
 })

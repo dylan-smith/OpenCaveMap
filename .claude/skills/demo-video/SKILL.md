@@ -21,7 +21,8 @@ All of it is in `frontend/`:
 | `demo/director.ts`          | How the tour uses the app at a watchable pace: `click`, `type`, `caption`, `card`…  |
 | `demo/overlay.ts`           | What is drawn over the app: the pointer, the press ring, the caption and the card   |
 | `demo/mnemoSurvey.ts`       | The Mnemo file the tour imports, made to look like a day's survey                   |
-| `demo/encode.ts`            | Turns the recording into the MP4 and the stills                                     |
+| `demo/narration.ts`         | The voice: each caption read aloud by Azure text to speech, and how words are said  |
+| `demo/encode.ts`            | Turns the recording into the MP4, with the narration over it, and the stills        |
 | `playwright.demo.config.ts` | Runs the tour on the E2E run's two servers                                          |
 | `demo/out/`                 | The result, ignored by git: `opencavemap-demo.mp4` and `frames/`                    |
 
@@ -56,12 +57,15 @@ Write the scene list before any code, and put it in your reply to the user when 
 - **Uses data that looks like a real cave**: plausible depths, distances and azimuths, a real-sounding cave name, a
   recent survey date. The sample project is made for this, so use it for the scenes that need a full segment.
 
-Captions carry the story, since the video has no sound:
+Captions carry the story, and the narration reads each one aloud as it appears, so a caption is written to be heard
+as well as read:
 
 - One idea each, in a sentence a diver would say, at most about 110 characters.
 - Say what it does for the surveyor ("Import its recordings and skip the typing"), not what is being clicked.
 - Use the glossary's terms exactly: segment, station, shot, azimuth, segment map, unsurveyed line. Never a term it
   lists under _Avoid_.
+- No abbreviation or symbol the voice would stumble on. When it says a word wrongly, add the word and how to say it
+  to `pronunciations` in `demo/narration.ts`, and leave the caption as it should read.
 - The title and closing cards show the app's logo, as its signed-out home page does, over one line: `d.card(line)`.
 - The first caption after the title says what the app is for a newcomer, and the closing card's line tells the viewer
   to try it out at OpenCaveMap.com.
@@ -99,11 +103,19 @@ From `frontend/`, with the dependencies installed (`npm ci`, and `dotnet build` 
 `docs/agents/parallel-work.md` says:
 
 ```bash
+export AZURE_SPEECH_REGION=westus2
+export AZURE_SPEECH_KEY="$(az cognitiveservices account keys list -g OpenCaveMap -n opencavemap-speech --query key1 -o tsv)"
 E2E_API_PORT=20901 E2E_WEB_PORT=30901 npm run demo:video > <scratch>/demo-video.log 2>&1
 ```
 
+The two `AZURE_SPEECH` variables give the video its narration, from the free-tier Speech resource
+`opencavemap-speech`. Never print the key or write it to a file. Without them the video is recorded silent, and the
+log says so: tell the user, and don't deliver a silent video as the finished one unless they asked for it. Each
+line's sound is kept in `demo/out/narration/`, so only changed lines are asked for again. `DEMO_VOICE` chooses
+another of Azure's voices.
+
 It builds the frontend, starts both servers, plays the tour and stops them, in two to four minutes. Run it unpiped and
-read the end of the log. The last lines name the video and the stills.
+read the end of the log. The last lines name the video and the stills, and say whether it is narrated.
 
 - **A step failed**: the log names the line, and `demo/out/failed.png` shows the screen at that moment. Usually a
   label changed or a step ran before its data arrived. Fix the storyboard, never the app.
@@ -124,6 +136,9 @@ single stills of anything unclear, and check:
   left on it.
 - The title and closing cards are readable, and the video is the length that was asked for
   (`ffprobe -v error -show_entries format=duration -of csv=p=0 demo/out/opencavemap-demo.mp4`).
+- The narration is there and no line runs into the next. You can't hear it, so check what can be measured:
+  `ffmpeg -i demo/out/opencavemap-demo.mp4 -af silencedetect=noise=-45dB:d=0.4 -f null -` lists the silences, and
+  there should be one between every two captions. Ask the user to listen for words said wrongly.
 - The app itself looks right. A real bug the tour shows up is worth telling the user about, not working around.
 
 Fix what you find and record again. Expect two or three rounds. Stop when a sheet-by-sheet read finds nothing.
