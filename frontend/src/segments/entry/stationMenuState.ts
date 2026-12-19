@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import type { Point } from '../map/stationPositions'
 import type { EntryMode } from './entryMode'
-import { useModeChange } from './modeChange'
+import { usePopupPlace } from './popupPlace'
 import { mapTargetRow } from './rowFocus'
 import { stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
@@ -45,8 +44,7 @@ export function useStationMenu(
   mode: EntryMode,
   markStation: (row: string, change: Partial<StationMarks>) => void,
 ) {
-  const [place, setPlace] = useState<StationMenuPlace | null>(null)
-  useModeChange(mode, () => setPlace(null))
+  const { place, open, close } = usePopupPlace<StationMenuPlace>(mode)
   const menu = stationMenu(draft, place)
 
   return {
@@ -54,16 +52,16 @@ export function useStationMenu(
     stationClicked: (station: number, at: Point) => {
       const row = draft === null ? null : mapTargetRow(draft, { station })
       if (row !== null) {
-        setPlace({ row, at })
+        open({ row, at })
       }
     },
     chosen: (item: StationMarkItem) => {
       if (menu !== null) {
         markStation(menu.row, item.change)
       }
-      setPlace(null)
+      close()
     },
-    closed: () => setPlace(null),
+    closed: close,
   }
 }
 

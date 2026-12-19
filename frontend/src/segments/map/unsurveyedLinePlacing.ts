@@ -16,9 +16,22 @@ import type { SegmentMapTarget } from './pointerTarget'
 import type { ViewportButton } from './segmentViewport'
 import type { Point } from './stationPositions'
 
-// What a segment map that places unsurveyed lines is given: placed reports each one placed, and guideText words what
-// placing shows beside the pointer, in the project's unit system (see PlacingGuide).
+// What the button that places an unsurveyed line says, and anything else that starts placing as it does.
+export const addUnsurveyedLine = 'Add unsurveyed line'
+
+// Placing an unsurveyed line as the screen keeps it, so that more than the segment map's button can start it: the
+// placing under way, or null, and what sets it.
+export function usePlacingState() {
+  return useState<Placing | null>(null)
+}
+
+export type PlacingState = ReturnType<typeof usePlacingState>
+
+// What a segment map that places unsurveyed lines is given: state is the placing under way (see usePlacingState),
+// placed reports each one placed, and guideText words what placing shows beside the pointer, in the project's unit
+// system (see PlacingGuide).
 export type UnsurveyedLinePlacingProps = {
+  state: PlacingState
   placed: (line: PlacedUnsurveyedLine) => void
   guideText: (guide: PlacingGuide) => string
 }
@@ -35,19 +48,34 @@ export type PlacingPointer = {
 // The button that starts and ends placing (see placingButtonEnabled), and whether placing is under way.
 export type PlacingButton = ViewportButton & { pressed: boolean }
 
+// The button that starts placing and, pressed again, ends it, given the placing under way and where each station is
+// drawn, or would be (see stationPositions).
+export function placingButton(
+  [placing, setPlacing]: PlacingState,
+  points: Point[],
+): PlacingButton {
+  return {
+    enabled: placingButtonEnabled(placing, points),
+    pressed: placing !== null,
+    press: () => setPlacing(placingPressed),
+  }
+}
+
 // Placing an unsurveyed line on a segment map by eye, given where each station is drawn and scale, how many of the
-// drawing's units one of the readings' is (see drawingScale): its button, which starts placing and, pressed again,
-// ends it, the guide it shows, and, while it is under way, what the pointer does (see placingSteps), the drawing's
-// crosshair cursor, and that the segment map's tooltip is hidden. Escape ends it too, at either step, leaving nothing
-// placed. One press of the button places one line, through props.placed, and ends placing. Placing is offered only on
-// a segment map that is zoomable, whose buttons the button joins, and given props; otherwise this is null.
+// drawing's units one of the readings' is (see drawingScale): its button (see placingButton), the guide it shows, and,
+// while it is under way, what the pointer does (see placingSteps), the drawing's crosshair cursor, and that the segment
+// map's tooltip is hidden. Escape ends it too, at either step, leaving nothing placed. One press of the button places
+// one line, through props.placed, and ends placing. The placing under way is props.state's, so whatever else is given
+// it can start placing too. Placing is offered only on a segment map that is zoomable, whose buttons the button joins,
+// and given props; otherwise this is null.
 export function useUnsurveyedLinePlacing(
   points: Point[],
   scale: number,
   props: UnsurveyedLinePlacingProps | undefined,
   zoomable: boolean,
 ) {
-  const [placing, setPlacing] = useState<Placing | null>(null)
+  const placing = props?.state[0] ?? null
+  const setPlacing = props?.state[1]
   const active = placing !== null
 
   useEffect(() => {
@@ -58,22 +86,18 @@ export function useUnsurveyedLinePlacing(
     const cancel = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) {
         event.preventDefault()
-        setPlacing(null)
+        setPlacing?.(null)
       }
     }
     document.addEventListener('keydown', cancel, true)
     return () => document.removeEventListener('keydown', cancel, true)
-  }, [active])
+  }, [active, setPlacing])
 
-  if (props === undefined || !zoomable) {
+  if (props === undefined || setPlacing === undefined || !zoomable) {
     return null
   }
   const guide = placing && placingGuide(placing, points, scale)
-  const button: PlacingButton = {
-    enabled: placingButtonEnabled(placing, points),
-    pressed: active,
-    press: () => setPlacing(placingPressed),
-  }
+  const button = placingButton(props.state, points)
   const pointer: PlacingPointer | null = placing && {
     target: (at) =>
       placingTarget(placingGuide(placingMoved(placing, at), points, scale)),

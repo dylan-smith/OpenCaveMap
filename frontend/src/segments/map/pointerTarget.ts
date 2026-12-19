@@ -12,7 +12,7 @@ type SegmentMapTargets = {
   unsurveyedLine: string
 }
 
-export type TargetKind = keyof SegmentMapTargets
+type TargetKind = keyof SegmentMapTargets
 
 // What the pointer is over on a segment map: one of the kinds above, as an object with that one key, such as
 // { shot: 1 } or { lineMarker: 'line-marker-3' }.
@@ -20,24 +20,41 @@ export type SegmentMapTarget = {
   [K in TargetKind]: Pick<SegmentMapTargets, K>
 }[TargetKind]
 
+// What a click or tap can pick on a segment map: any target, or the drawing's empty space, { empty: true }.
+type ClickedTargets = SegmentMapTargets & { empty: true }
+
+export type ClickedTarget = {
+  [K in keyof ClickedTargets]: Pick<ClickedTargets, K>
+}[keyof ClickedTargets]
+
 // What is done with a target of each kind, given what names it.
 export type ByTarget<R> = {
   [K in TargetKind]: (value: SegmentMapTargets[K]) => R
 }
 
-// The kind of a target (see SegmentMapTarget).
-function targetKind(target: SegmentMapTarget): TargetKind {
-  return Object.keys(target)[0] as TargetKind
+// What is done with what a click picks, of each kind, the empty space included.
+type ByClickedTarget<R> = {
+  [K in keyof ClickedTargets]: (value: ClickedTargets[K]) => R
 }
 
-// What the handler for a target's kind gives for what names it.
+// The kind of a target (see SegmentMapTarget), or of what a click picks.
+function targetKind(target: ClickedTarget) {
+  return Object.keys(target)[0]
+}
+
+// What the handler for a target's kind gives for what names it, for a target or for what a click picks.
+export function byTarget<R>(target: SegmentMapTarget, handlers: ByTarget<R>): R
 export function byTarget<R>(
-  target: SegmentMapTarget,
-  handlers: ByTarget<R>,
+  target: ClickedTarget,
+  handlers: ByClickedTarget<R>,
+): R
+export function byTarget<R>(
+  target: ClickedTarget,
+  handlers: Record<string, (value: never) => R>,
 ): R {
   const kind = targetKind(target)
-  const handler = handlers[kind] as (value: string | number) => R
-  return handler((target as Record<TargetKind, string | number>)[kind])
+  const handler = handlers[kind] as (value: unknown) => R
+  return handler((target as Record<string, unknown>)[kind])
 }
 
 // A line marker, by its key, where it is drawn.
@@ -149,12 +166,16 @@ export function hovers(pointerType: string) {
 }
 
 // What a click or tap on the drawing picks, given what it is over (see pointerTarget) and whether it ends a drag of the
-// drawing. A click that ends a drag picks nothing, wherever the drag let go, and so does one on nothing.
+// drawing: what it is over, or the drawing's empty space for one over nothing (see ClickedTarget). A click that ends a
+// drag picks nothing, wherever the drag let go.
 export function clickedTarget(
   target: SegmentMapTarget | undefined,
   endsDrag: boolean,
-): SegmentMapTarget | null {
-  return endsDrag || target === undefined ? null : target
+): ClickedTarget | null {
+  if (endsDrag) {
+    return null
+  }
+  return target ?? { empty: true }
 }
 
 // Whether two targets are the same one, of the same kind, or both nothing.
@@ -168,8 +189,8 @@ export function sameTarget(
   const kind = targetKind(a)
   return (
     kind === targetKind(b) &&
-    (a as Record<TargetKind, unknown>)[kind] ===
-      (b as Record<TargetKind, unknown>)[kind]
+    (a as Record<string, unknown>)[kind] ===
+      (b as Record<string, unknown>)[kind]
   )
 }
 
