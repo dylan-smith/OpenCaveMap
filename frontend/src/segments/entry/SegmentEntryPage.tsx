@@ -66,7 +66,7 @@ function SegmentEntry({
     return (
       <>
         <MapMode
-          top={
+          titleLine={
             <>
               {backLink}
               <Typography variant="h6" component="h2" noWrap>

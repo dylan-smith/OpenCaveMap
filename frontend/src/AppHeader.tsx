@@ -7,6 +7,7 @@ import { Link } from 'react-router'
 import caveMark from './assets/cave-mark.webp'
 import caveWide from './assets/cave-wide.webp'
 import wordmark from './assets/wordmark.webp'
+import { headerPaddingY, wideLogoHeight } from './appHeaderHeight'
 import type { Session } from './auth/session'
 
 // The logo is drawn for a near-black background. index.html's theme-color matches it.
@@ -15,7 +16,8 @@ const background = '#010812'
 type AppHeaderProps = {
   session: Session | null
   onSignOut: () => void
-  // The page's width, which the band lines up with (see usePageWidth).
+  // The page's column width, which the band's contents line up with (see usePageWidth). A page laid out across the
+  // whole window (see useFullWindow) leaves them in that column.
   pageWidth: 'md' | 'lg'
 }
 
@@ -26,7 +28,12 @@ function AppHeader({ session, onSignOut, pageWidth }: AppHeaderProps) {
       {session ? (
         <Container
           maxWidth={pageWidth}
-          sx={{ display: 'flex', alignItems: 'center', gap: 1, py: 1 }}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            py: `${headerPaddingY}px`,
+          }}
         >
           <Typography component="h1" sx={{ minWidth: 0, mr: 'auto' }}>
             <Box
@@ -55,7 +62,7 @@ function AppHeader({ session, onSignOut, pageWidth }: AppHeaderProps) {
                 sx={{
                   display: { xs: 'none', sm: 'block' },
                   width: 'auto',
-                  height: 52,
+                  height: wideLogoHeight,
                 }}
               />
               <Box

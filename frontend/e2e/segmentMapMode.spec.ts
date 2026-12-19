@@ -60,7 +60,7 @@ test.describe('Map mode', () => {
     await expect(page.getByLabel('Survey date')).toBeHidden()
     // Map mode fills the window below the app header: the segment map starts directly under the header and reaches
     // the window's right and bottom edges, and the dense list's column starts at its left edge, with only its own
-    // padding before the link back and the dense list. The page doesn't scroll.
+    // padding before the link back and the dense list, which ends inside the window. The page doesn't scroll.
     const list = page.getByRole('group', { name: 'Edit readings' })
     const backLink = page.getByRole('link', { name: '← Back to project' })
     const expectFillsWindow = async () => {
@@ -70,25 +70,24 @@ test.describe('Map mode', () => {
       }))
       const headerBox = (await page.getByRole('banner').boundingBox())!
       const mapBox = (await map.boundingBox())!
+      const listBox = (await list.boundingBox())!
       expect(mapBox.y).toBeCloseTo(headerBox.y + headerBox.height, 0)
       expect(mapBox.x + mapBox.width).toBeCloseTo(width, 0)
       expect(mapBox.y + mapBox.height).toBeCloseTo(height, 0)
       expect((await backLink.boundingBox())!.x).toBeLessThanOrEqual(16)
-      expect((await list.boundingBox())!.x).toBeLessThanOrEqual(16)
+      expect(listBox.x).toBeLessThanOrEqual(16)
+      expect(listBox.y + listBox.height).toBeLessThanOrEqual(height)
       expect(
         await page.evaluate(() => document.documentElement.scrollHeight),
       ).toBeLessThanOrEqual(height)
     }
     await expectFillsWindow()
-    // The dense list ends inside the window. Nothing in it, its hidden text included, is wider than it.
-    const listBox = await list.boundingBox()
+    // Nothing in the dense list, its hidden text included, is wider than it.
     expect(
       await list.evaluate(
         (element) => element.scrollWidth - element.clientWidth,
       ),
     ).toBeLessThanOrEqual(0)
-    const windowHeight = await page.evaluate(() => window.innerHeight)
-    expect(listBox!.y + listBox!.height).toBeLessThanOrEqual(windowHeight)
     // It keeps filling the window as the window is resized.
     await page.setViewportSize({ width: 1300, height: 700 })
     await expect(expectFillsWindow).toPass()
