@@ -17,6 +17,16 @@ export function shownMode(mode: EntryMode, wide: boolean): EntryMode {
   return wide ? mode : 'edit'
 }
 
+// Whether map mode is on the screen: the mode is map mode and a segment has loaded to show in it. While loading, and
+// with nothing to show, the screen shows neither mode.
+export function mapShown(
+  mode: EntryMode,
+  loading: boolean,
+  loaded: boolean,
+): boolean {
+  return mode === 'map' && !loading && loaded
+}
+
 // The entry screen's mode. It is screen state: not in the address, and not kept between visits. "Wide" is the width at
 // which the segment map moves beside the form, so map mode is only on a screen that already has room beside it. A
 // screen narrowed while in map mode drops to edit mode, and one widened again stays in edit mode. Escape in map mode

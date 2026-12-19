@@ -9,10 +9,11 @@ import {
   replaceSegment,
   SegmentRejectedError,
 } from '../api'
+import { useFullWindow } from '../../fullWindow'
 import { trackEvent, trackException } from '../../telemetry'
 import { useLeaveWarning } from '../unsaved/leaveWarning'
 import { useEmptySpaceMenu } from './emptySpaceMenuState'
-import { useEntryMode } from './entryMode'
+import { mapShown, useEntryMode } from './entryMode'
 import { useLineMarkerPanel } from './lineMarkerPanelState'
 import { openPopupRow } from './mapPopups'
 import { placeMessages, unreadableEntries } from './messages'
@@ -122,6 +123,11 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
     }
   }, [projectId, segmentId, open])
 
+  // Map mode takes the whole window below the app header once the segment is shown in it. While loading, and with
+  // nothing to show, the screen keeps the page's column.
+  const showsMap = mapShown(mode.mode, loading, draft !== null)
+  useFullWindow(showsMap)
+
   // Changing an entry and changing it back counts as no change.
   const changed = draft !== null && comparisonText(draft) !== openedEntries
   const leaveWarning = useLeaveWarning(changed)
@@ -201,6 +207,7 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
     rowFocus,
     popups,
     mode,
+    mapShown: showsMap,
     notFound,
     loading,
     saving,

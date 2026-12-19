@@ -61,7 +61,8 @@ const highlightedEndOfLineBar = { length: 24, width: 5 }
 // as a stub of one length at every zoom beside the shot it is off (see placedUnsurveyedLines). width and height are the
 // drawing's own units, which set its shape: it fills the width it is given. With fill it fills its container's width
 // and height instead, and takes its shape from them. highlight is a station or shot to pick out, and one that isn't
-// drawn picks out nothing. Without bordered it leaves its border to the box it is in, the same width as its own.
+// drawn picks out nothing. Without bordered it draws no border, for a box it is in that has one of the same width, or
+// for a segment map edge to edge with lines of the layout's own beside it.
 // onHover and onHoverEnd report the station or shot the pointer comes over and leaves, each with a hover area wider
 // than what is drawn (see useSegmentMapPointer). A segment map that reports hover shows tooltip, while there is one,
 // beside the pointer, which it follows. The tooltip is hidden from assistive technology: it repeats what the screen
