@@ -20,6 +20,7 @@ All of it is in `frontend/`:
 | `demo/tour.spec.ts`         | The storyboard: one function for each scene, played in order by the test at the end |
 | `demo/director.ts`          | How the tour uses the app at a watchable pace: `click`, `type`, `caption`, `card`…  |
 | `demo/overlay.ts`           | What is drawn over the app: the pointer, the press ring, the caption and the card   |
+| `demo/mnemoSurvey.ts`       | The Mnemo file the tour imports, made to look like a day's survey                   |
 | `demo/encode.ts`            | Turns the recording into the MP4 and the stills                                     |
 | `playwright.demo.config.ts` | Runs the tour on the E2E run's two servers                                          |
 | `demo/out/`                 | The result, ignored by git: `opencavemap-demo.mp4` and `frames/`                    |
@@ -61,6 +62,7 @@ Captions carry the story, since the video has no sound:
 - Say what it does for the surveyor ("Import its recordings and skip the typing"), not what is being clicked.
 - Use the glossary's terms exactly: segment, station, shot, azimuth, segment map, unsurveyed line. Never a term it
   lists under _Avoid_.
+- The title and closing cards show the app's logo, as its signed-out home page does, over one line: `d.card(line)`.
 - The first caption after the title says what the app is for a newcomer, and the closing card's line sums it up.
 
 ## 3. Change the tour
@@ -83,6 +85,8 @@ surveyor does, and the test at the end calls them in order.
 - **`d.fill` is for a field that can't be typed a key at a time**, such as a date. Everything else is typed.
 - **Data too slow to make on camera goes in through the API** before the title card is hidden, with the helpers in
   `frontend/e2e/api.ts` and a request context that sends `Authorization: Bearer test:<the tour's user>`.
+- **An imported file should look like a real survey**: twenty or more shots in each recording. Change
+  `demo/mnemoSurvey.ts` for different recordings, never the backend tests' excerpt, which has a shot or two in each.
 - `d.pause` holds on a result worth a look. Give the outcome of every scene at least a second on screen.
 
 Keep `director.ts`, `overlay.ts` and `encode.ts` for how the video is made, and the storyboard for what it shows.

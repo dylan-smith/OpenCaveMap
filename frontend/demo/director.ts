@@ -1,7 +1,8 @@
 import type { Browser, BrowserContext, Locator, Page } from '@playwright/test'
 import { sessionStorageEntry } from '../e2e/fixtures'
 import { webUrl } from '../e2e/urls'
-import { installOverlay } from './overlay'
+import { readFileSync } from 'node:fs'
+import { installOverlay, type Logo } from './overlay'
 
 // Uses the app as a person would, slowly enough to follow on video: the pointer glides to what it clicks, text is
 // typed a key at a time, and a caption stays up long enough to read. The tour (tour.spec.ts) is written with these
@@ -18,6 +19,13 @@ type Point = { x: number; y: number }
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // How long a caption of this length takes to read, for someone seeing the screen for the first time.
+// The logo the app's header draws, read from the app's own files so the cards change when it does.
+function logo(): Logo {
+  const image = (name: string) =>
+    `data:image/webp;base64,${readFileSync(new URL(`../src/assets/${name}.webp`, import.meta.url)).toString('base64')}`
+  return { cave: image('cave-wide'), wordmark: image('wordmark') }
+}
+
 function readingTime(text: string) {
   return Math.max(2200, 900 + text.length * 55)
 }
@@ -59,7 +67,7 @@ export class Director {
         ],
       },
     })
-    await context.addInitScript(installOverlay)
+    await context.addInitScript(installOverlay, logo())
     const recordingFrom = Date.now()
     const page = await context.newPage()
     await page.goto(path)
@@ -70,15 +78,12 @@ export class Director {
     await sleep(ms)
   }
 
-  // Shows the card over the page, for long enough to read. The video ends on one, and hideCard takes it away.
-  async card(title: string, subtitle: string) {
+  // Shows the card over the page, the logo with a line of text under it, for long enough to read. The video ends on one, and hideCard takes it away.
+  async card(line: string) {
     await this.caption('')
-    await this.page.evaluate(
-      ([title, subtitle]) => window.__demo?.card(title, subtitle),
-      [title, subtitle],
-    )
+    await this.page.evaluate((line) => window.__demo?.card(line), line)
     await sleep(600)
-    await sleep(readingTime(`${title} ${subtitle}`))
+    await sleep(readingTime(`OpenCaveMap ${line}`))
   }
 
   async hideCard() {

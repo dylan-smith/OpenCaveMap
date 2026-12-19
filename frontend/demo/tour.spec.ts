@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { importFromMnemo } from '../e2e/mnemoExcerpt'
 import { Director } from './director'
 import { encode } from './encode'
+import { mnemoSurvey } from './mnemoSurvey'
 
 // The demo video's storyboard: what the video shows, in order, and what its captions say. Each scene is a function,
 // and the test at the end plays them. How to change it and record it again is in .claude/skills/demo-video/SKILL.md.
@@ -81,7 +82,7 @@ async function importFromSurveyDevice(d: Director) {
     'Surveyed with a Mnemo? Import its recordings and skip the typing.',
   )
   await d.hover(page.getByRole('button', { name: 'Import from Mnemo' }), 400)
-  await importFromMnemo(page)
+  await importFromMnemo(page, mnemoSurvey())
   await expect(page.getByRole('button', { name: 'Select all' })).toBeVisible()
   await d.pause(1200)
   await d.click(page.getByRole('button', { name: 'Select all' }))
@@ -166,7 +167,7 @@ test('records the demo video', async ({ browser }, testInfo) => {
   )
 
   try {
-    await d.card('OpenCaveMap', 'Survey data for underwater caves')
+    await d.card('Survey data for underwater caves')
     await d.hideCard()
     await createProject(d)
     await typeSegmentFromSlate(d)
@@ -174,7 +175,7 @@ test('records the demo video', async ({ browser }, testInfo) => {
     await openSampleSegment(d)
     await markTheLine(d)
     await switchUnitSystem(d)
-    await d.card('OpenCaveMap', 'From your slate to a segment map')
+    await d.card('From your slate to a segment map')
   } catch (error) {
     // What the screen showed when a step found nothing to act on.
     await d.page.screenshot({ path: join(outDir, 'failed.png') })
