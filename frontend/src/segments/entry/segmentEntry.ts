@@ -11,6 +11,7 @@ import {
 } from '../api'
 import { trackEvent, trackException } from '../../telemetry'
 import { useLeaveWarning } from '../unsaved/leaveWarning'
+import { useEmptySpaceMenu } from './emptySpaceMenuState'
 import { useEntryMode } from './entryMode'
 import { useLineMarkerPanel } from './lineMarkerPanelState'
 import { openPopupRow } from './mapPopups'
@@ -57,11 +58,13 @@ export function useSegmentEntry(projectId: number, segmentId: number | null) {
     editing.changeUnsurveyedLineNote,
     editing.removeUnsurveyedLine,
   )
+  const emptySpaceMenu = useEmptySpaceMenu(draft, mode.mode)
   const popups = {
     shotMenu,
     stationMenu,
     lineMarkerPanel,
     unsurveyedLinePanel,
+    emptySpaceMenu,
   }
   const rowFocus = useRowFocus(draft, openPopupRow(popups))
   // A switch of mode takes away the segment map or the rows the pointer was over, before they can report it leaving, so
