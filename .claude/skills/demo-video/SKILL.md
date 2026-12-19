@@ -85,7 +85,7 @@ surveyor does, and the test at the end calls them in order.
 - **`d.fill` is for a field that can't be typed a key at a time**, such as a date. Everything else is typed.
 - **Data too slow to make on camera goes in through the API** before the title card is hidden, with the helpers in
   `frontend/e2e/api.ts` and a request context that sends `Authorization: Bearer test:<the tour's user>`.
-- **An imported file should look like a real survey**: twenty or more shots in each recording. Change
+- **An imported file should look like a real survey**: ten to fifteen shots in each recording. Change
   `demo/mnemoSurvey.ts` for different recordings, never the backend tests' excerpt, which has a shot or two in each.
 - `d.pause` holds on a result worth a look. Give the outcome of every scene at least a second on screen.
 

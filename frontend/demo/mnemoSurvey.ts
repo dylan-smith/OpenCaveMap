@@ -1,4 +1,4 @@
-// The Mnemo file the tour imports: a day's survey of three recordings, each a line of twenty or more shots that
+// The Mnemo file the tour imports: a day's survey of three recordings, each a line of ten to fifteen shots that
 // wanders and changes depth as a cave passage does. It is made here, in the device's version 5 format (see
 // backend/OpenCaveMap.Api/Mnemo/MnemoFile.cs), because the backend tests' excerpt has a shot or two in each
 // recording, which is enough for a test and looks like nothing on video.
@@ -22,7 +22,7 @@ const lines: Line[] = [
   {
     name: 'A01',
     startsAt: { hour: 9, minute: 42 },
-    shots: 26,
+    shots: 13,
     depth: 4.2,
     heading: 65,
     shallowest: 3,
@@ -31,7 +31,7 @@ const lines: Line[] = [
   {
     name: 'A02',
     startsAt: { hour: 10, minute: 31 },
-    shots: 22,
+    shots: 10,
     depth: 14.6,
     heading: 340,
     shallowest: 9,
@@ -40,7 +40,7 @@ const lines: Line[] = [
   {
     name: 'A03',
     startsAt: { hour: 13, minute: 8 },
-    shots: 31,
+    shots: 15,
     depth: 11.3,
     heading: 150,
     shallowest: 6,
