@@ -10,7 +10,7 @@ import {
   pagePoint,
   pointerTarget,
 } from './pointerTarget'
-import type { SegmentMapTarget } from './pointerTarget'
+import type { SegmentMapTarget, StationLabelAt } from './pointerTarget'
 import type { PointerState, Resting } from './pointerState'
 import type { SegmentMapDrag } from './segmentMapDrag'
 import { shotFraction } from './shotFraction'
@@ -29,10 +29,12 @@ export type SegmentMapPointerCallbacks = {
 }
 
 // What the pointer can be over on a segment map besides its stations and shots, in the order drawn (see
-// pointerTarget): the line markers and the unsurveyed lines, each of which a drag can take.
+// pointerTarget): the line markers and the unsurveyed lines, each of which a drag can take. stationLabels are the labels
+// beside stations, each part of its station.
 export type SegmentMapItems = {
   lineMarkers: DraggableLineMarker[]
   unsurveyedLines: DraggableUnsurveyedLine[]
+  stationLabels: StationLabelAt[]
 }
 
 // Reports the line marker, unsurveyed line, station or shot the pointer is over on a segment map (see pointerTarget),
@@ -53,7 +55,7 @@ export type SegmentMapItems = {
 // them too, though it doesn't hover. With no callbacks and no drag the drawing gets no handlers.
 export function useSegmentMapPointer(
   points: Point[],
-  { lineMarkers, unsurveyedLines }: SegmentMapItems,
+  { lineMarkers, unsurveyedLines, stationLabels }: SegmentMapItems,
   drawing: { width: number; height: number },
   drag: SegmentMapDrag | null,
   {
@@ -78,7 +80,13 @@ export function useSegmentMapPointer(
     const pointer = pointerAt(resting)
     return pointer === null
       ? undefined
-      : pointerTarget(pointer, points, lineMarkers, unsurveyedLines)
+      : pointerTarget(
+          pointer,
+          points,
+          lineMarkers,
+          unsurveyedLines,
+          stationLabels,
+        )
   }
 
   function reportAt(resting: Resting) {
@@ -138,7 +146,13 @@ export function useSegmentMapPointer(
         const target = clickedTarget(
           pointer === null
             ? undefined
-            : pointerTarget(pointer, points, lineMarkers, clickableLines),
+            : pointerTarget(
+                pointer,
+                points,
+                lineMarkers,
+                clickableLines,
+                stationLabels,
+              ),
           draggedRef.current,
         )
         if (pointer === null || target === null) {

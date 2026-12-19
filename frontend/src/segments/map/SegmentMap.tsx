@@ -17,6 +17,13 @@ import { useSegmentViewport } from './segmentViewport'
 import { shotDashes } from './shotStroke'
 import { shotDrawn, stationPositions } from './stationPositions'
 import type { Point, SegmentReadings } from './stationPositions'
+import {
+  highlightedStationRadius,
+  openWaterRadius,
+  stationRadius,
+} from './stationSizes'
+import { drawingMargin, placedStationLabels } from './stationLabel'
+import { stationTypes } from '../stationTypes'
 import { drawingScale, placedUnsurveyedLines } from './unsurveyedLinePlace'
 import type { MapUnsurveyedLine } from './unsurveyedLinePlace'
 import { useUnsurveyedLinePlacing } from './unsurveyedLinePlacing'
@@ -24,21 +31,18 @@ import type { UnsurveyedLinePlacingProps } from './unsurveyedLinePlacing'
 import UnsurveyedLineStubs from './UnsurveyedLineStubs'
 import PlacingGuideMarks from './PlacingGuideMarks'
 
-const stationRadius = 5
 const shotWidth = 2
 
 // A station or a shot to highlight, by its position along the segment, counting each from 0.
 export type SegmentMapHighlight = { station: number } | { shot: number }
 
-// A highlighted station or shot is drawn larger or wider as well as in another color, so it doesn't rely on color. A
-// highlighted shot also rings the stations at its ends, so one of no length, hidden under their dots, still shows.
-const highlightedStationRadius = 9
+// A highlighted station or shot is drawn larger or wider as well as in another color, so it doesn't rely on color (see
+// stationSizes). A highlighted shot also rings the stations at its ends, so one of no length, hidden under their dots,
+// still shows.
 const highlightedShotWidth = 5
 
-// A station in open water has a light-blue disc behind its dot, larger than a highlighted dot, so it differs in size
-// and shape as well as color. It is a fixed light blue, not the highlight's color, and it doesn't change with
-// highlight. It fits the margin the drawing keeps around the stations.
-const openWaterRadius = stationRadius * 3
+// A station in open water's disc (see openWaterRadius) is a fixed light blue, not the highlight's color, and it doesn't
+// change with highlight. It fits the margin the drawing keeps around the stations (see drawingMargin).
 const openWaterColor = '#9fd4f5'
 
 // An end-of-line station is a bar across its shot in place of its dot (see endOfLineBar), longer than the dot is wide and
@@ -48,8 +52,9 @@ const highlightedEndOfLineBar = { length: 24, width: 5 }
 
 // A segment map: the segment seen from above with north up, a dot for each station that can be placed and a line for
 // each shot between them, dashed for a jump shot, fitted to the box with its unsurveyed lines (see useSegmentFit). An
-// end-of-line station is a bar across its shot in place of its dot. A station in open water has a disc behind its dot
-// or bar, under the shots and the stations. With a label it is an image of that name. Without one it is hidden from
+// end-of-line station is a bar across its shot in place of its dot, and a T station has a bold "T" beside its dot (see
+// stationLabel), which is part of the station for hover and clicks. A station in open water has a disc behind its dot or bar,
+// under the shots and the stations. With a label it is an image of that name. Without one it is hidden from
 // assistive technology, as a thumbnail beside text that already names the segment would be. lineMarkers are drawn over
 // the stations, each in its type's shape on its shot in its color (see placedLineMarkers and LineMarkerShape), and one
 // on a shot that isn't drawn isn't drawn either. unsurveyedLines are drawn over the shots and under the stations, each
@@ -131,7 +136,7 @@ function SegmentMap({
     highlight && 'station' in highlight ? highlight.station : null
   const highlightedShot =
     highlight && 'shot' in highlight ? highlight.shot : null
-  const box = { width, height, margin: openWaterRadius }
+  const box = { width, height, margin: drawingMargin }
   const positions = stationPositions(readings)
   const fit = useSegmentFit(positions, unsurveyedLines, box, zoomable)
   const { points, controls, gestures, drawingRef } = useSegmentViewport(
@@ -149,6 +154,7 @@ function SegmentMap({
     readings.shots,
     lineMarkers,
   )
+  const labels = placedStationLabels(points, readings, highlightedStation)
   const scale = drawingScale(positions, points)
   const stubs = placedUnsurveyedLines(points, scale, unsurveyedLines)
   const placing = useUnsurveyedLinePlacing(
@@ -170,6 +176,7 @@ function SegmentMap({
     {
       lineMarkers: onLineMarkerClick === undefined ? [] : drawnLineMarkers,
       unsurveyedLines: stubs,
+      stationLabels: labels,
     },
     { width, height },
     drag,
@@ -243,7 +250,7 @@ function SegmentMap({
       <UnsurveyedLineStubs lines={stubs} />
       {points.map((point, index) => {
         const highlighted = index === highlightedStation
-        if (readings.stations[index].stationType !== 'endOfLine') {
+        if (!stationTypes[readings.stations[index].stationType].bar) {
           return (
             <circle
               key={index}
@@ -276,6 +283,23 @@ function SegmentMap({
           />
         )
       })}
+      {labels.map(({ station, x, y, fontSize, text }) => (
+        <text
+          key={station}
+          data-testid="segment-map-station-label"
+          x={x}
+          y={y}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize={fontSize}
+          fontFamily="inherit"
+          fontWeight="bold"
+          fill="currentColor"
+          data-highlighted={station === highlightedStation || undefined}
+        >
+          {text}
+        </text>
+      ))}
       {drawnLineMarkers.map(({ key, type, color, x, y, rotation }) => (
         <LineMarkerShape
           key={key}

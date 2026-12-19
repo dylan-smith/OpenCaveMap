@@ -60,6 +60,7 @@ test.describe('Open water', () => {
     await expect(menu.getByRole('menuitem')).toHaveText([
       'Mark as open water',
       'Mark as end of line',
+      'Mark as T',
     ])
     // The menu fades in, and colors measured part-way through fail the contrast check.
     await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')

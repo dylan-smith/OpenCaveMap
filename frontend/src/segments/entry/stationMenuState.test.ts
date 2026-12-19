@@ -50,6 +50,7 @@ describe('stationMenu', () => {
         items: [
           { text: 'Mark as open water', change: { openWater: true } },
           { text: 'Mark as end of line', change: { stationType: 'endOfLine' } },
+          { text: 'Mark as T', change: { stationType: 't' } },
         ],
         at,
       },
@@ -64,6 +65,7 @@ describe('stationMenu', () => {
         items: [
           { text: 'Unmark as open water', change: { openWater: false } },
           { text: 'Unmark as end of line', change: { stationType: 'none' } },
+          { text: 'Mark as T', change: { stationType: 't' } },
         ],
         at,
       },
