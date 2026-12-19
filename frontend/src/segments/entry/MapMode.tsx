@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box'
+import type { ReactNode } from 'react'
 import SegmentMap from '../map/SegmentMap'
 import type { SegmentMapMoves } from '../map/mapPress'
 import type { PlacedUnsurveyedLine } from '../map/placingSteps'
@@ -17,8 +18,9 @@ import StationMenu from './StationMenu'
 import { draftUnsurveyedLines } from './unsurveyedLineDraft'
 import UnsurveyedLinePanel from './UnsurveyedLinePanel'
 
-// Map mode: the dense list in a column on the left, which scrolls on its own with the buttons under it, and the segment
-// map filling the rest of the width and about the height of the window, with the shots' line markers drawn on it.
+// Map mode: across the window below the app header, the dense list in a column on the left, under top (the link back
+// and the heading) and over the buttons, which scrolls on its own, and the segment map filling the rest, edge to edge,
+// with the shots' line markers drawn on it.
 // popups are what opens over the segment map (see MapPopups). A click or tap on a shot of the segment map opens its
 // menu at the pointer, which can add a line marker there, one on a station opens the station's menu there, which marks
 // it as in open water or an end of line, one on a line marker opens the line marker's panel there, as adding one does,
@@ -35,6 +37,7 @@ import UnsurveyedLinePanel from './UnsurveyedLinePanel'
 // dense list and the segment map are named for the switch from edit mode, which moves each from its place there (see
 // switchWithTransition).
 function MapMode({
+  top,
   draft,
   rowFocus,
   popups: {
@@ -54,6 +57,7 @@ function MapMode({
   onSave,
   onDelete,
 }: {
+  top: ReactNode
   draft: Draft
   rowFocus: RowFocus
   popups: MapPopups
@@ -71,44 +75,61 @@ function MapMode({
     <Box
       sx={{
         display: 'grid',
-        // As wide as the dense list's columns, its padding and border need (see DenseReadings).
-        gridTemplateColumns: '300px minmax(0, 1fr)',
+        // The left column as wide as it needs (see below), and the segment map the rest.
+        gridTemplateColumns: 'auto minmax(0, 1fr)',
         // One row of the grid's height, which the segment map's shape can't stretch.
         gridTemplateRows: 'minmax(0, 1fr)',
-        gap: 3,
-        // The window less what is above and below: the header (68px), the page's top padding (32px), the link back
-        // (37px) and the gap under it (16px), the section's padding (24px) and the heading with its margin (48px), then
-        // the section's padding (24px) and the page's bottom padding (32px).
-        height: 'calc(100vh - 281px)',
+        // The window less the app header above (68px).
+        height: 'calc(100vh - 68px)',
         minHeight: 400,
+        // The surface a card's would be, with no card's edge or shadow.
+        bgcolor: 'background.paper',
       }}
     >
       <Box
-        component="form"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault()
-          onSave()
-        }}
         sx={{
+          // As wide as the dense list's columns, its padding and border need (see DenseReadings), with the column's
+          // own padding and its divider outside that.
+          width: 300,
+          boxSizing: 'content-box',
           minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
-          gap: 2,
-          viewTransitionName: 'segment-readings',
+          gap: 1,
+          p: 2,
+          borderRight: 1,
+          borderColor: 'divider',
         }}
       >
-        <Box sx={{ flex: 1, minHeight: 0 }}>
-          <DenseReadings draft={draft} rowFocus={rowFocus} onEdit={onEdit} />
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>{top}</Box>
+        <Box
+          component="form"
+          noValidate
+          onSubmit={(event) => {
+            event.preventDefault()
+            onSave()
+          }}
+          sx={{
+            flex: 1,
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 2,
+            viewTransitionName: 'segment-readings',
+          }}
+        >
+          <Box sx={{ flex: 1, minHeight: 0 }}>
+            <DenseReadings draft={draft} rowFocus={rowFocus} onEdit={onEdit} />
+          </Box>
+          <SegmentButtons
+            saving={saving}
+            deleting={deleting}
+            saveError={saveError}
+            deleteError={deleteError}
+            onDelete={onDelete}
+            compact
+          />
         </Box>
-        <SegmentButtons
-          saving={saving}
-          deleting={deleting}
-          saveError={saveError}
-          deleteError={deleteError}
-          onDelete={onDelete}
-          compact
-        />
       </Box>
       <Box
         sx={{ minWidth: 0, minHeight: 0, viewTransitionName: 'segment-map' }}
@@ -119,6 +140,8 @@ function MapMode({
           unsurveyedLines={draftUnsurveyedLines(draft)}
           label={`Segment map of segment ${draft.number}`}
           fill
+          // Edge to edge, with the left column's divider as its only line.
+          bordered={false}
           highlight={rowFocus.highlight}
           onHover={rowFocus.mapHovered}
           onHoverEnd={rowFocus.hoverEnded}

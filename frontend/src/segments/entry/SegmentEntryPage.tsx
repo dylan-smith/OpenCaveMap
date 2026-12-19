@@ -29,6 +29,7 @@ function SegmentEntry({
     rowFocus,
     popups,
     mode,
+    mapShown,
     notFound,
     loading,
     saving,
@@ -53,13 +54,48 @@ function SegmentEntry({
     )
   }
 
+  const backLink = (
+    <Button component={Link} to={`/projects/${projectId}`}>
+      ← Back to project
+    </Button>
+  )
+
+  // Both modes show the same draft, so switching never saves or discards. Map mode fills the window below the app
+  // header (see useFullWindow), with the link back and the heading on one line at the top of its left column.
+  if (mapShown && draft) {
+    return (
+      <>
+        <MapMode
+          top={
+            <>
+              {backLink}
+              <Typography variant="h6" component="h2" noWrap>
+                Segment {draft.number}
+              </Typography>
+            </>
+          }
+          draft={draft}
+          rowFocus={rowFocus}
+          popups={popups}
+          moves={editing.mapMoves}
+          onUnsurveyedLinePlaced={editing.placeUnsurveyedLine}
+          saving={saving}
+          deleting={deleting}
+          saveError={saveError}
+          deleteError={deleteError}
+          onEdit={mode.edit}
+          // Map mode has no survey date field to hold a partly typed date.
+          onSave={() => void save(false)}
+          onDelete={remove && (() => void remove())}
+        />
+        <LeaveDialog {...leaveDialog} />
+      </>
+    )
+  }
+
   return (
     <Stack spacing={2}>
-      <Box>
-        <Button component={Link} to={`/projects/${projectId}`}>
-          ← Back to project
-        </Button>
-      </Box>
+      <Box>{backLink}</Box>
 
       {loadError && <Alert severity="error">{loadError}</Alert>}
 
@@ -73,47 +109,28 @@ function SegmentEntry({
             <Typography variant="h5" component="h2" sx={{ mb: 2 }}>
               Segment {draft.number}
             </Typography>
-            {/* Both modes show the same draft, so switching never saves or discards. */}
-            {mode.mode === 'map' ? (
-              <MapMode
+            <EditMode
+              draft={draft}
+              highlight={rowFocus.highlight}
+              onHover={rowFocus.mapHovered}
+              onHoverEnd={rowFocus.hoverEnded}
+              tooltip={rowFocus.mapTooltip}
+              onEnlarge={mode.enlarge}
+            >
+              <SegmentForm
                 draft={draft}
+                editing={editing}
                 rowFocus={rowFocus}
-                popups={popups}
-                moves={editing.mapMoves}
-                onUnsurveyedLinePlaced={editing.placeUnsurveyedLine}
                 saving={saving}
                 deleting={deleting}
                 saveError={saveError}
                 deleteError={deleteError}
-                onEdit={mode.edit}
-                // Map mode has no survey date field to hold a partly typed date.
-                onSave={() => void save(false)}
+                onSave={(surveyDateIncomplete) =>
+                  void save(surveyDateIncomplete)
+                }
                 onDelete={remove && (() => void remove())}
               />
-            ) : (
-              <EditMode
-                draft={draft}
-                highlight={rowFocus.highlight}
-                onHover={rowFocus.mapHovered}
-                onHoverEnd={rowFocus.hoverEnded}
-                tooltip={rowFocus.mapTooltip}
-                onEnlarge={mode.enlarge}
-              >
-                <SegmentForm
-                  draft={draft}
-                  editing={editing}
-                  rowFocus={rowFocus}
-                  saving={saving}
-                  deleting={deleting}
-                  saveError={saveError}
-                  deleteError={deleteError}
-                  onSave={(surveyDateIncomplete) =>
-                    void save(surveyDateIncomplete)
-                  }
-                  onDelete={remove && (() => void remove())}
-                />
-              </EditMode>
-            )}
+            </EditMode>
           </Paper>
         )
       )}

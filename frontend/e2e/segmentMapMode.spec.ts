@@ -49,19 +49,38 @@ test.describe('Map mode', () => {
     })
 
     // The mode a saved segment opens in is what this test checks, so it goes to the page itself, and not through
-    // openSegmentEntry, which would switch to the mode it is given.
+    // openSegmentEntry, which would switch to the mode it is given. The window is wider than the page's column, which
+    // map mode leaves.
+    await page.setViewportSize({ width: 1600, height: 900 })
     await page.goto(`/projects/${projectId}/segments/${id}`)
     const readings = page.getByRole('table', { name: 'Readings' })
     const map = page.getByRole('img', { name: 'Segment map of segment 1' })
     await expect(readings.getByRole('row')).toHaveCount(12)
     await expect(map.getByTestId('segment-map-station')).toHaveCount(6)
     await expect(page.getByLabel('Survey date')).toBeHidden()
-    // The segment map fills the width beside the dense list.
-    const mapBox = await map.boundingBox()
-    expect(mapBox?.width).toBeGreaterThan(600)
-    // Map mode fits the window: the dense list ends inside it, and the page doesn't scroll. Nothing in the list,
-    // its hidden text included, is wider than it.
+    // Map mode fills the window below the app header: the segment map starts directly under the header and reaches
+    // the window's right and bottom edges, and the dense list's column starts at its left edge, with only its own
+    // padding before the link back and the dense list. The page doesn't scroll.
     const list = page.getByRole('group', { name: 'Edit readings' })
+    const backLink = page.getByRole('link', { name: '← Back to project' })
+    const expectFillsWindow = async () => {
+      const { width, height } = await page.evaluate(() => ({
+        width: document.documentElement.clientWidth,
+        height: window.innerHeight,
+      }))
+      const headerBox = (await page.getByRole('banner').boundingBox())!
+      const mapBox = (await map.boundingBox())!
+      expect(mapBox.y).toBeCloseTo(headerBox.y + headerBox.height, 0)
+      expect(mapBox.x + mapBox.width).toBeCloseTo(width, 0)
+      expect(mapBox.y + mapBox.height).toBeCloseTo(height, 0)
+      expect((await backLink.boundingBox())!.x).toBeLessThanOrEqual(16)
+      expect((await list.boundingBox())!.x).toBeLessThanOrEqual(16)
+      expect(
+        await page.evaluate(() => document.documentElement.scrollHeight),
+      ).toBeLessThanOrEqual(height)
+    }
+    await expectFillsWindow()
+    // The dense list ends inside the window. Nothing in it, its hidden text included, is wider than it.
     const listBox = await list.boundingBox()
     expect(
       await list.evaluate(
@@ -70,9 +89,9 @@ test.describe('Map mode', () => {
     ).toBeLessThanOrEqual(0)
     const windowHeight = await page.evaluate(() => window.innerHeight)
     expect(listBox!.y + listBox!.height).toBeLessThanOrEqual(windowHeight)
-    expect(
-      await page.evaluate(() => document.documentElement.scrollHeight),
-    ).toBeLessThanOrEqual(windowHeight)
+    // It keeps filling the window as the window is resized.
+    await page.setViewportSize({ width: 1300, height: 700 })
+    await expect(expectFillsWindow).toPass()
     await expect(
       readings
         .getByRole('row', { name: /^Shot 1\.3/ })

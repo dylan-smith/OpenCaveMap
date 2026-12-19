@@ -62,7 +62,8 @@ function expectDenseLines(expected: string[][]) {
 }
 
 describe('map mode on the segment entry screen', () => {
-  it('opens a saved segment in map mode on a wide screen, with the large segment map and the dense list', async () => {
+  it('opens a saved segment in map mode on a wide screen, with the large segment map and the dense list under the heading and the link back to the project page', async () => {
+    const user = userEvent.setup()
     wideScreen()
     mockApi()
 
@@ -73,8 +74,13 @@ describe('map mode on the segment entry screen', () => {
       screen.getByRole('img', { name: 'Segment map of segment 3' }),
     ).toBeInTheDocument()
     expect(denseList()).toHaveTextContent('Click to edit')
+    // The same heading as in edit mode.
     expect(
-      screen.getByRole('link', { name: '← Back to project' }),
+      screen.getByRole('heading', { level: 2, name: 'Segment 3' }),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: '← Back to project' }))
+    expect(
+      await screen.findByRole('heading', { name: 'Crystal Cave' }),
     ).toBeInTheDocument()
   })
 
