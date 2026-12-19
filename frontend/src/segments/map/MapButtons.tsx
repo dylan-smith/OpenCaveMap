@@ -8,6 +8,7 @@ import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import type { ReactNode } from 'react'
 import type { ViewportButton, ViewportControls } from './segmentViewport'
+import { addUnsurveyedLine } from './unsurveyedLinePlacing'
 import type { PlacingButton } from './unsurveyedLinePlacing'
 
 function ViewButton({
@@ -67,7 +68,7 @@ function MapButtons({
       {placing && (
         <>
           <ViewButton
-            name="Add unsurveyed line"
+            name={addUnsurveyedLine}
             icon={<AltRoute />}
             button={placing}
             pressed={placing.pressed}
