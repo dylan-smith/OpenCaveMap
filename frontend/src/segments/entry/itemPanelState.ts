@@ -1,7 +1,6 @@
-import { useState } from 'react'
 import type { Point } from '../map/stationPositions'
 import type { EntryMode } from './entryMode'
-import { useModeChange } from './modeChange'
+import { usePopupPlace } from './popupPlace'
 import type { Draft } from './segmentDraft'
 
 // Where a panel on an item of the segment map, such as a line marker, was opened: the item's key, and the place on the
@@ -24,13 +23,12 @@ export function useMapItemPanel<
   changeItem: (key: string, change: Change) => void,
   removeItem: (key: string) => void,
 ) {
-  const [place, setPlace] = useState<PanelPlace | null>(null)
-  useModeChange(mode, () => setPlace(null))
+  const { place, open, close } = usePopupPlace<PanelPlace>(mode)
   const panel = contents(draft, place)
 
   return {
     panel,
-    opened: (key: string, at: Point) => setPlace({ key, at }),
+    opened: (key: string, at: Point) => open({ key, at }),
     changed: (change: Change) => {
       if (panel !== null) {
         changeItem(panel.key, change)
@@ -40,8 +38,8 @@ export function useMapItemPanel<
       if (panel !== null) {
         removeItem(panel.key)
       }
-      setPlace(null)
+      close()
     },
-    closed: () => setPlace(null),
+    closed: close,
   }
 }

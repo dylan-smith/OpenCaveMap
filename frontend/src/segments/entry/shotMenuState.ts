@@ -1,9 +1,8 @@
-import { useState } from 'react'
 import type { LineMarkerType, ShotType } from '../api'
 import type { Point } from '../map/stationPositions'
 import type { EntryMode } from './entryMode'
 import { lineMarkerAdditions } from './lineMarkerWording'
-import { useModeChange } from './modeChange'
+import { usePopupPlace } from './popupPlace'
 import { mapTargetRow } from './rowFocus'
 import { shotLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
@@ -52,8 +51,7 @@ export function useShotMenu(
     at: Point,
   ) => void,
 ) {
-  const [place, setPlace] = useState<MenuPlace | null>(null)
-  useModeChange(mode, () => setPlace(null))
+  const { place, open, close } = usePopupPlace<MenuPlace>(mode)
   const menu = shotMenu(draft, place)
 
   return {
@@ -61,22 +59,22 @@ export function useShotMenu(
     shotClicked: (shot: number, at: Point, fraction: number) => {
       const row = draft === null ? null : mapTargetRow(draft, { shot })
       if (row !== null) {
-        setPlace({ row, at, fraction })
+        open({ row, at, fraction })
       }
     },
     chosen: () => {
       if (menu !== null) {
         changeType(menu.row, menu.item.type)
       }
-      setPlace(null)
+      close()
     },
     lineMarkerChosen: (type: LineMarkerType) => {
       if (menu !== null) {
         addLineMarker(menu.row, type, menu.fraction, menu.at)
       }
-      setPlace(null)
+      close()
     },
-    closed: () => setPlace(null),
+    closed: close,
   }
 }
 
