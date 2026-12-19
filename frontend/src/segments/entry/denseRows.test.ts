@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ShotType } from '../api'
+import type { ShotType, StationType } from '../api'
 import {
   denseRows,
   infoText,
@@ -27,8 +27,20 @@ function draft(
     note: null,
     unitSystem,
     stations: [
-      { id: 101, depth: null, note: 'Line arrow', openWater, endOfLine: false },
-      { id: 102, depth: null, note: null, openWater: false, endOfLine: false },
+      {
+        id: 101,
+        depth: null,
+        note: 'Line arrow',
+        openWater,
+        stationType: 'none',
+      },
+      {
+        id: 102,
+        depth: null,
+        note: null,
+        openWater: false,
+        stationType: 'none',
+      },
     ],
     shots: [
       {
@@ -198,7 +210,7 @@ describe('rowMarks', () => {
   it.each<
     [
       string,
-      { type: ShotType } | { openWater: boolean; endOfLine: boolean },
+      { type: ShotType } | { openWater: boolean; stationType: StationType },
       string[],
     ]
   >([
@@ -206,16 +218,25 @@ describe('rowMarks', () => {
     ['a permanent shot', { type: 'permanent' }, []],
     [
       'a station in open water',
-      { openWater: true, endOfLine: false },
+      { openWater: true, stationType: 'none' },
       ['Open water'],
     ],
-    ['an end of line', { openWater: false, endOfLine: true }, ['End of line']],
+    [
+      'an end of line',
+      { openWater: false, stationType: 'endOfLine' },
+      ['End of line'],
+    ],
     [
       'an end of line in open water, open water first',
-      { openWater: true, endOfLine: true },
+      { openWater: true, stationType: 'endOfLine' },
       ['Open water', 'End of line'],
     ],
-    ['a station with neither mark', { openWater: false, endOfLine: false }, []],
+    ['a T, which no word marks', { openWater: false, stationType: 't' }, []],
+    [
+      'a station with neither mark',
+      { openWater: false, stationType: 'none' },
+      [],
+    ],
   ])('says %s', (_, row, expected) => {
     expect(rowMarks(row)).toEqual(expected)
   })

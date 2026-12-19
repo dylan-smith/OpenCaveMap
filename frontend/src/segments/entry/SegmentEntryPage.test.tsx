@@ -165,10 +165,10 @@ describe('segment entry screen', () => {
           depth: 3,
           note: 'Line arrow',
           openWater: false,
-          endOfLine: false,
+          stationType: 'none',
         },
-        { id: null, depth: 7, note: '', openWater: false, endOfLine: false },
-        { id: null, depth: 0, note: '', openWater: false, endOfLine: false },
+        { id: null, depth: 7, note: '', openWater: false, stationType: 'none' },
+        { id: null, depth: 0, note: '', openWater: false, stationType: 'none' },
       ],
       shots: [
         {

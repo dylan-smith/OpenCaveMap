@@ -135,9 +135,9 @@ export const StationRow = memo(function StationRow({
         menu={menu}
         buttonRef={buttonRef}
         items={[
-          ...stationMarkItems(station).map(({ text, mark, value }) => ({
+          ...stationMarkItems(station).map(({ text, change }) => ({
             text,
-            onChoose: () => handlers.markStation(key, mark, value),
+            onChoose: () => handlers.markStation(key, change),
           })),
           {
             text: 'Insert station',

@@ -43,7 +43,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
                 segment.SurveyDate,
                 segment.Stations
                     .OrderBy(station => station.Position)
-                    .Select(station => new StationInMetres(station.Depth, station.OpenWater, station.EndOfLine))
+                    .Select(station => new StationInMetres(station.Depth, station.OpenWater, station.StationType))
                     .ToList(),
                 segment.Shots
                     .OrderBy(shot => shot.Position)
@@ -89,7 +89,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
 
         static StationResponse BlankStation()
         {
-            return new StationResponse(Id: null, Depth: null, Note: null, OpenWater: false, EndOfLine: false);
+            return new StationResponse(Id: null, Depth: null, Note: null, OpenWater: false, StationType: StationType.None);
         }
     }
 
@@ -236,7 +236,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
                     LengthUnits.FromMetres(station.Depth, unitSystem),
                     station.Note,
                     station.OpenWater,
-                    station.EndOfLine))],
+                    station.StationType))],
             [.. segment.Shots
                 .OrderBy(shot => shot.Position)
                 .Select(shot => new ShotResponse(

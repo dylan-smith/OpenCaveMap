@@ -62,11 +62,11 @@ public class StationRequest
     public bool? OpenWater { get; set; }
 
     /// <summary>
-    /// Whether the station is an end of line. Required, since a save replaces the whole segment and a missing value
-    /// would clear the mark.
+    /// Whether the station is an end of line, a T, or neither. Required, since a save replaces the whole segment and a
+    /// missing value would clear the mark.
     /// </summary>
-    [Required(ErrorMessage = "End of line is required.")]
-    public bool? EndOfLine { get; set; }
+    [Required(ErrorMessage = "Station type is required.")]
+    public StationType? StationType { get; set; }
 }
 
 public class ShotRequest

@@ -24,10 +24,10 @@ export const savedSegments = [
     // The first station is in open water, and the last is an end of line.
     readings: {
       stations: [
-        { depth: 3, openWater: true, endOfLine: false },
-        { depth: 9, openWater: false, endOfLine: false },
-        { depth: 7, openWater: false, endOfLine: false },
-        { depth: 8, openWater: false, endOfLine: true },
+        { depth: 3, openWater: true, stationType: 'none' },
+        { depth: 9, openWater: false, stationType: 'none' },
+        { depth: 7, openWater: false, stationType: 'none' },
+        { depth: 8, openWater: false, stationType: 'endOfLine' },
       ],
       shots: [
         { distance: 10, azimuth: 45, type: 'permanent' },
@@ -46,8 +46,8 @@ export const savedSegments = [
     unitSystem: 'metric',
     readings: {
       stations: [
-        { depth: 0, openWater: false, endOfLine: false },
-        { depth: 5, openWater: false, endOfLine: false },
+        { depth: 0, openWater: false, stationType: 'none' },
+        { depth: 5, openWater: false, stationType: 'none' },
       ],
       shots: [{ distance: 30, azimuth: 180, type: 'permanent' }],
     },
@@ -65,8 +65,20 @@ export function blankSegment(unitSystem = 'metric') {
     note: null,
     unitSystem,
     stations: [
-      { id: null, depth: null, note: null, openWater: false, endOfLine: false },
-      { id: null, depth: null, note: null, openWater: false, endOfLine: false },
+      {
+        id: null,
+        depth: null,
+        note: null,
+        openWater: false,
+        stationType: 'none',
+      },
+      {
+        id: null,
+        depth: null,
+        note: null,
+        openWater: false,
+        stationType: 'none',
+      },
     ],
     shots: [
       {
@@ -98,16 +110,16 @@ export function savedSegment(unitSystem = 'metric') {
         depth: 3,
         note: 'Line arrow',
         openWater: false,
-        endOfLine: false,
+        stationType: 'none',
       },
       {
         id: 102,
         depth: 12.345,
         note: null,
         openWater: false,
-        endOfLine: false,
+        stationType: 'none',
       },
-      { id: 103, depth: 7, note: null, openWater: false, endOfLine: false },
+      { id: 103, depth: 7, note: null, openWater: false, stationType: 'none' },
     ],
     shots: [
       {

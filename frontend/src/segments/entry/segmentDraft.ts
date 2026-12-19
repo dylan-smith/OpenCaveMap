@@ -1,5 +1,5 @@
 import type { UnitSystem } from '../../projects/api'
-import type { Segment, SegmentRequest, ShotType } from '../api'
+import type { Segment, SegmentRequest, ShotType, StationType } from '../api'
 import type { SegmentReadings } from '../map/stationPositions'
 import { roundLength } from '../readings'
 import { lineMarkersToSend, toDraftLineMarkers } from './lineMarkerDraft'
@@ -22,7 +22,7 @@ export type DraftStation = {
   savedDepth: number | null
   note: string
   openWater: boolean
-  endOfLine: boolean
+  stationType: StationType
 }
 
 export type DraftShot = {
@@ -60,7 +60,8 @@ function nextRowKey() {
   return `row-${lastRowKey}`
 }
 
-// A new station isn't in open water or an end of line, wherever it's added, until the surveyor marks it.
+// A new station isn't in open water, and is neither an end of line nor a T, wherever it's added, until the surveyor
+// marks it.
 export function newStation(): DraftStation {
   return {
     key: nextRowKey(),
@@ -69,7 +70,7 @@ export function newStation(): DraftStation {
     savedDepth: null,
     note: '',
     openWater: false,
-    endOfLine: false,
+    stationType: 'none',
   }
 }
 
@@ -147,7 +148,7 @@ export function toDraft(
       savedDepth: station.depth,
       note: station.note ?? '',
       openWater: station.openWater,
-      endOfLine: station.endOfLine,
+      stationType: station.stationType,
     })),
     shots: segment.shots.map((shot) => ({
       key: nextRowKey(),
@@ -275,12 +276,12 @@ export function toRequest(draft: Draft): SegmentRequest {
     note: draft.note,
     unitSystem: draft.unitSystem,
     stations: draft.stations.map(
-      ({ id, depth, savedDepth, note, openWater, endOfLine }) => ({
+      ({ id, depth, savedDepth, note, openWater, stationType }) => ({
         id,
         depth: lengthToSend(depth, savedDepth, draft.unitSystem),
         note,
         openWater,
-        endOfLine,
+        stationType,
       }),
     ),
     shots: draft.shots.map(
@@ -310,10 +311,10 @@ export function toRequest(draft: Draft): SegmentRequest {
 export function draftReadings(draft: Draft): SegmentReadings {
   const { stations, shots } = toRequest(draft)
   return {
-    stations: stations.map(({ depth, openWater, endOfLine }) => ({
+    stations: stations.map(({ depth, openWater, stationType }) => ({
       depth,
       openWater,
-      endOfLine,
+      stationType,
     })),
     shots: shots.map(({ distance, azimuth, type }) => ({
       distance,

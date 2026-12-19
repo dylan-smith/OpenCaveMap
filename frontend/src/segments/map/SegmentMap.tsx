@@ -243,7 +243,7 @@ function SegmentMap({
       <UnsurveyedLineStubs lines={stubs} />
       {points.map((point, index) => {
         const highlighted = index === highlightedStation
-        if (!readings.stations[index].endOfLine) {
+        if (readings.stations[index].stationType !== 'endOfLine') {
           return (
             <circle
               key={index}

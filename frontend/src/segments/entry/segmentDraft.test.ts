@@ -23,8 +23,20 @@ function blankSegment(): Segment {
     note: null,
     unitSystem: 'metric',
     stations: [
-      { id: null, depth: null, note: null, openWater: false, endOfLine: false },
-      { id: null, depth: null, note: null, openWater: false, endOfLine: false },
+      {
+        id: null,
+        depth: null,
+        note: null,
+        openWater: false,
+        stationType: 'none',
+      },
+      {
+        id: null,
+        depth: null,
+        note: null,
+        openWater: false,
+        stationType: 'none',
+      },
     ],
     shots: [
       {
@@ -83,15 +95,27 @@ describe('toDraft and toRequest', () => {
       note: 'Silty',
       unitSystem: 'metric',
       stations: [
-        { id: 101, depth: 3, note: 'S0', openWater: false, endOfLine: false },
+        {
+          id: 101,
+          depth: 3,
+          note: 'S0',
+          openWater: false,
+          stationType: 'none',
+        },
         {
           id: 102,
           depth: 12.345,
           note: 'S1',
           openWater: true,
-          endOfLine: false,
+          stationType: 'none',
         },
-        { id: 103, depth: 7, note: 'S2', openWater: false, endOfLine: true },
+        {
+          id: 103,
+          depth: 7,
+          note: 'S2',
+          openWater: false,
+          stationType: 'endOfLine',
+        },
       ],
       shots: [
         {
@@ -222,14 +246,14 @@ describe('draftReadings', () => {
       'permanent',
     ])
     expect(
-      readings.stations.map(({ openWater, endOfLine }) => [
+      readings.stations.map(({ openWater, stationType }) => [
         openWater,
-        endOfLine,
+        stationType,
       ]),
     ).toEqual([
-      [false, false],
-      [true, false],
-      [false, true],
+      [false, 'none'],
+      [true, 'none'],
+      [false, 'endOfLine'],
     ])
   })
 })

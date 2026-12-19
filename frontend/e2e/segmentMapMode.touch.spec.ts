@@ -88,7 +88,7 @@ test.describe('Map mode by touch', () => {
         stations: Array.from({ length: 5 }, () => ({
           depth: 5,
           openWater: false,
-          endOfLine: false,
+          stationType: 'none',
         })),
         shots: Array.from({ length: 4 }, () => ({
           distance: 10,

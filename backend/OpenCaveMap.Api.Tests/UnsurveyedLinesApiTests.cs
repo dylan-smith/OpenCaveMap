@@ -73,7 +73,7 @@ public class UnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
         var url = $"/api/projects/{projectId}/segments/{segment["id"]}";
         var (first, second, moved) = (UnsurveyedLineId(segment, 0, 0), UnsurveyedLineId(segment, 0, 1), UnsurveyedLineId(segment, 1, 0));
         var body = segment.DeepClone();
-        body["stations"]!.AsArray().Add(new JsonObject { ["id"] = null, ["openWater"] = false, ["endOfLine"] = false, ["depth"] = 10, ["note"] = null });
+        body["stations"]!.AsArray().Add(new JsonObject { ["id"] = null, ["openWater"] = false, ["stationType"] = "none", ["depth"] = 10, ["note"] = null });
         body["shots"]!.AsArray().Add(new JsonObject
         {
             ["id"] = null,
@@ -140,7 +140,7 @@ public class UnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
         {
             ["surveyDate"] = "2026-11-21",
             ["unitSystem"] = "metric",
-            ["stations"] = new JsonArray([.. Enumerable.Range(0, 3).Select(_ => new JsonObject { ["openWater"] = false, ["endOfLine"] = false, ["depth"] = 10 })]),
+            ["stations"] = new JsonArray([.. Enumerable.Range(0, 3).Select(_ => new JsonObject { ["openWater"] = false, ["stationType"] = "none", ["depth"] = 10 })]),
             ["shots"] = new JsonArray([.. Enumerable.Range(0, 2).Select(index => new JsonObject
             {
                 ["distance"] = 5 + index,

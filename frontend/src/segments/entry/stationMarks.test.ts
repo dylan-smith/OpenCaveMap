@@ -1,32 +1,41 @@
 import { describe, expect, it } from 'vitest'
+import type { StationType } from '../api'
 import { toDraft } from './segmentDraft'
 import { markStation, stationMarkItems } from './stationMarks'
-import type { StationMark } from './stationMarks'
+import type { StationMarks } from './stationMarks'
 
 describe('stationMarkItems', () => {
-  it.each([
+  it.each<[string, StationMarks, ReturnType<typeof stationMarkItems>]>([
     [
       'neither mark',
-      { openWater: false, endOfLine: false },
+      { openWater: false, stationType: 'none' },
       [
-        { text: 'Mark as open water', mark: 'openWater', value: true },
-        { text: 'Mark as end of line', mark: 'endOfLine', value: true },
+        { text: 'Mark as open water', change: { openWater: true } },
+        { text: 'Mark as end of line', change: { stationType: 'endOfLine' } },
       ],
     ],
     [
       'open water',
-      { openWater: true, endOfLine: false },
+      { openWater: true, stationType: 'none' },
       [
-        { text: 'Unmark as open water', mark: 'openWater', value: false },
-        { text: 'Mark as end of line', mark: 'endOfLine', value: true },
+        { text: 'Unmark as open water', change: { openWater: false } },
+        { text: 'Mark as end of line', change: { stationType: 'endOfLine' } },
       ],
     ],
     [
       'end of line',
-      { openWater: false, endOfLine: true },
+      { openWater: false, stationType: 'endOfLine' },
       [
-        { text: 'Mark as open water', mark: 'openWater', value: true },
-        { text: 'Unmark as end of line', mark: 'endOfLine', value: false },
+        { text: 'Mark as open water', change: { openWater: true } },
+        { text: 'Unmark as end of line', change: { stationType: 'none' } },
+      ],
+    ],
+    [
+      'the type T',
+      { openWater: false, stationType: 't' },
+      [
+        { text: 'Mark as open water', change: { openWater: true } },
+        { text: 'Mark as end of line', change: { stationType: 'endOfLine' } },
       ],
     ],
   ])(
@@ -37,8 +46,8 @@ describe('stationMarkItems', () => {
   )
 })
 
-// Stations 3.0 to 3.2: 3.1 is in open water and 3.2 is an end of line. Row keys come from a counter, so the tables name
-// the stations by position.
+// Stations 3.0 to 3.3: 3.1 is in open water, 3.2 is an end of line and 3.3 is a T. Row keys come from a counter, so
+// the tables name the stations by position.
 function draft() {
   return toDraft({
     id: 12,
@@ -48,116 +57,121 @@ function draft() {
     note: null,
     unitSystem: 'metric',
     stations: [
-      { id: 101, depth: 3, note: null, openWater: false, endOfLine: false },
-      { id: 102, depth: 12, note: null, openWater: true, endOfLine: false },
-      { id: 103, depth: 7, note: null, openWater: false, endOfLine: true },
-    ],
-    shots: [
+      { id: 101, depth: 3, note: null, openWater: false, stationType: 'none' },
+      { id: 102, depth: 12, note: null, openWater: true, stationType: 'none' },
       {
-        id: 201,
-        distance: 30,
-        azimuth: 45,
-        type: 'permanent',
+        id: 103,
+        depth: 7,
         note: null,
-        unsurveyedLines: [],
-        lineMarkers: [],
+        openWater: false,
+        stationType: 'endOfLine',
       },
-      {
-        id: 202,
-        distance: 8,
-        azimuth: 90,
-        type: 'permanent',
-        note: null,
-        unsurveyedLines: [],
-        lineMarkers: [],
-      },
+      { id: 104, depth: 9, note: null, openWater: false, stationType: 't' },
     ],
+    shots: [201, 202, 203].map((id) => ({
+      id,
+      distance: 8,
+      azimuth: 90,
+      type: 'permanent' as const,
+      note: null,
+      unsurveyedLines: [],
+      lineMarkers: [],
+    })),
   })
 }
 
-// Each station's marks, as [open water, end of line].
+// Each station's marks, as [open water, station type].
 function marks(changed: ReturnType<typeof draft>) {
-  return changed.stations.map(({ openWater, endOfLine }) => [
+  return changed.stations.map(({ openWater, stationType }) => [
     openWater,
-    endOfLine,
+    stationType,
   ])
 }
 
 describe('markStation', () => {
-  it.each<[string, number, StationMark, boolean, boolean[][]]>([
+  it.each<[string, number, Partial<StationMarks>, [boolean, StationType][]]>([
     [
       'marks station 3.0 as in open water',
       0,
-      'openWater',
-      true,
+      { openWater: true },
       [
-        [true, false],
-        [true, false],
-        [false, true],
+        [true, 'none'],
+        [true, 'none'],
+        [false, 'endOfLine'],
+        [false, 't'],
       ],
     ],
     [
       'marks end of line station 3.2 as in open water, keeping its end of line',
       2,
-      'openWater',
-      true,
+      { openWater: true },
       [
-        [false, false],
-        [true, false],
-        [true, true],
+        [false, 'none'],
+        [true, 'none'],
+        [true, 'endOfLine'],
+        [false, 't'],
       ],
     ],
     [
       'unmarks station 3.1 as in open water',
       1,
-      'openWater',
-      false,
+      { openWater: false },
       [
-        [false, false],
-        [false, false],
-        [false, true],
+        [false, 'none'],
+        [false, 'none'],
+        [false, 'endOfLine'],
+        [false, 't'],
       ],
     ],
     [
       'marks open water station 3.1 as an end of line, keeping its open water',
       1,
-      'endOfLine',
-      true,
+      { stationType: 'endOfLine' },
       [
-        [false, false],
-        [true, true],
-        [false, true],
+        [false, 'none'],
+        [true, 'endOfLine'],
+        [false, 'endOfLine'],
+        [false, 't'],
+      ],
+    ],
+    [
+      'marks T station 3.3 as an end of line, in place of the T',
+      3,
+      { stationType: 'endOfLine' },
+      [
+        [false, 'none'],
+        [true, 'none'],
+        [false, 'endOfLine'],
+        [false, 'endOfLine'],
       ],
     ],
     [
       'unmarks station 3.2 as an end of line',
       2,
-      'endOfLine',
-      false,
+      { stationType: 'none' },
       [
-        [false, false],
-        [true, false],
-        [false, false],
+        [false, 'none'],
+        [true, 'none'],
+        [false, 'none'],
+        [false, 't'],
       ],
     ],
-  ])('%s, and no other station', (_, index, mark, value, expected) => {
+  ])('%s, and no other station', (_, index, change, expected) => {
     const opened = draft()
 
     expect(
-      marks(markStation(opened, opened.stations[index].key, mark, value)),
+      marks(markStation(opened, opened.stations[index].key, change)),
     ).toEqual(expected)
   })
 
-  it.each<[string, number, StationMark, boolean]>([
-    ['station 3.1, already in open water', 1, 'openWater', true],
-    ['station 3.2, already not in open water', 2, 'openWater', false],
-    ['station 3.2, already an end of line', 2, 'endOfLine', true],
-    ['station 3.0, already not an end of line', 0, 'endOfLine', false],
-  ])('leaves the draft as it was for %s', (_, index, mark, value) => {
+  it.each<[string, number, Partial<StationMarks>]>([
+    ['station 3.1, already in open water', 1, { openWater: true }],
+    ['station 3.2, already not in open water', 2, { openWater: false }],
+    ['station 3.2, already an end of line', 2, { stationType: 'endOfLine' }],
+    ['station 3.0, already neither type', 0, { stationType: 'none' }],
+  ])('leaves the draft as it was for %s', (_, index, change) => {
     const opened = draft()
 
-    expect(markStation(opened, opened.stations[index].key, mark, value)).toBe(
-      opened,
-    )
+    expect(markStation(opened, opened.stations[index].key, change)).toBe(opened)
   })
 })

@@ -150,15 +150,15 @@ describe('reopening a saved segment', () => {
       note: 'Silty',
       unitSystem: 'metric',
       stations: [
-        { id: 101, depth: 3, note: '', openWater: false, endOfLine: false },
+        { id: 101, depth: 3, note: '', openWater: false, stationType: 'none' },
         {
           id: 102,
           depth: 12.345,
           note: '',
           openWater: false,
-          endOfLine: false,
+          stationType: 'none',
         },
-        { id: 103, depth: 7, note: '', openWater: false, endOfLine: false },
+        { id: 103, depth: 7, note: '', openWater: false, stationType: 'none' },
       ],
       shots: [
         {
@@ -215,7 +215,7 @@ describe('reopening a saved segment', () => {
       depth: 9,
       note: '',
       openWater: false,
-      endOfLine: false,
+      stationType: 'none',
     })
     expect(replaced?.shots.at(-1)).toEqual({
       id: null,

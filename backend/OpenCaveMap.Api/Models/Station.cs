@@ -25,8 +25,8 @@ public class Station
     public bool OpenWater { get; set; }
 
     /// <summary>
-    /// Whether the station is an end of line, where the permanent line stops. Marked by the surveyor, never worked
-    /// out from where the segment stops.
+    /// Whether the station is an end of line, where the permanent line stops, a T, where another line is tied into this
+    /// one, or neither. Marked by the surveyor, never worked out from where the segment stops.
     /// </summary>
-    public bool EndOfLine { get; set; }
+    public StationType StationType { get; set; }
 }

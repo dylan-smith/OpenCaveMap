@@ -11,8 +11,8 @@ public record SegmentReadings(IReadOnlyList<StationReadings> Stations, IReadOnly
 
 /// <param name="Depth">In the unit system of the response that carries the readings.</param>
 /// <param name="OpenWater">Whether the station is in open water, which a segment map draws with a disc behind it.</param>
-/// <param name="EndOfLine">Whether the station is an end of line, where the permanent line stops.</param>
-public record StationReadings(decimal Depth, bool OpenWater, bool EndOfLine);
+/// <param name="StationType">Whether the station is an end of line, a T, or neither.</param>
+public record StationReadings(decimal Depth, bool OpenWater, StationType StationType);
 
 /// <param name="Distance">In the unit system of the response that carries the readings.</param>
 /// <param name="Azimuth">In degrees.</param>

@@ -5,7 +5,7 @@ import { mapTargetRow } from './rowFocus'
 import { stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 import { stationMarkItems } from './stationMarks'
-import type { StationMark, StationMarkItem } from './stationMarks'
+import type { StationMarkItem, StationMarks } from './stationMarks'
 
 // Where a station's menu was opened: the row of the station clicked on the segment map, and the pointer's place on the
 // page.
@@ -36,13 +36,13 @@ export function stationMenu(
 export type StationMenuContents = NonNullable<ReturnType<typeof stationMenu>>
 
 // The menu map mode opens on a station clicked or tapped on the segment map. stationClicked opens it on the station, by
-// its position along the segment, where the pointer was. chosen sets the mark an item changes on the menu's station to
-// the item's value, through markStation (see updateStationMark), and closes the menu. closed closes it with no change.
+// its position along the segment, where the pointer was. chosen makes the item's change to the menu's station,
+// through markStation (see updateStationMark), and closes the menu. closed closes it with no change.
 // The menu is map mode's, so any change of mode closes it (see useModeChange).
 export function useStationMenu(
   draft: Draft | null,
   mode: EntryMode,
-  markStation: (row: string, mark: StationMark, value: boolean) => void,
+  markStation: (row: string, change: Partial<StationMarks>) => void,
 ) {
   const { place, open, close } = usePopupPlace<StationMenuPlace>(mode)
   const menu = stationMenu(draft, place)
@@ -57,7 +57,7 @@ export function useStationMenu(
     },
     chosen: (item: StationMarkItem) => {
       if (menu !== null) {
-        markStation(menu.row, item.mark, item.value)
+        markStation(menu.row, item.change)
       }
       close()
     },

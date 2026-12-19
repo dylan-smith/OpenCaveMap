@@ -3,7 +3,7 @@ import type { KeyboardEvent, PointerEvent } from 'react'
 import type { RowFocus } from './rowFocus'
 import type { DraftShot, DraftStation } from './segmentDraft'
 import type { SegmentEditing } from './segmentEditing'
-import type { StationMark } from './stationMarks'
+import type { StationMarks } from './stationMarks'
 
 // What the station and shot rows call, each function given the row's key. The object is the same on every render, so
 // a row whose own entries haven't changed doesn't render again when another row's do: on a segment of a hundred
@@ -20,8 +20,8 @@ export function useRowHandlers(editing: SegmentEditing, rowFocus: RowFocus) {
       latest.current.editing.updateStation(key, changes),
     changeShot: (key: string, changes: Partial<DraftShot>) =>
       latest.current.editing.updateShot(key, changes),
-    markStation: (key: string, mark: StationMark, value: boolean) =>
-      latest.current.editing.updateStationMark(key, mark, value),
+    markStation: (key: string, change: Partial<StationMarks>) =>
+      latest.current.editing.updateStationMark(key, change),
     confirmShot: (key: string) =>
       latest.current.editing.updateShot(key, { review: false }),
     askToInsertAfter: (key: string) =>

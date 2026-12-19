@@ -102,62 +102,62 @@ describe('inserting and removing stations', () => {
     expect(changed.shots.map((shot) => shot.type)).toEqual(types)
   })
 
-  // Saved station 3.1 is in open water and 3.2 is an end of line, each mark given here as [open water, end of line]. A
-  // new station is neither, wherever it goes, and a station removed takes its marks with it.
+  // Saved station 3.1 is in open water and 3.2 is an end of line, each station's marks given here as [open water,
+  // station type]. A new station is neither, wherever it goes, and a station removed takes its marks with it.
   it.each([
     [
       'inserting after station 0',
       (draft: Draft) => insertStationAfter(draft, 0, newStation(), newShot()),
       [
-        [false, false],
-        [false, false],
-        [true, false],
-        [false, true],
+        [false, 'none'],
+        [false, 'none'],
+        [true, 'none'],
+        [false, 'endOfLine'],
       ],
     ],
     [
       'inserting after station 1',
       (draft: Draft) => insertStationAfter(draft, 1, newStation(), newShot()),
       [
-        [false, false],
-        [true, false],
-        [false, false],
-        [false, true],
+        [false, 'none'],
+        [true, 'none'],
+        [false, 'none'],
+        [false, 'endOfLine'],
       ],
     ],
     [
       'appending',
       (draft: Draft) => appendShotAndStation(draft, newStation(), newShot()),
       [
-        [false, false],
-        [true, false],
-        [false, true],
-        [false, false],
+        [false, 'none'],
+        [true, 'none'],
+        [false, 'endOfLine'],
+        [false, 'none'],
       ],
     ],
     [
       'removing station 1',
       (draft: Draft) => removeStationAt(draft, 1),
       [
-        [false, false],
-        [false, true],
+        [false, 'none'],
+        [false, 'endOfLine'],
       ],
     ],
     [
       'removing station 2',
       (draft: Draft) => removeStationAt(draft, 2),
       [
-        [false, false],
-        [true, false],
+        [false, 'none'],
+        [true, 'none'],
       ],
     ],
   ])('gives the stations these marks after %s', (_, change, marks) => {
     const changed = change(toDraft(draftSegment()))
 
     expect(
-      changed.stations.map(({ openWater, endOfLine }) => [
+      changed.stations.map(({ openWater, stationType }) => [
         openWater,
-        endOfLine,
+        stationType,
       ]),
     ).toEqual(marks)
   })

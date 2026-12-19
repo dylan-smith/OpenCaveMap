@@ -1,47 +1,52 @@
+import type { StationType } from '../api'
 import { changeStation } from './segmentDraft'
-import type { Draft } from './segmentDraft'
+import type { Draft, DraftStation } from './segmentDraft'
 
-// What the surveyor marks on a station, each a yes or no of its own: whether it is in open water, and whether it is an
-// end of line. Each is set by its item in a station's menu (see stationMarkItems).
-export type StationMark = 'openWater' | 'endOfLine'
+// What the surveyor marks on a station: whether it is in open water, and its station type, which open water is
+// independent of. Each is set by an item in a station's menu (see stationMarkItems).
+export type StationMarks = Pick<DraftStation, 'openWater' | 'stationType'>
 
-// An item of a station's menu that marks the station, or unmarks it: its wording, the mark it changes and the value
-// choosing it sets.
+// An item of a station's menu that marks the station, or unmarks it: its wording and the change choosing it makes.
 export type StationMarkItem = {
   text: string
-  mark: StationMark
-  value: boolean
+  change: Partial<StationMarks>
 }
 
-// What each mark is called in its item's wording, in the order the items are listed: open water first.
-const markNames: [StationMark, string][] = [
-  ['openWater', 'open water'],
-  ['endOfLine', 'end of line'],
-]
-
-// The items a station's menu holds for its marks, in edit mode's row menu and map mode's station menu alike: for each
-// mark, "Mark as …" on a station without it and "Unmark as …" on one with it.
-export function stationMarkItems(
-  station: Record<StationMark, boolean>,
-): StationMarkItem[] {
-  return markNames.map(([mark, name]) =>
-    station[mark]
-      ? { text: `Unmark as ${name}`, mark, value: false }
-      : { text: `Mark as ${name}`, mark, value: true },
-  )
+// The items a station's menu holds for its marks, in edit mode's row menu and map mode's station menu alike: open water
+// first, then end of line, each "Mark as …" on a station without the mark and "Unmark as …" on one with it.
+export function stationMarkItems(station: StationMarks): StationMarkItem[] {
+  return [
+    station.openWater
+      ? { text: 'Unmark as open water', change: { openWater: false } }
+      : { text: 'Mark as open water', change: { openWater: true } },
+    stationTypeItem(station, 'endOfLine', 'end of line'),
+  ]
 }
 
-// Marks a station, or unmarks it. The value the station has already leaves the draft as it was, the same object, so
-// setting it is no change.
+// "Mark as …" sets the station to the type, in place of any other, and "Unmark as …" sets it to none.
+function stationTypeItem(
+  station: StationMarks,
+  type: Exclude<StationType, 'none'>,
+  name: string,
+): StationMarkItem {
+  return station.stationType === type
+    ? { text: `Unmark as ${name}`, change: { stationType: 'none' } }
+    : { text: `Mark as ${name}`, change: { stationType: type } }
+}
+
+// Marks a station, or unmarks it. A change to the values the station has already leaves the draft as it was, the same
+// object, so making it is no change.
 export function markStation(
   draft: Draft,
   key: string,
-  mark: StationMark,
-  value: boolean,
+  change: Partial<StationMarks>,
 ): Draft {
+  const changed = Object.keys(change) as (keyof StationMarks)[]
   return draft.stations.some(
-    (station) => station.key === key && station[mark] !== value,
+    (station) =>
+      station.key === key &&
+      changed.some((mark) => station[mark] !== change[mark]),
   )
-    ? changeStation(draft, key, { [mark]: value })
+    ? changeStation(draft, key, change)
     : draft
 }

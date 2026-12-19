@@ -189,7 +189,7 @@ describe('segment map on the segment entry screen', () => {
         ...segment,
         stations: segment.stations.map((station, index) => ({
           ...station,
-          endOfLine: index === 2,
+          stationType: index === 2 ? 'endOfLine' : 'none',
         })),
       },
     })

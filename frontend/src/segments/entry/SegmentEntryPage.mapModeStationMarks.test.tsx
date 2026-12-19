@@ -164,9 +164,9 @@ describe('marking a station from its menu on the segment map in map mode', () =>
     await user.click(screen.getByRole('button', { name: 'Save segment' }))
     expect(replaced).toMatchObject({
       stations: [
-        { id: 101, openWater: false, endOfLine: false },
-        { id: 102, openWater: true, endOfLine: true },
-        { id: 103, openWater: false, endOfLine: false },
+        { id: 101, openWater: false, stationType: 'none' },
+        { id: 102, openWater: true, stationType: 'endOfLine' },
+        { id: 103, openWater: false, stationType: 'none' },
       ],
     })
   })
