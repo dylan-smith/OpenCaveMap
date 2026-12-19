@@ -63,7 +63,8 @@ Captions carry the story, since the video has no sound:
 - Use the glossary's terms exactly: segment, station, shot, azimuth, segment map, unsurveyed line. Never a term it
   lists under _Avoid_.
 - The title and closing cards show the app's logo, as its signed-out home page does, over one line: `d.card(line)`.
-- The first caption after the title says what the app is for a newcomer, and the closing card's line sums it up.
+- The first caption after the title says what the app is for a newcomer, and the closing card's line tells the viewer
+  to try it out at OpenCaveMap.com.
 
 ## 3. Change the tour
 

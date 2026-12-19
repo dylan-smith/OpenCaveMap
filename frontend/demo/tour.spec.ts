@@ -175,7 +175,7 @@ test('records the demo video', async ({ browser }, testInfo) => {
     await openSampleSegment(d)
     await markTheLine(d)
     await switchUnitSystem(d)
-    await d.card('From your slate to a segment map')
+    await d.card('Try it out at OpenCaveMap.com')
   } catch (error) {
     // What the screen showed when a step found nothing to act on.
     await d.page.screenshot({ path: join(outDir, 'failed.png') })
