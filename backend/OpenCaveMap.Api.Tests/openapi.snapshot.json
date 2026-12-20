@@ -177,6 +177,179 @@
         ],
         "type": "object"
       },
+      "ProjectMapGroup": {
+        "properties": {
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectMapSegment"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "segments"
+        ],
+        "type": "object"
+      },
+      "ProjectMapResponse": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectMapGroup"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "groups"
+        ],
+        "type": "object"
+      },
+      "ProjectMapSegment": {
+        "properties": {
+          "id": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "number": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "shots": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectMapShot"
+            },
+            "type": "array"
+          },
+          "stations": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectMapStation"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "name",
+          "stations",
+          "shots"
+        ],
+        "type": "object"
+      },
+      "ProjectMapShot": {
+        "properties": {
+          "azimuth": {
+            "format": "double",
+            "type": "number"
+          },
+          "distance": {
+            "format": "double",
+            "type": "number"
+          },
+          "id": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "lineMarkers": {
+            "items": {
+              "$ref": "#/components/schemas/LineMarkerResponse"
+            },
+            "type": "array"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ShotType"
+          },
+          "unsurveyedLines": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectMapUnsurveyedLine"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "distance",
+          "azimuth",
+          "type",
+          "lineMarkers",
+          "unsurveyedLines"
+        ],
+        "type": "object"
+      },
+      "ProjectMapStation": {
+        "properties": {
+          "depth": {
+            "format": "double",
+            "type": "number"
+          },
+          "east": {
+            "format": "double",
+            "type": "number"
+          },
+          "id": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "north": {
+            "format": "double",
+            "type": "number"
+          },
+          "openWater": {
+            "type": "boolean"
+          },
+          "stationType": {
+            "$ref": "#/components/schemas/StationType"
+          }
+        },
+        "required": [
+          "id",
+          "depth",
+          "openWater",
+          "stationType",
+          "east",
+          "north"
+        ],
+        "type": "object"
+      },
+      "ProjectMapUnsurveyedLine": {
+        "properties": {
+          "direction": {
+            "format": "double",
+            "type": "number"
+          },
+          "id": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "offsetDirection": {
+            "format": "double",
+            "type": "number"
+          },
+          "offsetDistance": {
+            "format": "double",
+            "type": "number"
+          },
+          "position": {
+            "format": "double",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "offsetDistance",
+          "offsetDirection",
+          "direction"
+        ],
+        "type": "object"
+      },
       "ProjectRequest": {
         "properties": {
           "name": {
@@ -1071,6 +1244,46 @@
         ]
       }
     },
+    "/api/projects/{projectId}/map": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMapResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMapResponse"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMapResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "ProjectMap"
+        ]
+      }
+    },
     "/api/projects/{projectId}/segments": {
       "get": {
         "parameters": [
@@ -1528,6 +1741,9 @@
     },
     {
       "name": "Mnemo"
+    },
+    {
+      "name": "ProjectMap"
     },
     {
       "name": "Projects"

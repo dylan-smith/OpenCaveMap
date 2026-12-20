@@ -1,4 +1,5 @@
 import type { ReactNode, SubmitEvent } from 'react'
+import MapIcon from '@mui/icons-material/Map'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -70,13 +71,32 @@ function ProjectDetail({
       ) : (
         project && (
           <Paper component="section" elevation={2} sx={{ p: 3 }}>
-            <Typography
-              variant="h5"
-              component="h2"
-              sx={{ mb: 2, overflowWrap: 'anywhere' }}
+            <Box
+              sx={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                justifyContent: 'space-between',
+                gap: 2,
+                mb: 2,
+              }}
             >
-              {project.name}
-            </Typography>
+              <Typography
+                variant="h5"
+                component="h2"
+                sx={{ overflowWrap: 'anywhere' }}
+              >
+                {project.name}
+              </Typography>
+              <Button
+                component={Link}
+                to={`/projects/${id}/map`}
+                variant="outlined"
+                startIcon={<MapIcon />}
+                sx={{ flexShrink: 0 }}
+              >
+                Map
+              </Button>
+            </Box>
             <Box
               component="form"
               onSubmit={handleSubmit}

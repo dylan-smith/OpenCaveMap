@@ -53,6 +53,10 @@ describe('project page', () => {
     expect(
       screen.getByRole('link', { name: '← Back to projects' }),
     ).toHaveAttribute('href', '/')
+    expect(screen.getByRole('link', { name: 'Map' })).toHaveAttribute(
+      'href',
+      '/projects/7/map',
+    )
   })
 
   it("shows the not found page when the project doesn't exist", async () => {

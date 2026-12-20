@@ -1,6 +1,7 @@
 import type { RouteObject } from 'react-router'
 import App from './App'
 import { ErrorFallback } from './ErrorBoundary'
+import ProjectMapPage from './projectMap/ProjectMapPage'
 import ProjectDetailPage from './projects/ProjectDetailPage'
 import ProjectsPage from './projects/ProjectsPage'
 import ProjectSegments from './segments/list/ProjectSegments'
@@ -35,6 +36,7 @@ export const routes = [
           </ProjectDetailPage>
         ),
       },
+      { path: 'projects/:id/map', element: <ProjectMapPage /> },
       {
         path: 'projects/:id/segments/new',
         element: <SegmentEntryPage />,
