@@ -8,6 +8,7 @@ import type {
 } from '../api'
 import type { SegmentReadings } from '../map/stationPositions'
 import { roundLength } from '../readings'
+import { stationLabelAt, stationNumberAt } from '../stationLabel'
 import { lineMarkersToSend, toDraftLineMarkers } from './lineMarkerDraft'
 import type { DraftLineMarker } from './lineMarkerDraft'
 import { localDate } from './localDate'
@@ -347,7 +348,7 @@ export function rowField(rowKey: string, field: string) {
 // A label is the word Station or Shot and the row's number: the segment's number and the row's position, joined by a
 // dot. Stations count from 0 and shots from 1.
 export function stationNumber(draft: Draft, index: number) {
-  return `${draft.number}.${index}`
+  return stationNumberAt(draft.number, index)
 }
 
 export function shotNumber(draft: Draft, index: number) {
@@ -355,7 +356,7 @@ export function shotNumber(draft: Draft, index: number) {
 }
 
 export function stationLabel(draft: Draft, index: number) {
-  return `Station ${stationNumber(draft, index)}`
+  return stationLabelAt(draft.number, index)
 }
 
 export function shotLabel(draft: Draft, index: number) {

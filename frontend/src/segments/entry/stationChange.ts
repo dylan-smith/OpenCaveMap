@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { stationLabelAt } from '../stationLabel'
 import { shotLabel, stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
@@ -71,7 +72,7 @@ function removedWithShot(draft: Draft, index: number) {
 function connectionsRemoved(draft: Draft, index: number) {
   return draft.stations[index].connections.map(
     ({ segmentNumber, position }) =>
-      `The connection to Station ${segmentNumber}.${position} will be removed.`,
+      `The connection to ${stationLabelAt(segmentNumber, position)} will be removed.`,
   )
 }
 

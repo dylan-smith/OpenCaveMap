@@ -126,7 +126,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
 
         // A new segment starts unconnected.
         return CreatedAtAction(
-            nameof(GetById), new { projectId, segmentId = segment.Id }, ToResponse(segment, project.UnitSystem, connections: null));
+            nameof(GetById), new { projectId, segmentId = segment.Id }, ToResponse(segment, project.UnitSystem, NoConnections));
     }
 
     /// <summary>
@@ -227,17 +227,21 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
         return segment is null ? null : (segment, unitSystem);
     }
 
+    // No station's connections, for a segment that has none yet.
+    private static readonly ILookup<int, StationConnectionResponse> NoConnections =
+        Array.Empty<StationConnectionResponse>().ToLookup(connection => connection.StationId);
+
     // The segment's stations' connections, keyed by station.
     private Task<ILookup<int, StationConnectionResponse>> ConnectionsOfAsync(Segment segment)
     {
-        return StationConnections.OfStationsAsync(
+        return ConnectedStations.OfStationsAsync(
             dbContext, segment.ProjectId, [.. segment.Stations.Select(station => station.Id)]);
     }
 
     // Depths and distances, and unsurveyed lines' offset distances, are converted to the project's unit system. Each
-    // station has its connections from the lookup, or none when there is no lookup.
+    // station has its connections from the lookup.
     private static SegmentResponse ToResponse(
-        Segment segment, UnitSystem unitSystem, ILookup<int, StationConnectionResponse>? connections)
+        Segment segment, UnitSystem unitSystem, ILookup<int, StationConnectionResponse> connections)
     {
         return new SegmentResponse(
             segment.Id,
@@ -254,7 +258,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
                     station.Note,
                     station.OpenWater,
                     station.StationType,
-                    connections is null ? [] : [.. connections[station.Id]]))],
+                    [.. connections[station.Id]]))],
             [.. segment.Shots
                 .OrderBy(shot => shot.Position)
                 .Select(shot => new ShotResponse(
