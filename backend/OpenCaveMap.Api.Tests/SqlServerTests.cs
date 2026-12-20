@@ -109,9 +109,10 @@ public class SqlServerTests(SqlServerFixture sql)
         Assert.Equal([false, true, false], recordings.Select(recording => (bool)recording!["alreadyImported"]!));
     }
 
-    // The new user and their sample project are inserted in one save, which the real schema's keys and constraints
-    // must allow: if any row were refused, the user's first request would fail. What the sample holds is the API
-    // tests' to check.
+    // The new user and their sample project are inserted in one transaction, through the retrying execution strategy,
+    // in two saves: the rows, then the sample's connections, which the real schema's keys and check constraint must
+    // allow. This is the one test that runs them on a real database: if any row were refused, the user's first request
+    // would fail. What the sample holds is the API tests' to check.
     [Fact]
     public async Task ANewUser_IsGivenTheSampleProject()
     {
