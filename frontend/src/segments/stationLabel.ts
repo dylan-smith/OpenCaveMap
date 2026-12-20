@@ -8,8 +8,8 @@ export function stationLabelAt(segmentNumber: number, position: number) {
   return stationLabelOf(stationNumberAt(segmentNumber, position))
 }
 
-// The label of a station given its number, or of several stations at one point given their numbers together, such as
-// "Station 1.4 / 2.0".
-export function stationLabelOf(number: string) {
-  return `Station ${number}`
+// The label of a station, or of several stations at one point, given their numbers as one text: the word Station and
+// that text.
+export function stationLabelOf(stationNumbers: string) {
+  return `Station ${stationNumbers}`
 }
