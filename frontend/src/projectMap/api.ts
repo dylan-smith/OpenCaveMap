@@ -103,3 +103,19 @@ export async function createConnection(
 }
 
 export const connectFailedMessage = 'Unable to connect the stations.'
+
+// Removes one connection of the project. A 404 means the connection is already gone, which is what the caller wanted.
+export async function deleteConnection(
+  projectId: number,
+  connectionId: number,
+) {
+  const response = await apiFetch(
+    `${apiBaseUrl}/api/projects/${projectId}/connections/${connectionId}`,
+    { method: 'DELETE' },
+  )
+  if (!response.ok && response.status !== 404) {
+    throw new Error(removeConnectionFailedMessage)
+  }
+}
+
+export const removeConnectionFailedMessage = 'Unable to remove the connection.'
