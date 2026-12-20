@@ -22,7 +22,7 @@ public static class ProjectMapMapping
 
         return new ProjectMapResponse(
             [.. groups.Select(group => new ProjectMapGroup(
-                [.. group.Select(placed => ToSegment(byId[placed.Id], placed.Positions))]))],
+                [.. group.Select(placed => ToSegment(byId[placed.Id], placed.Stations))]))],
             [.. connectionList.Select(connection =>
                 new ConnectionResponse(connection.Id, connection.StationId, connection.OtherStationId))]);
     }
@@ -31,30 +31,29 @@ public static class ProjectMapMapping
     {
         var stations = segment.Stations.OrderBy(station => station.Position).ToList();
         var shots = segment.Shots.OrderBy(shot => shot.Position).ToList();
+        var positions = StationPositions.Of(
+            [.. stations.Select(station => station.Depth)],
+            [.. shots.Select(shot => (shot.Distance, shot.Azimuth))]);
         return new SegmentToPlace(
             segment.Id,
             segment.Number,
-            [.. stations.Select(station => station.Id)],
-            StationPositions.Of(
-                [.. stations.Select(station => station.Depth)],
-                [.. shots.Select(shot => (shot.Distance, shot.Azimuth))]));
+            [.. stations.Zip(positions, (station, position) => new PlacedStation(station.Id, position))]);
     }
 
-    private static ProjectMapSegment ToSegment(Segment segment, IReadOnlyList<StationPosition> positions)
+    private static ProjectMapSegment ToSegment(Segment segment, IReadOnlyList<PlacedStation> placed)
     {
+        var byStation = segment.Stations.ToDictionary(station => station.Id);
         return new ProjectMapSegment(
             segment.Id,
             segment.Number,
             segment.Name,
-            [.. segment.Stations
-                .OrderBy(station => station.Position)
-                .Select((station, index) => new ProjectMapStation(
-                    station.Id,
-                    station.Depth,
-                    station.OpenWater,
-                    station.StationType,
-                    positions[index].East,
-                    positions[index].North))],
+            [.. placed.Select(item => new ProjectMapStation(
+                item.Id,
+                byStation[item.Id].Depth,
+                byStation[item.Id].OpenWater,
+                byStation[item.Id].StationType,
+                item.Position.East,
+                item.Position.North))],
             [.. segment.Shots
                 .OrderBy(shot => shot.Position)
                 .Select(shot => new ProjectMapShot(
