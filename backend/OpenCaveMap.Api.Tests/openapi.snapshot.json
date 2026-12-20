@@ -1356,6 +1356,38 @@
         ]
       }
     },
+    "/api/projects/{projectId}/connections/{connectionId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "connectionId",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Connections"
+        ]
+      }
+    },
     "/api/projects/{projectId}/map": {
       "get": {
         "parameters": [

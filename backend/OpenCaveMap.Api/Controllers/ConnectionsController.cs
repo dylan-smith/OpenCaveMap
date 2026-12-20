@@ -69,4 +69,34 @@ public class ConnectionsController(OpenCaveMapDbContext dbContext, ILogger<Conne
             StatusCodes.Status201Created,
             new ConnectionResponse(connection.Id, connection.StationId, connection.OtherStationId));
     }
+
+    /// <summary>
+    /// Removes one connection of the project. Its two stations stay as they are, and the project's other connections
+    /// are kept.
+    /// </summary>
+    [HttpDelete("{connectionId:int}")]
+    public async Task<IActionResult> Delete(int projectId, int connectionId)
+    {
+        if (await dbContext.Projects.FindUnitSystemAsync(projectId) is null)
+        {
+            logger.LogWarning("Project {ProjectId} not found for connection removal", projectId);
+            return NotFound();
+        }
+
+        var connection = await dbContext.Connections
+            .SingleOrDefaultAsync(connection => connection.Id == connectionId && connection.ProjectId == projectId);
+
+        if (connection is null)
+        {
+            logger.LogWarning("Connection {ConnectionId} not found in project {ProjectId} for removal", connectionId, projectId);
+            return NotFound();
+        }
+
+        dbContext.Connections.Remove(connection);
+        await dbContext.SaveChangesAsync();
+
+        logger.LogInformation("Removed connection {ConnectionId} in project {ProjectId}", connectionId, projectId);
+
+        return NoContent();
+    }
 }

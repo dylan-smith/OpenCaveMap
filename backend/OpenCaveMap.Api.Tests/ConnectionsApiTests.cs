@@ -91,4 +91,47 @@ public class ConnectionsApiTests(WebApplicationFactory<Program> factory)
             (await PostConnectionAsync(alice, 999999, StationId(one, 0), StationId(two, 0))).StatusCode);
         Assert.Empty(await ConnectionsAsync(alice, projectId));
     }
+
+    // Segments 2 and 3 both start at segment 1's second station. Removing one connection leaves the other, and segment
+    // 3 is again a group of its own.
+    [Fact]
+    public async Task Delete_RemovesThatConnectionOnly_SoItsSegmentIsAGroupOfItsOwnAgain()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var one = await CreateSegmentAsync(client, projectId, "2026-11-21", distances: [5, 6]);
+        var two = await CreateSegmentAsync(client, projectId, "2026-11-22", distances: [4]);
+        var three = await CreateSegmentAsync(client, projectId, "2026-11-23", distances: [3]);
+        var kept = await ConnectAsync(client, projectId, StationId(one, 1), StationId(two, 0));
+        var removed = await ConnectAsync(client, projectId, StationId(one, 1), StationId(three, 0));
+
+        var response = await client.DeleteAsync($"/api/projects/{projectId}/connections/{removed["id"]}");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        var map = await GetJsonAsync(client, $"/api/projects/{projectId}/map");
+        AssertJson($"[{kept.ToJsonString()}]", map["connections"]);
+        Assert.Equal(
+            [[1, 2], [3]],
+            map["groups"]!.AsArray().Select(group => group!["segments"]!.AsArray().Select(segment => (int)segment!["number"]!).ToArray()));
+    }
+
+    [Fact]
+    public async Task Delete_IsNotFound_ForAnotherUsersProject_OrAConnectionOfAnotherProject()
+    {
+        using var alice = TestApi.SignInAsNewUser(webFactory, "Alice");
+        using var bob = TestApi.SignInAsNewUser(webFactory, "Bob");
+        var projectId = await CreateProjectAsync(alice);
+        var otherProjectId = await CreateProjectAsync(alice);
+        var one = await CreateSegmentAsync(alice, projectId, "2026-11-21");
+        var two = await CreateSegmentAsync(alice, projectId, "2026-11-22");
+        var connection = await ConnectAsync(alice, projectId, StationId(one, 0), StationId(two, 0));
+
+        var response = await bob.DeleteAsync($"/api/projects/{projectId}/connections/{connection["id"]}");
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await alice.DeleteAsync($"/api/projects/{otherProjectId}/connections/{connection["id"]}")).StatusCode);
+        AssertJson($"[{connection.ToJsonString()}]", await ConnectionsAsync(alice, projectId));
+    }
 }
