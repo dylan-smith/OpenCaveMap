@@ -24,6 +24,7 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
         first["stations"]![0]!["depth"] = 10;
         first["stations"]![1]!["depth"] = 13;
         first["shots"]![0]!["distance"] = 5;
+        first["shots"]![0]!["azimuth"] = 0;
         first["shots"]![0]!["type"] = "jump";
         first["shots"]![0]!["lineMarkers"] = new JsonArray(new JsonObject
         {
@@ -52,7 +53,8 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
 
         var map = await GetJsonAsync(client, $"/api/projects/{projectId}/map");
 
-        // A 5 m shot down 3 m is 4 m long seen from above, here on an azimuth of 45°.
+        // A 5 m shot down 3 m is 4 m long seen from above, and a 30 m shot down 9.5 m is about 28.46 m, unrounded. Both head
+        // north, as sines and cosines of other azimuths differ in their last digit between platforms.
         var stations = (JsonNode segment) => segment["stations"]!.AsArray();
         var shots = (JsonNode segment) => segment["shots"]!.AsArray();
         AssertJson(
@@ -63,10 +65,10 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
                   "id": {{one["id"]}}, "number": 1, "name": "Main line",
                   "stations": [
                     { "id": {{stations(one)[0]!["id"]}}, "depth": 10, "openWater": true, "stationType": "none", "east": 0, "north": 0 },
-                    { "id": {{stations(one)[1]!["id"]}}, "depth": 13, "openWater": false, "stationType": "endOfLine", "east": 2.8284271247461903, "north": 2.8284271247461903 }
+                    { "id": {{stations(one)[1]!["id"]}}, "depth": 13, "openWater": false, "stationType": "endOfLine", "east": 0, "north": 4 }
                   ],
                   "shots": [ {
-                    "id": {{shots(one)[0]!["id"]}}, "distance": 5, "azimuth": 45, "type": "jump",
+                    "id": {{shots(one)[0]!["id"]}}, "distance": 5, "azimuth": 0, "type": "jump",
                     "lineMarkers": [
                       { "id": {{shots(one)[0]!["lineMarkers"]![0]!["id"]}}, "position": 0.5, "type": "arrow", "direction": "towardsTo", "color": "white", "note": "Exit" }
                     ],
