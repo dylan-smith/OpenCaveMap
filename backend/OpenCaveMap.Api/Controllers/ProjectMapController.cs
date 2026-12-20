@@ -24,7 +24,7 @@ public class ProjectMapController(OpenCaveMapDbContext dbContext, ILogger<Projec
     [HttpGet]
     public async Task<ActionResult<ProjectMapResponse>> Get(int projectId)
     {
-        if (await dbContext.Projects.FindUnitSystemAsync(projectId) is null)
+        if (!await dbContext.Projects.ExistsAsync(projectId))
         {
             logger.LogWarning("Project {ProjectId} not found for its project map", projectId);
             return NotFound();

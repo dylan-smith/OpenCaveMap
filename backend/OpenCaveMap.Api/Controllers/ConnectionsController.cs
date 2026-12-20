@@ -26,7 +26,7 @@ public class ConnectionsController(OpenCaveMapDbContext dbContext, ILogger<Conne
     [ProducesResponseType<ConnectionResponse>(StatusCodes.Status201Created)]
     public async Task<ActionResult<ConnectionResponse>> Create(int projectId, [FromBody] ConnectionRequest request)
     {
-        if (await dbContext.Projects.FindUnitSystemAsync(projectId) is null)
+        if (!await dbContext.Projects.ExistsAsync(projectId))
         {
             logger.LogWarning("Project {ProjectId} not found for connection creation", projectId);
             return NotFound();
@@ -72,7 +72,7 @@ public class ConnectionsController(OpenCaveMapDbContext dbContext, ILogger<Conne
     [HttpDelete("{connectionId:int}")]
     public async Task<IActionResult> Delete(int projectId, int connectionId)
     {
-        if (await dbContext.Projects.FindUnitSystemAsync(projectId) is null)
+        if (!await dbContext.Projects.ExistsAsync(projectId))
         {
             logger.LogWarning("Project {ProjectId} not found for connection removal", projectId);
             return NotFound();
