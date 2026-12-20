@@ -1,34 +1,20 @@
+import {
+  choose,
+  connectRequests,
+  openProjectMap,
+  pressStation,
+  spotLabels,
+} from './projectMapPageTesting'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setSession } from '../auth/session'
-import { stationAt } from '../segments/map/fixtures'
+import type { UserEvent } from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
 import {
   jsonResponse,
   unreachable,
   unreachableMessage,
 } from '../test/mockFetch'
-import { connectedProjectMap, drawing, openProjectMap } from './fixtures'
-
-vi.mock('../telemetry', () => ({
-  trackEvent: vi.fn(),
-  trackException: vi.fn(),
-  trackPageView: vi.fn(),
-}))
-
-beforeEach(() => {
-  setSession({ token: 'test:Tester', name: 'Tester', provider: 'test' })
-})
-
-afterEach(() => {
-  act(() => setSession(null))
-  vi.restoreAllMocks()
-  vi.clearAllMocks()
-})
-
-// The stations are drawn in segment order: 1.0, 1.1, 1.2, 2.0, 2.1, 3.0 and 3.1, where 1.1 and 2.0 are one spot.
-const station12 = 2
-const station30 = 5
+import { connectedProjectMap, station12, station30 } from './fixtures'
 
 // Opens imperial project 7's project map, before segment 3 is connected, with station 3.0 1.4 m deeper than station
 // 1.2. The API answers a request for the project with project, and a second load of the project map with the map once
@@ -52,34 +38,10 @@ async function openMap(
   })
 }
 
-async function pressStation(
-  user: ReturnType<typeof userEvent.setup>,
-  index: number,
-) {
-  await user.pointer({
-    keys: '[MouseLeft]',
-    target: drawing(),
-    coords: stationAt(index),
-  })
-}
-
 // Chooses "Connect to…" on station 1.2, then presses station 3.0.
-async function connect12To30(user: ReturnType<typeof userEvent.setup>) {
-  await pressStation(user, station12)
-  await user.click(screen.getByRole('menuitem', { name: 'Connect to…' }))
+async function connect12To30(user: UserEvent) {
+  await choose(user, station12, 'Connect to…')
   await pressStation(user, station30)
-}
-
-function connectRequests(
-  fetch: Awaited<ReturnType<typeof openProjectMap>>['fetch'],
-) {
-  return fetch.mock.calls.filter(([, init]) => init?.method === 'POST')
-}
-
-function spotLabels() {
-  return screen
-    .queryAllByTestId('project-map-spot-label')
-    .map((label) => label.textContent)
 }
 
 describe('project map page, stations whose depths differ', () => {
@@ -116,13 +78,12 @@ describe('project map page, stations whose depths differ', () => {
   it.each([
     {
       way: 'Cancel',
-      end: (user: ReturnType<typeof userEvent.setup>) =>
+      end: (user: UserEvent) =>
         user.click(screen.getByRole('button', { name: 'Cancel' })),
     },
     {
       way: 'Escape',
-      end: (user: ReturnType<typeof userEvent.setup>) =>
-        user.keyboard('{Escape}'),
+      end: (user: UserEvent) => user.keyboard('{Escape}'),
     },
   ])(
     'backs out with $way, sending nothing and ending connecting',
@@ -155,8 +116,7 @@ describe('project map page, stations whose depths differ', () => {
     })
     await connect12To30(user)
     await user.keyboard('{Escape}')
-    await pressStation(user, station12)
-    await user.click(screen.getByRole('menuitem', { name: 'Connect to…' }))
+    await choose(user, station12, 'Connect to…')
 
     await act(async () => {
       release()

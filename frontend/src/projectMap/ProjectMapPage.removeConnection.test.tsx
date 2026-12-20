@@ -1,36 +1,25 @@
+import {
+  choose,
+  openProjectMap,
+  pressStation,
+  spotLabels,
+} from './projectMapPageTesting'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setSession } from '../auth/session'
+import type { UserEvent } from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
 import { stationAt } from '../segments/map/fixtures'
 import {
   jsonResponse,
   unreachable,
   unreachableMessage,
 } from '../test/mockFetch'
-import { connectedProjectMap, drawing, openProjectMap } from './fixtures'
-
-vi.mock('../telemetry', () => ({
-  trackEvent: vi.fn(),
-  trackException: vi.fn(),
-  trackPageView: vi.fn(),
-}))
-
-beforeEach(() => {
-  setSession({ token: 'test:Tester', name: 'Tester', provider: 'test' })
-})
-
-afterEach(() => {
-  act(() => setSession(null))
-  vi.restoreAllMocks()
-  vi.clearAllMocks()
-})
-
-// The stations are drawn in segment order: 1.0, 1.1, 1.2, 2.0, 2.1, 3.0 and 3.1, where 1.1 and 2.0 are one spot, and
-// 1.2 and 3.0 another.
-const station11 = 1
-const station12 = 2
-const station30 = 5
+import {
+  connectedProjectMap,
+  station11,
+  station12,
+  station30,
+} from './fixtures'
 
 // Opens project 7's project map with segment 3 connected at station 1.2, with the API answering a request to remove a
 // connection with remove, and a second load of the project map with the map once that connection is gone.
@@ -49,36 +38,9 @@ async function openMapWithSegment3Connected(
   })
 }
 
-async function pressStation(
-  user: ReturnType<typeof userEvent.setup>,
-  index: number,
-) {
-  await user.pointer({
-    keys: '[MouseLeft]',
-    target: drawing(),
-    coords: stationAt(index),
-  })
-}
-
-// Chooses the item named in the menu of the station at index.
-async function choose(
-  user: ReturnType<typeof userEvent.setup>,
-  index: number,
-  item: string,
-) {
-  await pressStation(user, index)
-  await user.click(screen.getByRole('menuitem', { name: item }))
-}
-
 // Chooses "Remove connection to 3.0" in the menu of the spot where 1.2 and 3.0 meet.
-async function removeConnectionTo30(user: ReturnType<typeof userEvent.setup>) {
+async function removeConnectionTo30(user: UserEvent) {
   await choose(user, station12, 'Remove connection to 3.0')
-}
-
-function spotLabels() {
-  return screen
-    .queryAllByTestId('project-map-spot-label')
-    .map((label) => label.textContent)
 }
 
 describe('project map page, removing a connection', () => {

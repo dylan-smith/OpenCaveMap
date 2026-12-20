@@ -1,35 +1,27 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import {
+  choose,
+  connectRequests,
+  drawing,
+  openProjectMap,
+  pressStation,
+  spotLabels,
+} from './projectMapPageTesting'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setSession } from '../auth/session'
+import type { UserEvent } from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
 import { stationAt } from '../segments/map/fixtures'
 import {
   jsonResponse,
   unreachable,
   unreachableMessage,
 } from '../test/mockFetch'
-import { connectedProjectMap, drawing, openProjectMap } from './fixtures'
-
-vi.mock('../telemetry', () => ({
-  trackEvent: vi.fn(),
-  trackException: vi.fn(),
-  trackPageView: vi.fn(),
-}))
-
-beforeEach(() => {
-  setSession({ token: 'test:Tester', name: 'Tester', provider: 'test' })
-})
-
-afterEach(() => {
-  act(() => setSession(null))
-  vi.restoreAllMocks()
-  vi.clearAllMocks()
-})
-
-// The stations are drawn in segment order: 1.0, 1.1, 1.2, 2.0, 2.1, 3.0 and 3.1, where 1.1 and 2.0 are one spot.
-const station12 = 2
-const station21 = 4
-const station30 = 5
+import {
+  connectedProjectMap,
+  station12,
+  station21,
+  station30,
+} from './fixtures'
 
 // Opens project 7's project map, before segment 3 is connected, with the API answering a request to connect with
 // connect, and a second load of the project map with the map once it is connected.
@@ -48,40 +40,8 @@ async function openConnectedMap(
   })
 }
 
-async function pressStation(
-  user: ReturnType<typeof userEvent.setup>,
-  index: number,
-) {
-  await user.pointer({
-    keys: '[MouseLeft]',
-    target: drawing(),
-    coords: stationAt(index),
-  })
-}
-
-// Chooses "Connect to…" in the menu of the station at index.
-async function startConnecting(
-  user: ReturnType<typeof userEvent.setup>,
-  index: number,
-) {
-  await pressStation(user, index)
-  await user.click(screen.getByRole('menuitem', { name: 'Connect to…' }))
-}
-
-function connectRequests(
-  fetch: Awaited<ReturnType<typeof openProjectMap>>['fetch'],
-) {
-  return fetch.mock.calls.filter(([, init]) => init?.method === 'POST')
-}
-
 function dimmedSegments() {
   return within(drawing()).queryAllByTestId('project-map-dimmed-segment')
-}
-
-function spotLabels() {
-  return screen
-    .queryAllByTestId('project-map-spot-label')
-    .map((label) => label.textContent)
 }
 
 describe('project map page, connecting', () => {
@@ -102,7 +62,7 @@ describe('project map page, connecting', () => {
     const user = userEvent.setup()
     const { fetch } = await openConnectedMap()
 
-    await startConnecting(user, station12)
+    await choose(user, station12, 'Connect to…')
 
     expect(screen.queryByRole('menu')).toBeNull()
     expect(screen.getByRole('status')).toBeInTheDocument()
@@ -121,18 +81,17 @@ describe('project map page, connecting', () => {
   it.each([
     {
       way: 'Cancel',
-      end: (user: ReturnType<typeof userEvent.setup>) =>
+      end: (user: UserEvent) =>
         user.click(screen.getByRole('button', { name: 'Cancel' })),
     },
     {
       way: 'Escape',
-      end: (user: ReturnType<typeof userEvent.setup>) =>
-        user.keyboard('{Escape}'),
+      end: (user: UserEvent) => user.keyboard('{Escape}'),
     },
   ])('backs out with $way, sending nothing', async ({ end }) => {
     const user = userEvent.setup()
     const { fetch } = await openConnectedMap()
-    await startConnecting(user, station12)
+    await choose(user, station12, 'Connect to…')
 
     await end(user)
 
@@ -149,7 +108,7 @@ describe('project map page, connecting', () => {
     const user = userEvent.setup()
     const { fetch } = await openConnectedMap()
     const first = stationAt(station12)
-    await startConnecting(user, station12)
+    await choose(user, station12, 'Connect to…')
 
     await pressStation(user, station30)
 
@@ -198,7 +157,7 @@ describe('project map page, connecting', () => {
     async ({ response, message }) => {
       const user = userEvent.setup()
       await openConnectedMap(response)
-      await startConnecting(user, station12)
+      await choose(user, station12, 'Connect to…')
 
       await pressStation(user, station30)
 

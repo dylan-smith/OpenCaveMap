@@ -1,13 +1,12 @@
-import { act, screen, within } from '@testing-library/react'
+import { drawing, openProjectMap, pressStation } from './projectMapPageTesting'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setSession } from '../auth/session'
+import { describe, expect, it } from 'vitest'
 import { wideScreen } from '../segments/fixtures'
 import {
   arrows,
   openWaterDiscs,
   spacing,
-  stationAt,
   stations,
   unsurveyedLines,
   zoomInButton,
@@ -17,23 +16,7 @@ import {
   unreachable,
   unreachableMessage,
 } from '../test/mockFetch'
-import { drawing, openProjectMap, projectMap } from './fixtures'
-
-vi.mock('../telemetry', () => ({
-  trackEvent: vi.fn(),
-  trackException: vi.fn(),
-  trackPageView: vi.fn(),
-}))
-
-beforeEach(() => {
-  setSession({ token: 'test:Tester', name: 'Tester', provider: 'test' })
-})
-
-afterEach(() => {
-  act(() => setSession(null))
-  vi.restoreAllMocks()
-  vi.clearAllMocks()
-})
+import { projectMap } from './fixtures'
 
 describe('project map page', () => {
   it('draws every segment apart from the others, each with its marks, under a heading and a link back to the project', async () => {
@@ -115,11 +98,7 @@ describe('project map page', () => {
     const user = userEvent.setup()
     await openProjectMap(async () => jsonResponse(projectMap()))
 
-    await user.pointer({
-      keys: '[MouseLeft]',
-      target: drawing(),
-      coords: stationAt(4),
-    })
+    await pressStation(user, 4)
 
     const menu = screen.getByRole('menu', { name: 'Station 3.1' })
     expect(
