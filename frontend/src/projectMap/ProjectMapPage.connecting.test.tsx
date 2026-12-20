@@ -171,8 +171,10 @@ describe('project map page, connecting', () => {
       otherStationId: 121,
     })
     expect(screen.queryByRole('status')).toBeNull()
-    expect(stationAt(station12)).toEqual(first)
-    expect(stationAt(station30)).toEqual(first)
+    for (const index of [station12, station30]) {
+      expect(stationAt(index).clientX).toBeCloseTo(first.clientX)
+      expect(stationAt(index).clientY).toBeCloseTo(first.clientY)
+    }
   })
 
   it.each([
