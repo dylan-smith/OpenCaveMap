@@ -126,7 +126,9 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
 
         // A new segment starts unconnected.
         return CreatedAtAction(
-            nameof(GetById), new { projectId, segmentId = segment.Id }, ToResponse(segment, project.UnitSystem, NoConnections));
+            nameof(GetById),
+            new { projectId, segmentId = segment.Id },
+            SegmentResponseMapping.Of(segment, project.UnitSystem, NoConnections));
     }
 
     /// <summary>
@@ -141,7 +143,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             return NotFound();
         }
 
-        return Ok(ToResponse(segment, unitSystem, await ConnectionsOfAsync(segment)));
+        return Ok(SegmentResponseMapping.Of(segment, unitSystem, await ConnectionsOfAsync(segment)));
     }
 
     /// <summary>
@@ -177,7 +179,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
 
         logger.LogInformation("Replaced segment {SegmentId} in project {ProjectId}", segmentId, projectId);
 
-        return Ok(ToResponse(segment, unitSystem, await ConnectionsOfAsync(segment)));
+        return Ok(SegmentResponseMapping.Of(segment, unitSystem, await ConnectionsOfAsync(segment)));
     }
 
     /// <summary>
@@ -236,54 +238,5 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
     {
         return ConnectedStations.OfStationsAsync(
             dbContext, segment.ProjectId, [.. segment.Stations.Select(station => station.Id)]);
-    }
-
-    // Depths and distances, and unsurveyed lines' offset distances, are converted to the project's unit system. Each
-    // station has its connections from the lookup.
-    private static SegmentResponse ToResponse(
-        Segment segment, UnitSystem unitSystem, ILookup<int, StationConnectionResponse> connections)
-    {
-        return new SegmentResponse(
-            segment.Id,
-            segment.Number,
-            segment.SurveyDate,
-            segment.Name,
-            segment.Note,
-            unitSystem,
-            [.. segment.Stations
-                .OrderBy(station => station.Position)
-                .Select(station => new StationResponse(
-                    station.Id,
-                    LengthUnits.FromMetres(station.Depth, unitSystem),
-                    station.Note,
-                    station.OpenWater,
-                    station.StationType,
-                    [.. connections[station.Id]]))],
-            [.. segment.Shots
-                .OrderBy(shot => shot.Position)
-                .Select(shot => new ShotResponse(
-                    shot.Id,
-                    LengthUnits.FromMetres(shot.Distance, unitSystem),
-                    shot.Azimuth,
-                    shot.Type,
-                    shot.Note,
-                    [.. shot.LineMarkers
-                        .OrderBy(lineMarker => lineMarker.Id)
-                        .Select(lineMarker => new LineMarkerResponse(
-                            lineMarker.Id,
-                            lineMarker.Position,
-                            lineMarker.Type,
-                            lineMarker.Direction,
-                            lineMarker.Color,
-                            lineMarker.Note))],
-                    [.. shot.UnsurveyedLines
-                        .OrderBy(unsurveyedLine => unsurveyedLine.Id)
-                        .Select(unsurveyedLine => new UnsurveyedLineResponse(
-                            unsurveyedLine.Id,
-                            unsurveyedLine.Position,
-                            LengthUnits.FromMetres(unsurveyedLine.OffsetDistance, unitSystem),
-                            unsurveyedLine.OffsetDirection,
-                            unsurveyedLine.Direction,
-                            unsurveyedLine.Note))]))]);
     }
 }
