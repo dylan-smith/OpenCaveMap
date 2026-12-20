@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { shownMode, startingMode } from './entryMode'
+import { mapShown, shownMode, startingMode } from './entryMode'
 
 describe('startingMode', () => {
   it.each([
@@ -20,5 +20,16 @@ describe('shownMode', () => {
     ['edit mode on a narrow screen', 'edit', false, 'edit'],
   ] as const)('shows %s as %s mode', (_, mode, wide, expected) => {
     expect(shownMode(mode, wide)).toBe(expected)
+  })
+})
+
+describe('mapShown', () => {
+  it.each([
+    ['map mode with the segment loaded', 'map', false, true, true],
+    ['map mode while loading', 'map', true, false, false],
+    ['map mode after the segment failed to load', 'map', false, false, false],
+    ['edit mode with the segment loaded', 'edit', false, true, false],
+  ] as const)('%s', (_, mode, loading, loaded, expected) => {
+    expect(mapShown(mode, loading, loaded)).toBe(expected)
   })
 })
