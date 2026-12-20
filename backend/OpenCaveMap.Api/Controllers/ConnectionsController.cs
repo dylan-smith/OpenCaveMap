@@ -20,7 +20,7 @@ public class ConnectionsController(OpenCaveMapDbContext dbContext, ILogger<Conne
 {
     /// <summary>
     /// Connects two stations in different segments of the project, which are then the same point in the cave. Refused
-    /// when a station isn't in the project, or when the two are already joined through their segments, which would
+    /// when a station isn't in the project, or when the two are already connected through their segments, which would
     /// close a loop.
     /// </summary>
     [HttpPost]

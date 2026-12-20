@@ -13,8 +13,8 @@ import {
   drawingScale,
   placedUnsurveyedLines,
 } from '../segments/map/unsurveyedLinePlace'
-import { pointLabel, stationId } from './connectedPoints'
-import type { connectedPoints, MapPoint } from './connectedPoints'
+import { pointLabel, stationId, stationPoints } from './connectedPoints'
+import type { connectedPoints } from './connectedPoints'
 import type { LaidOutSegment } from './groupLayout'
 import {
   joinedSegments,
@@ -79,27 +79,19 @@ export function useSegmentsDrawing(
       }
     },
   )
-  // Every point once, by its first station, where it is drawn, with its label and whether it is dimmed.
   const drawnAt = ({ segment, station }: MapStation) =>
     segments[laidOut.findIndex((item) => item.segment.id === segment.id)]
       .points[station]
-  const stationPoints = laidOut.flatMap(({ segment }) =>
-    segment.stations.flatMap((_, station) => {
-      const point: MapPoint = pointOf({ segment, station })
-      const first = point.stations[0]
-      return first.segment.id === segment.id && first.station === station
-        ? [
-            {
-              key: stationId(first),
-              label: pointLabel(point),
-              at: drawnAt(first),
-              dimmed: dimmed.has(segment.id),
-              press: (at: Point) => onStationClick(first, at),
-            },
-          ]
-        : []
-    }),
-  )
+  // Every point once, where it is drawn.
+  const stations = stationPoints(
+    laidOut.map(({ segment }) => segment),
+    pointOf,
+    dimmed,
+  ).map(({ station, ...point }) => ({
+    ...point,
+    at: drawnAt(station),
+    press: (at: Point) => onStationClick(station, at),
+  }))
   const drag = useSegmentMapDrag(gestures, { width, height }, points, scale)
   const pointerState = usePointerState({})
   const pointer = useSegmentMapPointer(
@@ -132,7 +124,7 @@ export function useSegmentsDrawing(
     boxRef,
     controls,
     segments,
-    stations: stationPoints,
+    stations,
     // Each connected point's label, beside where it is drawn.
     pointLabels: connected.map((point) => ({
       key: stationId(point.stations[0]),

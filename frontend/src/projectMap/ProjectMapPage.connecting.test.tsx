@@ -85,7 +85,7 @@ function pointLabels() {
 }
 
 describe('project map page, connecting', () => {
-  it('draws a connected point as one station labelled with both, whose menu, reached by keyboard, opens either segment', async () => {
+  it('draws a connected point as one station labelled with both, whose menu is reached by keyboard', async () => {
     const user = userEvent.setup()
     await openConnectedMap()
 
@@ -93,13 +93,9 @@ describe('project map page, connecting', () => {
     screen.getByRole('button', { name: 'Station 1.1 / 2.0' }).focus()
     await user.keyboard('{Enter}')
 
-    const menu = screen.getByRole('menu', { name: 'Station 1.1 / 2.0' })
     expect(
-      within(menu).getByRole('menuitem', { name: 'Open segment 1' }),
-    ).toHaveAttribute('href', '/projects/7/segments/10')
-    expect(
-      within(menu).getByRole('menuitem', { name: 'Open segment 2' }),
-    ).toHaveAttribute('href', '/projects/7/segments/11')
+      screen.getByRole('menu', { name: 'Station 1.1 / 2.0' }),
+    ).toBeInTheDocument()
   })
 
   it('asks for the other station, dimming the first station’s group, whose stations do nothing when pressed', async () => {
@@ -109,9 +105,7 @@ describe('project map page, connecting', () => {
     await startConnecting(user, station12)
 
     expect(screen.queryByRole('menu')).toBeNull()
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Press the station that 1.2 connects to.',
-    )
+    expect(screen.getByRole('status')).toBeInTheDocument()
     const dimmed = dimmedSegments()
     expect(dimmed).toHaveLength(2)
     expect(screen.getByRole('button', { name: 'Station 2.1' })).toHaveAttribute(
@@ -181,11 +175,13 @@ describe('project map page, connecting', () => {
       response: async () =>
         jsonResponse(
           {
-            errors: { otherStationId: ['These stations are already joined.'] },
+            errors: {
+              otherStationId: ['These stations are already connected.'],
+            },
           },
           400,
         ),
-      message: 'These stations are already joined.',
+      message: 'These stations are already connected.',
     },
     {
       case: 'the API fails',

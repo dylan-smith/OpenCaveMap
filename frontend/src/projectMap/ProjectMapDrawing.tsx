@@ -37,7 +37,8 @@ function ProjectMapDrawing({
         lineHeight: 0,
         height: '100%',
         position: 'relative',
-        overflow: 'hidden',
+        // Clipped, not hidden, so the keyboard's focus on a station past the edge can't scroll the drawing aside.
+        overflow: 'clip',
       }}
     >
       <svg
