@@ -3,8 +3,8 @@ import type { ProjectMapConnection, ProjectMapSegment } from './api'
 import type { SegmentStation } from './segmentStation'
 
 // A spot of the project map, which is one point in the cave, not a place in the drawing: the stations at it, lower
-// segment number first, of which there are several where connections connect them and one anywhere else. It is drawn
-// as one station.
+// segment number first, of which there are several where stations are connected and one anywhere else. It is drawn as
+// one station.
 export type MapSpot = { stations: SegmentStation[] }
 
 // The spots the connections make among a project map's segments (see connectedSpots).
@@ -28,9 +28,9 @@ export function stationId({ segment, station }: SegmentStation) {
   return segment.stations[station].id
 }
 
-// The spots the connections make among the segments' stations: connected lists every spot where connections connect
-// two stations or more, and spotOf gives the spot a station is at, which is a spot of its own when it has no
-// connection. A connection naming a station that isn't among the segments is ignored.
+// The spots the connections make among the segments' stations: connected lists every spot where two stations or more
+// are connected, and spotOf gives the spot a station is at, which is a spot of its own when it has no connection. A
+// connection naming a station that isn't among the segments is ignored.
 export function connectedSpots(
   segments: ProjectMapSegment[],
   connections: ProjectMapConnection[],
