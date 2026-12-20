@@ -1,20 +1,29 @@
-import {
-  choose,
-  connectRequests,
-  openProjectMap,
-  pressStation,
-  spotLabels,
-} from './projectMapPageTesting'
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { UserEvent } from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   jsonResponse,
   unreachable,
   unreachableMessage,
 } from '../test/mockFetch'
 import { connectedProjectMap, station12, station30 } from './fixtures'
+import {
+  choose,
+  connectRequests,
+  openProjectMap,
+  pressStation,
+  signedInForEachTest,
+  spotLabels,
+} from './projectMapPageTesting'
+
+vi.mock('../telemetry', () => ({
+  trackEvent: vi.fn(),
+  trackException: vi.fn(),
+  trackPageView: vi.fn(),
+}))
+
+signedInForEachTest()
 
 // Opens imperial project 7's project map, before segment 3 is connected, with station 3.0 1.4 m deeper than station
 // 1.2. The API answers a request for the project with project, and a second load of the project map with the map once

@@ -1,7 +1,6 @@
-import { drawing, openProjectMap, pressStation } from './projectMapPageTesting'
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { wideScreen } from '../segments/fixtures'
 import {
   arrows,
@@ -17,6 +16,20 @@ import {
   unreachableMessage,
 } from '../test/mockFetch'
 import { projectMap } from './fixtures'
+import {
+  drawing,
+  openProjectMap,
+  pressStation,
+  signedInForEachTest,
+} from './projectMapPageTesting'
+
+vi.mock('../telemetry', () => ({
+  trackEvent: vi.fn(),
+  trackException: vi.fn(),
+  trackPageView: vi.fn(),
+}))
+
+signedInForEachTest()
 
 describe('project map page', () => {
   it('draws every segment apart from the others, each with its marks, under a heading and a link back to the project', async () => {

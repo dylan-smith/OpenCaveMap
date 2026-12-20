@@ -1,13 +1,7 @@
-import {
-  choose,
-  openProjectMap,
-  pressStation,
-  spotLabels,
-} from './projectMapPageTesting'
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { UserEvent } from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { stationAt } from '../segments/map/fixtures'
 import {
   jsonResponse,
@@ -20,6 +14,21 @@ import {
   station12,
   station30,
 } from './fixtures'
+import {
+  choose,
+  openProjectMap,
+  pressStation,
+  signedInForEachTest,
+  spotLabels,
+} from './projectMapPageTesting'
+
+vi.mock('../telemetry', () => ({
+  trackEvent: vi.fn(),
+  trackException: vi.fn(),
+  trackPageView: vi.fn(),
+}))
+
+signedInForEachTest()
 
 // Opens project 7's project map with segment 3 connected at station 1.2, with the API answering a request to remove a
 // connection with remove, and a second load of the project map with the map once that connection is gone.

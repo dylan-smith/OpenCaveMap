@@ -1,15 +1,7 @@
-import {
-  choose,
-  connectRequests,
-  drawing,
-  openProjectMap,
-  pressStation,
-  spotLabels,
-} from './projectMapPageTesting'
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { UserEvent } from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { stationAt } from '../segments/map/fixtures'
 import {
   jsonResponse,
@@ -22,6 +14,23 @@ import {
   station21,
   station30,
 } from './fixtures'
+import {
+  choose,
+  connectRequests,
+  drawing,
+  openProjectMap,
+  pressStation,
+  signedInForEachTest,
+  spotLabels,
+} from './projectMapPageTesting'
+
+vi.mock('../telemetry', () => ({
+  trackEvent: vi.fn(),
+  trackException: vi.fn(),
+  trackPageView: vi.fn(),
+}))
+
+signedInForEachTest()
 
 // Opens project 7's project map, before segment 3 is connected, with the API answering a request to connect with
 // connect, and a second load of the project map with the map once it is connected.

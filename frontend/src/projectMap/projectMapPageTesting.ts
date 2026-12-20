@@ -6,24 +6,21 @@ import { stationAt } from '../segments/map/fixtures'
 import { mockFetch } from '../test/mockFetch'
 import { renderAt } from '../test/renderAt'
 
-// What the project map page's route tests share: telemetry mocked, a session signed in for each test, and opening the
-// page and acting on it. A test file imports it before any other of the app's modules, so that telemetry is mocked
-// before anything loads it: vi.mock is hoisted only within this module.
-vi.mock('../telemetry', () => ({
-  trackEvent: vi.fn(),
-  trackException: vi.fn(),
-  trackPageView: vi.fn(),
-}))
+// What the project map page's route tests share: a session signed in for each test, and opening the page and acting on
+// it. Each test file mocks telemetry itself, since vi.mock is hoisted only within the file that calls it.
 
-beforeEach(() => {
-  setSession({ token: 'test:Tester', name: 'Tester', provider: 'test' })
-})
+// Signs a user in before each test of the file that calls it, and out after, clearing every mock.
+export function signedInForEachTest() {
+  beforeEach(() => {
+    setSession({ token: 'test:Tester', name: 'Tester', provider: 'test' })
+  })
 
-afterEach(() => {
-  act(() => setSession(null))
-  vi.restoreAllMocks()
-  vi.clearAllMocks()
-})
+  afterEach(() => {
+    act(() => setSession(null))
+    vi.restoreAllMocks()
+    vi.clearAllMocks()
+  })
+}
 
 // Opens project 7's project map with the API answering each request with what handler gives it.
 export async function openProjectMap(
