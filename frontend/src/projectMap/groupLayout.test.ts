@@ -66,30 +66,6 @@ describe('layOutGroups', () => {
       ],
     },
     {
-      case: 'groups in order of their lowest segment number, whatever order they come in',
-      groups: [
-        groupOf(segment(4, [0, 0], [40, 0])),
-        { segments: [segment(5, [0, 0]), segment(2, [0, 0], [0, 40])] },
-      ],
-      expected: [
-        [5, [[0, -40]]],
-        [
-          2,
-          [
-            [0, -40],
-            [0, 0],
-          ],
-        ],
-        [
-          4,
-          [
-            [10, 0],
-            [50, 0],
-          ],
-        ],
-      ],
-    },
-    {
       case: 'groups each a single point, the least gap apart',
       groups: [groupOf(segment(1, [3, 3])), groupOf(segment(2, [7, 7]))],
       expected: [

@@ -100,6 +100,15 @@ describe('project map page', () => {
     expect(c.clientY).toBeLessThan(b.clientY)
   })
 
+  it('draws the one segment of a project with only one', async () => {
+    const [onlyGroup] = projectMap().groups
+    await openProjectMap(async () => jsonResponse({ groups: [onlyGroup] }))
+
+    const map = within(drawing())
+    expect(map.getAllByTestId('segment-map-station')).toHaveLength(3)
+    expect(map.getAllByTestId('segment-map-shot')).toHaveLength(2)
+  })
+
   it('says there is nothing to draw yet for a project with no segments', async () => {
     await openProjectMap(async () => jsonResponse({ groups: [] }))
 

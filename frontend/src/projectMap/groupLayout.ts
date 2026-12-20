@@ -9,10 +9,6 @@ export type LaidOutSegment = { segment: ProjectMapSegment; positions: Point[] }
 const gapFraction = 0.25
 const leastGap = 5
 
-function lowestNumber(group: ProjectMapGroup) {
-  return Math.min(...group.segments.map((segment) => segment.number))
-}
-
 function groupPositions(group: ProjectMapGroup) {
   return group.segments.map((segment) =>
     segment.stations.map(({ east, north }) => ({ x: east, y: north })),
@@ -30,17 +26,16 @@ function bounds(points: Point[]) {
   }
 }
 
-// Where the project map lays out each segment of the groups: the groups in a row from west to east, ordered by the
-// lowest segment number in each, their northernmost stations in line, with a gap between them (see gapFraction). A
-// group keeps its stations' positions within it. It is worked out each time, never stored, and expected to change.
+// Where the project map lays out each segment of the groups: the groups in a row from west to east, in the order the
+// API gives them (by the lowest segment number in each), their northernmost stations in line, with a gap between them
+// (see gapFraction). A group keeps its stations' positions within it. It is worked out each time, never stored, and
+// expected to change.
 export function layOutGroups(groups: ProjectMapGroup[]): LaidOutSegment[] {
   // A saved segment has at least one station, so every group has bounds.
-  const placed = [...groups]
-    .sort((one, other) => lowestNumber(one) - lowestNumber(other))
-    .map((group) => {
-      const positions = groupPositions(group)
-      return { group, positions, bounds: bounds(positions.flat()) }
-    })
+  const placed = groups.map((group) => {
+    const positions = groupPositions(group)
+    return { group, positions, bounds: bounds(positions.flat()) }
+  })
   const largest = Math.max(
     0,
     ...placed.map(({ bounds: { left, right, top, bottom } }) =>
