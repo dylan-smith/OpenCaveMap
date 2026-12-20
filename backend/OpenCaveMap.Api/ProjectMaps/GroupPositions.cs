@@ -67,9 +67,10 @@ public static class GroupPositions
                 }
             }
 
-            return (IReadOnlyList<PlacedSegment>)[.. members.Select(segment => new PlacedSegment(
+            IReadOnlyList<PlacedSegment> placedGroup = [.. members.Select(segment => new PlacedSegment(
                 segment.Id,
                 [.. segment.Positions.Select(position => Shifted(position, shifts[segment.Id]))]))];
+            return placedGroup;
         })];
     }
 
