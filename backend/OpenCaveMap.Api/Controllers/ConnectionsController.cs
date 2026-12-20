@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using OpenCaveMap.Api.Connections;
 using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Data;
-using OpenCaveMap.Api.Models;
 using OpenCaveMap.Api.Projects;
 
 namespace OpenCaveMap.Api.Controllers;
@@ -54,12 +53,8 @@ public class ConnectionsController(OpenCaveMapDbContext dbContext, ILogger<Conne
             return ValidationProblem(ModelState);
         }
 
-        var connection = new Connection
-        {
-            ProjectId = projectId,
-            StationId = input.StationId,
-            OtherStationId = input.OtherStationId,
-        };
+        var connection = ConnectionFactory.Create(input);
+        connection.ProjectId = projectId;
         dbContext.Connections.Add(connection);
         await dbContext.SaveChangesAsync();
 

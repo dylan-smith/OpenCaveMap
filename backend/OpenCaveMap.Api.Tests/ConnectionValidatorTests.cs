@@ -41,7 +41,7 @@ public class ConnectionValidatorTests
         if (made)
         {
             Assert.Empty(errors);
-            Assert.Equal(new ValidConnection(Math.Min(stationId, otherStationId), Math.Max(stationId, otherStationId)), connection);
+            Assert.Equal(new ValidConnection(stationId, otherStationId), connection);
         }
         else
         {

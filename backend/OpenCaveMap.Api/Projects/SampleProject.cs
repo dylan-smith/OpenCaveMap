@@ -1,3 +1,4 @@
+using OpenCaveMap.Api.Connections;
 using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Models;
 using OpenCaveMap.Api.Segments;
@@ -100,13 +101,9 @@ public static class SampleProject
 
         foreach (var (station, otherStation) in Connections)
         {
-            var (id, otherId) = (StationId(station), StationId(otherStation));
-            dbContext.Connections.Add(new Connection
-            {
-                Project = project,
-                StationId = Math.Min(id, otherId),
-                OtherStationId = Math.Max(id, otherId),
-            });
+            var connection = ConnectionFactory.Create(new ValidConnection(StationId(station), StationId(otherStation)));
+            connection.Project = project;
+            dbContext.Connections.Add(connection);
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

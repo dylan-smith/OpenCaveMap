@@ -4,8 +4,8 @@ using OpenCaveMap.Api.Contracts;
 namespace OpenCaveMap.Api.Connections;
 
 /// <summary>
-/// A connection request that has passed every rule, ready to store: its two stations, the lower id first, as a
-/// connection is stored.
+/// A connection request that has passed every rule, ready to store (see <see cref="ConnectionFactory"/>): its two
+/// stations.
 /// </summary>
 public sealed record ValidConnection(int StationId, int OtherStationId);
 
@@ -66,6 +66,6 @@ public static class ConnectionValidator
             return null;
         }
 
-        return new ValidConnection(Math.Min(stationId, otherStationId), Math.Max(stationId, otherStationId));
+        return new ValidConnection(stationId, otherStationId);
     }
 }
