@@ -143,6 +143,33 @@ describe('project map page, stations whose depths differ', () => {
     },
   )
 
+  it('drops the question of a connection backed out of while the project was loading, after connecting starts again', async () => {
+    const user = userEvent.setup()
+    let release = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const { fetch } = await openMap(async () => {
+      await held
+      return jsonResponse({ id: 7, name: 'Crystal Cave', unitSystem: 'metric' })
+    })
+    await connect12To30(user)
+    await user.keyboard('{Escape}')
+    await pressStation(user, station12)
+    await user.click(screen.getByRole('menuitem', { name: 'Connect to…' }))
+
+    await act(async () => {
+      release()
+      await held
+    })
+
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Press the station that 1.2 connects to.',
+    )
+    expect(connectRequests(fetch)).toHaveLength(0)
+  })
+
   it("says what went wrong when the project can't be loaded for the question, sending nothing", async () => {
     const user = userEvent.setup()
     const { fetch } = await openMap(unreachable)

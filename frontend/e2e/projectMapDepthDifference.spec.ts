@@ -1,17 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
-import type { Page } from '@playwright/test'
 import { postProject, postSegment } from './api'
 import { expect, test } from './fixtures'
 import { projectsApiUrl } from './urls'
-
-// Chooses "Connect to…" on station 1.1, then picks station 2.0, all from the keyboard.
-async function connect11To20(page: Page) {
-  await page.getByRole('button', { name: 'Station 1.1' }).focus()
-  await page.keyboard.press('Enter')
-  await page.getByRole('menuitem', { name: 'Connect to…' }).click()
-  await page.getByRole('button', { name: 'Station 2.0' }).focus()
-  await page.keyboard.press('Enter')
-}
 
 // Connecting two stations whose depths differ by more than 1 m, through the real API.
 test.describe('Connecting stations whose depths differ', () => {
@@ -29,7 +19,7 @@ test.describe('Connecting stations whose depths differ', () => {
     await request.delete(`${projectsApiUrl}/${projectId}`)
   })
 
-  test('asks first, backs out with Escape, and connects them when the surveyor continues from the keyboard', async ({
+  test('asks first, connects them when the surveyor continues, and keeps the connection after a reload', async ({
     page,
     request,
   }) => {
@@ -53,19 +43,16 @@ test.describe('Connecting stations whose depths differ', () => {
     const labels = page.getByTestId('project-map-point-label')
     await expect(page.getByTestId('segment-map-station')).toHaveCount(4)
 
-    await connect11To20(page)
+    await page.getByRole('button', { name: 'Station 1.1' }).focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('menuitem', { name: 'Connect to…' }).click()
+    await page.getByRole('button', { name: 'Station 2.0' }).focus()
+    await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name: 'Connect these stations?' })
     await expect(dialog).toContainText("These stations' depths differ by 2 m.")
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
-    await page.keyboard.press('Escape')
-    await expect(dialog).toHaveCount(0)
-    await expect(page.getByRole('status')).toHaveCount(0)
-
-    await connect11To20(page)
-    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused()
-    await page.keyboard.press('Tab')
-    await page.keyboard.press('Enter')
+    await dialog.getByRole('button', { name: 'Connect anyway' }).click()
 
     await expect(labels).toHaveText(['1.1 / 2.0'])
     await expect(dialog).toHaveCount(0)

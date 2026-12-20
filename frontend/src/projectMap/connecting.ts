@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { describeFetchError } from '../api/errors'
 import { getProject } from '../projects/api'
 import { trackException } from '../telemetry'
@@ -25,17 +25,27 @@ type DepthQuestion = { connection: ChosenConnection; text: string }
 // answers depthQuestion, the question's text in the project's unit system (loaded for it), or '' when there is none:
 // continued sends the connection, and Escape or cancel ends connecting, as they do before. A refusal, or a failure,
 // ends connecting and is shown in errorMessage, the API's own message for a refusal, until connecting starts again or
-// errorDismissed is called. Presses while a connection is being checked or sent do nothing.
+// errorDismissed is called. Presses while the project is loading or a connection is being sent do nothing.
 export function useConnecting(
   projectId: number,
   groups: ProjectMapGroup[],
   connected: (connection: ChosenConnection) => Promise<void>,
 ) {
   const [connecting, setConnecting] = useState<Connecting | null>(null)
+  // The attempt under way, for an answer that arrives late to check it still is: each start of connecting is a new
+  // Connecting, and ending it leaves null.
+  const attempt = useRef<Connecting | null>(null)
   const [question, setQuestion] = useState<DepthQuestion | null>(null)
-  const [sending, setSending] = useState(false)
+  const [busy, setBusy] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const active = connecting !== null
+
+  // Starts an attempt at connecting, or ends the one under way with null, dropping any question it asked.
+  function attempted(next: Connecting | null) {
+    attempt.current = next
+    setConnecting(next)
+    setQuestion(null)
+  }
 
   useEffect(() => {
     if (!active) {
@@ -45,6 +55,7 @@ export function useConnecting(
     const cancel = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) {
         event.preventDefault()
+        attempt.current = null
         setConnecting(null)
         setQuestion(null)
       }
@@ -55,12 +66,12 @@ export function useConnecting(
 
   function failed(error: unknown, operation: string) {
     trackException(error, { operation })
-    setConnecting(null)
+    attempted(null)
     setErrorMessage(describeFetchError(error, connectFailedMessage))
   }
 
   async function send(connection: ChosenConnection) {
-    setSending(true)
+    setBusy(true)
     try {
       const { stationId, otherStationId } = connectionRequest(connection)
       await createConnection(projectId, stationId, otherStationId)
@@ -68,21 +79,26 @@ export function useConnecting(
       failed(error, 'createConnection')
       return
     } finally {
-      setSending(false)
+      setBusy(false)
     }
-    setConnecting(null)
+    attempted(null)
     await connected(connection)
   }
 
-  // Sends the connection, or holds it with the question to ask first, worded in the project's unit system.
-  async function check(connection: ChosenConnection) {
+  // Sends the connection, or holds it with the question to ask first, worded in the project's unit system. The
+  // project's answer belongs to the attempt that asked for it, and is dropped, success or failure, once that attempt
+  // has ended, even when another has started since.
+  async function askOrSend(connection: ChosenConnection, asking: Connecting) {
     if (!asksAboutDepths(connection)) {
       await send(connection)
       return
     }
-    setSending(true)
+    setBusy(true)
     try {
       const project = await getProject(projectId)
+      if (attempt.current !== asking) {
+        return
+      }
       if (project === null) {
         throw new Error('The project is gone.')
       }
@@ -91,9 +107,11 @@ export function useConnecting(
         text: depthDifferenceText(connection, project.unitSystem),
       })
     } catch (error) {
-      failed(error, 'loadProject')
+      if (attempt.current === asking) {
+        failed(error, 'loadProject')
+      }
     } finally {
-      setSending(false)
+      setBusy(false)
     }
   }
 
@@ -101,32 +119,27 @@ export function useConnecting(
     connecting: active,
     guideText: connecting === null ? '' : connectingGuideText(connecting),
     dimmed: dimmedSegments(groups, connecting),
-    // A question that arrives after connecting has ended, with Escape while the project was loading, isn't asked.
-    depthQuestion: (active && question?.text) || '',
+    depthQuestion: question?.text ?? '',
     errorMessage,
     started: (from: MapPoint) => {
       setErrorMessage('')
-      setQuestion(null)
-      setConnecting({ from })
+      attempted({ from })
     },
-    cancelled: () => {
-      setConnecting(null)
-      setQuestion(null)
-    },
+    cancelled: () => attempted(null),
     continued: () => {
-      if (active && question !== null) {
+      if (question !== null) {
         setQuestion(null)
         void send(question.connection)
       }
     },
     errorDismissed: () => setErrorMessage(''),
     picked: (to: MapPoint) => {
-      if (connecting === null || sending || question !== null) {
+      if (connecting === null || busy || question !== null) {
         return
       }
       const connection = chosenConnection(groups, connecting, to)
       if (connection !== null) {
-        void check(connection)
+        void askOrSend(connection, connecting)
       }
     },
   }
