@@ -3,7 +3,11 @@ import { describeFetchError } from '../api/errors'
 import { useFullWindow } from '../fullWindow'
 import type { Point } from '../segments/map/stationPositions'
 import { trackException } from '../telemetry'
-import { getProjectMap } from './api'
+import {
+  deleteConnection,
+  getProjectMap,
+  removeConnectionFailedMessage,
+} from './api'
 import type { ProjectMap } from './api'
 import { connectedPoints, stationId } from './connectedPoints'
 import { useConnecting } from './connecting'
@@ -21,7 +25,9 @@ const loadFailedMessage = 'Unable to load the project map.'
 // loading and for a project with no segments, and points gives the point each station is at (see connectedPoints).
 // stationClicked takes a press on a station where the pointer was: while connecting it picks the station's point, and
 // otherwise it opens the point's menu there. menuChosen does what an action of the menu chose, and menuClosed closes
-// it. Once a connection is made the project map is loaded again, laid out so the first station stays where it was.
+// it. Once a connection is made or removed the project map is loaded again, laid out so the first station of the point
+// it was chosen from keeps its place in the drawing. A removal the API fails is shown in errorMessage, and the map is
+// left as it was.
 export function useProjectMapScreen(projectId: number) {
   const [map, setMap] = useState<ProjectMap | null>(null)
   const [notFound, setNotFound] = useState(false)
@@ -39,19 +45,36 @@ export function useProjectMapScreen(projectId: number) {
     map?.connections ?? [],
   )
 
-  const connecting = useConnecting(projectId, groups, async ({ from }) => {
-    const at = laidOutAt(laidOut, stationId(from))
+  // Loads the project map again after a change to its connections, laid out so the station kept stays where it was.
+  async function reload(kept: MapStation) {
+    const at = laidOutAt(laidOut, stationId(kept))
     try {
       const loaded = await getProjectMap(projectId)
       if (loaded !== null) {
-        setAnchor(at && { stationId: stationId(from), at })
+        setAnchor(at && { stationId: stationId(kept), at })
         setMap(loaded)
       }
     } catch (error) {
       trackException(error, { operation: 'loadProjectMap' })
       setErrorMessage(describeFetchError(error, loadFailedMessage))
     }
-  })
+  }
+
+  const connecting = useConnecting(projectId, groups, ({ from }) =>
+    reload(from),
+  )
+
+  async function removeConnection(connectionId: number, keep: MapStation) {
+    setErrorMessage('')
+    try {
+      await deleteConnection(projectId, connectionId)
+    } catch (error) {
+      trackException(error, { operation: 'deleteConnection' })
+      setErrorMessage(describeFetchError(error, removeConnectionFailedMessage))
+      return
+    }
+    await reload(keep)
+  }
 
   useEffect(() => {
     // Ignore a response that arrives after the user has left the page.
@@ -102,12 +125,16 @@ export function useProjectMapScreen(projectId: number) {
       if (connecting.connecting) {
         connecting.picked(point)
       } else {
-        setMenu(stationMenu(projectId, point, at))
+        setMenu(stationMenu(projectId, point, map?.connections ?? [], at))
       }
     },
     menuChosen: (action: StationMenuAction) => {
       setMenu(null)
-      connecting.started(action.from)
+      if (action.kind === 'connect') {
+        connecting.started(action.from)
+      } else {
+        void removeConnection(action.connectionId, action.keep)
+      }
     },
     menuClosed: () => setMenu(null),
   }

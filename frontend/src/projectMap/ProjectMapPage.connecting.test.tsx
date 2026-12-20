@@ -85,7 +85,7 @@ function pointLabels() {
 }
 
 describe('project map page, connecting', () => {
-  it('draws a connected point as one station labelled with both, whose menu, reached by keyboard, opens either segment', async () => {
+  it('draws a connected point as one station labelled with both, whose menu, reached by keyboard, removes its connection or opens either segment', async () => {
     const user = userEvent.setup()
     await openConnectedMap()
 
@@ -97,11 +97,12 @@ describe('project map page, connecting', () => {
     const items = within(menu).getAllByRole('menuitem')
     expect(items.map((item) => item.textContent)).toEqual([
       'Connect to…',
+      'Remove connection to 2.0',
       'Open segment 1',
       'Open segment 2',
     ])
-    expect(items[1]).toHaveAttribute('href', '/projects/7/segments/10')
-    expect(items[2]).toHaveAttribute('href', '/projects/7/segments/11')
+    expect(items[2]).toHaveAttribute('href', '/projects/7/segments/10')
+    expect(items[3]).toHaveAttribute('href', '/projects/7/segments/11')
   })
 
   it('asks for the other station, dimming the first station’s group, whose stations do nothing when pressed', async () => {
@@ -171,8 +172,10 @@ describe('project map page, connecting', () => {
       otherStationId: 121,
     })
     expect(screen.queryByRole('status')).toBeNull()
-    expect(stationAt(station12)).toEqual(first)
-    expect(stationAt(station30)).toEqual(first)
+    for (const index of [station12, station30]) {
+      expect(stationAt(index).clientX).toBeCloseTo(first.clientX)
+      expect(stationAt(index).clientY).toBeCloseTo(first.clientY)
+    }
   })
 
   it.each([

@@ -11,7 +11,7 @@ function drawn(...positions: [number, number][]) {
 describe('steadyFit', () => {
   it.each([
     {
-      case: 'fitted alone when nothing has moved since',
+      case: 'fitted as they are when nothing has moved since',
       drawing: drawn([0, 0], [10, 0]),
       kept: drawn([0, 0], [10, 0]),
       expected: {
@@ -23,7 +23,7 @@ describe('steadyFit', () => {
       },
     },
     {
-      case: 'a station that stayed put drawn where it was, as another moves within what was kept',
+      case: 'at the kept scale and place, as a station moves within what was kept',
       drawing: drawn([0, 0], [2, 0]),
       kept: drawn([0, 0], [10, 0]),
       expected: {
@@ -35,18 +35,30 @@ describe('steadyFit', () => {
       },
     },
     {
-      case: 'fitted to what was kept and what is drawn now, where a station moves past what was kept',
-      drawing: drawn([0, 0], [20, 0]),
+      case: 'at the kept scale and place, past the edge, as a station moves beyond what was kept',
+      drawing: drawn([0, 0], [20, 5]),
       kept: drawn([0, 0], [10, 0]),
       expected: {
         points: [
           [0, 50],
-          [100, 50],
+          [200, 0],
         ],
-        stale: false,
+        stale: true,
       },
     },
-  ])('fits $case', ({ drawing, kept, expected }) => {
+    {
+      case: 'at the kept place, with no scale, when what was kept was all in one place',
+      drawing: drawn([0, 0], [10, 0]),
+      kept: drawn([0, 0]),
+      expected: {
+        points: [
+          [50, 50],
+          [50, 50],
+        ],
+        stale: true,
+      },
+    },
+  ])('draws the positions $case', ({ drawing, kept, expected }) => {
     const { points, stale } = steadyFit(drawing, kept, box)
     expect({ points: points.map(({ x, y }) => [x, y]), stale }).toEqual(
       expected,
