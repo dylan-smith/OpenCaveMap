@@ -40,7 +40,7 @@ test.describe('Connecting stations whose depths differ', () => {
     }
 
     await page.goto(`/projects/${projectId}/map`)
-    const labels = page.getByTestId('project-map-point-label')
+    const labels = page.getByTestId('project-map-spot-label')
     await expect(page.getByTestId('segment-map-station')).toHaveCount(4)
 
     await page.getByRole('button', { name: 'Station 1.1' }).focus()

@@ -13,15 +13,15 @@ import {
   drawingScale,
   placedUnsurveyedLines,
 } from '../segments/map/unsurveyedLinePlace'
-import { pointLabel, stationId, stationPoints } from './connectedPoints'
-import type { connectedPoints } from './connectedPoints'
+import { spotLabel, stationId, stationSpots } from './connectedSpots'
+import type { ConnectedSpots } from './connectedSpots'
 import type { LaidOutSegment } from './groupLayout'
 import {
   runOfSegments,
   segmentLineMarkers,
   segmentPoints,
 } from './runOfSegments'
-import type { MapStation } from './runOfSegments'
+import type { SegmentStation } from './runOfSegments'
 import { useSteadyFit } from './steadyFit'
 
 // The size the drawing takes its shape from until its box has been measured.
@@ -32,15 +32,15 @@ const unmeasured = { width: 400, height: 300 }
 // until "Fit to view" (see useSteadyFit), and panned and zoomed as a segment map is, with buttons (controls), the wheel
 // over the box and drags on the drawing (see useSegmentViewport and useSegmentMapDrag). segments are each segment's
 // marks, placed where they are drawn, for SegmentMarks to draw, each dimmed when its id is among dimmed. stations are
-// the points the connections make of the stations (see connectedPoints), each once, where it is drawn, with its label,
-// and press, which reports a press on it as a click would. pointLabels are the connected points' labels. onStationClick
+// the spots the connections make of the stations (see connectedSpots), each once, where it is drawn, with its label,
+// and press, which reports a press on it as a click would. spotLabels are the connected spots' labels. onStationClick
 // reports a click or tap on a station, found as a segment map finds one, with where on the page the pointer was. svg is
 // what the drawing's element takes: its ref, viewBox, cursor and pointer handlers.
 export function useSegmentsDrawing(
   laidOut: LaidOutSegment[],
-  { connected, pointOf }: ReturnType<typeof connectedPoints>,
+  { connected, spotOf }: ConnectedSpots,
   dimmed: Set<number>,
-  onStationClick: (station: MapStation, at: Point) => void,
+  onStationClick: (station: SegmentStation, at: Point) => void,
 ) {
   const { ref: boxRef, size } = useBoxSize<HTMLDivElement>(true)
   const { width, height } = size ?? unmeasured
@@ -76,16 +76,16 @@ export function useSegmentsDrawing(
       }
     },
   )
-  const drawnAt = ({ segment, station }: MapStation) =>
+  const drawnAt = ({ segment, station }: SegmentStation) =>
     segments[laidOut.findIndex((item) => item.segment.id === segment.id)]
       .points[station]
-  // Every point once, where it is drawn.
-  const stations = stationPoints(
+  // Every spot once, where it is drawn.
+  const stations = stationSpots(
     laidOut.map(({ segment }) => segment),
-    pointOf,
+    spotOf,
     dimmed,
-  ).map(({ station, ...point }) => ({
-    ...point,
+  ).map(({ station, ...spot }) => ({
+    ...spot,
     at: drawnAt(station),
     press: (at: Point) => onStationClick(station, at),
   }))
@@ -122,11 +122,11 @@ export function useSegmentsDrawing(
     controls,
     segments,
     stations,
-    // Each connected point's label, beside where it is drawn.
-    pointLabels: connected.map((point) => ({
-      key: stationId(point.stations[0]),
-      text: pointLabel(point),
-      at: drawnAt(point.stations[0]),
+    // Each connected spot's label, beside where it is drawn.
+    spotLabels: connected.map((spot) => ({
+      key: stationId(spot.stations[0]),
+      text: spotLabel(spot),
+      at: drawnAt(spot.stations[0]),
     })),
     svg: {
       ref: drawingRef,

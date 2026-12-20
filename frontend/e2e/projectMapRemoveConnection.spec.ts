@@ -19,7 +19,7 @@ test.describe('Removing a connection on the project map', () => {
     await request.delete(`${projectsApiUrl}/${projectId}`)
   })
 
-  test('removes a connection from its point’s menu, and keeps it removed after a reload', async ({
+  test('removes a connection from its spot’s menu, and keeps it removed after a reload', async ({
     page,
     request,
   }) => {
@@ -51,7 +51,7 @@ test.describe('Removing a connection on the project map', () => {
 
     await page.goto(`/projects/${projectId}/map`)
     const map = page.getByRole('img', { name: 'Project map' })
-    const labels = map.getByTestId('project-map-point-label')
+    const labels = map.getByTestId('project-map-spot-label')
     await expect(labels).toHaveText(['1.1 / 2.0'])
 
     await page.getByRole('button', { name: 'Station 1.1 / 2.0' }).focus()

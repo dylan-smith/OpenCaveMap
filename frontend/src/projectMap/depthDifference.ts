@@ -1,13 +1,13 @@
 import type { UnitSystem } from '../projects/api'
 import { lengthUnit, roundLength } from '../segments/readings'
 import type { ChosenConnection } from './connectingSteps'
-import type { MapStation } from './runOfSegments'
+import type { SegmentStation } from './runOfSegments'
 
 // The project map's depths are in metres whatever the project's unit system, so the question converts the difference
 // itself to show it in feet.
 const metresPerFoot = 0.3048
 
-function depth({ segment, station }: MapStation) {
+function depth({ segment, station }: SegmentStation) {
   return segment.stations[station].depth
 }
 

@@ -38,7 +38,7 @@ test.describe('Connecting segments on the project map', () => {
 
     await page.goto(`/projects/${projectId}/map`)
     const map = page.getByRole('img', { name: 'Project map' })
-    const labels = map.getByTestId('project-map-point-label')
+    const labels = map.getByTestId('project-map-spot-label')
     await expect(map.getByTestId('segment-map-station')).toHaveCount(4)
     await expect(labels).toHaveCount(0)
 
@@ -69,17 +69,17 @@ test.describe('Connecting segments on the project map', () => {
     await page.reload()
     await expect(labels).toHaveText(['1.1 / 2.0'])
 
-    // Zoomed in until the connected point is past the drawing's right edge, its button, given the keyboard's focus,
+    // Zoomed in until the connected spot is past the drawing's right edge, its button, given the keyboard's focus,
     // leaves the drawing where it is.
     const drawn = (await map.boundingBox())!
     for (let press = 0; press < 3; press++) {
       await page.getByRole('button', { name: 'Zoom in' }).click()
     }
-    const point = page.getByRole('button', { name: 'Station 1.1 / 2.0' })
+    const spot = page.getByRole('button', { name: 'Station 1.1 / 2.0' })
     await expect
-      .poll(async () => (await point.boundingBox())!.x)
+      .poll(async () => (await spot.boundingBox())!.x)
       .toBeGreaterThan(drawn.x + drawn.width + 50)
-    await point.focus()
+    await spot.focus()
     expect(await map.boundingBox()).toEqual(drawn)
   })
 })

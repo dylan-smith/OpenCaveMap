@@ -4,7 +4,7 @@ import { getProject } from '../projects/api'
 import { trackException } from '../telemetry'
 import { connectFailedMessage, createConnection } from './api'
 import type { ProjectMapGroup } from './api'
-import type { MapPoint } from './connectedPoints'
+import type { MapSpot } from './connectedSpots'
 import {
   chosenConnection,
   connectingGuideText,
@@ -17,9 +17,9 @@ import { asksAboutDepths, depthDifferenceText } from './depthDifference'
 // A connection held back while the surveyor is asked about its stations' depths, with what the question says.
 type DepthQuestion = { connection: ChosenConnection; text: string }
 
-// Connecting two segments on the project map, as the segment map places an unsurveyed line: started from a point's
-// menu, it asks for the other station in guideText, dims the segments of the first point's group (dimmed, by id), whose
-// stations can't be picked, and ends with Escape or cancel, sending nothing. picked takes a press on a point: one in
+// Connecting two segments on the project map, as the segment map places an unsurveyed line: started from a spot's
+// menu, it asks for the other station in guideText, dims the segments of the first spot's group (dimmed, by id), whose
+// stations can't be picked, and ends with Escape or cancel, sending nothing. picked takes a press on a spot: one in
 // another group is connected to the first, and connected is called with the connection once the API has made it, for
 // the screen to show it. When the two stations' depths differ by more than 1 m, nothing is sent until the surveyor
 // answers depthQuestion, the question's text in the project's unit system (loaded for it), or '' when there is none:
@@ -121,7 +121,7 @@ export function useConnecting(
     dimmed: dimmedSegments(groups, connecting),
     depthQuestion: question?.text ?? '',
     errorMessage,
-    started: (from: MapPoint) => {
+    started: (from: MapSpot) => {
       setErrorMessage('')
       attempted({ from })
     },
@@ -133,7 +133,7 @@ export function useConnecting(
       }
     },
     errorDismissed: () => setErrorMessage(''),
-    picked: (to: MapPoint) => {
+    picked: (to: MapSpot) => {
       if (connecting === null || busy || question !== null) {
         return
       }

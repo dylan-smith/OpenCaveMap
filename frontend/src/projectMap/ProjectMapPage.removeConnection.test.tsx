@@ -26,7 +26,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-// The stations are drawn in segment order: 1.0, 1.1, 1.2, 2.0, 2.1, 3.0 and 3.1, where 1.1 and 2.0 are one point, and
+// The stations are drawn in segment order: 1.0, 1.1, 1.2, 2.0, 2.1, 3.0 and 3.1, where 1.1 and 2.0 are one spot, and
 // 1.2 and 3.0 another.
 const station11 = 1
 const station12 = 2
@@ -70,19 +70,19 @@ async function choose(
   await user.click(screen.getByRole('menuitem', { name: item }))
 }
 
-// Chooses "Remove connection to 3.0" in the menu of the point where 1.2 and 3.0 meet.
+// Chooses "Remove connection to 3.0" in the menu of the spot where 1.2 and 3.0 meet.
 async function removeConnectionTo30(user: ReturnType<typeof userEvent.setup>) {
   await choose(user, station12, 'Remove connection to 3.0')
 }
 
-function pointLabels() {
+function spotLabels() {
   return screen
-    .queryAllByTestId('project-map-point-label')
+    .queryAllByTestId('project-map-spot-label')
     .map((label) => label.textContent)
 }
 
 describe('project map page, removing a connection', () => {
-  it('removes the connection chosen, drawing its segments apart, with the point’s first station where it was', async () => {
+  it('removes the connection chosen, drawing its segments apart, with the spot’s first station where it was', async () => {
     const user = userEvent.setup()
     const { fetch } = await openMapWithSegment3Connected()
     const first = stationAt(station12)
@@ -90,7 +90,7 @@ describe('project map page, removing a connection', () => {
     await removeConnectionTo30(user)
 
     await waitFor(() => {
-      expect(pointLabels()).toEqual(['1.1 / 2.0'])
+      expect(spotLabels()).toEqual(['1.1 / 2.0'])
     })
     const removals = fetch.mock.calls.filter(
       ([, init]) => init?.method === 'DELETE',
@@ -127,7 +127,7 @@ describe('project map page, removing a connection', () => {
       await removeConnectionTo30(user)
 
       expect(await screen.findByText(message)).toBeInTheDocument()
-      expect(pointLabels()).toEqual(['1.1 / 2.0', '1.2 / 3.0'])
+      expect(spotLabels()).toEqual(['1.1 / 2.0', '1.2 / 3.0'])
     },
   )
 
@@ -144,7 +144,7 @@ describe('project map page, removing a connection', () => {
     await removeConnectionTo30(user)
 
     await waitFor(() => {
-      expect(pointLabels()).toEqual(['1.1 / 2.0'])
+      expect(spotLabels()).toEqual(['1.1 / 2.0'])
     })
     expect(screen.queryByText('Unable to remove the connection.')).toBeNull()
   })
@@ -190,13 +190,13 @@ describe('project map page, removing a connection', () => {
 
     await choose(user, station11, 'Remove connection to 2.0')
     await waitFor(() => {
-      expect(pointLabels()).toEqual([])
+      expect(spotLabels()).toEqual([])
     })
     await act(async () => {
       landConnected()
       await heldConnected
     })
 
-    expect(pointLabels()).toEqual([])
+    expect(spotLabels()).toEqual([])
   })
 })

@@ -4,8 +4,8 @@ import type { MapUnsurveyedLine } from '../segments/map/unsurveyedLinePlace'
 import type { ProjectMapSegment } from './api'
 import type { LaidOutSegment } from './groupLayout'
 
-// A station of the project map: its segment, and its position along that segment, counting from 0.
-export type MapStation = { segment: ProjectMapSegment; station: number }
+// A segment's station on the project map: the segment, and the station's position along it, counting from 0.
+export type SegmentStation = { segment: ProjectMapSegment; station: number }
 
 // A segment's line markers as a segment map draws them.
 export function segmentLineMarkers(
@@ -61,7 +61,7 @@ export function runOfSegments(laidOut: LaidOutSegment[]) {
     ),
     segmentLines,
     starts,
-    stationAt: (index: number): MapStation | null => {
+    stationAt: (index: number): SegmentStation | null => {
       const found = starts.findLastIndex((start) => start <= index)
       return found < 0 || index >= count
         ? null

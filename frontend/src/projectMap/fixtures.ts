@@ -88,7 +88,7 @@ export function projectMap() {
 
 // Project 7's project map before and after segment 3 is connected: segment 1, three stations heading east then north,
 // and segment 2, which starts at segment 1's second station, so the two are one group with station 1.1 and station 2.0
-// at one point; and segment 3, two stations heading south, apart. connected is the map once station 3.0 is connected to
+// at one spot; and segment 3, two stations heading south, apart. connected is the map once station 3.0 is connected to
 // station 1.2, which places segment 3 starting there.
 export function connectedProjectMap() {
   const first = mapSegment(10, 1, [

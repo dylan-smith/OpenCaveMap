@@ -26,7 +26,7 @@ function ProjectMap({ projectId }: { projectId: number }) {
     errorMessage,
     loaded,
     laidOut,
-    points,
+    spots,
     connecting,
     menu,
     stationClicked,
@@ -86,7 +86,7 @@ function ProjectMap({ projectId }: { projectId: number }) {
           ) : (
             <ProjectMapDrawing
               laidOut={laidOut}
-              points={points}
+              spots={spots}
               dimmed={connecting.dimmed}
               onStationClick={stationClicked}
             />

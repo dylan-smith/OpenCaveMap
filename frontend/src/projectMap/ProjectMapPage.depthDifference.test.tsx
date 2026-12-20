@@ -26,7 +26,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-// The stations are drawn in segment order: 1.0, 1.1, 1.2, 2.0, 2.1, 3.0 and 3.1, where 1.1 and 2.0 are one point.
+// The stations are drawn in segment order: 1.0, 1.1, 1.2, 2.0, 2.1, 3.0 and 3.1, where 1.1 and 2.0 are one spot.
 const station12 = 2
 const station30 = 5
 
@@ -76,9 +76,9 @@ function connectRequests(
   return fetch.mock.calls.filter(([, init]) => init?.method === 'POST')
 }
 
-function pointLabels() {
+function spotLabels() {
   return screen
-    .queryAllByTestId('project-map-point-label')
+    .queryAllByTestId('project-map-spot-label')
     .map((label) => label.textContent)
 }
 
@@ -103,7 +103,7 @@ describe('project map page, stations whose depths differ', () => {
     )
 
     await waitFor(() => {
-      expect(pointLabels()).toEqual(['1.1 / 2.0', '1.2 / 3.0'])
+      expect(spotLabels()).toEqual(['1.1 / 2.0', '1.2 / 3.0'])
     })
     expect(connectRequests(fetch)).toHaveLength(1)
     await waitFor(() => {
@@ -138,7 +138,7 @@ describe('project map page, stations whose depths differ', () => {
         expect(screen.queryByRole('dialog')).toBeNull()
       })
       expect(screen.queryByRole('status')).toBeNull()
-      expect(pointLabels()).toEqual(['1.1 / 2.0'])
+      expect(spotLabels()).toEqual(['1.1 / 2.0'])
       expect(connectRequests(fetch)).toHaveLength(0)
     },
   )

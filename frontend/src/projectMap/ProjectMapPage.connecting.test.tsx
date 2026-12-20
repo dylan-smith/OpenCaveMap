@@ -26,7 +26,7 @@ afterEach(() => {
   vi.clearAllMocks()
 })
 
-// The stations are drawn in segment order: 1.0, 1.1, 1.2, 2.0, 2.1, 3.0 and 3.1, where 1.1 and 2.0 are one point.
+// The stations are drawn in segment order: 1.0, 1.1, 1.2, 2.0, 2.1, 3.0 and 3.1, where 1.1 and 2.0 are one spot.
 const station12 = 2
 const station21 = 4
 const station30 = 5
@@ -78,18 +78,18 @@ function dimmedSegments() {
   return within(drawing()).queryAllByTestId('project-map-dimmed-segment')
 }
 
-function pointLabels() {
+function spotLabels() {
   return screen
-    .queryAllByTestId('project-map-point-label')
+    .queryAllByTestId('project-map-spot-label')
     .map((label) => label.textContent)
 }
 
 describe('project map page, connecting', () => {
-  it('draws a connected point as one station labelled with both, whose menu is reached by keyboard', async () => {
+  it('draws a connected spot as one station labelled with both, whose menu is reached by keyboard', async () => {
     const user = userEvent.setup()
     await openConnectedMap()
 
-    expect(pointLabels()).toEqual(['1.1 / 2.0'])
+    expect(spotLabels()).toEqual(['1.1 / 2.0'])
     screen.getByRole('button', { name: 'Station 1.1 / 2.0' }).focus()
     await user.keyboard('{Enter}')
 
@@ -154,7 +154,7 @@ describe('project map page, connecting', () => {
     await pressStation(user, station30)
 
     await waitFor(() => {
-      expect(pointLabels()).toEqual(['1.1 / 2.0', '1.2 / 3.0'])
+      expect(spotLabels()).toEqual(['1.1 / 2.0', '1.2 / 3.0'])
     })
     const [[url, init]] = connectRequests(fetch)
     expect(url).toMatch(/\/api\/projects\/7\/connections$/)
@@ -204,7 +204,7 @@ describe('project map page, connecting', () => {
 
       expect(await screen.findByText(message)).toBeInTheDocument()
       expect(screen.queryByRole('status')).toBeNull()
-      expect(pointLabels()).toEqual(['1.1 / 2.0'])
+      expect(spotLabels()).toEqual(['1.1 / 2.0'])
     },
   )
 })
