@@ -8,7 +8,8 @@ import type { MapUnsurveyedLine } from './unsurveyedLinePlace'
 // changed since it was fitted, so fitting again would change the fitted view, and refit, which fits it to them again.
 export type SegmentFit = { points: Point[]; stale: boolean; refit: () => void }
 
-function samePoints(one: Point[], other: Point[]) {
+// Whether two lists of points are the same points in the same order.
+export function samePoints(one: Point[], other: Point[]) {
   return (
     one.length === other.length &&
     one.every(

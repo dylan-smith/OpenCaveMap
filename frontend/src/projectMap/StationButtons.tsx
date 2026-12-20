@@ -7,8 +7,8 @@ const size = 24
 // A button over each point of the project map, where it is drawn, so the keyboard can reach every station: named
 // "Station" and the point's label, such as "Station 1.4 / 2.0", and showing only a ring while it has the keyboard's
 // focus. Enter or Space on one reports a press at its middle, as a click there would. The pointer passes through them
-// to the drawing, which finds stations itself. A dimmed point's button is marked disabled, and pressing it does
-// nothing, as the drawing does nothing with it.
+// to the drawing, which finds stations itself. A dimmed point's button is marked disabled. Pressing it still reports
+// the press, which the screen then ignores, as it ignores a click on a dimmed station.
 function StationButtons({
   stations,
 }: {
