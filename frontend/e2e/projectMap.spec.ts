@@ -1,9 +1,10 @@
 import AxeBuilder from '@axe-core/playwright'
+import type { APIRequestContext } from '@playwright/test'
 import { postProject, postSegment } from './api'
 import { expect, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
-// The project map: every segment of a project drawn on one page.
+// The project map: every segment of a project drawn on one page, and connecting them there, through the real API.
 test.describe('Project map', () => {
   let projectId: number
 
@@ -18,6 +19,28 @@ test.describe('Project map', () => {
   test.afterEach(async ({ request }) => {
     await request.delete(`${projectsApiUrl}/${projectId}`)
   })
+
+  // Adds segment 1, heading east, and segment 2, heading north, each one shot of 12 m from a station at the depth given
+  // to one 1 m deeper.
+  async function postTwoSegments(
+    request: APIRequestContext,
+    [firstDepth, secondDepth]: [number, number],
+  ) {
+    for (const [azimuth, depth] of [
+      [90, firstDepth],
+      [0, secondDepth],
+    ]) {
+      await postSegment(request, projectId, {
+        surveyDate: '2026-11-21',
+        unitSystem: 'metric',
+        stations: [
+          { depth, openWater: false, stationType: 'none' },
+          { depth: depth + 1, openWater: false, stationType: 'none' },
+        ],
+        shots: [{ distance: 12, azimuth, type: 'permanent' }],
+      })
+    }
+  }
 
   test('opens from the project page, draws every segment, and opens a segment from a station, with no detectable accessibility violations', async ({
     page,
@@ -69,5 +92,101 @@ test.describe('Project map', () => {
     await expect(page).toHaveURL(
       new RegExp(`/projects/${projectId}/segments/${second.id}$`),
     )
+  })
+
+  test('connects a station of one segment to one of another, by pointer and by keyboard, keeps the connection after a reload, and removes it from its spot’s menu', async ({
+    page,
+    request,
+  }) => {
+    await postTwoSegments(request, [5, 5])
+
+    await page.goto(`/projects/${projectId}/map`)
+    const map = page.getByRole('img', { name: 'Project map' })
+    const labels = map.getByTestId('project-map-spot-label')
+    await expect(map.getByTestId('segment-map-station')).toHaveCount(4)
+    await expect(labels).toHaveCount(0)
+
+    // Station 1.1 is pressed with the pointer.
+    const station = (await map
+      .getByTestId('segment-map-station')
+      .nth(1)
+      .boundingBox())!
+    await page.mouse.click(
+      station.x + station.width / 2,
+      station.y + station.height / 2,
+    )
+    const menu = page.getByRole('menu', { name: 'Station 1.1' })
+    await expect(menu).toBeVisible()
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+
+    await menu.getByRole('menuitem', { name: 'Connect to…' }).click()
+    await expect(page.getByRole('status')).toBeVisible()
+    await expect(map.getByTestId('project-map-dimmed-segment')).toHaveCount(1)
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+
+    // Station 2.0 is pressed from the keyboard.
+    await page.getByRole('button', { name: 'Station 2.0' }).focus()
+    await page.keyboard.press('Enter')
+
+    await expect(labels).toHaveText(['1.1 / 2.0'])
+    await expect(page.getByRole('status')).toHaveCount(0)
+    await page.reload()
+    await expect(labels).toHaveText(['1.1 / 2.0'])
+
+    // Zoomed in until the connected spot is past the drawing's right edge, its button, given the keyboard's focus,
+    // leaves the drawing where it is.
+    const drawn = (await map.boundingBox())!
+    for (let press = 0; press < 3; press++) {
+      await page.getByRole('button', { name: 'Zoom in' }).click()
+    }
+    const spot = page.getByRole('button', { name: 'Station 1.1 / 2.0' })
+    await expect
+      .poll(async () => (await spot.boundingBox())!.x)
+      .toBeGreaterThan(drawn.x + drawn.width + 50)
+    await spot.focus()
+    expect(await map.boundingBox()).toEqual(drawn)
+
+    // The connected spot's menu, opened from the keyboard, removes the connection.
+    await page.keyboard.press('Enter')
+    const spotMenu = page.getByRole('menu', { name: 'Station 1.1 / 2.0' })
+    await expect(spotMenu).toBeVisible()
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+
+    await spotMenu
+      .getByRole('menuitem', { name: 'Remove connection to 2.0' })
+      .click()
+
+    await expect(labels).toHaveCount(0)
+    await page.reload()
+    await expect(map.getByTestId('segment-map-station')).toHaveCount(4)
+    await expect(labels).toHaveCount(0)
+  })
+
+  test('asks first when the stations’ depths differ, connects them when the surveyor continues, and keeps the connection after a reload', async ({
+    page,
+    request,
+  }) => {
+    // Station 1.1 is at 6 m, and station 2.0 at 8 m.
+    await postTwoSegments(request, [5, 8])
+
+    await page.goto(`/projects/${projectId}/map`)
+    const labels = page.getByTestId('project-map-spot-label')
+    await expect(page.getByTestId('segment-map-station')).toHaveCount(4)
+
+    await page.getByRole('button', { name: 'Station 1.1' }).focus()
+    await page.keyboard.press('Enter')
+    await page.getByRole('menuitem', { name: 'Connect to…' }).click()
+    await page.getByRole('button', { name: 'Station 2.0' }).focus()
+    await page.keyboard.press('Enter')
+    const dialog = page.getByRole('dialog', { name: 'Connect these stations?' })
+    await expect(dialog).toContainText("These stations' depths differ by 2 m.")
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+
+    await dialog.getByRole('button', { name: 'Connect anyway' }).click()
+
+    await expect(labels).toHaveText(['1.1 / 2.0'])
+    await expect(dialog).toHaveCount(0)
+    await page.reload()
+    await expect(labels).toHaveText(['1.1 / 2.0'])
   })
 })
