@@ -36,7 +36,7 @@ export type ProjectMapStation = {
 }
 
 // An unsurveyed line's offset distance is in metres, as every length on the project map is.
-export type ProjectMapShot = {
+type ProjectMapShot = {
   id: number
   distance: number
   azimuth: number

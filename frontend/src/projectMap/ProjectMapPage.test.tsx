@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../auth/session'
+import { wideScreen } from '../segments/fixtures'
 import {
   arrows,
   openWaterDiscs,
@@ -39,11 +40,11 @@ afterEach(() => {
 // Opens project 7's project map with the API answering its request with response.
 async function openProjectMap(response: () => Promise<Response>) {
   const fetch = mockFetch(response)
-  const rendered = renderAt('/projects/7/map')
+  const view = renderAt('/projects/7/map')
   await waitFor(() => {
     expect(screen.queryByRole('progressbar')).toBeNull()
   })
-  return { ...rendered, fetch }
+  return { ...view, fetch }
 }
 
 // The drawing, shown at its own size at the page's corner, as the test environment lays nothing out.
@@ -108,16 +109,16 @@ describe('project map page', () => {
     expect(screen.queryByRole('img', { name: 'Project map' })).toBeNull()
   })
 
-  it('zooms in with its button, spreading the stations apart', async () => {
+  it('zooms in with its button, spreading the stations 1.5 times', async () => {
     const user = userEvent.setup()
+    // A system that asks for reduced motion, so the zoom lands at once.
+    wideScreen()
     await openProjectMap(async () => jsonResponse(projectMap()))
     const fitted = spacing()
 
     await user.click(zoomInButton())
 
-    await waitFor(() => {
-      expect(spacing()).toBeGreaterThan(fitted)
-    })
+    expect(spacing()).toBeCloseTo(fitted * 1.5)
   })
 
   it('opens a menu on a station clicked, whose "Open segment" goes to that segment', async () => {
