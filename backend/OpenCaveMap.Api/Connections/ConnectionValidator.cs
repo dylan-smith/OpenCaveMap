@@ -16,7 +16,7 @@ public sealed record ValidConnection(int StationId, int OtherStationId);
 /// </summary>
 public static class ConnectionValidator
 {
-    public const string LoopMessage = "These stations are already joined through their segments, and a loop can't be closed yet.";
+    public const string LoopMessage = "These stations are already connected through their segments, and a loop can't be closed yet.";
 
     /// <summary>
     /// Returns the connection, or null after adding a message to <paramref name="errors"/> for every problem found.

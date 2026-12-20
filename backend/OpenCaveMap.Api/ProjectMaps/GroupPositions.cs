@@ -3,15 +3,20 @@ using OpenCaveMap.Api.Connections;
 namespace OpenCaveMap.Api.ProjectMaps;
 
 /// <summary>
-/// A segment to place: its stations' ids and their positions along it, in order, with its first station at the
-/// origin (see <see cref="StationPositions"/>).
+/// A station's id with its position.
 /// </summary>
-public sealed record SegmentToPlace(int Id, int Number, IReadOnlyList<int> StationIds, IReadOnlyList<StationPosition> Positions);
+public sealed record PlacedStation(int Id, StationPosition Position);
 
 /// <summary>
-/// A segment placed in its group: its stations' positions, in order, relative to the group's origin.
+/// A segment to place: its stations, in order, each with its position along it, its first station at the origin (see
+/// <see cref="StationPositions"/>).
 /// </summary>
-public sealed record PlacedSegment(int Id, IReadOnlyList<StationPosition> Positions);
+public sealed record SegmentToPlace(int Id, int Number, IReadOnlyList<PlacedStation> Stations);
+
+/// <summary>
+/// A segment placed in its group: its stations, in order, each with its position relative to the group's origin.
+/// </summary>
+public sealed record PlacedSegment(int Id, IReadOnlyList<PlacedStation> Stations);
 
 /// <summary>
 /// Where each segment lies within its group (see <see cref="SegmentGroups"/>): the group's lowest-numbered segment
@@ -31,8 +36,8 @@ public static class GroupPositions
     {
         var ordered = segments.OrderBy(segment => segment.Number).ToList();
         var byStation = ordered
-            .SelectMany(segment => segment.StationIds.Select((station, index) => (station, segment, index)))
-            .ToDictionary(item => item.station, item => (Segment: item.segment, Index: item.index));
+            .SelectMany(segment => segment.Stations.Select(station => (station, segment)))
+            .ToDictionary(item => item.station.Id, item => (Segment: item.segment, item.station.Position));
         var joins = connections
             .Where(connection => byStation.ContainsKey(connection.StationId) && byStation.ContainsKey(connection.OtherStationId))
             .SelectMany(connection => new[]
@@ -60,16 +65,16 @@ public static class GroupPositions
                         continue;
                     }
 
-                    var at = Shifted(from.Segment.Positions[from.Index], shifts[placed.Id]);
-                    var own = to.Segment.Positions[to.Index];
-                    shifts[to.Segment.Id] = new(at.East - own.East, at.North - own.North);
+                    var at = Shifted(from.Position, shifts[placed.Id]);
+                    shifts[to.Segment.Id] = new(at.East - to.Position.East, at.North - to.Position.North);
                     waiting.Enqueue(to.Segment);
                 }
             }
 
             IReadOnlyList<PlacedSegment> placedGroup = [.. members.Select(segment => new PlacedSegment(
                 segment.Id,
-                [.. segment.Positions.Select(position => Shifted(position, shifts[segment.Id]))]))];
+                [.. segment.Stations.Select(station =>
+                    station with { Position = Shifted(station.Position, shifts[segment.Id]) })]))];
             return placedGroup;
         })];
     }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Box } from '../segments/map/fitToBox'
+import { samePoints } from '../segments/map/segmentFit'
 import type { SegmentFit } from '../segments/map/segmentFit'
 import type { Point } from '../segments/map/stationPositions'
 import { fitWithUnsurveyedLines } from '../segments/map/unsurveyedLineFit'
@@ -7,16 +8,6 @@ import type { MapUnsurveyedLine } from '../segments/map/unsurveyedLinePlace'
 
 // What a drawing was fitted to: its stations' positions, and the unsurveyed lines off their shots.
 export type FittedDrawing = { positions: Point[]; lines: MapUnsurveyedLine[] }
-
-function samePoints(one: Point[], other: Point[]) {
-  return (
-    one.length === other.length &&
-    one.every(
-      (point, index) =>
-        point.x === other[index].x && point.y === other[index].y,
-    )
-  )
-}
 
 // How a fit draws positions: their scale, and where it draws the origin, with y running down. Positions all in one
 // place have no scale, as fitToBox draws them.

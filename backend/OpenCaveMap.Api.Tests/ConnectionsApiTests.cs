@@ -59,6 +59,24 @@ public class ConnectionsApiTests(WebApplicationFactory<Program> factory)
         AssertJson($"[{first.ToJsonString()}]", await ConnectionsAsync(client, projectId));
     }
 
+    // The stations the controller looks up are the project's own, so one in another of the user's projects isn't found.
+    [Fact]
+    public async Task Create_RefusesAStationOfAnotherProject_KeyedToItsField_AndSavesNothing()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var otherProjectId = await CreateProjectAsync(client);
+        var one = await CreateSegmentAsync(client, projectId, "2026-11-21");
+        var other = await CreateSegmentAsync(client, otherProjectId, "2026-11-22");
+
+        var response = await PostConnectionAsync(client, projectId, StationId(one, 0), StationId(other, 0));
+
+        await AssertValidationErrorsAsync(
+            response, new() { ["otherStationId"] = ["That station isn't in this project."] });
+        Assert.Empty(await ConnectionsAsync(client, projectId));
+        Assert.Empty(await ConnectionsAsync(client, otherProjectId));
+    }
+
     [Fact]
     public async Task Create_RequiresBothStations()
     {

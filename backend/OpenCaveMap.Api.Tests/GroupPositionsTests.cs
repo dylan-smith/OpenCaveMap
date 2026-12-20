@@ -41,20 +41,22 @@ public class GroupPositionsTests
         Assert.Equal(
             expected,
             string.Join(" | ", groups.Select(group => string.Join("; ", group.Select(segment =>
-                $"{(char)('A' + segment.Id - 1)}:" + string.Join(" ", segment.Positions.Select(position =>
-                    string.Create(CultureInfo.InvariantCulture, $"{position.East},{position.North}"))))))));
+                $"{(char)('A' + segment.Id - 1)}:" + string.Join(" ", segment.Stations.Select(station =>
+                    string.Create(CultureInfo.InvariantCulture, $"{station.Position.East},{station.Position.North}"))))))));
     }
 
     private static SegmentToPlace ToPlace(string text)
     {
         var id = text[0] - 'A' + 1;
-        var positions = text[2..].Split(' ').Select(pair =>
+        return new SegmentToPlace(id, id, [.. text[2..].Split(' ').Select((pair, index) =>
         {
             var parts = pair.Split(',');
-            return new StationPosition(
-                double.Parse(parts[0], CultureInfo.InvariantCulture), double.Parse(parts[1], CultureInfo.InvariantCulture));
-        }).ToList();
-        return new SegmentToPlace(id, id, [.. positions.Select((_, index) => (id * 10) + index)], positions);
+            return new PlacedStation(
+                (id * 10) + index,
+                new StationPosition(
+                    double.Parse(parts[0], CultureInfo.InvariantCulture),
+                    double.Parse(parts[1], CultureInfo.InvariantCulture)));
+        })]);
     }
 
     // "B1" is station 21.

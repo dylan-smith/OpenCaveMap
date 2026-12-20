@@ -71,3 +71,29 @@ export function connectedPoints(
       byStation.get(stationId(station)) ?? { stations: [station] },
   }
 }
+
+// Every point of the segments once, in the order of their stations, where its first station comes: keyed by that
+// station's id, with the point's label, that station, which stands for the point, and whether it is dimmed, which it is
+// when that station's segment's id is among dimmed.
+export function stationPoints(
+  segments: ProjectMapSegment[],
+  pointOf: (station: MapStation) => MapPoint,
+  dimmed: Set<number>,
+) {
+  return segments.flatMap((segment) =>
+    segment.stations.flatMap((_, station) => {
+      const point = pointOf({ segment, station })
+      const first = point.stations[0]
+      return first.segment.id === segment.id && first.station === station
+        ? [
+            {
+              key: stationId(first),
+              label: pointLabel(point),
+              station: first,
+              dimmed: dimmed.has(segment.id),
+            },
+          ]
+        : []
+    }),
+  )
+}

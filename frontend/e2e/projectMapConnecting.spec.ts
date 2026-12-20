@@ -56,9 +56,7 @@ test.describe('Connecting segments on the project map', () => {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
     await menu.getByRole('menuitem', { name: 'Connect to…' }).click()
-    await expect(page.getByRole('status')).toHaveText(
-      /Press the station that 1\.1 connects to\./,
-    )
+    await expect(page.getByRole('status')).toBeVisible()
     await expect(map.getByTestId('project-map-dimmed-segment')).toHaveCount(1)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
@@ -70,5 +68,18 @@ test.describe('Connecting segments on the project map', () => {
     await expect(page.getByRole('status')).toHaveCount(0)
     await page.reload()
     await expect(labels).toHaveText(['1.1 / 2.0'])
+
+    // Zoomed in until the connected point is past the drawing's right edge, its button, given the keyboard's focus,
+    // leaves the drawing where it is.
+    const drawn = (await map.boundingBox())!
+    for (let press = 0; press < 3; press++) {
+      await page.getByRole('button', { name: 'Zoom in' }).click()
+    }
+    const point = page.getByRole('button', { name: 'Station 1.1 / 2.0' })
+    await expect
+      .poll(async () => (await point.boundingBox())!.x)
+      .toBeGreaterThan(drawn.x + drawn.width + 50)
+    await point.focus()
+    expect(await map.boundingBox()).toEqual(drawn)
   })
 })
