@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Data.SqlClient;
 using OpenCaveMap.Api.Projects;
+using static OpenCaveMap.Api.Tests.ConnectionApiHelpers;
 using static OpenCaveMap.Api.Tests.MnemoApiHelpers;
 using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 
@@ -269,6 +270,36 @@ public class SqlServerTests(SqlServerFixture sql)
         }
     }
 
+    // A station's keys in Connections don't cascade, since SQL Server refuses a second cascade path to the table, so a
+    // connected station can only go if its connections go in the same save: when its segment is saved without it, and
+    // when its segment is deleted. The project's own key does cascade, so deleting the project takes the rest.
+    [Fact]
+    public async Task ConnectedStations_CanBeRemoved_TakingTheirConnections_AndAProjectWithConnectionsCanBeDeleted()
+    {
+        using var client = TestApi.SignInAsNewUser(sql.Api);
+        var projectId = await CreateProjectAsync(client);
+        var segment = await CreateSegmentAsync(client, projectId, "2026-11-21", distances: [5, 6]);
+        var two = await CreateSegmentAsync(client, projectId, "2026-11-21");
+        var three = await CreateSegmentAsync(client, projectId, "2026-11-21");
+        var four = await CreateSegmentAsync(client, projectId, "2026-11-21");
+        await ConnectAsync(client, projectId, StationId(segment, 1), StationId(two, 0));
+        await ConnectAsync(client, projectId, StationId(segment, 2), StationId(three, 0));
+        var kept = await ConnectAsync(client, projectId, StationId(segment, 0), StationId(four, 0));
+        var body = segment.DeepClone();
+        body["stations"]!.AsArray().RemoveAt(1);
+        body["shots"]!.AsArray().RemoveAt(0);
+
+        await PutJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}", body);
+        Assert.Equal(
+            HttpStatusCode.NoContent,
+            (await client.DeleteAsync($"/api/projects/{projectId}/segments/{three["id"]}")).StatusCode);
+
+        AssertJson($"[{kept.ToJsonString()}]", await ConnectionsAsync(client, projectId));
+        Assert.Equal(HttpStatusCode.NoContent, (await client.DeleteAsync($"/api/projects/{projectId}")).StatusCode);
+        Assert.Equal(0, await sql.QueryScalarAsync<int>(
+            "SELECT COUNT(*) FROM Connections WHERE ProjectId = @projectId", new SqlParameter("projectId", projectId)));
+    }
+
     [Fact]
     public async Task RunningTheMigrationsAgain_ChangesNothing()
     {
@@ -376,7 +407,7 @@ public class SqlServerTests(SqlServerFixture sql)
             """
             SELECT (SELECT COUNT(*) FROM Users), (SELECT COUNT(*) FROM Projects), (SELECT COUNT(*) FROM Segments),
                 (SELECT COUNT(*) FROM Stations), (SELECT COUNT(*) FROM Shots), (SELECT COUNT(*) FROM LineMarkers),
-                (SELECT COUNT(*) FROM UnsurveyedLines)
+                (SELECT COUNT(*) FROM UnsurveyedLines), (SELECT COUNT(*) FROM Connections)
             """,
         ];
 

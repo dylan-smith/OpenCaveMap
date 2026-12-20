@@ -6,7 +6,8 @@ using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 namespace OpenCaveMap.Api.Tests;
 
 // Reading a project's project map, and who can reach it, over HTTP. How the stations' positions are worked out is in
-// StationPositionsTests.
+// StationPositionsTests, and across a group in GroupPositionsTests. The map of connected segments is in
+// ConnectionsApiTests.
 public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
@@ -87,7 +88,8 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
                     "id": {{shots(two)[0]!["id"]}}, "distance": 30, "azimuth": 0, "type": "permanent", "lineMarkers": [], "unsurveyedLines": []
                   } ]
                 } ] }
-              ]
+              ],
+              "connections": []
             }
             """,
             map);
@@ -99,7 +101,7 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
 
-        AssertJson("""{ "groups": [] }""", await GetJsonAsync(client, $"/api/projects/{projectId}/map"));
+        AssertJson("""{ "groups": [], "connections": [] }""", await GetJsonAsync(client, $"/api/projects/{projectId}/map"));
     }
 
     [Fact]

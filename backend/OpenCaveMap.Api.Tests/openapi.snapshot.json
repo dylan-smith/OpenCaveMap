@@ -1,6 +1,51 @@
 {
   "components": {
     "schemas": {
+      "ConnectionRequest": {
+        "properties": {
+          "otherStationId": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "stationId": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "stationId",
+          "otherStationId"
+        ],
+        "type": "object"
+      },
+      "ConnectionResponse": {
+        "properties": {
+          "id": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "otherStationId": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "stationId": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "stationId",
+          "otherStationId"
+        ],
+        "type": "object"
+      },
       "IFormFile": {
         "format": "binary",
         "type": "string"
@@ -193,6 +238,12 @@
       },
       "ProjectMapResponse": {
         "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectionResponse"
+            },
+            "type": "array"
+          },
           "groups": {
             "items": {
               "$ref": "#/components/schemas/ProjectMapGroup"
@@ -201,7 +252,8 @@
           }
         },
         "required": [
-          "groups"
+          "groups",
+          "connections"
         ],
         "type": "object"
       },
@@ -1244,6 +1296,66 @@
         ]
       }
     },
+    "/api/projects/{projectId}/connections": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionResponse"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionResponse"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "Connections"
+        ]
+      }
+    },
     "/api/projects/{projectId}/map": {
       "get": {
         "parameters": [
@@ -1736,6 +1848,9 @@
     }
   ],
   "tags": [
+    {
+      "name": "Connections"
+    },
     {
       "name": "Me"
     },

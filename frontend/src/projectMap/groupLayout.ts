@@ -26,11 +26,48 @@ function bounds(points: Point[]) {
   }
 }
 
+// A station the layout keeps in place, by its id, and where it is laid out, in metres, x east and y north.
+export type LayoutAnchor = { stationId: number; at: Point }
+
+// Where a station is laid out, by its id, or null when it isn't.
+export function laidOutAt(
+  laidOut: LaidOutSegment[],
+  stationId: number,
+): Point | null {
+  for (const { segment, positions } of laidOut) {
+    const index = segment.stations.findIndex(({ id }) => id === stationId)
+    if (index >= 0) {
+      return positions[index]
+    }
+  }
+  return null
+}
+
 // Where the project map lays out each segment of the groups: the groups in a row from west to east, in the order the
 // API gives them (by the lowest segment number in each), their northernmost stations in line, with a gap between them
-// (see gapFraction). A group keeps its stations' positions within it. It is worked out each time, never stored, and
-// expected to change.
-export function layOutGroups(groups: ProjectMapGroup[]): LaidOutSegment[] {
+// (see gapFraction). A group keeps its stations' positions within it. With an anchor, the whole row is moved so the
+// anchor's station is where the anchor says, which is how a group stays put on the screen as another joins it. Nothing
+// of it is saved: it is worked out on each render, and the anchor lasts only as long as the page.
+export function layOutGroups(
+  groups: ProjectMapGroup[],
+  anchor: LayoutAnchor | null = null,
+): LaidOutSegment[] {
+  const row = layOutRow(groups)
+  const from = anchor && laidOutAt(row, anchor.stationId)
+  if (anchor === null || from === null) {
+    return row
+  }
+  const shift = { x: anchor.at.x - from.x, y: anchor.at.y - from.y }
+  return row.map(({ segment, positions }) => ({
+    segment,
+    positions: positions.map(({ x, y }) => ({
+      x: x + shift.x,
+      y: y + shift.y,
+    })),
+  }))
+}
+
+function layOutRow(groups: ProjectMapGroup[]): LaidOutSegment[] {
   // A saved segment has at least one station, so every group has bounds.
   const placed = groups.map((group) => {
     const positions = groupPositions(group)

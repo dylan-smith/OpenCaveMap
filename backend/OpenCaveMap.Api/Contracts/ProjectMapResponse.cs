@@ -9,10 +9,13 @@ namespace OpenCaveMap.Api.Contracts;
 /// since it is a drawing, and every value is unrounded.
 /// </summary>
 /// <param name="Groups">Ordered by the lowest segment number in each.</param>
-public record ProjectMapResponse(IReadOnlyList<ProjectMapGroup> Groups);
+/// <param name="Connections">Every connection of the project, in the order they were made.</param>
+public record ProjectMapResponse(IReadOnlyList<ProjectMapGroup> Groups, IReadOnlyList<ConnectionResponse> Connections);
 
 /// <summary>
-/// Segments placed relative to each other. A segment with nothing to place it by is a group of one.
+/// Segments placed relative to each other: those that connections join together, directly or through other segments.
+/// A segment with no connection is a group of one. The group's origin is the first station of its lowest-numbered
+/// segment, and two connected stations have the same position.
 /// </summary>
 /// <param name="Segments">Ordered by segment number.</param>
 public record ProjectMapGroup(IReadOnlyList<ProjectMapSegment> Segments);

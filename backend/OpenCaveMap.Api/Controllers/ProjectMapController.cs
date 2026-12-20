@@ -18,7 +18,8 @@ namespace OpenCaveMap.Api.Controllers;
 public class ProjectMapController(OpenCaveMapDbContext dbContext, ILogger<ProjectMapController> logger) : ControllerBase
 {
     /// <summary>
-    /// The project's project map: every segment, in groups, with where each station lies within its group.
+    /// The project's project map: every segment, in groups, with where each station lies within its group, and the
+    /// project's connections.
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<ProjectMapResponse>> Get(int projectId)
@@ -40,9 +41,13 @@ public class ProjectMapController(OpenCaveMapDbContext dbContext, ILogger<Projec
             .ThenInclude(shot => shot.UnsurveyedLines)
             .AsSplitQuery()
             .ToListAsync();
+        var connections = await dbContext.Connections
+            .AsNoTracking()
+            .Where(connection => connection.ProjectId == projectId)
+            .ToListAsync();
 
         logger.LogInformation("Retrieved the project map of {Count} segments in project {ProjectId}", segments.Count, projectId);
 
-        return Ok(ProjectMapMapping.Of(segments));
+        return Ok(ProjectMapMapping.Of(segments, connections));
     }
 }
