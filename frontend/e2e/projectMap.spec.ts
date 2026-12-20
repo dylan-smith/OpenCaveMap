@@ -99,67 +99,80 @@ test.describe('Project map', () => {
     request,
   }) => {
     await postTwoSegments(request, [5, 5])
-
-    await page.goto(`/projects/${projectId}/map`)
     const map = page.getByRole('img', { name: 'Project map' })
     const labels = map.getByTestId('project-map-spot-label')
-    await expect(map.getByTestId('segment-map-station')).toHaveCount(4)
-    await expect(labels).toHaveCount(0)
-
-    // Station 1.1 is pressed with the pointer.
-    const station = (await map
-      .getByTestId('segment-map-station')
-      .nth(1)
-      .boundingBox())!
-    await page.mouse.click(
-      station.x + station.width / 2,
-      station.y + station.height / 2,
-    )
-    const menu = page.getByRole('menu', { name: 'Station 1.1' })
-    await expect(menu).toBeVisible()
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-
-    await menu.getByRole('menuitem', { name: 'Connect to…' }).click()
-    await expect(page.getByRole('status')).toBeVisible()
-    await expect(map.getByTestId('project-map-dimmed-segment')).toHaveCount(1)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
-
-    // Station 2.0 is pressed from the keyboard.
-    await page.getByRole('button', { name: 'Station 2.0' }).focus()
-    await page.keyboard.press('Enter')
-
-    await expect(labels).toHaveText(['1.1 / 2.0'])
-    await expect(page.getByRole('status')).toHaveCount(0)
-    await page.reload()
-    await expect(labels).toHaveText(['1.1 / 2.0'])
-
-    // Zoomed in until the connected spot is past the drawing's right edge, its button, given the keyboard's focus,
-    // leaves the drawing where it is.
-    const drawn = (await map.boundingBox())!
-    for (let press = 0; press < 3; press++) {
-      await page.getByRole('button', { name: 'Zoom in' }).click()
-    }
     const spot = page.getByRole('button', { name: 'Station 1.1 / 2.0' })
-    await expect
-      .poll(async () => (await spot.boundingBox())!.x)
-      .toBeGreaterThan(drawn.x + drawn.width + 50)
-    await spot.focus()
-    expect(await map.boundingBox()).toEqual(drawn)
 
-    // The connected spot's menu, opened from the keyboard, removes the connection.
-    await page.keyboard.press('Enter')
-    const spotMenu = page.getByRole('menu', { name: 'Station 1.1 / 2.0' })
-    await expect(spotMenu).toBeVisible()
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await test.step('opens with the two segments apart', async () => {
+      await page.goto(`/projects/${projectId}/map`)
+      await expect(map.getByTestId('segment-map-station')).toHaveCount(4)
+      await expect(labels).toHaveCount(0)
+    })
 
-    await spotMenu
-      .getByRole('menuitem', { name: 'Remove connection to 2.0' })
-      .click()
+    await test.step('starts connecting from station 1.1, pressed with the pointer', async () => {
+      const station = (await map
+        .getByTestId('segment-map-station')
+        .nth(1)
+        .boundingBox())!
+      await page.mouse.click(
+        station.x + station.width / 2,
+        station.y + station.height / 2,
+      )
+      const menu = page.getByRole('menu', { name: 'Station 1.1' })
+      await expect(menu).toBeVisible()
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
-    await expect(labels).toHaveCount(0)
-    await page.reload()
-    await expect(map.getByTestId('segment-map-station')).toHaveCount(4)
-    await expect(labels).toHaveCount(0)
+      await menu.getByRole('menuitem', { name: 'Connect to…' }).click()
+      await expect(page.getByRole('status')).toBeVisible()
+      await expect(map.getByTestId('project-map-dimmed-segment')).toHaveCount(1)
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    })
+
+    await test.step('connects station 2.0, pressed from the keyboard, and keeps the connection after a reload', async () => {
+      await page.getByRole('button', { name: 'Station 2.0' }).focus()
+      await page.keyboard.press('Enter')
+
+      await expect(labels).toHaveText(['1.1 / 2.0'])
+      await expect(page.getByRole('status')).toHaveCount(0)
+      await page.reload()
+      await expect(labels).toHaveText(['1.1 / 2.0'])
+    })
+
+    await test.step('leaves the drawing where it is when the keyboard focuses the spot past its edge', async () => {
+      // Zoomed in until the connected spot is past the drawing's right edge.
+      const drawn = (await map.boundingBox())!
+      for (let press = 0; press < 3; press++) {
+        await page.getByRole('button', { name: 'Zoom in' }).click()
+      }
+      await expect
+        .poll(async () => (await spot.boundingBox())!.x)
+        .toBeGreaterThan(drawn.x + drawn.width + 50)
+      await spot.focus()
+      expect(await map.boundingBox()).toEqual(drawn)
+    })
+
+    await test.step('removes the connection from the spot’s menu, with the spot back in view, and keeps it removed after a reload', async () => {
+      const drawn = (await map.boundingBox())!
+      await page.getByRole('button', { name: 'Fit to view' }).click()
+      await expect
+        .poll(async () => (await spot.boundingBox())!.x)
+        .toBeLessThan(drawn.x + drawn.width)
+
+      await spot.focus()
+      await page.keyboard.press('Enter')
+      const spotMenu = page.getByRole('menu', { name: 'Station 1.1 / 2.0' })
+      await expect(spotMenu).toBeVisible()
+      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+
+      await spotMenu
+        .getByRole('menuitem', { name: 'Remove connection to 2.0' })
+        .click()
+
+      await expect(labels).toHaveCount(0)
+      await page.reload()
+      await expect(map.getByTestId('segment-map-station')).toHaveCount(4)
+      await expect(labels).toHaveCount(0)
+    })
   })
 
   test('asks first when the stations’ depths differ, connects them when the surveyor continues, and keeps the connection after a reload', async ({
