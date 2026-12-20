@@ -25,20 +25,15 @@ import PlacingGuideMarks from './PlacingGuideMarks'
 // A station or a shot to highlight, by its position along the segment, counting each from 0.
 export type SegmentMapHighlight = { station: number } | { shot: number }
 
-// A segment map: the segment seen from above with north up, a dot for each station that can be placed and a line for
-// each shot between them, dashed for a jump shot, fitted to the box with its unsurveyed lines (see useSegmentFit), its
-// marks drawn by SegmentMarks. An end-of-line station is a bar across its shot in place of its dot, and a T station has
-// a bold "T" beside its dot (see stationLabel), which is part of the station for hover and clicks. A station in open
-// water has a disc behind its dot or bar, under the shots and the stations. With a label it is an image of that name.
-// Without one it is hidden from assistive technology, as a thumbnail beside text that already names the segment would
-// be. lineMarkers are drawn over the stations, each in its type's shape on its shot in its color (see placedLineMarkers
-// and LineMarkerShape), and one on a shot that isn't drawn isn't drawn either. unsurveyedLines are drawn over the shots
-// and under the stations, each as a stub of one length at every zoom beside the shot it is off (see
-// placedUnsurveyedLines). width and height are the drawing's own units, which set its shape: it fills the width it is
-// given. With fill it fills its container's width and height instead, and takes its shape from them. highlight is a
-// station or shot to pick out, and one that isn't drawn picks out nothing. Without bordered it draws no border, for a
-// box it is in that has one of the same width, or for a segment map edge to edge with lines of the layout's own beside
-// it.
+// A segment map: the segment seen from above with north up, the stations that can be placed fitted to the box with its
+// unsurveyed lines (see useSegmentFit), and its marks, lineMarkers and unsurveyedLines among them, drawn by
+// SegmentMarks in the primary color, with what is highlighted in the secondary. A station's label is part of the
+// station for hover and clicks. With a label it is an image of that name. Without one it is hidden from assistive
+// technology, as a thumbnail beside text that already names the segment would be. width and height are the drawing's
+// own units, which set its shape: it fills the width it is given. With fill it fills its container's width and height
+// instead, and takes its shape from them. highlight is a station or shot to pick out, and one that isn't drawn picks
+// out nothing. Without bordered it draws no border, for a box it is in that has one of the same width, or for a
+// segment map edge to edge with lines of the layout's own beside it.
 // onHover and onHoverEnd report the station or shot the pointer comes over and leaves, each with a hover area wider
 // than what is drawn (see useSegmentMapPointer). A segment map that reports hover shows tooltip, while there is one,
 // beside the pointer, which it follows. The tooltip is hidden from assistive technology: it repeats what the screen
