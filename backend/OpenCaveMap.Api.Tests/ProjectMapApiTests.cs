@@ -52,7 +52,10 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
 
         var map = await GetJsonAsync(client, $"/api/projects/{projectId}/map");
 
-        // A 5 m shot down 3 m is 4 m long seen from above, here on an azimuth of 45°.
+        // A 5 m shot down 3 m is 4 m long seen from above, here on an azimuth of 45°, where the sine and the cosine
+        // differ in their last digit, so east and north do too.
+        var east = JsonValue.Create(4 * Math.Sin(45 * Math.PI / 180));
+        var north = JsonValue.Create(4 * Math.Cos(45 * Math.PI / 180));
         var stations = (JsonNode segment) => segment["stations"]!.AsArray();
         var shots = (JsonNode segment) => segment["shots"]!.AsArray();
         AssertJson(
@@ -63,7 +66,7 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
                   "id": {{one["id"]}}, "number": 1, "name": "Main line",
                   "stations": [
                     { "id": {{stations(one)[0]!["id"]}}, "depth": 10, "openWater": true, "stationType": "none", "east": 0, "north": 0 },
-                    { "id": {{stations(one)[1]!["id"]}}, "depth": 13, "openWater": false, "stationType": "endOfLine", "east": 2.8284271247461903, "north": 2.8284271247461903 }
+                    { "id": {{stations(one)[1]!["id"]}}, "depth": 13, "openWater": false, "stationType": "endOfLine", "east": {{east}}, "north": {{north}} }
                   ],
                   "shots": [ {
                     "id": {{shots(one)[0]!["id"]}}, "distance": 5, "azimuth": 45, "type": "jump",
