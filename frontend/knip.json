@@ -2,6 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "entry": ["src/main.tsx"],
   "project": ["**/*.{ts,tsx,js}"],
+  "ignoreBinaries": ["ffmpeg"],
   "vite": {
     "config": ["vite.config.ts"]
   },
@@ -17,9 +18,10 @@
     "config": [
       "playwright.config.ts",
       "playwright.smoke.config.ts",
-      "playwright.load.config.ts"
+      "playwright.load.config.ts",
+      "playwright.demo.config.ts"
     ],
-    "entry": ["e2e/**/*.spec.ts"]
+    "entry": ["e2e/**/*.spec.ts", "demo/tour.spec.ts"]
   },
   "eslint": {
     "config": ["eslint.config.js"]
