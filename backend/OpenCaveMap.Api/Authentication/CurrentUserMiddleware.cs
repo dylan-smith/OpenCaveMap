@@ -34,15 +34,9 @@ public class CurrentUserMiddleware(RequestDelegate next)
 
         if (user is null)
         {
-            user = new User { Subject = subject, DisplayName = name, Email = email, CreatedAt = DateTimeOffset.UtcNow };
-            dbContext.Users.Add(user);
-
-            // In the same save as the user, so a user row always means the sample was given.
-            SampleProject.Add(dbContext, user);
-
             try
             {
-                await dbContext.SaveChangesAsync(cancellationToken);
+                return await CreateUserAsync(dbContext, subject, name, email, cancellationToken);
             }
             catch (DbUpdateException)
             {
@@ -55,8 +49,6 @@ public class CurrentUserMiddleware(RequestDelegate next)
                     .Select(item => item.Id)
                     .SingleAsync(cancellationToken);
             }
-
-            return user.Id;
         }
 
         // Keep the name and email in step with the account, without writing on every request.
@@ -68,5 +60,28 @@ public class CurrentUserMiddleware(RequestDelegate next)
         }
 
         return user.Id;
+    }
+
+    // Creates the user's row with their sample project, in one transaction, so a user row always means the whole sample
+    // was given. The database's retries rerun the transaction from the start.
+    private static async Task<int> CreateUserAsync(
+        OpenCaveMapDbContext dbContext,
+        string subject,
+        string? name,
+        string? email,
+        CancellationToken cancellationToken)
+    {
+        return await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            dbContext.ChangeTracker.Clear();
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+
+            var user = new User { Subject = subject, DisplayName = name, Email = email, CreatedAt = DateTimeOffset.UtcNow };
+            dbContext.Users.Add(user);
+            await SampleProject.AddAsync(dbContext, user, cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+            return user.Id;
+        });
     }
 }

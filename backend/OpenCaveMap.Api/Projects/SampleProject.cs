@@ -62,20 +62,54 @@ public static class SampleProject
     ];
 
     /// <summary>
-    /// Adds the sample project to <paramref name="owner"/>'s account, to be saved with the next save. Its segments are
-    /// numbered in order from 1, as if the user had added them.
+    /// The sample's connections, each its two stations as a segment's number and the station's position along it. The
+    /// downstream segment starts at the T where the main line starts, at the same depth. The jump is left unconnected,
+    /// so a new user sees a segment not yet placed and has one to connect: its first station meets the main line's
+    /// "jump left", at the same depth. No two connect segments already joined, so they close no loop.
     /// </summary>
-    public static void Add(OpenCaveMapDbContext dbContext, User owner)
+    private static IReadOnlyList<(SampleStation Station, SampleStation OtherStation)> Connections { get; } =
+    [
+        (new SampleStation(Segment: 1, Position: 0), new SampleStation(Segment: 3, Position: 0)),
+    ];
+
+    /// <summary>
+    /// Adds the sample project to <paramref name="owner"/>'s account and saves it with whatever else is waiting to be
+    /// saved. Its segments are numbered in order from 1, as if the user had added them. It takes two saves, as a
+    /// connection needs its stations' ids, so the caller wraps the call in a transaction to keep the sample whole.
+    /// </summary>
+    public static async Task AddAsync(OpenCaveMapDbContext dbContext, User owner, CancellationToken cancellationToken)
     {
         var project = new Project { Name = Name, User = owner, UnitSystem = UnitSystem.Metric };
         dbContext.Projects.Add(project);
 
-        foreach (var segment in Segments.Select(SegmentFactory.Create))
+        var segments = Segments.Select(SegmentFactory.Create).ToList();
+        foreach (var segment in segments)
         {
             segment.Project = project;
             SegmentFactory.IssueNextNumber(project, segment);
             dbContext.Segments.Add(segment);
         }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        int StationId(SampleStation station)
+        {
+            return segments.Single(segment => segment.Number == station.Segment).Stations
+                .Single(row => row.Position == station.Position).Id;
+        }
+
+        foreach (var (station, otherStation) in Connections)
+        {
+            var (id, otherId) = (StationId(station), StationId(otherStation));
+            dbContext.Connections.Add(new Connection
+            {
+                Project = project,
+                StationId = Math.Min(id, otherId),
+                OtherStationId = Math.Max(id, otherId),
+            });
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
     }
 
     private static ValidStation Station(
@@ -130,4 +164,7 @@ public static class SampleProject
     {
         return new ValidShot(Id: null, distance, azimuth, ShotType.Jump, Note: null, LineMarkers: [], UnsurveyedLines: []);
     }
+
+    // A station of the sample, named before it has an id: its segment's number and its position along it.
+    private sealed record SampleStation(int Segment, int Position);
 }

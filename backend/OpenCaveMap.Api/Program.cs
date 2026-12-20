@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using Azure.Monitor.OpenTelemetry.AspNetCore;
 using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
 using OpenCaveMap.Api.Authentication;
 using OpenCaveMap.Api.Data;
@@ -90,8 +91,10 @@ builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
 if (useInMemoryDatabase)
 {
     Console.WriteLine("[Startup] Database mode: in-memory.");
+    // The in-memory database has no transactions, so one asked for (as a new user's is) is skipped, not refused.
     builder.Services.AddDbContext<OpenCaveMapDbContext>(options =>
-        options.UseInMemoryDatabase("OpenCaveMap"));
+        options.UseInMemoryDatabase("OpenCaveMap")
+            .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning)));
 }
 else
 {

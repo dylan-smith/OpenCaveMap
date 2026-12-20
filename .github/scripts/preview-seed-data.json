@@ -105,7 +105,8 @@
           { "distance": 33, "azimuth": 190, "type": "permanent", "note": "restriction" }
         ]
       }
-    ]
+    ],
+    "connections": [{ "stations": [{ "segment": 1, "position": 0 }, { "segment": 3, "position": 0 }] }]
   },
   {
     "name": "Blue Spring sump exploration",
@@ -175,7 +176,8 @@
           }
         ]
       }
-    ]
+    ],
+    "connections": [{ "stations": [{ "segment": 1, "position": 5 }, { "segment": 2, "position": 0 }] }]
   },
   {
     "name": "Limestone Ridge karst inventory",
