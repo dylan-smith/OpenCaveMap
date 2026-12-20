@@ -1,50 +1,20 @@
 import type { Point } from '../segments/map/stationPositions'
 import type { ProjectMapConnection } from './api'
-import { pointLabel, stationId } from './connectedPoints'
+import { pointLabel } from './connectedPoints'
 import type { MapPoint } from './connectedPoints'
-import type { MapStation } from './joinedSegments'
+import { pointConnections } from './pointConnections'
 
 // Something an item of the station menu does on the project map, rather than open a page: "Connect to…" starts
-// connecting from the point, and "Remove connection to …" removes one connection at it, by id, keeping the point's
-// first station where it is on the screen.
+// connecting from the point, and "Remove connection to …" removes one connection at the point, by id.
 export type StationMenuAction =
   | { kind: 'connect'; from: MapPoint }
-  | { kind: 'removeConnection'; connectionId: number; keep: MapStation }
+  | { kind: 'removeConnection'; connectionId: number; at: MapPoint }
 
 // An item of a station's menu on the project map: its text, and either the page it goes to or what it does.
 export type StationMenuItem =
   { text: string; to: string } | { text: string; action: StationMenuAction }
 
 const connectTo = 'Connect to…'
-
-// The connections at a point, each with the station it joins to the point: walking the connections out from the
-// point's first station, the end of each that is further from it. As connections never form a loop, each station but
-// the first is reached by exactly one connection, so no two entries name the same station. In the order of the point's
-// stations, lower segment number first.
-function pointConnections(
-  { stations }: MapPoint,
-  connections: ProjectMapConnection[],
-) {
-  const byId = new Map(stations.map((station) => [stationId(station), station]))
-  const first = stationId(stations[0])
-  const reached = new Set([first])
-  const waiting = [first]
-  const found: { connectionId: number; to: MapStation }[] = []
-  for (let from = waiting.shift(); from !== undefined; from = waiting.shift()) {
-    for (const { id, stationId: one, otherStationId: other } of connections) {
-      const next = one === from ? other : other === from ? one : null
-      const to = next === null ? undefined : byId.get(next)
-      if (next !== null && to !== undefined && !reached.has(next)) {
-        reached.add(next)
-        waiting.push(next)
-        found.push({ connectionId: id, to })
-      }
-    }
-  }
-  return found.sort(
-    (one, other) => stations.indexOf(one.to) - stations.indexOf(other.to),
-  )
-}
 
 // What the menu on a point of the project map shows: the point's label, which names the menu, its items, and where on
 // the page it is anchored. It holds "Connect to…", then "Remove connection to …" for each connection at the point,
@@ -67,7 +37,7 @@ export function stationMenu(
         action: {
           kind: 'removeConnection' as const,
           connectionId,
-          keep: stations[0],
+          at: point,
         },
       })),
       ...stations.map(({ segment }) => ({

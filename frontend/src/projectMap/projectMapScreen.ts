@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { describeFetchError } from '../api/errors'
 import { useFullWindow } from '../fullWindow'
 import type { Point } from '../segments/map/stationPositions'
@@ -10,6 +10,7 @@ import {
 } from './api'
 import type { ProjectMap } from './api'
 import { connectedPoints, stationId } from './connectedPoints'
+import type { MapPoint } from './connectedPoints'
 import { useConnecting } from './connecting'
 import { laidOutAt, layOutGroups } from './groupLayout'
 import type { LayoutAnchor } from './groupLayout'
@@ -19,15 +20,21 @@ import type { StationMenuAction, StationMenuContents } from './stationMenu'
 
 const loadFailedMessage = 'Unable to load the project map.'
 
+// The anchor station of a point: the station of it that stays where it is as the map is laid out again after a change
+// at the point, which is its first, lower segment number first.
+function anchorStationOf({ stations }: MapPoint) {
+  return stations[0]
+}
+
 // The project map page of one project, across the whole window below the app header (see useFullWindow): loading its
 // project map, the menu open on one of its points, and connecting (see useConnecting). notFound is set when there is no
 // such project among the user's. laidOut is every segment where the page draws it (see layOutGroups), and empty while
 // loading and for a project with no segments, and points gives the point each station is at (see connectedPoints).
 // stationClicked takes a press on a station where the pointer was: while connecting it picks the station's point, and
 // otherwise it opens the point's menu there. menuChosen does what an action of the menu chose, and menuClosed closes
-// it. Once a connection is made or removed the project map is loaded again, laid out so the first station of the point
+// it. Once a connection is made or removed the project map is read again, laid out so the anchor station of the point
 // it was chosen from keeps its place in the drawing. A removal the API fails is shown in errorMessage, and the map is
-// left as it was.
+// left as it was until it is next read.
 export function useProjectMapScreen(projectId: number) {
   const [map, setMap] = useState<ProjectMap | null>(null)
   const [notFound, setNotFound] = useState(false)
@@ -45,27 +52,35 @@ export function useProjectMapScreen(projectId: number) {
     map?.connections ?? [],
   )
 
-  // Loads the project map again after a change to its connections, laid out so the station kept stays where it was.
-  async function reload(kept: MapStation) {
-    const at = laidOutAt(laidOut, stationId(kept))
+  // Counts the reads after a change, so that only the latest one's result is shown.
+  const reads = useRef(0)
+
+  // Reads the project map again after a change to its connections, and lays it out so the anchor station stays where
+  // it is now. A read overtaken by a later one is ignored. A successful read clears the message of an earlier failure.
+  async function readAnchoredAt(anchorStation: MapStation) {
+    const read = ++reads.current
+    const at = laidOutAt(laidOut, stationId(anchorStation))
     try {
       const loaded = await getProjectMap(projectId)
-      if (loaded !== null) {
-        setAnchor(at && { stationId: stationId(kept), at })
+      if (read === reads.current && loaded !== null) {
+        setAnchor(at && { stationId: stationId(anchorStation), at })
         setMap(loaded)
+        setErrorMessage('')
       }
     } catch (error) {
       trackException(error, { operation: 'loadProjectMap' })
-      setErrorMessage(describeFetchError(error, loadFailedMessage))
+      if (read === reads.current) {
+        setErrorMessage(describeFetchError(error, loadFailedMessage))
+      }
     }
   }
 
+  // Once connected, the station pressed first is the anchor station.
   const connecting = useConnecting(projectId, groups, ({ from }) =>
-    reload(from),
+    readAnchoredAt(from),
   )
 
-  async function removeConnection(connectionId: number, keep: MapStation) {
-    setErrorMessage('')
+  async function removeConnection(connectionId: number, at: MapPoint) {
     try {
       await deleteConnection(projectId, connectionId)
     } catch (error) {
@@ -73,7 +88,7 @@ export function useProjectMapScreen(projectId: number) {
       setErrorMessage(describeFetchError(error, removeConnectionFailedMessage))
       return
     }
-    await reload(keep)
+    await readAnchoredAt(anchorStationOf(at))
   }
 
   useEffect(() => {
@@ -133,7 +148,7 @@ export function useProjectMapScreen(projectId: number) {
       if (action.kind === 'connect') {
         connecting.started(action.from)
       } else {
-        void removeConnection(action.connectionId, action.keep)
+        void removeConnection(action.connectionId, action.at)
       }
     },
     menuClosed: () => setMenu(null),

@@ -28,6 +28,7 @@ afterEach(() => {
 
 // The stations are drawn in segment order: 1.0, 1.1, 1.2, 2.0, 2.1, 3.0 and 3.1, where 1.1 and 2.0 are one point, and
 // 1.2 and 3.0 another.
+const station11 = 1
 const station12 = 2
 const station30 = 5
 
@@ -48,16 +49,30 @@ async function openJoinedMap(
   })
 }
 
-// Chooses "Remove connection to 3.0" in the menu of the point where 1.2 and 3.0 meet.
-async function removeConnectionTo30(user: ReturnType<typeof userEvent.setup>) {
+async function pressStation(
+  user: ReturnType<typeof userEvent.setup>,
+  index: number,
+) {
   await user.pointer({
     keys: '[MouseLeft]',
     target: drawing(),
-    coords: stationAt(station12),
+    coords: stationAt(index),
   })
-  await user.click(
-    screen.getByRole('menuitem', { name: 'Remove connection to 3.0' }),
-  )
+}
+
+// Chooses the item named in the menu of the station at index.
+async function choose(
+  user: ReturnType<typeof userEvent.setup>,
+  index: number,
+  item: string,
+) {
+  await pressStation(user, index)
+  await user.click(screen.getByRole('menuitem', { name: item }))
+}
+
+// Chooses "Remove connection to 3.0" in the menu of the point where 1.2 and 3.0 meet.
+async function removeConnectionTo30(user: ReturnType<typeof userEvent.setup>) {
+  await choose(user, station12, 'Remove connection to 3.0')
 }
 
 function pointLabels() {
@@ -115,4 +130,73 @@ describe('project map page, removing a connection', () => {
       expect(pointLabels()).toEqual(['1.1 / 2.0', '1.2 / 3.0'])
     },
   )
+
+  it('clears what went wrong once the project map is next read', async () => {
+    const user = userEvent.setup()
+    let removals = 0
+    await openJoinedMap(async () => {
+      removals += 1
+      return new Response(null, { status: removals === 1 ? 500 : 204 })
+    })
+    await removeConnectionTo30(user)
+    await screen.findByText('Unable to remove the connection.')
+
+    await removeConnectionTo30(user)
+
+    await waitFor(() => {
+      expect(pointLabels()).toEqual(['1.1 / 2.0'])
+    })
+    expect(screen.queryByText('Unable to remove the connection.')).toBeNull()
+  })
+
+  it('shows only the latest read of the project map, when one made after connecting lands after one made after removing', async () => {
+    const user = userEvent.setup()
+    const { apart, joined } = connectedProjectMap()
+    // Every segment a group of its own, once segment 2's connection is removed as well.
+    const separate = {
+      groups: apart.groups.flatMap(({ segments }) =>
+        segments.map((segment) => ({ segments: [segment] })),
+      ),
+      connections: [],
+    }
+    let landJoined = () => {}
+    const heldJoined = new Promise<Response>((resolve) => {
+      landJoined = () => resolve(jsonResponse(joined))
+    })
+    let loads = 0
+    await openProjectMap(async (_url, init) => {
+      if (init?.method === 'POST') {
+        return jsonResponse(
+          { id: 502, stationId: 103, otherStationId: 121 },
+          201,
+        )
+      }
+      if (init?.method === 'DELETE') {
+        return new Response(null, { status: 204 })
+      }
+      loads += 1
+      return loads === 1
+        ? jsonResponse(apart)
+        : loads === 2
+          ? heldJoined
+          : jsonResponse(separate)
+    })
+    // Segment 3 is connected at 1.2, and the read after it is held.
+    await choose(user, station12, 'Connect to…')
+    await pressStation(user, station30)
+    await waitFor(() => {
+      expect(screen.queryByRole('status')).toBeNull()
+    })
+
+    await choose(user, station11, 'Remove connection to 2.0')
+    await waitFor(() => {
+      expect(pointLabels()).toEqual([])
+    })
+    await act(async () => {
+      landJoined()
+      await heldJoined
+    })
+
+    expect(pointLabels()).toEqual([])
+  })
 })
