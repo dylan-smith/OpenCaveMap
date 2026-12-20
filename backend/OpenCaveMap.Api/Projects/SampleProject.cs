@@ -9,8 +9,8 @@ namespace OpenCaveMap.Api.Projects;
 /// it is the user's own, like any other project.
 /// </summary>
 /// <remarks>
-/// Script 0005 gave the same project to the users who already had an account. It is a snapshot: a change here needn't
-/// reach it.
+/// Script 0005 gave the users who already had an account the project as it was then. It is a snapshot, and a change
+/// here doesn't reach it: those sample projects have no connections, and nothing adds them.
 /// </remarks>
 public static class SampleProject
 {
