@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { stationLabelAt } from '../stationLabel'
 import { shotLabel, stationLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
 
@@ -66,6 +67,15 @@ function removedWithShot(draft: Draft, index: number) {
   )
 }
 
+// A removed station's connections go with it, one line each, naming the station at the other end, in another segment,
+// by its label. A station added here and not saved yet has none.
+function connectionsRemoved(draft: Draft, index: number) {
+  return draft.stations[index].connections.map(
+    ({ segmentNumber, position }) =>
+      `The connection to ${stationLabelAt(segmentNumber, position)} will be removed.`,
+  )
+}
+
 function lineMarkersRerouted(draft: Draft, index: number) {
   const lineMarkers = lineMarkersOn(draft, index)
   return lineMarkers
@@ -104,6 +114,7 @@ function removal(draft: Draft, index: number) {
       effects: [
         `${station} will be removed, and so will ${shotLabel(draft, 0)}, the shot from it to ${next}.`,
         ...removedWithShot(draft, 0),
+        ...connectionsRemoved(draft, 0),
         renumbered,
       ],
     }
@@ -112,6 +123,7 @@ function removal(draft: Draft, index: number) {
   const removed = [
     `${station} will be removed, and so will ${shotLabel(draft, index - 1)}, the shot from ${previous} to it.`,
     ...removedWithShot(draft, index - 1),
+    ...connectionsRemoved(draft, index),
   ]
   // The last station has no shot leaving it to join other stations, and nothing after it to renumber.
   if (index === draft.stations.length - 1) {

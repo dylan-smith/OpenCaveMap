@@ -23,15 +23,30 @@ function savedDraft(): Draft {
     note: 'Silty',
     unitSystem: 'metric',
     stations: [
-      { id: 101, depth: 3, note: 'S0', openWater: false, stationType: 'none' },
+      {
+        id: 101,
+        depth: 3,
+        note: 'S0',
+        openWater: false,
+        stationType: 'none',
+        connections: [],
+      },
       {
         id: 102,
         depth: 12.345,
         note: 'S1',
         openWater: false,
         stationType: 'none',
+        connections: [],
       },
-      { id: 103, depth: 7, note: 'S2', openWater: false, stationType: 'none' },
+      {
+        id: 103,
+        depth: 7,
+        note: 'S2',
+        openWater: false,
+        stationType: 'none',
+        connections: [],
+      },
     ],
     shots: [
       {

@@ -839,6 +839,28 @@
           "jump"
         ]
       },
+      "StationConnectionResponse": {
+        "properties": {
+          "position": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "segmentNumber": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "stationId": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "stationId",
+          "segmentNumber",
+          "position"
+        ],
+        "type": "object"
+      },
       "StationReadings": {
         "properties": {
           "depth": {
@@ -907,6 +929,12 @@
       },
       "StationResponse": {
         "properties": {
+          "connections": {
+            "items": {
+              "$ref": "#/components/schemas/StationConnectionResponse"
+            },
+            "type": "array"
+          },
           "depth": {
             "format": "double",
             "type": [
@@ -939,7 +967,8 @@
           "depth",
           "note",
           "openWater",
-          "stationType"
+          "stationType",
+          "connections"
         ],
         "type": "object"
       },

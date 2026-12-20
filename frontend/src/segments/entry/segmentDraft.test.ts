@@ -29,6 +29,7 @@ function blankSegment(): Segment {
         note: null,
         openWater: false,
         stationType: 'none',
+        connections: [],
       },
       {
         id: null,
@@ -36,6 +37,7 @@ function blankSegment(): Segment {
         note: null,
         openWater: false,
         stationType: 'none',
+        connections: [],
       },
     ],
     shots: [
@@ -88,7 +90,7 @@ describe('toDraft and toRequest', () => {
     expect(toDraft(segment, '2026-12-09').surveyDate).toBe(surveyDate)
   })
 
-  it('sends a saved segment back exactly as the API sent it when nothing was changed', () => {
+  it("sends a saved segment back as the API sent it when nothing was changed, leaving out its stations' connections", () => {
     expect(toRequest(toDraft(draftSegment()))).toEqual({
       surveyDate: '2026-11-21',
       name: 'Side passage',

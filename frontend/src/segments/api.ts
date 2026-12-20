@@ -39,13 +39,23 @@ export type Segment = {
 }
 
 // A station is in open water when the surveyor marked it so, and an end of line or a T when the surveyor marked it as
-// that type. A new one is none of these.
+// that type. A new one is none of these, and has no connections.
 type Station = {
   id: number | null
   depth: number | null
   note: string | null
   openWater: boolean
   stationType: StationType
+  connections: StationConnection[]
+}
+
+// The station at the other end of one of a station's connections, in another segment of the project, with what its
+// label is made from: its segment's number and its position along that segment, counting from 0. Connections come
+// only from the API, and a save doesn't send them.
+export type StationConnection = {
+  stationId: number
+  segmentNumber: number
+  position: number
 }
 
 // Whether a station is an end of line, a T, or neither. Every station has exactly one.

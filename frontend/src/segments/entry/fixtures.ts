@@ -32,9 +32,9 @@ export function highlightedRows() {
     .map((element) => within(element).getByText(/^(Station|Shot) /).textContent)
 }
 
-// For the draft's tests: a saved segment of three stations, the second in open water and the third an end of line,
-// and the two shots between them, the second with an arrow. The notes name the rows, so a test can tell them apart
-// without their keys, which come from a counter and differ from test to test.
+// For the draft's tests: a saved segment of three stations, the second in open water and connected to station 2.0 and
+// the third an end of line, and the two shots between them, the second with an arrow. The notes name the rows, so a
+// test can tell them apart without their keys, which come from a counter and differ from test to test.
 export function draftSegment(unitSystem: UnitSystem = 'metric'): Segment {
   return {
     id: 12,
@@ -44,13 +44,21 @@ export function draftSegment(unitSystem: UnitSystem = 'metric'): Segment {
     note: 'Silty',
     unitSystem,
     stations: [
-      { id: 101, depth: 3, note: 'S0', openWater: false, stationType: 'none' },
+      {
+        id: 101,
+        depth: 3,
+        note: 'S0',
+        openWater: false,
+        stationType: 'none',
+        connections: [],
+      },
       {
         id: 102,
         depth: 12.345,
         note: 'S1',
         openWater: true,
         stationType: 'none',
+        connections: [{ stationId: 501, segmentNumber: 2, position: 0 }],
       },
       {
         id: 103,
@@ -58,6 +66,7 @@ export function draftSegment(unitSystem: UnitSystem = 'metric'): Segment {
         note: 'S2',
         openWater: false,
         stationType: 'endOfLine',
+        connections: [],
       },
     ],
     shots: [

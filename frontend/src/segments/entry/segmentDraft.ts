@@ -1,7 +1,14 @@
 import type { UnitSystem } from '../../projects/api'
-import type { Segment, SegmentRequest, ShotType, StationType } from '../api'
+import type {
+  Segment,
+  SegmentRequest,
+  ShotType,
+  StationConnection,
+  StationType,
+} from '../api'
 import type { SegmentReadings } from '../map/stationPositions'
 import { roundLength } from '../readings'
+import { stationLabelAt, stationNumberAt } from '../stationLabel'
 import { lineMarkersToSend, toDraftLineMarkers } from './lineMarkerDraft'
 import type { DraftLineMarker } from './lineMarkerDraft'
 import { localDate } from './localDate'
@@ -14,7 +21,7 @@ import type { DraftUnsurveyedLine } from './unsurveyedLineDraft'
 // What the user has typed. Readings are kept as text, and read as numbers when the segment is saved. key identifies a
 // row to React, since rows added here have no id until they're saved. shots[i] runs from stations[i] to
 // stations[i + 1]. A saved row also keeps the depth or distance the API sent, which is shown rounded (see
-// lengthToSend), and a row added here has null.
+// lengthToSend), and a row added here has null. A station's connections are as the API sent them, and never sent back.
 export type DraftStation = {
   key: string
   id: number | null
@@ -23,6 +30,7 @@ export type DraftStation = {
   note: string
   openWater: boolean
   stationType: StationType
+  connections: StationConnection[]
 }
 
 export type DraftShot = {
@@ -61,7 +69,7 @@ function nextRowKey() {
 }
 
 // A new station isn't in open water, and is neither an end of line nor a T, wherever it's added, until the surveyor
-// marks it.
+// marks it. It has no connections until it is saved.
 export function newStation(): DraftStation {
   return {
     key: nextRowKey(),
@@ -71,6 +79,7 @@ export function newStation(): DraftStation {
     note: '',
     openWater: false,
     stationType: 'none',
+    connections: [],
   }
 }
 
@@ -149,6 +158,7 @@ export function toDraft(
       note: station.note ?? '',
       openWater: station.openWater,
       stationType: station.stationType,
+      connections: station.connections,
     })),
     shots: segment.shots.map((shot) => ({
       key: nextRowKey(),
@@ -338,7 +348,7 @@ export function rowField(rowKey: string, field: string) {
 // A label is the word Station or Shot and the row's number: the segment's number and the row's position, joined by a
 // dot. Stations count from 0 and shots from 1.
 export function stationNumber(draft: Draft, index: number) {
-  return `${draft.number}.${index}`
+  return stationNumberAt(draft.number, index)
 }
 
 export function shotNumber(draft: Draft, index: number) {
@@ -346,7 +356,7 @@ export function shotNumber(draft: Draft, index: number) {
 }
 
 export function stationLabel(draft: Draft, index: number) {
-  return `Station ${stationNumber(draft, index)}`
+  return stationLabelAt(draft.number, index)
 }
 
 export function shotLabel(draft: Draft, index: number) {

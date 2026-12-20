@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
+using static OpenCaveMap.Api.Tests.ConnectionApiHelpers;
 using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 
 namespace OpenCaveMap.Api.Tests;
@@ -26,8 +27,8 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
             {
               "id": null, "number": 1, "surveyDate": null, "name": null, "note": null, "unitSystem": "metric",
               "stations": [
-                { "id": null, "depth": null, "note": null, "openWater": false, "stationType": "none" },
-                { "id": null, "depth": null, "note": null, "openWater": false, "stationType": "none" }
+                { "id": null, "depth": null, "note": null, "openWater": false, "stationType": "none", "connections": [] },
+                { "id": null, "depth": null, "note": null, "openWater": false, "stationType": "none", "connections": [] }
               ],
               "shots": [
                 { "id": null, "distance": null, "azimuth": null, "type": "permanent", "note": null, "lineMarkers": [], "unsurveyedLines": [] }
@@ -73,9 +74,9 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
             {
               "number": 1, "surveyDate": "2026-11-21", "name": "Main line upstream", "note": "Good visibility", "unitSystem": "metric",
               "stations": [
-                { "depth": 3, "note": "Line arrow", "openWater": true, "stationType": "endOfLine" },
-                { "depth": 12.5, "note": null, "openWater": false, "stationType": "none" },
-                { "depth": 0, "note": null, "openWater": false, "stationType": "t" }
+                { "depth": 3, "note": "Line arrow", "openWater": true, "stationType": "endOfLine", "connections": [] },
+                { "depth": 12.5, "note": null, "openWater": false, "stationType": "none", "connections": [] },
+                { "depth": 0, "note": null, "openWater": false, "stationType": "t", "connections": [] }
               ],
               "shots": [
                 { "distance": 30, "azimuth": 45, "type": "permanent", "note": "Restriction", "lineMarkers": [], "unsurveyedLines": [] },
@@ -211,9 +212,9 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
             {
               "id": {{created["id"]}}, "number": 1, "surveyDate": "2026-11-21", "name": "Main line", "note": null, "unitSystem": "metric",
               "stations": [
-                { "id": {{created["stations"]![0]!["id"]}}, "depth": 10, "note": null, "openWater": false, "stationType": "none" },
-                { "id": {{created["stations"]![1]!["id"]}}, "depth": 10, "note": null, "openWater": false, "stationType": "none" },
-                { "id": {{created["stations"]![2]!["id"]}}, "depth": 10, "note": null, "openWater": false, "stationType": "none" }
+                { "id": {{created["stations"]![0]!["id"]}}, "depth": 10, "note": null, "openWater": false, "stationType": "none", "connections": [] },
+                { "id": {{created["stations"]![1]!["id"]}}, "depth": 10, "note": null, "openWater": false, "stationType": "none", "connections": [] },
+                { "id": {{created["stations"]![2]!["id"]}}, "depth": 10, "note": null, "openWater": false, "stationType": "none", "connections": [] }
               ],
               "shots": [
                 { "id": {{created["shots"]![0]!["id"]}}, "distance": 8.125, "azimuth": 90, "type": "permanent", "note": null, "lineMarkers": [], "unsurveyedLines": [] },
@@ -222,6 +223,41 @@ public class SegmentsApiTests(WebApplicationFactory<Program> factory)
             }
             """,
             segment);
+    }
+
+    // Segment 1's second station is where segments 2 and 3 start, and segment 3 ends at segment 4's last station.
+    [Fact]
+    public async Task Get_GivesEachStationItsConnections_NamingTheOtherStationsSegmentNumberAndPosition()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var one = await CreateSegmentAsync(client, projectId, "2026-11-21", distances: [5, 6]);
+        var two = await CreateSegmentAsync(client, projectId, "2026-11-22", distances: [4]);
+        var three = await CreateSegmentAsync(client, projectId, "2026-11-23", distances: [3, 2]);
+        var four = await CreateSegmentAsync(client, projectId, "2026-11-24", distances: [7, 1]);
+        await ConnectAsync(client, projectId, StationId(one, 1), StationId(two, 0));
+        await ConnectAsync(client, projectId, StationId(three, 0), StationId(one, 1));
+        await ConnectAsync(client, projectId, StationId(three, 2), StationId(four, 2));
+
+        var segment = await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{three["id"]}");
+
+        AssertJson(
+            $$"""
+            [
+              [{ "stationId": {{StationId(one, 1)}}, "segmentNumber": 1, "position": 1 }],
+              [],
+              [{ "stationId": {{StationId(four, 2)}}, "segmentNumber": 4, "position": 2 }]
+            ]
+            """,
+            new JsonArray([.. segment["stations"]!.AsArray().Select(station => station!["connections"]!.DeepClone())]));
+        AssertJson(
+            $$"""
+            [
+              { "stationId": {{StationId(two, 0)}}, "segmentNumber": 2, "position": 0 },
+              { "stationId": {{StationId(three, 0)}}, "segmentNumber": 3, "position": 0 }
+            ]
+            """,
+            (await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{one["id"]}"))["stations"]![1]!["connections"]);
     }
 
     [Fact]

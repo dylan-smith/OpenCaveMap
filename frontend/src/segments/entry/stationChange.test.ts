@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import type { LineMarker, Segment, UnsurveyedLine } from '../api'
+import type {
+  LineMarker,
+  Segment,
+  StationConnection,
+  UnsurveyedLine,
+} from '../api'
 import { toDraft } from './segmentDraft'
 import { stationChangeWords } from './stationChange'
 
@@ -28,8 +33,22 @@ function unsurveyedLines(count: number): UnsurveyedLine[] {
 // How many arrows and unsurveyed lines one shot has, none when left out.
 type OnShot = { arrows?: number; unsurveyedLines?: number }
 
-// Segment 3, with stations 3.0 to 3.2 joined by shots 3.1 and 3.2, each with what its record says is on it.
-function draftWithShots(onShots: readonly OnShot[] = [{}, {}]) {
+// The labels of the stations each of stations 3.0 to 3.2 is connected to, none when left out.
+type Connected = readonly (readonly string[])[]
+
+function connectionsTo(labels: readonly string[] = []): StationConnection[] {
+  return labels.map((label, index) => {
+    const [segmentNumber, position] = label.split('.').map(Number)
+    return { stationId: 500 + index, segmentNumber, position }
+  })
+}
+
+// Segment 3, with stations 3.0 to 3.2 joined by shots 3.1 and 3.2, each with what its record says is on it, and each
+// station with its connections.
+function draftWithShots(
+  onShots: readonly OnShot[] = [{}, {}],
+  connected: Connected = [],
+) {
   const segment: Segment = {
     id: 12,
     number: 3,
@@ -37,12 +56,13 @@ function draftWithShots(onShots: readonly OnShot[] = [{}, {}]) {
     name: null,
     note: null,
     unitSystem: 'metric',
-    stations: [101, 102, 103].map((id) => ({
+    stations: [101, 102, 103].map((id, index) => ({
       id,
       depth: 3,
       note: null,
       openWater: false,
       stationType: 'none',
+      connections: connectionsTo(connected.at(index)),
     })),
     shots: onShots.map((onShot, index) => ({
       id: 201 + index,
@@ -245,6 +265,77 @@ describe('stationChangeWords', () => {
       )
     },
   )
+
+  // The lines about connections. Only the removed station's own connections go, and inserting removes none.
+  it.each([
+    [
+      'removing the first station, connected to 1.4',
+      'remove',
+      0,
+      [['1.4']],
+      ['The connection to Station 1.4 will be removed.'],
+    ],
+    [
+      'removing a station in the middle, connected to 2.0 and 4.0',
+      'remove',
+      1,
+      [['1.4'], ['2.0', '4.0'], ['5.2']],
+      [
+        'The connection to Station 2.0 will be removed.',
+        'The connection to Station 4.0 will be removed.',
+      ],
+    ],
+    [
+      'removing the last station, connected to 5.2',
+      'remove',
+      2,
+      [[], [], ['5.2']],
+      ['The connection to Station 5.2 will be removed.'],
+    ],
+    [
+      'removing an unconnected station between connected ones',
+      'remove',
+      1,
+      [['1.4'], [], ['5.2']],
+      [],
+    ],
+    [
+      'inserting after a connected station',
+      'insert',
+      1,
+      [['1.4'], ['2.0'], ['5.2']],
+      [],
+    ],
+  ] as const)(
+    'says what %s will do to connections',
+    (_change, action, index, connected, lines) => {
+      const { effects } = stationChangeWords(
+        draftWithShots(undefined, connected),
+        action,
+        index,
+      )
+
+      expect(effects.filter((effect) => effect.includes('connection'))).toEqual(
+        lines,
+      )
+    },
+  )
+
+  it('says which connections go after what goes with the removed shot, and before the shot that is re-routed', () => {
+    expect(
+      stationChangeWords(
+        draftWithShots([{ unsurveyedLines: 1 }, {}], [[], ['2.0']]),
+        'remove',
+        1,
+      ).effects,
+    ).toEqual([
+      'Station 3.1 will be removed, and so will Shot 3.1, the shot from Station 3.0 to it.',
+      'The unsurveyed line off Shot 3.1 will be removed.',
+      'The connection to Station 2.0 will be removed.',
+      `Shot 3.2, which runs from Station 3.1 to Station 3.2, will run from Station 3.0 to Station 3.2 instead. ${flagged}`,
+      'The stations and shots after them will be renumbered.',
+    ])
+  })
 
   it('says what goes with a removed shot after the line about the shot, the arrows before the unsurveyed lines', () => {
     expect(
