@@ -100,4 +100,59 @@ describe('layOutGroups', () => {
   ])('lays out $case', ({ groups, expected }) => {
     expect(laidOut(...groups)).toEqual(expected)
   })
+
+  // Segment 1 is laid out at [0, 0] to [40, 0], and segment 2 at [50, 0] to [50, -8], as above.
+  it.each([
+    {
+      case: 'moves the whole row so the anchor station is where the anchor says',
+      anchor: { stationId: 201, at: { x: 100, y: 10 } },
+      expected: [
+        [
+          1,
+          [
+            [50, 18],
+            [90, 18],
+          ],
+        ],
+        [
+          2,
+          [
+            [100, 18],
+            [100, 10],
+          ],
+        ],
+      ],
+    },
+    {
+      case: "leaves the row as it is when the anchor's station isn't laid out",
+      anchor: { stationId: 999, at: { x: 100, y: 10 } },
+      expected: [
+        [
+          1,
+          [
+            [0, 0],
+            [40, 0],
+          ],
+        ],
+        [
+          2,
+          [
+            [50, 0],
+            [50, -8],
+          ],
+        ],
+      ],
+    },
+  ])('$case', ({ anchor, expected }) => {
+    const groups = [
+      groupOf(segment(1, [0, 0], [40, 0])),
+      groupOf(segment(2, [0, 0], [0, -8])),
+    ]
+    expect(
+      layOutGroups(groups, anchor).map(({ segment, positions }) => [
+        segment.number,
+        positions.map(({ x, y }) => [x, y]),
+      ]),
+    ).toEqual(expected)
+  })
 })

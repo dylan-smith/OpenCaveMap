@@ -8,13 +8,15 @@ import { fullWindowHeight } from '../fullWindow'
 import NotFoundPage from '../NotFoundPage'
 import { parseId } from '../parseId'
 import { projectNotFoundMessage } from '../projects/projectNotFound'
+import ConnectingGuide from './ConnectingGuide'
 import ProjectMapDrawing from './ProjectMapDrawing'
 import { useProjectMapScreen } from './projectMapScreen'
 import ProjectMapStationMenu from './ProjectMapStationMenu'
 
 // The project map of one project, across the window below the app header: a line with the link back to the project and
-// the heading, and the drawing of every segment filling the rest (see ProjectMapDrawing). A click or tap on a station
-// opens its menu there. It edits nothing.
+// the heading, and the drawing of every segment filling the rest (see ProjectMapDrawing). A click or tap on a station,
+// or Enter on its button, opens its menu there, from which "Connect to…" connects it to a station of another segment,
+// with the guide over the drawing (see ConnectingGuide). It edits nothing else.
 function ProjectMap({ projectId }: { projectId: number }) {
   const {
     loading,
@@ -22,8 +24,11 @@ function ProjectMap({ projectId }: { projectId: number }) {
     errorMessage,
     loaded,
     laidOut,
+    points,
+    connecting,
     menu,
     stationClicked,
+    menuChosen,
     menuClosed,
   } = useProjectMapScreen(projectId)
 
@@ -59,7 +64,7 @@ function ProjectMap({ projectId }: { projectId: number }) {
           Project map
         </Typography>
       </Box>
-      <Box sx={{ minHeight: 0 }}>
+      <Box sx={{ minHeight: 0, position: 'relative' }}>
         {loading && (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
             <CircularProgress aria-label="Loading" />
@@ -79,10 +84,22 @@ function ProjectMap({ projectId }: { projectId: number }) {
           ) : (
             <ProjectMapDrawing
               laidOut={laidOut}
+              points={points}
+              dimmed={connecting.dimmed}
               onStationClick={stationClicked}
             />
           ))}
-        <ProjectMapStationMenu menu={menu} onClose={menuClosed} />
+        <ConnectingGuide
+          guideText={connecting.guideText}
+          errorMessage={connecting.errorMessage}
+          onCancel={connecting.cancelled}
+          onDismiss={connecting.errorDismissed}
+        />
+        <ProjectMapStationMenu
+          menu={menu}
+          onClose={menuClosed}
+          onAction={menuChosen}
+        />
       </Box>
     </Box>
   )

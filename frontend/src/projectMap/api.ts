@@ -1,5 +1,7 @@
 import { apiBaseUrl } from '../config'
 import { apiFetch } from '../api/client'
+import { ApiError } from '../api/errors'
+import type { ValidationProblem } from '../api/errors'
 import type {
   LineMarker,
   ShotType,
@@ -7,13 +9,24 @@ import type {
   UnsurveyedLinePlacement,
 } from '../segments/api'
 
-// A project's project map: every segment of the project, in groups ordered by the lowest segment number in each. A
-// group is the segments placed relative to each other, and each station's position is within its group. Every length
-// is in metres, whatever the project's unit system, and every value is unrounded.
-export type ProjectMap = { groups: ProjectMapGroup[] }
+// A project's project map: every segment of the project, in groups ordered by the lowest segment number in each, and
+// every connection of the project. A group is the segments placed relative to each other, and each station's position
+// is within its group. Every length is in metres, whatever the project's unit system, and every value is unrounded.
+export type ProjectMap = {
+  groups: ProjectMapGroup[]
+  connections: ProjectMapConnection[]
+}
 
-// Segments placed relative to each other, in number order. A segment with nothing to place it by is a group of one.
+// Segments placed relative to each other, in number order: those connections join, directly or through other segments.
+// A segment with no connection is a group of one. Two connected stations have the same position.
 export type ProjectMapGroup = { segments: ProjectMapSegment[] }
+
+// A connection: two stations, in different segments, that are the same point in the cave. It has no direction.
+export type ProjectMapConnection = {
+  id: number
+  stationId: number
+  otherStationId: number
+}
 
 // A segment as the project map draws it, its stations and shots in order along the line, where shots[i] runs from
 // stations[i] to stations[i + 1].
@@ -58,3 +71,35 @@ export async function getProjectMap(
   }
   return (await response.json()) as ProjectMap
 }
+
+// Connects two stations of the project. A refusal, such as one that would close a loop, is thrown with the API's own
+// message for the screen to show.
+export async function createConnection(
+  projectId: number,
+  stationId: number,
+  otherStationId: number,
+): Promise<ProjectMapConnection> {
+  const response = await apiFetch(
+    `${apiBaseUrl}/api/projects/${projectId}/connections`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ stationId, otherStationId }),
+    },
+  )
+  if (response.status === 400) {
+    const problem = (await response.json()) as ValidationProblem
+    throw new ApiError(
+      400,
+      Object.values(problem.errors ?? {})
+        .flat()
+        .join(' ') || connectFailedMessage,
+    )
+  }
+  if (!response.ok) {
+    throw new Error(connectFailedMessage)
+  }
+  return (await response.json()) as ProjectMapConnection
+}
+
+export const connectFailedMessage = 'Unable to connect the stations.'

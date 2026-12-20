@@ -77,6 +77,10 @@ _Avoid_: Stick map, map view, line plot, visualization
 A drawing of all a project's segments seen from above, each placed where it lies relative to the segments it is connected to. Every project has exactly one, and it always holds every segment of the project.
 _Avoid_: System map, cave map, overview
 
+**Connection**:
+A statement that a station in one segment and a station in another segment are the same point in the cave. Both stations stay as they are, with their own labels, depths and notes.
+_Avoid_: Link, junction, tie-in, join
+
 **Line marker**:
 Something a diver has fixed to the line at a point along a shot. It belongs to exactly one shot. A line marker is an arrow, a cookie or a REM.
 _Avoid_: Marker (alone), tag
@@ -114,5 +118,5 @@ Whether distances and depths are entered and shown in metric (metres) or imperia
 _Avoid_: Units, measurement system
 
 **Label**:
-The identifier the software gives a station or a shot, made of its segment's number and its position in that segment. Stations count from 0 and shots from 1, so shot `3.2` runs from station `3.1` to station `3.2`. Surveyors never choose labels.
+The identifier the software gives a station or a shot, made of its segment's number and its position in that segment. Stations count from 0 and shots from 1, so shot `3.2` runs from station `3.1` to station `3.2`. Surveyors never choose labels. Where connections make several stations one point, the project map labels it with every station's label, lower segment number first, separated by ` / ` (`1.4 / 2.0`).
 _Avoid_: Name, ID
