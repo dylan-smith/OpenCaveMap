@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using OpenCaveMap.Api.Connections;
 using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Models;
@@ -143,8 +144,8 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
 
     /// <summary>
     /// Replaces the whole segment. Stations, shots, line markers and unsurveyed lines sent with an identity keep it,
-    /// ones without are new, and saved ones left out are removed. A line marker or unsurveyed line sent under a
-    /// different shot of the segment moves to it.
+    /// ones without are new, and saved ones left out are removed, a station with its connections. A line marker or
+    /// unsurveyed line sent under a different shot of the segment moves to it.
     /// The response is in the project's unit system, whichever one the request was in.
     /// </summary>
     [HttpPut("{segmentId:int}")]
@@ -164,7 +165,11 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             return ValidationProblem(ModelState);
         }
 
-        // One save, so the replacement either wholly happens or changes nothing.
+        // One save, so the replacement either wholly happens or changes nothing. A station left out takes its
+        // connections with it, and one kept keeps them.
+        var keptStations = input.Stations.Select(station => station.Id).OfType<int>().ToHashSet();
+        await StationConnections.RemoveAsync(
+            dbContext, [.. segment.Stations.Select(station => station.Id).Where(id => !keptStations.Contains(id))]);
         SegmentReplacement.Apply(segment, input);
         await dbContext.SaveChangesAsync();
 
@@ -174,8 +179,8 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
     }
 
     /// <summary>
-    /// Deletes the segment with its stations and shots. Its number isn't reused, since the project's counter only
-    /// goes up.
+    /// Deletes the segment with its stations and shots, and its stations' connections. Its number isn't reused, since
+    /// the project's counter only goes up.
     /// </summary>
     [HttpDelete("{segmentId:int}")]
     public async Task<IActionResult> Delete(int projectId, int segmentId)
@@ -188,6 +193,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             return NotFound();
         }
 
+        await StationConnections.RemoveAsync(dbContext, [.. segment.Stations.Select(station => station.Id)]);
         dbContext.Segments.Remove(segment);
         await dbContext.SaveChangesAsync();
 

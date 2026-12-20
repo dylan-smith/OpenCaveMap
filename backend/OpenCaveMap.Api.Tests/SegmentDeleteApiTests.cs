@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Models;
+using static OpenCaveMap.Api.Tests.ConnectionApiHelpers;
 using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 
 namespace OpenCaveMap.Api.Tests;
@@ -50,6 +51,23 @@ public class SegmentDeleteApiTests(WebApplicationFactory<Program> factory)
         var dbContext = scope.ServiceProvider.GetRequiredService<OpenCaveMapDbContext>();
         Assert.False(await dbContext.Set<Station>().AnyAsync(station => station.SegmentId == segmentId));
         Assert.False(await dbContext.Set<Shot>().AnyAsync(shot => shot.SegmentId == segmentId));
+    }
+
+    [Fact]
+    public async Task Delete_RemovesTheSegmentsConnections_AndKeepsTheOthers()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var one = await CreateSegmentAsync(client, projectId, "2026-11-21");
+        var two = await CreateSegmentAsync(client, projectId, "2026-11-21");
+        var three = await CreateSegmentAsync(client, projectId, "2026-11-21");
+        var kept = await ConnectAsync(client, projectId, StationId(one, 1), StationId(two, 0));
+        await ConnectAsync(client, projectId, StationId(one, 1), StationId(three, 0));
+
+        var response = await client.DeleteAsync($"/api/projects/{projectId}/segments/{three["id"]}");
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        AssertJson($"[{kept.ToJsonString()}]", await ConnectionsAsync(client, projectId));
     }
 
     [Fact]

@@ -1,0 +1,94 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json.Nodes;
+using Microsoft.AspNetCore.Mvc.Testing;
+using OpenCaveMap.Api.Connections;
+using static OpenCaveMap.Api.Tests.ConnectionApiHelpers;
+using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
+
+namespace OpenCaveMap.Api.Tests;
+
+// Connecting two segments' stations, and who can, over HTTP. The no-loop rule's cases are in ConnectionValidatorTests,
+// and how a group's positions are worked out in GroupPositionsTests.
+public class ConnectionsApiTests(WebApplicationFactory<Program> factory)
+    : IClassFixture<WebApplicationFactory<Program>>
+{
+    private readonly WebApplicationFactory<Program> webFactory = TestApi.Configure(factory);
+
+    // Segment 1's stations lie 0, 5 and 11 m east of its first, and segment 2's 0 and 4 m east of its first. Connected
+    // at segment 1's second station, segment 2 starts 5 m east of the group's origin.
+    [Fact]
+    public async Task Create_ConnectsTheStations_SoTheProjectMapPlacesBothSegmentsInOneGroup()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var one = await CreateSegmentAsync(client, projectId, "2026-11-21", distances: [5, 6]);
+        var two = await CreateSegmentAsync(client, projectId, "2026-11-22", distances: [4]);
+
+        // Sent the other way round, it is stored with the lower id first, as a connection has no direction.
+        var response = await PostConnectionAsync(client, projectId, StationId(two, 0), StationId(one, 1));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        var created = (await response.Content.ReadFromJsonAsync<JsonNode>())!;
+        var connection = $$"""{ "id": {{created["id"]}}, "stationId": {{StationId(one, 1)}}, "otherStationId": {{StationId(two, 0)}} }""";
+        AssertJson(connection, created);
+        var map = await GetJsonAsync(client, $"/api/projects/{projectId}/map");
+        AssertJson($"[{connection}]", map["connections"]);
+        var group = Assert.Single(map["groups"]!.AsArray())!["segments"]!.AsArray();
+        Assert.Equal([1, 2], group.Select(segment => (int)segment!["number"]!));
+        Assert.Equal(
+            [[0d, 5d, 11d], [5d, 9d]],
+            group.Select(segment => segment!["stations"]!.AsArray().Select(station => (double)station!["east"]!).ToArray()));
+        Assert.All(
+            group.SelectMany(segment => segment!["stations"]!.AsArray()),
+            station => Assert.Equal(0d, (double)station!["north"]!, 1e-9));
+    }
+
+    [Fact]
+    public async Task Create_RefusesAConnectionThatWouldCloseALoop_KeyedToTheOtherStation_AndSavesNothing()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var one = await CreateSegmentAsync(client, projectId, "2026-11-21", distances: [5, 6]);
+        var two = await CreateSegmentAsync(client, projectId, "2026-11-22", distances: [4]);
+        var first = await ConnectAsync(client, projectId, StationId(one, 1), StationId(two, 0));
+
+        var response = await PostConnectionAsync(client, projectId, StationId(one, 2), StationId(two, 1));
+
+        await AssertValidationErrorsAsync(response, new() { ["otherStationId"] = [ConnectionValidator.LoopMessage] });
+        AssertJson($"[{first.ToJsonString()}]", await ConnectionsAsync(client, projectId));
+    }
+
+    [Fact]
+    public async Task Create_RequiresBothStations()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+
+        var response = await client.PostAsJsonAsync($"/api/projects/{projectId}/connections", new { });
+
+        await AssertValidationErrorsAsync(response, new()
+        {
+            ["stationId"] = ["Station is required."],
+            ["otherStationId"] = ["Other station is required."],
+        });
+    }
+
+    [Fact]
+    public async Task Create_IsNotFound_ForAnotherUsersProject_OrAnUnknownOne()
+    {
+        using var alice = TestApi.SignInAsNewUser(webFactory, "Alice");
+        using var bob = TestApi.SignInAsNewUser(webFactory, "Bob");
+        var projectId = await CreateProjectAsync(alice);
+        var one = await CreateSegmentAsync(alice, projectId, "2026-11-21");
+        var two = await CreateSegmentAsync(alice, projectId, "2026-11-22");
+
+        var response = await PostConnectionAsync(bob, projectId, StationId(one, 0), StationId(two, 0));
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal(
+            HttpStatusCode.NotFound,
+            (await PostConnectionAsync(alice, 999999, StationId(one, 0), StationId(two, 0))).StatusCode);
+        Assert.Empty(await ConnectionsAsync(alice, projectId));
+    }
+}

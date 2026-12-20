@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
+using static OpenCaveMap.Api.Tests.ConnectionApiHelpers;
 using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 
 namespace OpenCaveMap.Api.Tests;
@@ -119,6 +120,26 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
         Assert.Equal([2m, 3m], Distances(saved));
         Assert.Equal([null, "Restriction"], saved["shots"]!.AsArray().Select(row => (string?)row!["note"]));
         AssertJson(saved.ToJsonString(), await GetJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}"));
+    }
+
+    // Station 1.1 is left out, and station 1.2, which becomes 1.1, is kept.
+    [Fact]
+    public async Task Replace_RemovesTheConnectionsOfAStationLeftOut_AndKeepsThoseOfAStationKept()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var segment = await CreateSegmentAsync(client, projectId, "2026-11-21", distances: [1m, 2m, 3m]);
+        var two = await CreateSegmentAsync(client, projectId, "2026-11-21");
+        var three = await CreateSegmentAsync(client, projectId, "2026-11-21");
+        await ConnectAsync(client, projectId, StationId(segment, 1), StationId(two, 0));
+        var kept = await ConnectAsync(client, projectId, StationId(segment, 2), StationId(three, 0));
+        var body = segment.DeepClone();
+        body["stations"]!.AsArray().RemoveAt(1);
+        body["shots"]!.AsArray().RemoveAt(0);
+
+        await PutJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}", body);
+
+        AssertJson($"[{kept.ToJsonString()}]", await ConnectionsAsync(client, projectId));
     }
 
     [Fact]

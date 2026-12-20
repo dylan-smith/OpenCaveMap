@@ -7,8 +7,8 @@ namespace OpenCaveMap.Api.Data;
 
 /// <remarks>
 /// Projects belong to a user. A query filter only shows the current user's, and new ones are given the current user
-/// when they're saved, so the controllers never handle the owner themselves. Segments, and their shots' line markers and
-/// unsurveyed lines, are filtered to the current user's projects in the same way.
+/// when they're saved, so the controllers never handle the owner themselves. Segments, their shots' line markers and
+/// unsurveyed lines, and connections are filtered to the current user's projects in the same way.
 /// </remarks>
 public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options, CurrentUser currentUser) : DbContext(options)
 {
@@ -20,6 +20,8 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
     public DbSet<Project> Projects => Set<Project>();
 
     public DbSet<Segment> Segments => Set<Segment>();
+
+    public DbSet<Connection> Connections => Set<Connection>();
 
     public override int SaveChanges(bool acceptAllChangesOnSuccess)
     {
@@ -233,6 +235,35 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
 
             lineMarker.Property(item => item.Note)
                 .HasMaxLength(500);
+        });
+
+        modelBuilder.Entity<Connection>(connection =>
+        {
+            // Reached only through its project, as a segment is.
+            connection.HasQueryFilter(item => item.Project.UserId == CurrentUserId);
+
+            connection.HasOne(item => item.Project)
+                .WithMany()
+                .HasForeignKey(item => item.ProjectId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            // Neither station's key cascades, since SQL Server refuses a second cascade path to the table: whatever
+            // removes a station removes its connections first, in the same save (see StationConnections).
+            connection.HasOne<Station>()
+                .WithMany()
+                .HasForeignKey(item => item.StationId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            connection.HasOne<Station>()
+                .WithMany()
+                .HasForeignKey(item => item.OtherStationId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            connection.HasIndex(item => new { item.StationId, item.OtherStationId })
+                .IsUnique();
+
+            connection.ToTable(table => table.HasCheckConstraint(
+                "CK_Connections_StationOrder", "[StationId] < [OtherStationId]"));
         });
     }
 }
