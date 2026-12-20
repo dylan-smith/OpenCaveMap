@@ -3,7 +3,6 @@ using Microsoft.EntityFrameworkCore;
 using OpenCaveMap.Api.Connections;
 using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Data;
-using OpenCaveMap.Api.Models;
 using OpenCaveMap.Api.Projects;
 
 namespace OpenCaveMap.Api.Controllers;
@@ -27,7 +26,7 @@ public class ConnectionsController(OpenCaveMapDbContext dbContext, ILogger<Conne
     [ProducesResponseType<ConnectionResponse>(StatusCodes.Status201Created)]
     public async Task<ActionResult<ConnectionResponse>> Create(int projectId, [FromBody] ConnectionRequest request)
     {
-        if (await dbContext.Projects.FindUnitSystemAsync(projectId) is null)
+        if (!await dbContext.Projects.ExistsAsync(projectId))
         {
             logger.LogWarning("Project {ProjectId} not found for connection creation", projectId);
             return NotFound();
@@ -54,12 +53,7 @@ public class ConnectionsController(OpenCaveMapDbContext dbContext, ILogger<Conne
             return ValidationProblem(ModelState);
         }
 
-        var connection = new Connection
-        {
-            ProjectId = projectId,
-            StationId = input.StationId,
-            OtherStationId = input.OtherStationId,
-        };
+        var connection = ConnectionFactory.Create(projectId, input.StationId, input.OtherStationId);
         dbContext.Connections.Add(connection);
         await dbContext.SaveChangesAsync();
 
@@ -77,7 +71,7 @@ public class ConnectionsController(OpenCaveMapDbContext dbContext, ILogger<Conne
     [HttpDelete("{connectionId:int}")]
     public async Task<IActionResult> Delete(int projectId, int connectionId)
     {
-        if (await dbContext.Projects.FindUnitSystemAsync(projectId) is null)
+        if (!await dbContext.Projects.ExistsAsync(projectId))
         {
             logger.LogWarning("Project {ProjectId} not found for connection removal", projectId);
             return NotFound();

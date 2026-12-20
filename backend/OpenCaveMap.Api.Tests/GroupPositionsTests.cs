@@ -13,9 +13,9 @@ public class GroupPositionsTests
     [InlineData("A:0,0 5,0", "", "A:0,0 5,0")]
     // Segments with no connection are groups of one, ordered by number.
     [InlineData("B:0,0 0,3; A:0,0 5,0", "", "A:0,0 5,0 | B:0,0 0,3")]
-    // Joined at an end: B's first station on A's last.
+    // Connected at an end: B's first station on A's last.
     [InlineData("A:0,0 5,0; B:0,0 0,3", "A1-B0", "A:0,0 5,0; B:5,0 5,3")]
-    // Joined mid-segment: B's second station on A's second.
+    // Connected mid-segment: B's second station on A's second.
     [InlineData("A:0,0 5,0 5,5; B:0,0 2,0 4,0", "A1-B1", "A:0,0 5,0 5,5; B:3,0 5,0 7,0")]
     // The lowest-numbered segment stays put, whichever way round the connection is and whatever order the segments
     // come in.

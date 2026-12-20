@@ -1,14 +1,21 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setSession } from '../auth/session'
-import { stationAt } from '../segments/map/fixtures'
+import type { UserEvent } from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
 import {
   jsonResponse,
   unreachable,
   unreachableMessage,
 } from '../test/mockFetch'
-import { connectedProjectMap, drawing, openProjectMap } from './fixtures'
+import { connectedProjectMap, station12, station30 } from './fixtures'
+import {
+  choose,
+  connectRequests,
+  openProjectMap,
+  pressStation,
+  signedInForEachTest,
+  spotLabels,
+} from './projectMapPageTesting'
 
 vi.mock('../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -16,19 +23,7 @@ vi.mock('../telemetry', () => ({
   trackPageView: vi.fn(),
 }))
 
-beforeEach(() => {
-  setSession({ token: 'test:Tester', name: 'Tester', provider: 'test' })
-})
-
-afterEach(() => {
-  act(() => setSession(null))
-  vi.restoreAllMocks()
-  vi.clearAllMocks()
-})
-
-// The stations are drawn in segment order: 1.0, 1.1, 1.2, 2.0, 2.1, 3.0 and 3.1, where 1.1 and 2.0 are one point.
-const station12 = 2
-const station30 = 5
+signedInForEachTest()
 
 // Opens imperial project 7's project map, before segment 3 is connected, with station 3.0 1.4 m deeper than station
 // 1.2. The API answers a request for the project with project, and a second load of the project map with the map once
@@ -37,7 +32,7 @@ async function openMap(
   project: () => Promise<Response> = async () =>
     jsonResponse({ id: 7, name: 'Crystal Cave', unitSystem: 'imperial' }),
 ) {
-  const { apart, joined } = connectedProjectMap()
+  const { apart, connected } = connectedProjectMap()
   apart.groups[1].segments[0].stations[0].depth = 11.4
   let loads = 0
   return openProjectMap(async (url, init) => {
@@ -48,38 +43,14 @@ async function openMap(
       return project()
     }
     loads += 1
-    return jsonResponse(loads === 1 ? apart : joined)
-  })
-}
-
-async function pressStation(
-  user: ReturnType<typeof userEvent.setup>,
-  index: number,
-) {
-  await user.pointer({
-    keys: '[MouseLeft]',
-    target: drawing(),
-    coords: stationAt(index),
+    return jsonResponse(loads === 1 ? apart : connected)
   })
 }
 
 // Chooses "Connect to…" on station 1.2, then presses station 3.0.
-async function connect12To30(user: ReturnType<typeof userEvent.setup>) {
-  await pressStation(user, station12)
-  await user.click(screen.getByRole('menuitem', { name: 'Connect to…' }))
+async function connect12To30(user: UserEvent) {
+  await choose(user, station12, 'Connect to…')
   await pressStation(user, station30)
-}
-
-function connectRequests(
-  fetch: Awaited<ReturnType<typeof openProjectMap>>['fetch'],
-) {
-  return fetch.mock.calls.filter(([, init]) => init?.method === 'POST')
-}
-
-function pointLabels() {
-  return screen
-    .queryAllByTestId('project-map-point-label')
-    .map((label) => label.textContent)
 }
 
 describe('project map page, stations whose depths differ', () => {
@@ -103,7 +74,7 @@ describe('project map page, stations whose depths differ', () => {
     )
 
     await waitFor(() => {
-      expect(pointLabels()).toEqual(['1.1 / 2.0', '1.2 / 3.0'])
+      expect(spotLabels()).toEqual(['1.1 / 2.0', '1.2 / 3.0'])
     })
     expect(connectRequests(fetch)).toHaveLength(1)
     await waitFor(() => {
@@ -116,13 +87,12 @@ describe('project map page, stations whose depths differ', () => {
   it.each([
     {
       way: 'Cancel',
-      end: (user: ReturnType<typeof userEvent.setup>) =>
+      end: (user: UserEvent) =>
         user.click(screen.getByRole('button', { name: 'Cancel' })),
     },
     {
       way: 'Escape',
-      end: (user: ReturnType<typeof userEvent.setup>) =>
-        user.keyboard('{Escape}'),
+      end: (user: UserEvent) => user.keyboard('{Escape}'),
     },
   ])(
     'backs out with $way, sending nothing and ending connecting',
@@ -138,7 +108,7 @@ describe('project map page, stations whose depths differ', () => {
         expect(screen.queryByRole('dialog')).toBeNull()
       })
       expect(screen.queryByRole('status')).toBeNull()
-      expect(pointLabels()).toEqual(['1.1 / 2.0'])
+      expect(spotLabels()).toEqual(['1.1 / 2.0'])
       expect(connectRequests(fetch)).toHaveLength(0)
     },
   )
@@ -155,8 +125,7 @@ describe('project map page, stations whose depths differ', () => {
     })
     await connect12To30(user)
     await user.keyboard('{Escape}')
-    await pressStation(user, station12)
-    await user.click(screen.getByRole('menuitem', { name: 'Connect to…' }))
+    await choose(user, station12, 'Connect to…')
 
     await act(async () => {
       release()

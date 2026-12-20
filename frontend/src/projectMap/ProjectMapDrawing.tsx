@@ -2,33 +2,33 @@ import Box from '@mui/material/Box'
 import MapButtons from '../segments/map/MapButtons'
 import SegmentMarks from '../segments/map/SegmentMarks'
 import type { Point } from '../segments/map/stationPositions'
-import type { connectedPoints } from './connectedPoints'
+import type { ConnectedSpots } from './connectedSpots'
 import type { LaidOutSegment } from './groupLayout'
-import type { MapStation } from './joinedSegments'
-import PointLabel from './PointLabel'
+import type { SegmentStation } from './segmentStation'
 import { useSegmentsDrawing } from './segmentsDrawing'
+import SpotLabel from './SpotLabel'
 import StationButtons from './StationButtons'
 
 // How faint a dimmed segment is drawn.
 const dimmedOpacity = 0.25
 
 // The project map's drawing, filling its container: every segment laid out, each drawn as a segment map draws it, the
-// segments among dimmed faint, each connected point labelled with every station at it, and the zoom buttons in its
-// corner (see useSegmentsDrawing). It is an image named "Project map", with a button over each point for the keyboard
+// segments among dimmed faint, each connected spot labelled with every station at it, and the zoom buttons in its
+// corner (see useSegmentsDrawing). It is an image named "Project map", with a button over each spot for the keyboard
 // (see StationButtons).
 function ProjectMapDrawing({
   laidOut,
-  points,
+  spots,
   dimmed,
   onStationClick,
 }: {
   laidOut: LaidOutSegment[]
-  points: ReturnType<typeof connectedPoints>
+  spots: ConnectedSpots
   dimmed: Set<number>
-  onStationClick: (station: MapStation, at: Point) => void
+  onStationClick: (station: SegmentStation, at: Point) => void
 }) {
-  const { boxRef, controls, segments, stations, pointLabels, svg } =
-    useSegmentsDrawing(laidOut, points, dimmed, onStationClick)
+  const { boxRef, controls, segments, stations, spotLabels, svg } =
+    useSegmentsDrawing(laidOut, spots, dimmed, onStationClick)
   return (
     <Box
       ref={boxRef}
@@ -61,8 +61,8 @@ function ProjectMapDrawing({
             />
           </g>
         ))}
-        {pointLabels.map(({ key, ...label }) => (
-          <PointLabel key={key} {...label} />
+        {spotLabels.map(({ key, ...label }) => (
+          <SpotLabel key={key} {...label} />
         ))}
       </svg>
       <StationButtons stations={stations} />

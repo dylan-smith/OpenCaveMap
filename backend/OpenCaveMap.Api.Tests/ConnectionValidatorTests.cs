@@ -15,7 +15,7 @@ public class ConnectionValidatorTests
     // Each row: the connections already made, as "station-station" pairs, the connection asked for, and whether it is
     // made.
     [Theory]
-    // Two segments not yet joined.
+    // Two segments not yet connected.
     [InlineData("", 11, 20, true)]
     // Two stations of one segment, or one station twice, are already in one group.
     [InlineData("", 10, 12, false)]
@@ -31,7 +31,7 @@ public class ConnectionValidatorTests
     [InlineData("11-20", 30, 11, true)]
     // The two others at that point: segment 2's and segment 3's stations are already at one point through segment 1's.
     [InlineData("11-20,11-30", 20, 30, false)]
-    // Two separate groups joined.
+    // Two separate groups connected.
     [InlineData("10-20,30-40", 21, 31, true)]
     public void Validate_RefusesAConnectionBetweenStationsAlreadyInOneGroup(
         string connections, int stationId, int otherStationId, bool made)
@@ -41,7 +41,7 @@ public class ConnectionValidatorTests
         if (made)
         {
             Assert.Empty(errors);
-            Assert.Equal(new ValidConnection(Math.Min(stationId, otherStationId), Math.Max(stationId, otherStationId)), connection);
+            Assert.Equal(new ValidConnection(stationId, otherStationId), connection);
         }
         else
         {

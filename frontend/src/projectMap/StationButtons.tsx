@@ -1,13 +1,14 @@
 import Box from '@mui/material/Box'
 import type { Point } from '../segments/map/stationPositions'
+import { stationLabelOf } from '../segments/stationLabel'
 
 // The size of a station's button, in pixels, which are the drawing's units: about a dot and its ring.
 const size = 24
 
-// A button over each point of the project map, where it is drawn, so the keyboard can reach every station: named
-// "Station" and the point's label, such as "Station 1.4 / 2.0", and showing only a ring while it has the keyboard's
+// A button over each spot of the project map, where it is drawn, so the keyboard can reach every station: named
+// "Station" and the spot's label, such as "Station 1.4 / 2.0", and showing only a ring while it has the keyboard's
 // focus. Enter or Space on one reports a press at its middle, as a click there would. The pointer passes through them
-// to the drawing, which finds stations itself. A dimmed point's button is marked disabled. Pressing it still reports
+// to the drawing, which finds stations itself. A dimmed spot's button is marked disabled. Pressing it still reports
 // the press, which the screen then ignores, as it ignores a click on a dimmed station.
 function StationButtons({
   stations,
@@ -25,7 +26,7 @@ function StationButtons({
       key={key}
       component="button"
       type="button"
-      aria-label={`Station ${label}`}
+      aria-label={stationLabelOf(label)}
       aria-disabled={dimmed || undefined}
       onClick={(event) => {
         const { x, y, width, height } =

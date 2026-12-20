@@ -1,5 +1,6 @@
 using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Models;
+using OpenCaveMap.Api.Segments;
 
 namespace OpenCaveMap.Api.ProjectMaps;
 
@@ -61,15 +62,7 @@ public static class ProjectMapMapping
                     shot.Distance,
                     shot.Azimuth,
                     shot.Type,
-                    [.. shot.LineMarkers
-                        .OrderBy(lineMarker => lineMarker.Id)
-                        .Select(lineMarker => new LineMarkerResponse(
-                            lineMarker.Id,
-                            lineMarker.Position,
-                            lineMarker.Type,
-                            lineMarker.Direction,
-                            lineMarker.Color,
-                            lineMarker.Note))],
+                    SegmentResponseMapping.LineMarkersOf(shot),
                     [.. shot.UnsurveyedLines
                         .OrderBy(unsurveyedLine => unsurveyedLine.Id)
                         .Select(unsurveyedLine => new ProjectMapUnsurveyedLine(

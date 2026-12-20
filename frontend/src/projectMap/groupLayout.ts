@@ -46,8 +46,8 @@ export function laidOutAt(
 // Where the project map lays out each segment of the groups: the groups in a row from west to east, in the order the
 // API gives them (by the lowest segment number in each), their northernmost stations in line, with a gap between them
 // (see gapFraction). A group keeps its stations' positions within it. With an anchor, the whole row is moved so the
-// anchor's station is where the anchor says, which is how a group stays put on the screen as another joins it. Nothing
-// of it is saved: it is worked out on each render, and the anchor lasts only as long as the page.
+// anchor's station is where the anchor says, which is how a group stays put on the screen as another is connected to
+// it. Nothing of it is saved: it is worked out on each render, and the anchor lasts only as long as the page.
 export function layOutGroups(
   groups: ProjectMapGroup[],
   anchor: LayoutAnchor | null = null,

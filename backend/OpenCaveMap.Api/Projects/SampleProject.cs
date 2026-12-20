@@ -1,3 +1,4 @@
+using OpenCaveMap.Api.Connections;
 using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Models;
 using OpenCaveMap.Api.Segments;
@@ -65,7 +66,7 @@ public static class SampleProject
     /// The sample's connections, each its two stations as a segment's number and the station's position along it. The
     /// downstream segment starts at the T where the main line starts, at the same depth. The jump is left unconnected,
     /// so a new user sees a segment not yet placed and has one to connect: its first station meets the main line's
-    /// "jump left", at the same depth. No two connect segments already joined, so they close no loop.
+    /// "jump left", at the same depth. No two connect segments already connected, so they close no loop.
     /// </summary>
     private static IReadOnlyList<(SampleStation Station, SampleStation OtherStation)> Connections { get; } =
     [
@@ -100,13 +101,7 @@ public static class SampleProject
 
         foreach (var (station, otherStation) in Connections)
         {
-            var (id, otherId) = (StationId(station), StationId(otherStation));
-            dbContext.Connections.Add(new Connection
-            {
-                Project = project,
-                StationId = Math.Min(id, otherId),
-                OtherStationId = Math.Max(id, otherId),
-            });
+            dbContext.Connections.Add(ConnectionFactory.Create(project.Id, StationId(station), StationId(otherStation)));
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);

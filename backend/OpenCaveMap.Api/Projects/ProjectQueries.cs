@@ -18,4 +18,12 @@ public static class ProjectQueries
             .Select(item => (UnitSystem?)item.UnitSystem)
             .FirstOrDefaultAsync();
     }
+
+    /// <summary>
+    /// Whether the project is the current user's.
+    /// </summary>
+    public static Task<bool> ExistsAsync(this IQueryable<Project> projects, int projectId)
+    {
+        return projects.AnyAsync(item => item.Id == projectId);
+    }
 }

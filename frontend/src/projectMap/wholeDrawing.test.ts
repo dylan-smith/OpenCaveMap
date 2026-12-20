@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { mapSegment, mapStation } from './fixtures'
 import type { LaidOutSegment } from './groupLayout'
-import { joinedSegments, segmentPoints } from './joinedSegments'
+import { wholeDrawing, segmentPoints } from './wholeDrawing'
 
 // Segment n, with an id of its own, laid out with a station at each x given, all at y 0, in the order given.
 function laidOut(number: number, ...xs: number[]): LaidOutSegment {
@@ -18,9 +18,9 @@ function laidOut(number: number, ...xs: number[]): LaidOutSegment {
 // Segments 1, 2 and 3, with 3, 1 and 2 stations.
 const segments = [laidOut(1, 0, 1, 2), laidOut(2, 10), laidOut(3, 20, 21)]
 
-describe('joinedSegments', () => {
+describe('wholeDrawing', () => {
   it('starts each segment where the one before ends', () => {
-    expect(joinedSegments(segments).starts).toEqual([0, 3, 4])
+    expect(wholeDrawing(segments).starts).toEqual([0, 3, 4])
   })
 
   it.each([
@@ -33,14 +33,14 @@ describe('joinedSegments', () => {
     { index: 6, expected: null },
     { index: 7, expected: null },
   ])('finds the station at $index as $expected', ({ index, expected }) => {
-    const found = joinedSegments(segments).stationAt(index)
+    const found = wholeDrawing(segments).stationAt(index)
     expect(
       found && { number: found.segment.number, station: found.station },
     ).toEqual(expected)
   })
 
   it('gives each segment its own part of the drawn points', () => {
-    const { starts } = joinedSegments(segments)
+    const { starts } = wholeDrawing(segments)
     const drawn = [0, 1, 2, 3, 4, 5].map((x) => ({ x, y: x }))
 
     expect(segmentPoints(drawn, segments, starts)).toEqual([

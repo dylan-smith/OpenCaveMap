@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { MapPoint } from './connectedPoints'
+import type { MapSpot } from './connectedSpots'
 import {
   chosenConnection,
   connectingGuideText,
@@ -22,11 +22,11 @@ const groups = [
   { segments: [four] },
 ]
 
-// The point of a station with no connection, and the point where station 1.1 and station 2.0 are connected.
-const at = (segment: typeof one, station: number): MapPoint => ({
+// The spot of a station with no connection, and the spot where station 1.1 and station 2.0 are connected.
+const at = (segment: typeof one, station: number): MapSpot => ({
   stations: [{ segment, station }],
 })
-const joined: MapPoint = {
+const connectedSpot: MapSpot = {
   stations: [
     { segment: one, station: 1 },
     { segment: two, station: 0 },
@@ -42,8 +42,8 @@ describe('connecting steps', () => {
       expected: [10, 20],
     },
     {
-      case: 'the segments of a connected point’s group',
-      from: joined,
+      case: 'the segments of a connected spot’s group',
+      from: connectedSpot,
       expected: [10, 20],
     },
     { case: 'a group of one', from: at(three, 0), expected: [30] },
@@ -55,28 +55,28 @@ describe('connecting steps', () => {
 
   it.each([
     {
-      case: 'a station in another group connects to the first point’s first station',
+      case: 'a station in another group connects to the first spot’s first station',
       to: at(three, 1),
       expected: { stationId: 101, otherStationId: 301 },
     },
     {
-      case: 'a connected point in another group connects through its first station',
-      to: joined,
+      case: 'a connected spot in another group connects through its first station',
+      to: connectedSpot,
       expected: { stationId: 400, otherStationId: 101 },
       from: at(four, 0),
     },
     {
-      case: 'a station in the first point’s group connects nothing',
+      case: 'a station in the first spot’s group connects nothing',
       to: at(two, 1),
       expected: null,
     },
-  ])('$case', ({ to, expected, from = joined }) => {
+  ])('$case', ({ to, expected, from = connectedSpot }) => {
     const chosen = chosenConnection(groups, { from }, to)
     expect(chosen && connectionRequest(chosen)).toEqual(expected)
   })
 
-  it('asks for the station the first point connects to', () => {
-    expect(connectingGuideText({ from: joined })).toBe(
+  it('asks for the station the first spot connects to', () => {
+    expect(connectingGuideText({ from: connectedSpot })).toBe(
       'Press the station that 1.1 / 2.0 connects to.',
     )
   })

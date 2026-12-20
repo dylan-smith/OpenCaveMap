@@ -9,7 +9,7 @@ const three = mapSegment(30, 3, [mapStation(300, 0, 0)])
 const at = { x: 30, y: 40 }
 
 // Each item as its text and the page it opens, or the kind of action it takes, with the connection it removes. Which
-// connections a point has, and which station each names, is in pointConnections.test.ts.
+// connections a spot has, and which station each names, is in spotConnections.test.ts.
 function items(
   stations: { segment: typeof one; station: number }[],
   connections: ProjectMapConnection[],
@@ -42,7 +42,7 @@ describe('stationMenu', () => {
       },
     },
     {
-      case: 'a connected point: connecting from it, removing each of its connections, and each of its segments by number',
+      case: 'a connected spot: connecting from it, removing each of its connections, and each of its segments by number',
       stations: [
         { segment: one, station: 1 },
         { segment: two, station: 0 },

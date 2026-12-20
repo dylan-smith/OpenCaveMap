@@ -38,17 +38,18 @@ public static class GroupPositions
         var byStation = ordered
             .SelectMany(segment => segment.Stations.Select(station => (station, segment)))
             .ToDictionary(item => item.station.Id, item => (Segment: item.segment, item.station.Position));
-        var joins = connections
+        // Each connection seen from both its ends, by the segment of the end it is seen from.
+        var connectionsFrom = connections
             .Where(connection => byStation.ContainsKey(connection.StationId) && byStation.ContainsKey(connection.OtherStationId))
             .SelectMany(connection => new[]
             {
                 (From: byStation[connection.StationId], To: byStation[connection.OtherStationId]),
                 (From: byStation[connection.OtherStationId], To: byStation[connection.StationId]),
             })
-            .ToLookup(join => join.From.Segment.Id);
+            .ToLookup(ends => ends.From.Segment.Id);
         var groups = SegmentGroups.Of(
             ordered.Select(segment => segment.Id),
-            joins.SelectMany(group => group).Select(join => (join.From.Segment.Id, join.To.Segment.Id)));
+            connectionsFrom.SelectMany(group => group).Select(ends => (ends.From.Segment.Id, ends.To.Segment.Id)));
 
         return [.. groups.Select(group =>
         {
@@ -58,7 +59,7 @@ public static class GroupPositions
 
             while (waiting.TryDequeue(out var placed))
             {
-                foreach (var (from, to) in joins[placed.Id])
+                foreach (var (from, to) in connectionsFrom[placed.Id])
                 {
                     if (shifts.ContainsKey(to.Segment.Id))
                     {

@@ -17,8 +17,8 @@ export type ProjectMap = {
   connections: ProjectMapConnection[]
 }
 
-// Segments placed relative to each other, in number order: those connections join, directly or through other segments.
-// A segment with no connection is a group of one. Two connected stations have the same position.
+// Segments placed relative to each other, in number order: those connected to each other, directly or through other
+// segments. A segment with no connection is a group of one. Two connected stations have the same position.
 export type ProjectMapGroup = { segments: ProjectMapSegment[] }
 
 // A connection: two stations, in different segments, that are the same point in the cave. It has no direction.

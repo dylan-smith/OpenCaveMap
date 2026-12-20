@@ -9,30 +9,30 @@ import {
   removeConnectionFailedMessage,
 } from './api'
 import type { ProjectMap } from './api'
-import { connectedPoints, stationId } from './connectedPoints'
-import type { MapPoint } from './connectedPoints'
+import { connectedSpots, stationId } from './connectedSpots'
+import type { MapSpot } from './connectedSpots'
 import { useConnecting } from './connecting'
 import { laidOutAt, layOutGroups } from './groupLayout'
 import type { LayoutAnchor } from './groupLayout'
-import type { MapStation } from './joinedSegments'
+import type { SegmentStation } from './segmentStation'
 import { stationMenu } from './stationMenu'
 import type { StationMenuAction, StationMenuContents } from './stationMenu'
 
 const loadFailedMessage = 'Unable to load the project map.'
 
-// The anchor station of a point: the station of it that stays where it is as the map is laid out again after a change
-// at the point, which is its first, lower segment number first.
-function anchorStationOf({ stations }: MapPoint) {
+// The anchor station of a spot: the station of it that stays where it is as the map is laid out again after a change
+// at the spot, which is its first, lower segment number first.
+function anchorStationOf({ stations }: MapSpot) {
   return stations[0]
 }
 
 // The project map page of one project, across the whole window below the app header (see useFullWindow): loading its
-// project map, the menu open on one of its points, and connecting (see useConnecting). notFound is set when there is no
+// project map, the menu open on one of its spots, and connecting (see useConnecting). notFound is set when there is no
 // such project among the user's. laidOut is every segment where the page draws it (see layOutGroups), and empty while
-// loading and for a project with no segments, and points gives the point each station is at (see connectedPoints).
-// stationClicked takes a press on a station where the pointer was: while connecting it picks the station's point, and
-// otherwise it opens the point's menu there. menuChosen does what an action of the menu chose, and menuClosed closes
-// it. Once a connection is made or removed the project map is read again, laid out so the anchor station of the point
+// loading and for a project with no segments, and spots gives the spot each station is at (see connectedSpots).
+// stationClicked takes a press on a station where the pointer was: while connecting it picks the station's spot, and
+// otherwise it opens the spot's menu there. menuChosen does what an action of the menu chose, and menuClosed closes
+// it. Once a connection is made or removed the project map is read again, laid out so the anchor station of the spot
 // it was chosen from keeps its place in the drawing. A removal the API fails is shown in errorMessage, and the map is
 // left as it was until it is next read.
 export function useProjectMapScreen(projectId: number) {
@@ -47,7 +47,7 @@ export function useProjectMapScreen(projectId: number) {
 
   const groups = map?.groups ?? []
   const laidOut = layOutGroups(groups, anchor)
-  const points = connectedPoints(
+  const spots = connectedSpots(
     groups.flatMap(({ segments }) => segments),
     map?.connections ?? [],
   )
@@ -57,7 +57,7 @@ export function useProjectMapScreen(projectId: number) {
 
   // Reads the project map again after a change to its connections, and lays it out so the anchor station stays where
   // it is now. A read overtaken by a later one is ignored. A successful read clears the message of an earlier failure.
-  async function readAnchoredAt(anchorStation: MapStation) {
+  async function readAnchoredAt(anchorStation: SegmentStation) {
     const read = ++reads.current
     const at = laidOutAt(laidOut, stationId(anchorStation))
     try {
@@ -80,7 +80,7 @@ export function useProjectMapScreen(projectId: number) {
     readAnchoredAt(from),
   )
 
-  async function removeConnection(connectionId: number, at: MapPoint) {
+  async function removeConnection(connectionId: number, at: MapSpot) {
     try {
       await deleteConnection(projectId, connectionId)
     } catch (error) {
@@ -132,15 +132,15 @@ export function useProjectMapScreen(projectId: number) {
     errorMessage,
     loaded: map !== null,
     laidOut,
-    points,
+    spots,
     connecting,
     menu,
-    stationClicked: (station: MapStation, at: Point) => {
-      const point = points.pointOf(station)
+    stationClicked: (station: SegmentStation, at: Point) => {
+      const spot = spots.spotOf(station)
       if (connecting.connecting) {
-        connecting.picked(point)
+        connecting.picked(spot)
       } else {
-        setMenu(stationMenu(projectId, point, map?.connections ?? [], at))
+        setMenu(stationMenu(projectId, spot, map?.connections ?? [], at))
       }
     },
     menuChosen: (action: StationMenuAction) => {

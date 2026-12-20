@@ -1,7 +1,3 @@
-import { screen, waitFor } from '@testing-library/react'
-import { expect, vi } from 'vitest'
-import { mockFetch } from '../test/mockFetch'
-import { renderAt } from '../test/renderAt'
 import type {
   ProjectMapGroup,
   ProjectMapSegment,
@@ -88,7 +84,7 @@ export function projectMap() {
 
 // Project 7's project map before and after segment 3 is connected: segment 1, three stations heading east then north,
 // and segment 2, which starts at segment 1's second station, so the two are one group with station 1.1 and station 2.0
-// at one point; and segment 3, two stations heading south, apart. joined is the map once station 3.0 is connected to
+// at one spot; and segment 3, two stations heading south, apart. connected is the map once station 3.0 is connected to
 // station 1.2, which places segment 3 starting there.
 export function connectedProjectMap() {
   const first = mapSegment(10, 1, [
@@ -111,7 +107,7 @@ export function connectedProjectMap() {
       groups: [{ segments: [first, second] }, groupOf(third(0, 0))],
       connections: [connection],
     },
-    joined: {
+    connected: {
       groups: [{ segments: [first, second, third(20, 15)] }],
       connections: [
         connection,
@@ -121,23 +117,9 @@ export function connectedProjectMap() {
   }
 }
 
-// Opens project 7's project map with the API answering each request with what handler gives it.
-export async function openProjectMap(
-  handler: (url: string, init?: RequestInit) => Promise<Response>,
-) {
-  const fetch = mockFetch(handler)
-  const view = renderAt('/projects/7/map')
-  await waitFor(() => {
-    expect(screen.queryByRole('progressbar')).toBeNull()
-  })
-  return { ...view, fetch }
-}
-
-// The drawing, shown at its own size at the page's corner, as the test environment lays nothing out.
-export function drawing() {
-  const element = screen.getByRole('img', { name: 'Project map' })
-  vi.spyOn(element, 'getBoundingClientRect').mockReturnValue(
-    DOMRect.fromRect({ x: 0, y: 0, width: 400, height: 300 }),
-  )
-  return element
-}
+// Where connectedProjectMap's stations are drawn, counting every segment's stations in turn: 1.0, 1.1, 1.2, 2.0, 2.1,
+// 3.0 and 3.1, where 1.1 and 2.0 are one spot, and once segment 3 is connected, 1.2 and 3.0 another.
+export const station11 = 1
+export const station12 = 2
+export const station21 = 4
+export const station30 = 5

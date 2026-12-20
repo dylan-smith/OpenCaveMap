@@ -1,14 +1,28 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { setSession } from '../auth/session'
+import type { UserEvent } from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
 import { stationAt } from '../segments/map/fixtures'
 import {
   jsonResponse,
   unreachable,
   unreachableMessage,
 } from '../test/mockFetch'
-import { connectedProjectMap, drawing, openProjectMap } from './fixtures'
+import {
+  connectedProjectMap,
+  station12,
+  station21,
+  station30,
+} from './fixtures'
+import {
+  choose,
+  connectRequests,
+  drawing,
+  openProjectMap,
+  pressStation,
+  signedInForEachTest,
+  spotLabels,
+} from './projectMapPageTesting'
 
 vi.mock('../telemetry', () => ({
   trackEvent: vi.fn(),
@@ -16,20 +30,7 @@ vi.mock('../telemetry', () => ({
   trackPageView: vi.fn(),
 }))
 
-beforeEach(() => {
-  setSession({ token: 'test:Tester', name: 'Tester', provider: 'test' })
-})
-
-afterEach(() => {
-  act(() => setSession(null))
-  vi.restoreAllMocks()
-  vi.clearAllMocks()
-})
-
-// The stations are drawn in segment order: 1.0, 1.1, 1.2, 2.0, 2.1, 3.0 and 3.1, where 1.1 and 2.0 are one point.
-const station12 = 2
-const station21 = 4
-const station30 = 5
+signedInForEachTest()
 
 // Opens project 7's project map, before segment 3 is connected, with the API answering a request to connect with
 // connect, and a second load of the project map with the map once it is connected.
@@ -37,59 +38,27 @@ async function openConnectedMap(
   connect: () => Promise<Response> = async () =>
     jsonResponse({ id: 502, stationId: 103, otherStationId: 121 }, 201),
 ) {
-  const { apart, joined } = connectedProjectMap()
+  const { apart, connected } = connectedProjectMap()
   let loads = 0
   return openProjectMap(async (_url, init) => {
     if (init?.method === 'POST') {
       return connect()
     }
     loads += 1
-    return jsonResponse(loads === 1 ? apart : joined)
+    return jsonResponse(loads === 1 ? apart : connected)
   })
-}
-
-async function pressStation(
-  user: ReturnType<typeof userEvent.setup>,
-  index: number,
-) {
-  await user.pointer({
-    keys: '[MouseLeft]',
-    target: drawing(),
-    coords: stationAt(index),
-  })
-}
-
-// Chooses "Connect to…" in the menu of the station at index.
-async function startConnecting(
-  user: ReturnType<typeof userEvent.setup>,
-  index: number,
-) {
-  await pressStation(user, index)
-  await user.click(screen.getByRole('menuitem', { name: 'Connect to…' }))
-}
-
-function connectRequests(
-  fetch: Awaited<ReturnType<typeof openProjectMap>>['fetch'],
-) {
-  return fetch.mock.calls.filter(([, init]) => init?.method === 'POST')
 }
 
 function dimmedSegments() {
   return within(drawing()).queryAllByTestId('project-map-dimmed-segment')
 }
 
-function pointLabels() {
-  return screen
-    .queryAllByTestId('project-map-point-label')
-    .map((label) => label.textContent)
-}
-
 describe('project map page, connecting', () => {
-  it('draws a connected point as one station labelled with both, whose menu is reached by keyboard', async () => {
+  it('draws a connected spot as one station labelled with both, whose menu is reached by keyboard', async () => {
     const user = userEvent.setup()
     await openConnectedMap()
 
-    expect(pointLabels()).toEqual(['1.1 / 2.0'])
+    expect(spotLabels()).toEqual(['1.1 / 2.0'])
     screen.getByRole('button', { name: 'Station 1.1 / 2.0' }).focus()
     await user.keyboard('{Enter}')
 
@@ -102,7 +71,7 @@ describe('project map page, connecting', () => {
     const user = userEvent.setup()
     const { fetch } = await openConnectedMap()
 
-    await startConnecting(user, station12)
+    await choose(user, station12, 'Connect to…')
 
     expect(screen.queryByRole('menu')).toBeNull()
     expect(screen.getByRole('status')).toBeInTheDocument()
@@ -121,18 +90,17 @@ describe('project map page, connecting', () => {
   it.each([
     {
       way: 'Cancel',
-      end: (user: ReturnType<typeof userEvent.setup>) =>
+      end: (user: UserEvent) =>
         user.click(screen.getByRole('button', { name: 'Cancel' })),
     },
     {
       way: 'Escape',
-      end: (user: ReturnType<typeof userEvent.setup>) =>
-        user.keyboard('{Escape}'),
+      end: (user: UserEvent) => user.keyboard('{Escape}'),
     },
   ])('backs out with $way, sending nothing', async ({ end }) => {
     const user = userEvent.setup()
     const { fetch } = await openConnectedMap()
-    await startConnecting(user, station12)
+    await choose(user, station12, 'Connect to…')
 
     await end(user)
 
@@ -149,12 +117,12 @@ describe('project map page, connecting', () => {
     const user = userEvent.setup()
     const { fetch } = await openConnectedMap()
     const first = stationAt(station12)
-    await startConnecting(user, station12)
+    await choose(user, station12, 'Connect to…')
 
     await pressStation(user, station30)
 
     await waitFor(() => {
-      expect(pointLabels()).toEqual(['1.1 / 2.0', '1.2 / 3.0'])
+      expect(spotLabels()).toEqual(['1.1 / 2.0', '1.2 / 3.0'])
     })
     const [[url, init]] = connectRequests(fetch)
     expect(url).toMatch(/\/api\/projects\/7\/connections$/)
@@ -198,13 +166,13 @@ describe('project map page, connecting', () => {
     async ({ response, message }) => {
       const user = userEvent.setup()
       await openConnectedMap(response)
-      await startConnecting(user, station12)
+      await choose(user, station12, 'Connect to…')
 
       await pressStation(user, station30)
 
       expect(await screen.findByText(message)).toBeInTheDocument()
       expect(screen.queryByRole('status')).toBeNull()
-      expect(pointLabels()).toEqual(['1.1 / 2.0'])
+      expect(spotLabels()).toEqual(['1.1 / 2.0'])
     },
   )
 })
