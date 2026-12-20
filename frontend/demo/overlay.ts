@@ -1,8 +1,7 @@
 // What the demo video draws over the app: a pointer, since a recording shows none, a ring where it presses, a caption
 // along the bottom, and a card that covers the page for the title and the ending: the app's logo as its signed-out
-// home page shows it, over a line of text. It runs in the page, before the
-// app's own scripts, so it takes nothing from this file's scope. The director (director.ts) drives it through
-// window.__demo.
+// home page shows it, over a line of text. It runs in the page, before the app's own scripts, so it takes nothing
+// from this file's scope. The director (director.ts) drives it through window.__demo.
 
 // The logo's two images, as data URLs.
 export type Logo = { cave: string; wordmark: string }
