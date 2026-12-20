@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { connectedPoints, pointLabel } from './connectedPoints'
+import {
+  connectedPoints,
+  pointLabel,
+  stationId,
+  stationPoints,
+} from './connectedPoints'
 import { mapSegment, mapStation } from './fixtures'
 
 // Segments 1, 2 and 3, each with three stations, whose ids are 100 times the number plus the station's position.
@@ -62,6 +67,68 @@ describe('connectedPoints', () => {
     },
   ])('labels the connected points of $case', ({ pairs, expected }) => {
     expect(points(...pairs).connected.map(pointLabel)).toEqual(expected)
+  })
+
+  it.each([
+    {
+      case: 'no connections, each station its own point',
+      pairs: [] as [number, number][],
+      dimmed: [],
+      expected: [
+        [100, '1.0', false],
+        [101, '1.1', false],
+        [102, '1.2', false],
+        [200, '2.0', false],
+        [201, '2.1', false],
+        [202, '2.2', false],
+        [300, '3.0', false],
+        [301, '3.1', false],
+        [302, '3.2', false],
+      ],
+    },
+    {
+      case: 'a connected point, once, by its lower segment’s station, dimmed with that segment',
+      pairs: [[200, 101]] as [number, number][],
+      dimmed: [10],
+      expected: [
+        [100, '1.0', true],
+        [101, '1.1 / 2.0', true],
+        [102, '1.2', true],
+        [201, '2.1', false],
+        [202, '2.2', false],
+        [300, '3.0', false],
+        [301, '3.1', false],
+        [302, '3.2', false],
+      ],
+    },
+    {
+      case: 'a connected point not dimmed with the higher segment',
+      pairs: [[200, 101]] as [number, number][],
+      dimmed: [20, 30],
+      expected: [
+        [100, '1.0', false],
+        [101, '1.1 / 2.0', false],
+        [102, '1.2', false],
+        [201, '2.1', true],
+        [202, '2.2', true],
+        [300, '3.0', true],
+        [301, '3.1', true],
+        [302, '3.2', true],
+      ],
+    },
+  ])('lists every point once with $case', ({ pairs, dimmed, expected }) => {
+    const listed = stationPoints(
+      segments,
+      points(...pairs).pointOf,
+      new Set(dimmed),
+    )
+
+    expect(
+      listed.map(({ key, label, dimmed }) => [key, label, dimmed]),
+    ).toEqual(expected)
+    expect(listed.every(({ key, station }) => stationId(station) === key)).toBe(
+      true,
+    )
   })
 
   it('gives the point a station is at, which is its own when it has no connection', () => {

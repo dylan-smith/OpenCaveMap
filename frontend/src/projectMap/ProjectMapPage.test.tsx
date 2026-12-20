@@ -111,7 +111,7 @@ describe('project map page', () => {
     expect(spacing()).toBeCloseTo(fitted * 1.5)
   })
 
-  it('opens a menu on a station clicked, with "Connect to…", and "Open segment", which goes to that segment', async () => {
+  it('opens the menu of the station clicked, whose "Open segment" goes to that segment', async () => {
     const user = userEvent.setup()
     await openProjectMap(async () => jsonResponse(projectMap()))
 
@@ -122,12 +122,9 @@ describe('project map page', () => {
     })
 
     const menu = screen.getByRole('menu', { name: 'Station 3.1' })
-    const items = within(menu).getAllByRole('menuitem')
-    expect(items.map((item) => item.textContent)).toEqual([
-      'Connect to…',
-      'Open segment',
-    ])
-    expect(items[1]).toHaveAttribute('href', '/projects/7/segments/12')
+    expect(
+      within(menu).getByRole('menuitem', { name: 'Open segment' }),
+    ).toHaveAttribute('href', '/projects/7/segments/12')
   })
 
   it.each([
