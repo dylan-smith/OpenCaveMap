@@ -9,6 +9,7 @@ import NotFoundPage from '../NotFoundPage'
 import { parseId } from '../parseId'
 import { projectNotFoundMessage } from '../projects/projectNotFound'
 import ConnectingGuide from './ConnectingGuide'
+import DepthDifferenceDialog from './DepthDifferenceDialog'
 import ProjectMapDrawing from './ProjectMapDrawing'
 import { useProjectMapScreen } from './projectMapScreen'
 import ProjectMapStationMenu from './ProjectMapStationMenu'
@@ -16,7 +17,8 @@ import ProjectMapStationMenu from './ProjectMapStationMenu'
 // The project map of one project, across the window below the app header: a line with the link back to the project and
 // the heading, and the drawing of every segment filling the rest (see ProjectMapDrawing). A click or tap on a station,
 // or Enter on its button, opens its menu there, from which "Connect to…" connects it to a station of another segment,
-// with the guide over the drawing (see ConnectingGuide). It edits nothing else.
+// with the guide over the drawing (see ConnectingGuide), asking first when the stations' depths differ by more than 1 m
+// (see DepthDifferenceDialog). It edits nothing else.
 function ProjectMap({ projectId }: { projectId: number }) {
   const {
     loading,
@@ -94,6 +96,11 @@ function ProjectMap({ projectId }: { projectId: number }) {
           errorMessage={connecting.errorMessage}
           onCancel={connecting.cancelled}
           onDismiss={connecting.errorDismissed}
+        />
+        <DepthDifferenceDialog
+          question={connecting.depthQuestion}
+          onContinue={connecting.continued}
+          onCancel={connecting.cancelled}
         />
         <ProjectMapStationMenu
           menu={menu}
