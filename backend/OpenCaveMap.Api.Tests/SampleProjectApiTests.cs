@@ -135,6 +135,28 @@ public class SampleProjectApiTests(WebApplicationFactory<Program> factory)
             ShotListsWithoutIds(downstream, "unsurveyedLines"));
     }
 
+    // The sample's connections are added without the connection validator, so its project map shows they close no loop.
+    [Fact]
+    public async Task ANewUsersSample_ConnectsTheDownstreamSegmentAtTheMainLinesT_AndLeavesTheJumpUnconnected()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = (int)Assert.Single((await GetJsonAsync(client, "/api/projects")).AsArray())!["id"]!;
+
+        var map = await GetJsonAsync(client, $"/api/projects/{projectId}/map");
+
+        var groups = map["groups"]!.AsArray()
+            .Select(group => group!["segments"]!.AsArray().Select(segment => (int)segment!["number"]!))
+            .ToList();
+        Assert.Equal([[1, 3], [2]], groups);
+        var segments = map["groups"]![0]!["segments"]!.AsArray();
+        var tieOff = (int)segments[0]!["stations"]![0]!["id"]!;
+        var downstreamStart = (int)segments[1]!["stations"]![0]!["id"]!;
+        var connection = Assert.Single(map["connections"]!.AsArray())!;
+        Assert.Equal(
+            [Math.Min(tieOff, downstreamStart), Math.Max(tieOff, downstreamStart)],
+            [(int)connection["stationId"]!, (int)connection["otherStationId"]!]);
+    }
+
     [Fact]
     public async Task ALaterRequest_DoesNotAddAnotherSample()
     {
