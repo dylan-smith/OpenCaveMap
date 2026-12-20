@@ -3,20 +3,21 @@ using OpenCaveMap.Api.Models;
 namespace OpenCaveMap.Api.Connections;
 
 /// <summary>
-/// Turns a checked connection into the row of a new one, as every connection is stored.
+/// Makes the row of a new connection, as every connection is stored.
 /// </summary>
 public static class ConnectionFactory
 {
     /// <summary>
-    /// The connection between the two stations, the lower id first, as a connection has no direction and a pair is
-    /// stored once. It still needs its project.
+    /// The connection in the project between the two stations, the lower id first, as a connection has no direction and
+    /// a pair is stored once.
     /// </summary>
-    public static Connection Create(ValidConnection input)
+    public static Connection Create(int projectId, int stationId, int otherStationId)
     {
         return new Connection
         {
-            StationId = Math.Min(input.StationId, input.OtherStationId),
-            OtherStationId = Math.Max(input.StationId, input.OtherStationId),
+            ProjectId = projectId,
+            StationId = Math.Min(stationId, otherStationId),
+            OtherStationId = Math.Max(stationId, otherStationId),
         };
     }
 }

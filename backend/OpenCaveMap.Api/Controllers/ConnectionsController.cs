@@ -53,8 +53,7 @@ public class ConnectionsController(OpenCaveMapDbContext dbContext, ILogger<Conne
             return ValidationProblem(ModelState);
         }
 
-        var connection = ConnectionFactory.Create(input);
-        connection.ProjectId = projectId;
+        var connection = ConnectionFactory.Create(projectId, input.StationId, input.OtherStationId);
         dbContext.Connections.Add(connection);
         await dbContext.SaveChangesAsync();
 

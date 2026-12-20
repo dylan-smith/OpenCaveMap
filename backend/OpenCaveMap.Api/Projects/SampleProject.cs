@@ -101,9 +101,7 @@ public static class SampleProject
 
         foreach (var (station, otherStation) in Connections)
         {
-            var connection = ConnectionFactory.Create(new ValidConnection(StationId(station), StationId(otherStation)));
-            connection.Project = project;
-            dbContext.Connections.Add(connection);
+            dbContext.Connections.Add(ConnectionFactory.Create(project.Id, StationId(station), StationId(otherStation)));
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
