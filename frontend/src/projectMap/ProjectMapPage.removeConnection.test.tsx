@@ -67,9 +67,10 @@ function pointLabels() {
 }
 
 describe('project map page, removing a connection', () => {
-  it('removes the connection chosen, drawing its segments apart', async () => {
+  it('removes the connection chosen, drawing its segments apart, with the point’s first station where it was', async () => {
     const user = userEvent.setup()
     const { fetch } = await openJoinedMap()
+    const first = stationAt(station12)
 
     await removeConnectionTo30(user)
 
@@ -83,7 +84,12 @@ describe('project map page, removing a connection', () => {
       expect.stringMatching(/\/api\/projects\/7\/connections\/502$/),
     ])
     expect(screen.queryByRole('menu')).toBeNull()
-    expect(stationAt(station30)).not.toEqual(stationAt(station12))
+    expect(stationAt(station12).clientX).toBeCloseTo(first.clientX)
+    expect(stationAt(station12).clientY).toBeCloseTo(first.clientY)
+    const apart = stationAt(station30)
+    expect(
+      Math.hypot(apart.clientX - first.clientX, apart.clientY - first.clientY),
+    ).toBeGreaterThan(1)
   })
 
   it.each([
