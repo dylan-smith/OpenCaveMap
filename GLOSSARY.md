@@ -73,6 +73,10 @@ _Avoid_: Bearing, heading
 A drawing of one segment seen from above: its stations joined by straight shots, with no walls or passage detail. It shows the segment on its own, not where it lies in the cave.
 _Avoid_: Stick map, map view, line plot, visualization
 
+**Project map**:
+A drawing of all a project's segments seen from above, each placed where it lies relative to the segments it is connected to. Every project has exactly one, and it always holds every segment of the project.
+_Avoid_: System map, cave map, overview
+
 **Line marker**:
 Something a diver has fixed to the line at a point along a shot. It belongs to exactly one shot. A line marker is an arrow, a cookie or a REM.
 _Avoid_: Marker (alone), tag
