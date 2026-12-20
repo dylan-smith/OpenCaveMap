@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 // The demo video's voice: each caption and card line read aloud by Azure's text to speech. It needs a Speech resource's
@@ -11,8 +11,8 @@ const voice = process.env.DEMO_VOICE ?? 'en-US-AndrewMultilingualNeural'
 
 // What the voice gets wrong when it reads the text as written, and what to say in its place.
 const pronunciations: [RegExp, string][] = [
-  [/OpenCaveMap\.com/g, 'Open Cave Map dot com'],
   [/OpenCaveMap/g, 'Open Cave Map'],
+  [/\.com\b/g, ' dot com'],
   [/\bREMs\b/g, 'rems'],
   [/\bMnemo\b/g, 'Nemo'],
 ]
@@ -37,12 +37,25 @@ function spoken(text: string) {
   )
 }
 
-function clipOf(file: string): Clip {
-  const audio = readFileSync(file)
+function clipOf(file: string, audio: Buffer): Clip {
   // The samples follow the header's "data" tag and their four-byte length.
   const samplesFrom = audio.indexOf('data') + 8
   return { file, seconds: (audio.length - samplesFrom) / bytesPerSecond }
 }
+
+// The sound file kept from an earlier recording, or undefined when there is none.
+function kept(file: string) {
+  try {
+    return readFileSync(file)
+  } catch {
+    return undefined
+  }
+}
+
+// A sound file starts with these two tags. Anything else the service answers with is not kept.
+const isSound = (answer: Buffer) =>
+  answer.subarray(0, 4).toString('latin1') === 'RIFF' &&
+  answer.subarray(8, 12).toString('latin1') === 'WAVE'
 
 // The text read aloud, as a sound file in dir, or undefined when there is no key to ask with. A file is kept and used
 // again for the same words in the same voice, so a second recording asks only for the lines that changed.
@@ -58,27 +71,33 @@ export async function narrate(
   const words = spoken(text)
   const name = createHash('sha256').update(`${voice}\n${words}`).digest('hex')
   const file = join(dir, `${name.slice(0, 16)}.wav`)
-  if (!existsSync(file)) {
-    const response = await fetch(
-      `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`,
-      {
-        method: 'POST',
-        headers: {
-          'Ocp-Apim-Subscription-Key': key,
-          'Content-Type': 'application/ssml+xml',
-          'X-Microsoft-OutputFormat': format,
-          'User-Agent': 'demo-video',
-        },
-        body: `<speak version="1.0" xml:lang="en-US"><voice name="${voice}">${escaped(words)}</voice></speak>`,
-      },
-    )
-    if (!response.ok) {
-      throw new Error(
-        `Azure text to speech answered ${response.status} ${response.statusText} for "${text}".`,
-      )
-    }
-    mkdirSync(dir, { recursive: true })
-    writeFileSync(file, Buffer.from(await response.arrayBuffer()))
+  const earlier = kept(file)
+  if (earlier) {
+    return clipOf(file, earlier)
   }
-  return clipOf(file)
+  const response = await fetch(
+    `https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`,
+    {
+      method: 'POST',
+      headers: {
+        'Ocp-Apim-Subscription-Key': key,
+        'Content-Type': 'application/ssml+xml',
+        'X-Microsoft-OutputFormat': format,
+        'User-Agent': 'demo-video',
+      },
+      body: `<speak version="1.0" xml:lang="en-US"><voice name="${voice}">${escaped(words)}</voice></speak>`,
+    },
+  )
+  if (!response.ok) {
+    throw new Error(
+      `Azure text to speech answered ${response.status} ${response.statusText} for "${text}".`,
+    )
+  }
+  const audio = Buffer.from(await response.arrayBuffer())
+  if (!isSound(audio)) {
+    throw new Error(`Azure text to speech sent no sound file for "${text}".`)
+  }
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(file, audio)
+  return clipOf(file, audio)
 }
