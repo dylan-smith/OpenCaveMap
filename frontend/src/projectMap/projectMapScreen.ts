@@ -14,7 +14,7 @@ import type { MapSpot } from './connectedSpots'
 import { useConnecting } from './connecting'
 import { laidOutAt, layOutGroups } from './groupLayout'
 import type { LayoutAnchor } from './groupLayout'
-import type { SegmentStation } from './runOfSegments'
+import type { SegmentStation } from './segmentStation'
 import { stationMenu } from './stationMenu'
 import type { StationMenuAction, StationMenuContents } from './stationMenu'
 

@@ -1,7 +1,7 @@
 import type { ProjectMapConnection } from './api'
 import { stationId } from './connectedSpots'
 import type { MapSpot } from './connectedSpots'
-import type { SegmentStation } from './runOfSegments'
+import type { SegmentStation } from './segmentStation'
 
 // The connections at a spot, each with the station it connects to the spot: walking the connections out from the
 // spot's first station, the end of each that is further from it. As connections never form a loop, each station but

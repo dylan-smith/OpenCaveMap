@@ -1,7 +1,7 @@
 import type { ProjectMapGroup } from './api'
 import { spotLabel, stationId } from './connectedSpots'
 import type { MapSpot } from './connectedSpots'
-import type { SegmentStation } from './runOfSegments'
+import type { SegmentStation } from './segmentStation'
 
 // Connecting under way: the spot "Connect to…" was chosen on, whose station the next one pressed is connected to.
 // Not connecting is null.

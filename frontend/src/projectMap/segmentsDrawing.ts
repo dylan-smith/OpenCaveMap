@@ -16,13 +16,10 @@ import {
 import { spotLabel, stationId, stationSpots } from './connectedSpots'
 import type { ConnectedSpots } from './connectedSpots'
 import type { LaidOutSegment } from './groupLayout'
-import {
-  runOfSegments,
-  segmentLineMarkers,
-  segmentPoints,
-} from './runOfSegments'
-import type { SegmentStation } from './runOfSegments'
+import { segmentLineMarkers } from './segmentMarks'
+import type { SegmentStation } from './segmentStation'
 import { useSteadyFit } from './steadyFit'
+import { segmentPoints, wholeDrawing } from './wholeDrawing'
 
 // The size the drawing takes its shape from until its box has been measured.
 const unmeasured = { width: 400, height: 300 }
@@ -45,16 +42,19 @@ export function useSegmentsDrawing(
   const { ref: boxRef, size } = useBoxSize<HTMLDivElement>(true)
   const { width, height } = size ?? unmeasured
   const box = { width, height, margin: drawingMargin }
-  const run = runOfSegments(laidOut)
-  const fit = useSteadyFit({ positions: run.positions, lines: run.lines }, box)
+  const whole = wholeDrawing(laidOut)
+  const fit = useSteadyFit(
+    { positions: whole.positions, lines: whole.lines },
+    box,
+  )
   const { points, controls, gestures, drawingRef } = useSegmentViewport(
     fit,
     box,
     true,
     boxRef,
   )
-  const scale = drawingScale(run.positions, points)
-  const segments = segmentPoints(points, laidOut, run.starts).map(
+  const scale = drawingScale(whole.positions, points)
+  const segments = segmentPoints(points, laidOut, whole.starts).map(
     (drawn, index) => {
       const { segment } = laidOut[index]
       return {
@@ -66,7 +66,7 @@ export function useSegmentsDrawing(
         unsurveyedLines: placedUnsurveyedLines(
           drawn,
           scale,
-          run.segmentLines[index],
+          whole.segmentLines[index],
         ),
         lineMarkers: placedLineMarkers(
           drawn,
@@ -96,11 +96,11 @@ export function useSegmentsDrawing(
     {
       lineMarkers: [],
       unsurveyedLines: [],
-      // Each label by its station's place in the run of every segment's stations, as points are.
+      // Each label by its station's place in the list of every segment's stations, as points are.
       stationLabels: segments.flatMap(({ labels }, index) =>
         labels.map((label) => ({
           ...label,
-          station: label.station + run.starts[index],
+          station: label.station + whole.starts[index],
         })),
       ),
     },
@@ -108,7 +108,7 @@ export function useSegmentsDrawing(
     drag,
     {
       onStationClick: (index, at) => {
-        const station = run.stationAt(index)
+        const station = whole.stationAt(index)
         if (station !== null) {
           onStationClick(station, at)
         }

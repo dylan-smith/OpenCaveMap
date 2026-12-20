@@ -1,7 +1,7 @@
 import type { UnitSystem } from '../projects/api'
 import { lengthUnit, roundLength } from '../segments/readings'
 import type { ChosenConnection } from './connectingSteps'
-import type { SegmentStation } from './runOfSegments'
+import type { SegmentStation } from './segmentStation'
 
 // The project map's depths are in metres whatever the project's unit system, so the question converts the difference
 // itself to show it in feet.
