@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box'
 import type { Point } from '../segments/map/stationPositions'
+import { stationLabelOf } from '../segments/stationLabel'
 
 // The size of a station's button, in pixels, which are the drawing's units: about a dot and its ring.
 const size = 24
@@ -25,7 +26,7 @@ function StationButtons({
       key={key}
       component="button"
       type="button"
-      aria-label={`Station ${label}`}
+      aria-label={stationLabelOf(label)}
       aria-disabled={dimmed || undefined}
       onClick={(event) => {
         const { x, y, width, height } =

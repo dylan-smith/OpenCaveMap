@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { spotLabel } from './connectedSpots'
+import { stationNumber } from './connectedSpots'
 import { mapSegment, mapStation } from './fixtures'
 import { spotConnections } from './spotConnections'
 
@@ -83,7 +83,7 @@ describe('spotConnections', () => {
     ({ spot, connections, expected }) => {
       expect(
         spotConnections(spot, connections).map(({ connectionId, to }) => [
-          spotLabel({ stations: [to] }),
+          stationNumber(to),
           connectionId,
         ]),
       ).toEqual(expected)

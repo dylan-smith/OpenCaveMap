@@ -1,6 +1,7 @@
 import type { Point } from '../segments/map/stationPositions'
+import { stationLabelOf } from '../segments/stationLabel'
 import type { ProjectMapConnection } from './api'
-import { spotLabel } from './connectedSpots'
+import { spotLabel, stationNumber } from './connectedSpots'
 import type { MapSpot } from './connectedSpots'
 import { spotConnections } from './spotConnections'
 
@@ -29,11 +30,11 @@ export function stationMenu(
 ): { label: string; items: StationMenuItem[]; at: Point } {
   const { stations } = spot
   return {
-    label: `Station ${spotLabel(spot)}`,
+    label: stationLabelOf(spotLabel(spot)),
     items: [
       { text: connectTo, action: { kind: 'connect', from: spot } },
       ...spotConnections(spot, connections).map(({ connectionId, to }) => ({
-        text: `Remove connection to ${spotLabel({ stations: [to] })}`,
+        text: `Remove connection to ${stationNumber(to)}`,
         action: {
           kind: 'removeConnection' as const,
           connectionId,

@@ -1,3 +1,4 @@
+import { stationNumberAt } from '../segments/stationLabel'
 import type { ProjectMapConnection, ProjectMapSegment } from './api'
 import type { SegmentStation } from './runOfSegments'
 
@@ -12,14 +13,14 @@ export type ConnectedSpots = {
   spotOf: (station: SegmentStation) => MapSpot
 }
 
-// A station's label, such as "1.4".
-function stationLabel({ segment, station }: SegmentStation) {
-  return `${segment.number}.${station}`
+// A segment's station's number, such as "1.4".
+export function stationNumber({ segment, station }: SegmentStation) {
+  return stationNumberAt(segment.number, station)
 }
 
 // A spot's label: every station at it, lower segment number first, separated by " / ", such as "1.4 / 2.0".
 export function spotLabel(spot: MapSpot) {
-  return spot.stations.map(stationLabel).join(' / ')
+  return spot.stations.map(stationNumber).join(' / ')
 }
 
 // The id of a segment's station.

@@ -5,5 +5,11 @@ export function stationNumberAt(segmentNumber: number, position: number) {
 }
 
 export function stationLabelAt(segmentNumber: number, position: number) {
-  return `Station ${stationNumberAt(segmentNumber, position)}`
+  return stationLabelOf(stationNumberAt(segmentNumber, position))
+}
+
+// The label of a station given its number, or of several stations at one point given their numbers together, such as
+// "Station 1.4 / 2.0".
+export function stationLabelOf(number: string) {
+  return `Station ${number}`
 }
