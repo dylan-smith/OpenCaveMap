@@ -13,7 +13,7 @@ namespace OpenCaveMap.Api.Contracts;
 public record ProjectMapResponse(IReadOnlyList<ProjectMapGroup> Groups, IReadOnlyList<ConnectionResponse> Connections);
 
 /// <summary>
-/// Segments placed relative to each other: those that connections join together, directly or through other segments.
+/// Segments placed relative to each other: those that connections connect, directly or through other segments.
 /// A segment with no connection is a group of one. The group's origin is the first station of its lowest-numbered
 /// segment, and two connected stations have the same position.
 /// </summary>

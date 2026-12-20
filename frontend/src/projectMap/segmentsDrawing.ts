@@ -17,11 +17,11 @@ import { pointLabel, stationId, stationPoints } from './connectedPoints'
 import type { connectedPoints } from './connectedPoints'
 import type { LaidOutSegment } from './groupLayout'
 import {
-  joinedSegments,
+  runOfSegments,
   segmentLineMarkers,
   segmentPoints,
-} from './joinedSegments'
-import type { MapStation } from './joinedSegments'
+} from './runOfSegments'
+import type { MapStation } from './runOfSegments'
 import { useSteadyFit } from './steadyFit'
 
 // The size the drawing takes its shape from until its box has been measured.
@@ -45,19 +45,16 @@ export function useSegmentsDrawing(
   const { ref: boxRef, size } = useBoxSize<HTMLDivElement>(true)
   const { width, height } = size ?? unmeasured
   const box = { width, height, margin: drawingMargin }
-  const joined = joinedSegments(laidOut)
-  const fit = useSteadyFit(
-    { positions: joined.positions, lines: joined.lines },
-    box,
-  )
+  const run = runOfSegments(laidOut)
+  const fit = useSteadyFit({ positions: run.positions, lines: run.lines }, box)
   const { points, controls, gestures, drawingRef } = useSegmentViewport(
     fit,
     box,
     true,
     boxRef,
   )
-  const scale = drawingScale(joined.positions, points)
-  const segments = segmentPoints(points, laidOut, joined.starts).map(
+  const scale = drawingScale(run.positions, points)
+  const segments = segmentPoints(points, laidOut, run.starts).map(
     (drawn, index) => {
       const { segment } = laidOut[index]
       return {
@@ -69,7 +66,7 @@ export function useSegmentsDrawing(
         unsurveyedLines: placedUnsurveyedLines(
           drawn,
           scale,
-          joined.segmentLines[index],
+          run.segmentLines[index],
         ),
         lineMarkers: placedLineMarkers(
           drawn,
@@ -103,7 +100,7 @@ export function useSegmentsDrawing(
       stationLabels: segments.flatMap(({ labels }, index) =>
         labels.map((label) => ({
           ...label,
-          station: label.station + joined.starts[index],
+          station: label.station + run.starts[index],
         })),
       ),
     },
@@ -111,7 +108,7 @@ export function useSegmentsDrawing(
     drag,
     {
       onStationClick: (index, at) => {
-        const station = joined.stationAt(index)
+        const station = run.stationAt(index)
         if (station !== null) {
           onStationClick(station, at)
         }

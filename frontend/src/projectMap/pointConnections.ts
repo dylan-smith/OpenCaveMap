@@ -1,9 +1,9 @@
 import type { ProjectMapConnection } from './api'
 import { stationId } from './connectedPoints'
 import type { MapPoint } from './connectedPoints'
-import type { MapStation } from './joinedSegments'
+import type { MapStation } from './runOfSegments'
 
-// The connections at a point, each with the station it joins to the point: walking the connections out from the
+// The connections at a point, each with the station it connects to the point: walking the connections out from the
 // point's first station, the end of each that is further from it. As connections never form a loop, each station but
 // the first is reached by exactly one connection, so no two name the same station. In the order of the point's
 // stations, lower segment number first. A connection has no direction, so either of its ends may be the nearer.

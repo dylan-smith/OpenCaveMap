@@ -37,7 +37,7 @@ async function openMap(
   project: () => Promise<Response> = async () =>
     jsonResponse({ id: 7, name: 'Crystal Cave', unitSystem: 'imperial' }),
 ) {
-  const { apart, joined } = connectedProjectMap()
+  const { apart, connected } = connectedProjectMap()
   apart.groups[1].segments[0].stations[0].depth = 11.4
   let loads = 0
   return openProjectMap(async (url, init) => {
@@ -48,7 +48,7 @@ async function openMap(
       return project()
     }
     loads += 1
-    return jsonResponse(loads === 1 ? apart : joined)
+    return jsonResponse(loads === 1 ? apart : connected)
   })
 }
 

@@ -37,14 +37,14 @@ async function openConnectedMap(
   connect: () => Promise<Response> = async () =>
     jsonResponse({ id: 502, stationId: 103, otherStationId: 121 }, 201),
 ) {
-  const { apart, joined } = connectedProjectMap()
+  const { apart, connected } = connectedProjectMap()
   let loads = 0
   return openProjectMap(async (_url, init) => {
     if (init?.method === 'POST') {
       return connect()
     }
     loads += 1
-    return jsonResponse(loads === 1 ? apart : joined)
+    return jsonResponse(loads === 1 ? apart : connected)
   })
 }
 

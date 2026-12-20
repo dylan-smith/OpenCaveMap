@@ -34,18 +34,18 @@ const station30 = 5
 
 // Opens project 7's project map with segment 3 connected at station 1.2, with the API answering a request to remove a
 // connection with remove, and a second load of the project map with the map once that connection is gone.
-async function openJoinedMap(
+async function openMapWithSegment3Connected(
   remove: () => Promise<Response> = async () =>
     new Response(null, { status: 204 }),
 ) {
-  const { apart, joined } = connectedProjectMap()
+  const { apart, connected } = connectedProjectMap()
   let loads = 0
   return openProjectMap(async (_url, init) => {
     if (init?.method === 'DELETE') {
       return remove()
     }
     loads += 1
-    return jsonResponse(loads === 1 ? joined : apart)
+    return jsonResponse(loads === 1 ? connected : apart)
   })
 }
 
@@ -84,7 +84,7 @@ function pointLabels() {
 describe('project map page, removing a connection', () => {
   it('removes the connection chosen, drawing its segments apart, with the point’s first station where it was', async () => {
     const user = userEvent.setup()
-    const { fetch } = await openJoinedMap()
+    const { fetch } = await openMapWithSegment3Connected()
     const first = stationAt(station12)
 
     await removeConnectionTo30(user)
@@ -122,7 +122,7 @@ describe('project map page, removing a connection', () => {
     'says so when $case, and keeps the connection drawn',
     async ({ response, message }) => {
       const user = userEvent.setup()
-      await openJoinedMap(response)
+      await openMapWithSegment3Connected(response)
 
       await removeConnectionTo30(user)
 
@@ -134,7 +134,7 @@ describe('project map page, removing a connection', () => {
   it('clears what went wrong once the project map is next read', async () => {
     const user = userEvent.setup()
     let removals = 0
-    await openJoinedMap(async () => {
+    await openMapWithSegment3Connected(async () => {
       removals += 1
       return new Response(null, { status: removals === 1 ? 500 : 204 })
     })
@@ -151,7 +151,7 @@ describe('project map page, removing a connection', () => {
 
   it('shows only the latest read of the project map, when one made after connecting lands after one made after removing', async () => {
     const user = userEvent.setup()
-    const { apart, joined } = connectedProjectMap()
+    const { apart, connected } = connectedProjectMap()
     // Every segment a group of its own, once segment 2's connection is removed as well.
     const separate = {
       groups: apart.groups.flatMap(({ segments }) =>
@@ -159,9 +159,9 @@ describe('project map page, removing a connection', () => {
       ),
       connections: [],
     }
-    let landJoined = () => {}
-    const heldJoined = new Promise<Response>((resolve) => {
-      landJoined = () => resolve(jsonResponse(joined))
+    let landConnected = () => {}
+    const heldConnected = new Promise<Response>((resolve) => {
+      landConnected = () => resolve(jsonResponse(connected))
     })
     let loads = 0
     await openProjectMap(async (_url, init) => {
@@ -178,7 +178,7 @@ describe('project map page, removing a connection', () => {
       return loads === 1
         ? jsonResponse(apart)
         : loads === 2
-          ? heldJoined
+          ? heldConnected
           : jsonResponse(separate)
     })
     // Segment 3 is connected at 1.2, and the read after it is held.
@@ -193,8 +193,8 @@ describe('project map page, removing a connection', () => {
       expect(pointLabels()).toEqual([])
     })
     await act(async () => {
-      landJoined()
-      await heldJoined
+      landConnected()
+      await heldConnected
     })
 
     expect(pointLabels()).toEqual([])

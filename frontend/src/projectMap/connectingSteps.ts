@@ -1,7 +1,7 @@
 import type { ProjectMapGroup } from './api'
 import { pointLabel, stationId } from './connectedPoints'
 import type { MapPoint } from './connectedPoints'
-import type { MapStation } from './joinedSegments'
+import type { MapStation } from './runOfSegments'
 
 // Connecting under way: the point "Connect to…" was chosen on, whose station the next one pressed is connected to.
 // Not connecting is null.
@@ -16,7 +16,7 @@ export function connectingGuideText({ from }: Connecting) {
 }
 
 // The segments whose stations can't be picked while connecting, by id: those of the group the first point is in, every
-// station of which is already joined to it. None while not connecting.
+// station of which is already connected to it. None while not connecting.
 export function dimmedSegments(
   groups: ProjectMapGroup[],
   connecting: Connecting | null,

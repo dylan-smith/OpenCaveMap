@@ -26,7 +26,7 @@ const groups = [
 const at = (segment: typeof one, station: number): MapPoint => ({
   stations: [{ segment, station }],
 })
-const joined: MapPoint = {
+const connectedPoint: MapPoint = {
   stations: [
     { segment: one, station: 1 },
     { segment: two, station: 0 },
@@ -43,7 +43,7 @@ describe('connecting steps', () => {
     },
     {
       case: 'the segments of a connected point’s group',
-      from: joined,
+      from: connectedPoint,
       expected: [10, 20],
     },
     { case: 'a group of one', from: at(three, 0), expected: [30] },
@@ -61,7 +61,7 @@ describe('connecting steps', () => {
     },
     {
       case: 'a connected point in another group connects through its first station',
-      to: joined,
+      to: connectedPoint,
       expected: { stationId: 400, otherStationId: 101 },
       from: at(four, 0),
     },
@@ -70,13 +70,13 @@ describe('connecting steps', () => {
       to: at(two, 1),
       expected: null,
     },
-  ])('$case', ({ to, expected, from = joined }) => {
+  ])('$case', ({ to, expected, from = connectedPoint }) => {
     const chosen = chosenConnection(groups, { from }, to)
     expect(chosen && connectionRequest(chosen)).toEqual(expected)
   })
 
   it('asks for the station the first point connects to', () => {
-    expect(connectingGuideText({ from: joined })).toBe(
+    expect(connectingGuideText({ from: connectedPoint })).toBe(
       'Press the station that 1.1 / 2.0 connects to.',
     )
   })

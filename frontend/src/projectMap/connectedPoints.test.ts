@@ -45,7 +45,7 @@ describe('connectedPoints', () => {
       expected: ['1.1 / 2.0 / 3.2'],
     },
     {
-      case: 'a third station joined through the second',
+      case: 'a third station connected through the second',
       pairs: [
         [101, 200],
         [200, 302],

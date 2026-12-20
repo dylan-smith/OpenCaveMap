@@ -79,7 +79,7 @@ describe('pointConnections', () => {
       expected: [],
     },
   ])(
-    'names each by the station it joins to the point, for $case',
+    'names each by the station it connects to the point, for $case',
     ({ point, connections, expected }) => {
       expect(
         pointConnections(point, connections).map(({ connectionId, to }) => [

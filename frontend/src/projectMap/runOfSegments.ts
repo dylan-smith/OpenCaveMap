@@ -41,7 +41,7 @@ function segmentUnsurveyedLines(
 // run, as positions[shot] and positions[shot + 1] are still its shot's stations. segmentLines are each segment's
 // unsurveyed lines by its own shots (see segmentUnsurveyedLines). starts gives where each segment's
 // stations start in the run, and stationAt finds the station at a place in it.
-export function joinedSegments(laidOut: LaidOutSegment[]) {
+export function runOfSegments(laidOut: LaidOutSegment[]) {
   const starts: number[] = []
   let count = 0
   for (const { positions } of laidOut) {
@@ -70,7 +70,7 @@ export function joinedSegments(laidOut: LaidOutSegment[]) {
   }
 }
 
-// Each segment's part of points drawn for the run of positions joinedSegments gives.
+// Each segment's part of points drawn for the run of positions runOfSegments gives.
 export function segmentPoints(
   points: Point[],
   laidOut: LaidOutSegment[],

@@ -17,7 +17,7 @@ export type ProjectMap = {
   connections: ProjectMapConnection[]
 }
 
-// Segments placed relative to each other, in number order: those connections join, directly or through other segments.
+// Segments placed relative to each other, in number order: those connections connect, directly or through other segments.
 // A segment with no connection is a group of one. Two connected stations have the same position.
 export type ProjectMapGroup = { segments: ProjectMapSegment[] }
 

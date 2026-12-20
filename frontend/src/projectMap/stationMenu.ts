@@ -18,7 +18,7 @@ const connectTo = 'Connect to…'
 
 // What the menu on a point of the project map shows: the point's label, which names the menu, its items, and where on
 // the page it is anchored. It holds "Connect to…", then "Remove connection to …" for each connection at the point,
-// naming the station it joins to the point (see pointConnections), then "Open segment" for the point's segment, or at a
+// naming the station it connects to the point (see pointConnections), then "Open segment" for the point's segment, or at a
 // connected point one for each of its segments, by number, such as "Open segment 1". It holds nothing that edits a
 // segment.
 export function stationMenu(
