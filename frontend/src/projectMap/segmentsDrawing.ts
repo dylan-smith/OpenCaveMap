@@ -20,7 +20,6 @@ import {
   joinedSegments,
   segmentLineMarkers,
   segmentPoints,
-  segmentUnsurveyedLines,
 } from './joinedSegments'
 import type { MapStation } from './joinedSegments'
 import { useSteadyFit } from './steadyFit'
@@ -70,7 +69,7 @@ export function useSegmentsDrawing(
         unsurveyedLines: placedUnsurveyedLines(
           drawn,
           scale,
-          segmentUnsurveyedLines(segment),
+          joined.segmentLines[index],
         ),
         lineMarkers: placedLineMarkers(
           drawn,

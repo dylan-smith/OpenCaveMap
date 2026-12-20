@@ -24,7 +24,7 @@ export function segmentLineMarkers(
 }
 
 // A segment's unsurveyed lines as a segment map draws them, their offset distances in metres, as its positions are.
-export function segmentUnsurveyedLines(
+function segmentUnsurveyedLines(
   segment: ProjectMapSegment,
 ): MapUnsurveyedLine[] {
   return segment.shots.flatMap((shot, index) =>
@@ -38,7 +38,8 @@ export function segmentUnsurveyedLines(
 
 // The segments laid out as one run of positions, for the project map to fit and pan and zoom as one drawing:
 // positions are every segment's in turn, and lines every segment's unsurveyed lines, each by its shot's place in that
-// run, as positions[shot] and positions[shot + 1] are still its shot's stations. starts gives where each segment's
+// run, as positions[shot] and positions[shot + 1] are still its shot's stations. segmentLines are each segment's
+// unsurveyed lines by its own shots (see segmentUnsurveyedLines). starts gives where each segment's
 // stations start in the run, and stationAt finds the station at a place in it.
 export function joinedSegments(laidOut: LaidOutSegment[]) {
   const starts: number[] = []
@@ -47,14 +48,18 @@ export function joinedSegments(laidOut: LaidOutSegment[]) {
     starts.push(count)
     count += positions.length
   }
+  const segmentLines = laidOut.map(({ segment }) =>
+    segmentUnsurveyedLines(segment),
+  )
   return {
     positions: laidOut.flatMap(({ positions }) => positions),
-    lines: laidOut.flatMap(({ segment }, index) =>
-      segmentUnsurveyedLines(segment).map((line) => ({
+    lines: segmentLines.flatMap((lines, index) =>
+      lines.map((line) => ({
         ...line,
         shot: line.shot + starts[index],
       })),
     ),
+    segmentLines,
     starts,
     stationAt: (index: number): MapStation | null => {
       const found = starts.findLastIndex((start) => start <= index)
