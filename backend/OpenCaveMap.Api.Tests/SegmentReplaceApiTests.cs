@@ -42,8 +42,8 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
             {
               "id": {{segment["id"]}}, "number": 2, "surveyDate": "2026-03-02", "name": "Upstream", "note": "Silty", "unitSystem": "metric",
               "stations": [
-                { "id": {{segment["stations"]![0]!["id"]}}, "depth": 10, "note": null, "openWater": false, "stationType": "none" },
-                { "id": {{segment["stations"]![1]!["id"]}}, "depth": 15.5, "note": "Jump left", "openWater": true, "stationType": "t" }
+                { "id": {{segment["stations"]![0]!["id"]}}, "depth": 10, "note": null, "openWater": false, "stationType": "none", "connections": [] },
+                { "id": {{segment["stations"]![1]!["id"]}}, "depth": 15.5, "note": "Jump left", "openWater": true, "stationType": "t", "connections": [] }
               ],
               "shots": [
                 { "id": {{segment["shots"]![0]!["id"]}}, "distance": 7, "azimuth": 270, "type": "jump", "note": "Restriction", "lineMarkers": [], "unsurveyedLines": [] }

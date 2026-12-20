@@ -90,7 +90,8 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
 
         static StationResponse BlankStation()
         {
-            return new StationResponse(Id: null, Depth: null, Note: null, OpenWater: false, StationType: StationType.None);
+            return new StationResponse(
+                Id: null, Depth: null, Note: null, OpenWater: false, StationType: StationType.None, Connections: []);
         }
     }
 
@@ -123,8 +124,9 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             "Created segment {SegmentId} with number {SegmentNumber} in project {ProjectId}",
             segment.Id, segment.Number, projectId);
 
+        // A new segment starts unconnected.
         return CreatedAtAction(
-            nameof(GetById), new { projectId, segmentId = segment.Id }, ToResponse(segment, project.UnitSystem));
+            nameof(GetById), new { projectId, segmentId = segment.Id }, ToResponse(segment, project.UnitSystem, connections: null));
     }
 
     /// <summary>
@@ -139,7 +141,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             return NotFound();
         }
 
-        return Ok(ToResponse(segment, unitSystem));
+        return Ok(ToResponse(segment, unitSystem, await ConnectionsOfAsync(segment)));
     }
 
     /// <summary>
@@ -175,7 +177,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
 
         logger.LogInformation("Replaced segment {SegmentId} in project {ProjectId}", segmentId, projectId);
 
-        return Ok(ToResponse(segment, unitSystem));
+        return Ok(ToResponse(segment, unitSystem, await ConnectionsOfAsync(segment)));
     }
 
     /// <summary>
@@ -225,8 +227,17 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
         return segment is null ? null : (segment, unitSystem);
     }
 
-    // Depths and distances, and unsurveyed lines' offset distances, are converted to the project's unit system.
-    private static SegmentResponse ToResponse(Segment segment, UnitSystem unitSystem)
+    // The segment's stations' connections, keyed by station.
+    private Task<ILookup<int, StationConnectionResponse>> ConnectionsOfAsync(Segment segment)
+    {
+        return StationConnections.OfStationsAsync(
+            dbContext, segment.ProjectId, [.. segment.Stations.Select(station => station.Id)]);
+    }
+
+    // Depths and distances, and unsurveyed lines' offset distances, are converted to the project's unit system. Each
+    // station has its connections from the lookup, or none when there is no lookup.
+    private static SegmentResponse ToResponse(
+        Segment segment, UnitSystem unitSystem, ILookup<int, StationConnectionResponse>? connections)
     {
         return new SegmentResponse(
             segment.Id,
@@ -242,7 +253,8 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
                     LengthUnits.FromMetres(station.Depth, unitSystem),
                     station.Note,
                     station.OpenWater,
-                    station.StationType))],
+                    station.StationType,
+                    connections is null ? [] : [.. connections[station.Id]]))],
             [.. segment.Shots
                 .OrderBy(shot => shot.Position)
                 .Select(shot => new ShotResponse(

@@ -33,6 +33,7 @@ function draft(
         note: 'Line arrow',
         openWater,
         stationType: 'none',
+        connections: [],
       },
       {
         id: 102,
@@ -40,6 +41,7 @@ function draft(
         note: null,
         openWater: false,
         stationType: 'none',
+        connections: [],
       },
     ],
     shots: [

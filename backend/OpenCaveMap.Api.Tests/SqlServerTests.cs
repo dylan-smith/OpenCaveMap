@@ -272,7 +272,8 @@ public class SqlServerTests(SqlServerFixture sql)
 
     // A station's keys in Connections don't cascade, since SQL Server refuses a second cascade path to the table, so a
     // connected station can only go if its connections go in the same save: when its segment is saved without it, and
-    // when its segment is deleted. The project's own key does cascade, so deleting the project takes the rest.
+    // when its segment is deleted. The project's own key does cascade, so deleting the project takes the rest. The
+    // save's response gives the kept station its connection, so the query that finds it is run on SQL Server too.
     [Fact]
     public async Task ConnectedStations_CanBeRemoved_TakingTheirConnections_AndAProjectWithConnectionsCanBeDeleted()
     {
@@ -289,7 +290,10 @@ public class SqlServerTests(SqlServerFixture sql)
         body["stations"]!.AsArray().RemoveAt(1);
         body["shots"]!.AsArray().RemoveAt(0);
 
-        await PutJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}", body);
+        var saved = await PutJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}", body);
+        AssertJson(
+            $$"""[{ "stationId": {{StationId(four, 0)}}, "segmentNumber": 4, "position": 0 }]""",
+            saved["stations"]![0]!["connections"]);
         Assert.Equal(
             HttpStatusCode.NoContent,
             (await client.DeleteAsync($"/api/projects/{projectId}/segments/{three["id"]}")).StatusCode);
@@ -352,11 +356,16 @@ public class SqlServerTests(SqlServerFixture sql)
             }
         }
 
-        // A shot sent without line markers or unsurveyed lines has none.
+        // A shot sent without line markers or unsurveyed lines has none, and a new segment's stations have no connections.
         foreach (var shot in expected["shots"]!.AsArray())
         {
             shot!["lineMarkers"] ??= new JsonArray();
             shot["unsurveyedLines"] ??= new JsonArray();
+        }
+
+        foreach (var station in expected["stations"]!.AsArray())
+        {
+            station!["connections"] = new JsonArray();
         }
 
         return expected;

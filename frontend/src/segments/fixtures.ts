@@ -71,6 +71,7 @@ export function blankSegment(unitSystem = 'metric') {
         note: null,
         openWater: false,
         stationType: 'none',
+        connections: [],
       },
       {
         id: null,
@@ -78,6 +79,7 @@ export function blankSegment(unitSystem = 'metric') {
         note: null,
         openWater: false,
         stationType: 'none',
+        connections: [],
       },
     ],
     shots: [
@@ -111,6 +113,7 @@ export function savedSegment(unitSystem = 'metric') {
         note: 'Line arrow',
         openWater: false,
         stationType: 'none',
+        connections: [],
       },
       {
         id: 102,
@@ -118,8 +121,16 @@ export function savedSegment(unitSystem = 'metric') {
         note: null,
         openWater: false,
         stationType: 'none',
+        connections: [],
       },
-      { id: 103, depth: 7, note: null, openWater: false, stationType: 'none' },
+      {
+        id: 103,
+        depth: 7,
+        note: null,
+        openWater: false,
+        stationType: 'none',
+        connections: [],
+      },
     ],
     shots: [
       {

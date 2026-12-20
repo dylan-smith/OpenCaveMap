@@ -20,7 +20,25 @@ public record SegmentResponse(
 /// <param name="Depth">In the segment's unit system, or null when it hasn't been entered.</param>
 /// <param name="OpenWater">Whether the surveyor marked the station as in open water. A new station isn't.</param>
 /// <param name="StationType">Whether the surveyor marked the station as an end of line or a T. A new station is neither.</param>
-public record StationResponse(int? Id, decimal? Depth, string? Note, bool OpenWater, StationType StationType);
+/// <param name="Connections">
+/// The station's connections, each naming the station at its other end, in another segment of the project. Only in
+/// the response: a save neither takes nor needs them. A new station has none.
+/// </param>
+public record StationResponse(
+    int? Id,
+    decimal? Depth,
+    string? Note,
+    bool OpenWater,
+    StationType StationType,
+    IReadOnlyList<StationConnectionResponse> Connections);
+
+/// <summary>
+/// The station at the other end of one of a station's connections, with what its label is made from.
+/// </summary>
+/// <param name="StationId">The other station's identity.</param>
+/// <param name="SegmentNumber">The number of the other station's segment.</param>
+/// <param name="Position">The other station's position along its segment, counting from 0.</param>
+public record StationConnectionResponse(int StationId, int SegmentNumber, int Position);
 
 /// <param name="Distance">In the segment's unit system, or null when it hasn't been entered.</param>
 /// <param name="Azimuth">In degrees, or null when it hasn't been entered.</param>
