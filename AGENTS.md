@@ -237,9 +237,8 @@ overrides the skill's "commit to the current branch". With one ticket named, imp
   `main`, and never merge.
 - When an implementer reports, the session reviews its pull request as `docs/agents/parallel-work.md`
   ("Scheduling") says.
-- The session works through the whole dependency graph, never stopping to ask or wait between tickets, and starts every
-  ticket that can start. Short status notes (finished, running, sent back) are fine. Questions and decisions for the
-  user wait for the end report: one message with every pull request, what was verified and how, and every question.
+- The session works through the whole dependency graph, sending status notes but never stopping to ask the user.
+  Questions and decisions wait for one end report: every pull request, what was verified and how, and every question.
 
 ### Testing
 
