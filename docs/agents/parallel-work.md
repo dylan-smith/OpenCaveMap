@@ -114,10 +114,11 @@ conflict only when they change different files. When breaking a spec into ticket
   This overrides the `/to-tickets` skill's advice to leave paths out: paths go stale in a ticket that waits, and here
   a ticket is implemented soon after it is written. When two tickets with no blocking edge between them list the same
   file, change the breakdown before publishing it: make one block the other, or split the file first, as above.
-- **Carry every line of the spec into a ticket.** Each ticket lists the numbers of the user stories it delivers. The
-  breakdown is ready to publish when every user story and every sentence of the spec's Solution is in one ticket's
-  acceptance criteria, or is named in the breakdown as left out, with the reason. The user sees that left-out list
-  with the proposed breakdown.
+- **Carry every user story and every sentence of the Solution into a ticket.** Each ticket lists the user stories, by
+  number, and the sentences of the spec's Solution that it delivers, and has an acceptance criterion for each one. The
+  breakdown is ready to publish when every user story and every Solution sentence is in a ticket's list, or in a
+  left-out list with the reason it is left out. The agent shows the user the left-out list with the proposed
+  breakdown, and posts it, with its reasons, as a comment on the spec's issue when the tickets are published.
 
 Some work stays in order: slices of one screen that build on each other are blocked by each other, and that is
 correct.
@@ -137,11 +138,6 @@ ticket's branch, or in a pull request stacked on it when the fix touches code ou
 for it. A line of the spec about the code's shape is no reason to keep a shape a reviewer faults, unless the grilling
 session settled it (`AGENTS.md`, "Grilling"). The ticket is done once those fixes are pushed and the
 pull request's checks pass again, even with a question still open.
-
-When the last ticket is done, and before the end report, the session runs one spec review of the whole spec against
-the finished stack, not against a ticket: the top of the stack, or `main` plus every open pull request of the spec.
-The review is done when every user story and every sentence of the spec's Solution is in that code, is named in the
-breakdown as left out, or is a finding. Its findings take the paths above.
 
 Every ticket that can start is implemented at the same time, one worktree and one pull request each. Which branch a
 ticket starts from is `AGENTS.md`'s rule ("Pull requests"):
@@ -174,3 +170,11 @@ ticket starts from is `AGENTS.md`'s rule ("Pull requests"):
 - When two tickets in progress turn out to change the same file, the one that merges second gets the conflict when
   `main` is merged into its branch, and the workflow resolves it or leaves it on the pull request, as above. That
   costs less than having run them in order.
+
+When the last ticket is done, and before the end report, the session runs the Spec review of the
+`mattpocock-skills:code-review` skill once more, given the spec instead of a ticket. It reads together the diff against
+`origin/main` of each of the spec's branches that has nothing stacked on it. The review is done when every user story
+and every sentence of the spec's Solution is in that code, is in the left-out list on the spec's issue, or is a
+finding. A requirement the spec has and the code lacks goes to an implementer, on the branch of the ticket it belongs
+with, or in a pull request stacked on one of those branches when it belongs with none, and the end report waits until
+those fixes are pushed and their checks pass. What the spec doesn't settle is a question for the end report, as above.
