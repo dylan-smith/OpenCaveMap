@@ -153,13 +153,6 @@ async function markTheLine(d: Director) {
   await expect(segmentList(page)).toHaveCount(3)
 }
 
-async function switchUnitSystem(d: Director) {
-  const { page } = d
-  await d.caption('Dive in feet? Switch a project between metric and imperial.')
-  await d.click(page.getByRole('button', { name: 'Imperial' }))
-  await d.pause(1500)
-}
-
 // The sample project's jump is left unconnected for this: its first station meets the main line's "jump left".
 async function connectOnProjectMap(d: Director) {
   const { page } = d
@@ -206,7 +199,6 @@ test('records the demo video', async ({ browser }, testInfo) => {
     await importFromSurveyDevice(d)
     await openSampleSegment(d)
     await markTheLine(d)
-    await switchUnitSystem(d)
     await connectOnProjectMap(d)
     await d.card('Try it out at OpenCaveMap.com')
     await d.pause(1200)
