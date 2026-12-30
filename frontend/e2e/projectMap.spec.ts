@@ -193,6 +193,8 @@ test.describe('Project map', () => {
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name: 'Connect these stations?' })
     await expect(dialog).toContainText("These stations' depths differ by 2 m.")
+    // The dialog fades in, and colors measured part-way through fail the contrast check.
+    await expect(page.locator('.MuiDialog-container')).toHaveCSS('opacity', '1')
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
     await dialog.getByRole('button', { name: 'Connect anyway' }).click()
