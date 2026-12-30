@@ -153,11 +153,34 @@ async function markTheLine(d: Director) {
   await expect(segmentList(page)).toHaveCount(3)
 }
 
-async function switchUnitSystem(d: Director) {
+// The sample project's jump is left unconnected for this: its first station meets the main line's "jump left".
+async function connectOnProjectMap(d: Director) {
   const { page } = d
-  await d.caption('Dive in feet? Switch a project between metric and imperial.')
-  await d.click(page.getByRole('button', { name: 'Imperial' }))
-  await d.pause(1500)
+  await d.caption('')
+  await d.click(page.getByRole('link', { name: 'Map', exact: true }))
+  const map = page.getByRole('img', { name: 'Project map' })
+  const connected = map.getByTestId('project-map-spot-label')
+  await expect(connected).toHaveText(['1.0 / 3.0'])
+  await d.caption(
+    'The project map draws every segment of the cave together, each placed where it meets the others.',
+  )
+  await d.hover(page.getByRole('button', { name: 'Station 1.0 / 3.0' }), 1500)
+
+  await d.caption(
+    'A segment sits apart until you connect it: pick its station, then the station it meets.',
+  )
+  await d.click(page.getByRole('button', { name: 'Station 2.0', exact: true }))
+  await d.click(page.getByRole('menuitem', { name: 'Connect to…' }))
+  await expect(page.getByRole('status')).toBeVisible()
+  await d.pause(800)
+  await d.click(page.getByRole('button', { name: 'Station 1.5', exact: true }))
+  await expect(connected).toHaveCount(2)
+  await d.pause(600)
+  // The station pressed first keeps its place, which can put the rest past the window's edge.
+  await d.click(page.getByRole('button', { name: 'Fit to view' }))
+  await d.rest()
+  await d.caption('Now the jump lies where it belongs in the cave.')
+  await d.pause(2000)
 }
 
 test('records the demo video', async ({ browser }, testInfo) => {
@@ -176,7 +199,7 @@ test('records the demo video', async ({ browser }, testInfo) => {
     await importFromSurveyDevice(d)
     await openSampleSegment(d)
     await markTheLine(d)
-    await switchUnitSystem(d)
+    await connectOnProjectMap(d)
     await d.card('Try it out at OpenCaveMap.com')
     await d.pause(1200)
   } catch (error) {
