@@ -1,7 +1,7 @@
 import type { UnitSystem } from '../projects/api'
 import type { LineMarkerType } from '../segments/api'
 import type { LineMarkerChange } from '../segments/entry/lineMarkerDraft'
-import { newItemId } from './itemSaves'
+import { newItemId } from './itemId'
 import type { LineMarkerSaves } from './lineMarkerSaves'
 import type { MapPopup } from './mapPopup'
 import { lineMarkerKey } from './segmentMarks'

@@ -1,4 +1,5 @@
 import type { ProjectMapSegment, ProjectMapShot } from './api'
+import type { ItemId } from './itemId'
 import { lineMarkerKey, unsurveyedLineKey } from './segmentMarks'
 
 // The lists a shot of the project map holds of things on or off it, each of which is saved on its own: its line markers
@@ -46,7 +47,7 @@ export function findItem<L extends ShotList>(
 export function findItemById<L extends ShotList>(
   segment: ProjectMapSegment,
   list: L,
-  id: number,
+  id: ItemId,
 ) {
   return findItem(segment, list, itemKeys[list](id))
 }

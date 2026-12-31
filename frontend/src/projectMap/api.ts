@@ -9,6 +9,7 @@ import type {
   StationType,
   UnsurveyedLine,
 } from '../segments/api'
+import type { ItemId } from './itemId'
 
 // A project's project map: every segment of the project, in groups ordered by the lowest segment number in each, and
 // every connection of the project. A group is the segments placed relative to each other, and each station's position
@@ -63,7 +64,8 @@ export type ProjectMapStation = {
 export type ProjectMapMarks = { openWater: boolean; stationType: StationType }
 
 // distance is in metres, and distanceReading is the same distance in the project's unit system. An unsurveyed line's
-// offset distance is in metres, as what the project map is drawn from is.
+// offset distance is in metres, as what the project map is drawn from is. The API gives every line marker and unsurveyed
+// line a number for its id, and one the page has added is named another way as it is drawn (see ItemId).
 export type ProjectMapShot = {
   id: number
   distance: number
@@ -71,8 +73,8 @@ export type ProjectMapShot = {
   azimuth: number
   type: ShotType
   note: string | null
-  lineMarkers: LineMarker[]
-  unsurveyedLines: UnsurveyedLine[]
+  lineMarkers: (Omit<LineMarker, 'id'> & { id: ItemId })[]
+  unsurveyedLines: (Omit<UnsurveyedLine, 'id'> & { id: ItemId })[]
 }
 
 // The project's project map. Returns null when there's no project with this id among the user's.

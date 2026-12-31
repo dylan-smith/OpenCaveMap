@@ -71,8 +71,8 @@ describe('newShotLineMarker', () => {
   it('is of its type where the shot was clicked, with the id given', () => {
     const shot = openShot(popupOn({ shot: 1 }), 'metric')!
 
-    expect(newShotLineMarker(shot, 'cookie', -1)).toEqual({
-      id: -1,
+    expect(newShotLineMarker(shot, 'cookie', 'new-1')).toEqual({
+      id: 'new-1',
       shotId: 1001,
       position: 0.25,
       type: 'cookie',

@@ -1,14 +1,15 @@
 import type { MapLineMarker } from '../segments/map/lineMarkerPlace'
 import type { MapUnsurveyedLine } from '../segments/map/unsurveyedLinePlace'
 import type { ProjectMapSegment } from './api'
+import type { ItemId } from './itemId'
 
 // The keys that name a line marker and an unsurveyed line on the project map, made from their ids, so they are the same
 // wherever the segment is drawn or listed, and no two segments share one.
-export function lineMarkerKey(id: number) {
+export function lineMarkerKey(id: ItemId) {
   return `line-marker-${id}`
 }
 
-export function unsurveyedLineKey(id: number) {
+export function unsurveyedLineKey(id: ItemId) {
   return `unsurveyed-line-${id}`
 }
 

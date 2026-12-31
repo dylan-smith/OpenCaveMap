@@ -1,5 +1,6 @@
 import type { ShotType } from '../segments/api'
 import type { ProjectMap, ProjectMapSegment, ProjectMapShot } from './api'
+import type { ItemId } from './itemId'
 import { findItemById, itemsOf } from './shotItems'
 import type { ItemChanges, ShotItem, ShotList } from './shotItems'
 
@@ -44,7 +45,7 @@ export function addItem<L extends ShotList>(
   map: ProjectMap,
   list: L,
   { shotId, ...item }: ShotItem<L>,
-  id: number,
+  id: ItemId,
 ) {
   return changeShots(map, (shot) =>
     shot.id === shotId && !shot[list].some((other) => other.id === id)
@@ -58,7 +59,7 @@ export function addItem<L extends ShotList>(
 export function changeSegmentItem<L extends ShotList>(
   segment: ProjectMapSegment,
   list: L,
-  id: number,
+  id: ItemId,
   changes: ItemChanges<L>,
 ): ProjectMapSegment {
   const found = findItemById(segment, list, id)
@@ -86,7 +87,7 @@ export function changeSegmentItem<L extends ShotList>(
 export function changeItem<L extends ShotList>(
   map: ProjectMap,
   list: L,
-  id: number,
+  id: ItemId,
   changes: ItemChanges<L>,
 ) {
   return changeSegments(map, (segment) =>
@@ -98,7 +99,7 @@ export function changeItem<L extends ShotList>(
 export function renameItems(
   map: ProjectMap,
   list: ShotList,
-  idOf: (id: number) => number,
+  idOf: (id: ItemId) => ItemId,
 ) {
   return changeShots(map, (shot) => ({
     ...shot,
@@ -109,7 +110,7 @@ export function renameItems(
   }))
 }
 
-export function removeItem(map: ProjectMap, list: ShotList, id: number) {
+export function removeItem(map: ProjectMap, list: ShotList, id: ItemId) {
   return changeShots(map, (shot) => ({
     ...shot,
     [list]: itemsOf(shot, list).filter((item) => item.id !== id),
