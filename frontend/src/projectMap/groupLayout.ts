@@ -30,10 +30,7 @@ function bounds(points: Point[]) {
 export type LayoutAnchor = { stationId: number; at: Point }
 
 // Where a station is laid out, by its id, or null when it isn't.
-export function laidOutAt(
-  laidOut: LaidOutSegment[],
-  stationId: number,
-): Point | null {
+function laidOutAt(laidOut: LaidOutSegment[], stationId: number): Point | null {
   for (const { segment, positions } of laidOut) {
     const index = segment.stations.findIndex(({ id }) => id === stationId)
     if (index >= 0) {
@@ -41,6 +38,17 @@ export function laidOutAt(
     }
   }
   return null
+}
+
+// The anchor that keeps a station, by its id, where the groups are laid out with it now, or null when it isn't among
+// them.
+export function anchoredAt(
+  groups: ProjectMapGroup[],
+  anchor: LayoutAnchor | null,
+  stationId: number,
+): LayoutAnchor | null {
+  const at = laidOutAt(layOutGroups(groups, anchor), stationId)
+  return at && { stationId, at }
 }
 
 // Where the project map lays out each segment of the groups: the groups in a row from west to east, in the order the

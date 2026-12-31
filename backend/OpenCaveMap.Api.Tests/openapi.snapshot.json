@@ -203,6 +203,39 @@
         ],
         "type": "object"
       },
+      "PointMarksRequest": {
+        "properties": {
+          "openWater": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "stationId": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "stationType": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StationType"
+              }
+            ]
+          }
+        },
+        "required": [
+          "stationId",
+          "openWater",
+          "stationType"
+        ],
+        "type": "object"
+      },
       "Project": {
         "properties": {
           "id": {
@@ -1526,6 +1559,49 @@
         ]
       }
     },
+    "/api/projects/{projectId}/point-marks": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointMarksRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointMarksRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointMarksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "PointMarks"
+        ]
+      }
+    },
     "/api/projects/{projectId}/segments": {
       "get": {
         "parameters": [
@@ -1986,6 +2062,9 @@
     },
     {
       "name": "Mnemo"
+    },
+    {
+      "name": "PointMarks"
     },
     {
       "name": "ProjectMap"

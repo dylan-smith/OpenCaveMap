@@ -36,15 +36,11 @@ public class ConnectionsController(OpenCaveMapDbContext dbContext, ILogger<Conne
             .Where(segment => segment.ProjectId == projectId)
             .SelectMany(segment => segment.Stations.Select(station => new { station.Id, station.SegmentId }))
             .ToDictionaryAsync(station => station.Id, station => station.SegmentId);
-        var connections = await dbContext.Connections
-            .Where(connection => connection.ProjectId == projectId)
-            .Select(connection => new { connection.StationId, connection.OtherStationId })
-            .ToListAsync();
 
         var input = ConnectionValidator.Validate(
             request,
             stationSegments,
-            connections.Select(connection => (connection.StationId, connection.OtherStationId)),
+            await StationConnections.PairsAsync(dbContext, projectId),
             ModelState);
 
         if (input is null)

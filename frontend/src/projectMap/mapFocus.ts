@@ -1,23 +1,23 @@
 import { useState } from 'react'
 import type { UnitSystem } from '../projects/api'
 import { hovers } from '../segments/map/pointerTarget'
-import type { SegmentMapTarget } from '../segments/map/pointerTarget'
 import type { SegmentMapHighlight } from '../segments/map/SegmentMap'
 import type { ProjectMapSegment } from './api'
 import type { ConnectedSpots } from './connectedSpots'
 import {
   drawnHighlights,
+  foundTarget,
   listedTarget,
   targetRow,
   targetText,
 } from './segmentTarget'
-import type { SegmentTarget } from './segmentTarget'
+import type { SegmentTarget, TargetPlace } from './segmentTarget'
 
-// What is hovered: a row of the list, by its key, or something on the drawing, by its segment's id and what it is on
-// that segment.
-type Hover = { row: string } | { segmentId: number; target: SegmentMapTarget }
+// What is hovered: a row of the list, by its key, or something on the drawing.
+type Hover = { row: string } | TargetPlace
 
-// What the pointer hovers on the project map page, and what that highlights. rowFocus ties the list of the selected
+// What the pointer hovers on the project map page, or a menu or panel is open on, which wins (popup, or null for none
+// open), and what that highlights. rowFocus ties the list of the selected
 // segment to it, as useRowFocus does map mode's: the row hovered, itself or by what the pointer is over on the drawing
 // (see listedTarget), is highlighted, and mapHoveredRow is the one hovered on the drawing, for the list to scroll to.
 // highlights are what the drawing highlights for that row, by segment id (see drawnHighlights). targetHovered takes what
@@ -32,7 +32,7 @@ export function useMapFocus(
   } | null,
   spotOf: ConnectedSpots['spotOf'],
   segmentSelected: (segmentId: number) => void,
-  popupOpen: boolean,
+  popup: SegmentTarget | null,
 ) {
   const [hover, setHover] = useState<Hover | null>(null)
   const hoverEnded = () => setHover(null)
@@ -41,16 +41,15 @@ export function useMapFocus(
       setHover({ row })
     }
   }
-  const targetHovered = ({ segment, target }: SegmentTarget) => {
-    setHover({ segmentId: segment.id, target })
+  const targetSelected = (item: SegmentTarget) => {
     if (selection !== null) {
-      const listed = listedTarget(
-        { segment, target },
-        selection.selected.id,
-        spotOf,
-      )
+      const listed = listedTarget(item, selection.selected.id, spotOf)
       segmentSelected(listed.segment.id)
     }
+  }
+  const targetHovered = ({ segment, target }: SegmentTarget) => {
+    setHover({ segmentId: segment.id, target })
+    targetSelected({ segment, target })
   }
 
   if (selection === null) {
@@ -63,38 +62,30 @@ export function useMapFocus(
       },
       highlights: new Map<number, SegmentMapHighlight>(),
       tooltip: undefined,
+      targetSelected,
       targetHovered,
       hoverEnded,
     }
   }
 
   const { segments, selected, unitSystem } = selection
-  const hoveredTarget = targetOf(hover, segments)
+  const rowHover = hover && 'row' in hover ? hover.row : null
+  const hoveredTarget =
+    hover && 'row' in hover ? null : foundTarget(hover, segments)
+  const target = popup ?? hoveredTarget
   const mapHoveredRow =
-    hoveredTarget &&
-    targetRow(listedTarget(hoveredTarget, selected.id, spotOf), unitSystem)
-  const highlightedRow = hover && 'row' in hover ? hover.row : mapHoveredRow
+    target && targetRow(listedTarget(target, selected.id, spotOf), unitSystem)
+  const highlightedRow = mapHoveredRow ?? rowHover
 
   return {
     rowFocus: { highlightedRow, mapHoveredRow, rowHovered, hoverEnded },
     highlights: drawnHighlights(selected, highlightedRow, unitSystem, spotOf),
     tooltip:
-      hoveredTarget === null || popupOpen
+      hoveredTarget === null || popup !== null
         ? undefined
         : targetText(hoveredTarget, unitSystem, spotOf),
+    targetSelected,
     targetHovered,
     hoverEnded,
   }
-}
-
-// What is hovered on the drawing, or null for a row or nothing, or once its segment has gone.
-function targetOf(
-  hover: Hover | null,
-  segments: ProjectMapSegment[],
-): SegmentTarget | null {
-  if (hover === null || 'row' in hover) {
-    return null
-  }
-  const segment = segments.find(({ id }) => id === hover.segmentId)
-  return segment ? { segment, target: hover.target } : null
 }

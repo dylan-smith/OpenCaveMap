@@ -11,6 +11,11 @@ namespace OpenCaveMap.Api.Validation;
 public static class FieldRules
 {
     /// <summary>
+    /// The message for a station that isn't one of the project's.
+    /// </summary>
+    public const string StationNotInProject = "That station isn't in this project.";
+
+    /// <summary>
     /// The text trimmed, or null when it's blank. Null after adding a message when it's longer than
     /// <paramref name="maxLength"/> once trimmed.
     /// </summary>
