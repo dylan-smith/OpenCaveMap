@@ -129,7 +129,9 @@ test.describe('Project map', () => {
     })
 
     await test.step('connects station 2.0, pressed from the keyboard, and keeps the connection after a reload', async () => {
-      await page.getByRole('button', { name: 'Station 2.0' }).focus()
+      await page
+        .getByRole('button', { name: 'Station 2.0', exact: true })
+        .focus()
       await page.keyboard.press('Enter')
 
       await expect(labels).toHaveText(['1.1 / 2.0'])
@@ -149,6 +151,22 @@ test.describe('Project map', () => {
         .toBeGreaterThan(drawn.x + drawn.width + 50)
       await spot.focus()
       expect(await map.boundingBox()).toEqual(drawn)
+    })
+
+    await test.step('moves the drawing to the spot when the row of its station is pressed, by pointer and by keyboard', async () => {
+      const drawn = (await map.boundingBox())!
+      const middle = drawn.x + drawn.width / 2
+      const spotMiddle = async () => {
+        const { x, width } = (await spot.boundingBox())!
+        return x + width / 2
+      }
+      await page.getByRole('rowheader', { name: 'Station 1.1' }).click()
+      await expect.poll(spotMiddle).toBeCloseTo(middle, 0)
+
+      await page
+        .getByRole('button', { name: 'Show Station 1.0 on the map' })
+        .press('Enter')
+      await expect.poll(spotMiddle).toBeGreaterThan(drawn.x + drawn.width)
     })
 
     await test.step('removes the connection from the spot’s menu, with the spot back in view, and keeps it removed after a reload', async () => {
@@ -186,10 +204,10 @@ test.describe('Project map', () => {
     const labels = page.getByTestId('project-map-spot-label')
     await expect(page.getByTestId('segment-map-station')).toHaveCount(4)
 
-    await page.getByRole('button', { name: 'Station 1.1' }).focus()
+    await page.getByRole('button', { name: 'Station 1.1', exact: true }).focus()
     await page.keyboard.press('Enter')
     await page.getByRole('menuitem', { name: 'Connect to…' }).click()
-    await page.getByRole('button', { name: 'Station 2.0' }).focus()
+    await page.getByRole('button', { name: 'Station 2.0', exact: true }).focus()
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name: 'Connect these stations?' })
     await expect(dialog).toContainText("These stations' depths differ by 2 m.")
