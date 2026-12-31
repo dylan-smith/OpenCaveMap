@@ -7,8 +7,8 @@ import {
 import type { SegmentMapTarget } from '../segments/map/pointerTarget'
 import type { SegmentMapHighlight } from '../segments/map/SegmentMap'
 import type { ProjectMapSegment } from './api'
-import type { ConnectedSpots } from './connectedSpots'
-import { listedSegment } from './listedSegment'
+import type { SpotOf } from './connectedSpots'
+import { listedSegment, segmentKeys } from './listedSegment'
 
 // What the pointer is over on the project map: the segment it belongs to, and what it is on that segment, a station or
 // a shot by its position along it.
@@ -16,8 +16,6 @@ export type SegmentTarget = {
   segment: ProjectMapSegment
   target: SegmentMapTarget
 }
-
-type SpotOf = ConnectedSpots['spotOf']
 
 // What the list shows for what the pointer is over, whose segment is the one to select: at a connected spot, the
 // selected segment's station there, or the lowest-numbered segment's when the selected one has none there, and anything
@@ -38,11 +36,8 @@ export function listedTarget(
 
 // The key of the row the list highlights for what it shows (see listedTarget): a station's or a shot's own, and for a
 // line marker or an unsurveyed line its shot's.
-export function targetRow(
-  { segment, target }: SegmentTarget,
-  unitSystem: UnitSystem,
-) {
-  return mapTargetRow(listedSegment(segment, unitSystem), target)
+export function targetRow({ segment, target }: SegmentTarget) {
+  return mapTargetRow(segmentKeys(segment), target)
 }
 
 // What the drawing highlights for the selected segment's row with this key, by the id of each segment it is drawn on:
@@ -51,10 +46,9 @@ export function targetRow(
 export function drawnHighlights(
   selected: ProjectMapSegment,
   rowKey: string | null,
-  unitSystem: UnitSystem,
   spotOf: SpotOf,
 ): Map<number, SegmentMapHighlight> {
-  const highlight = mapHighlight(listedSegment(selected, unitSystem), rowKey)
+  const highlight = mapHighlight(segmentKeys(selected), rowKey)
   if (highlight === undefined) {
     return new Map()
   }
@@ -84,8 +78,8 @@ export function targetText(
       : [{ segment, target }]
   return items
     .flatMap((item) => {
+      const row = targetRow(item)
       const listed = listedSegment(item.segment, unitSystem)
-      const row = mapTargetRow(listed, item.target)
       return (row !== null && mapTargetText(listed, item.target, row)) || []
     })
     .join('\n')

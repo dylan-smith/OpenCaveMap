@@ -30,6 +30,14 @@ export function wholeDrawing(laidOut: LaidOutSegment[]) {
       ? null
       : { segment: laidOut[found].segment, station: index - starts[found] }
   }
+  // The station or shot at a place in the list on its own segment, given what makes a target of its position along it.
+  const placed = (
+    index: number,
+    target: (position: number) => SegmentMapTarget,
+  ): SegmentTarget | null => {
+    const at = stationAt(index)
+    return at && { segment: at.segment, target: target(at.station) }
+  }
   // The key's item on the segment that has it, given what gives a segment's items.
   const keyed = (
     itemsOf: (segment: ProjectMapSegment) => { key: string }[],
@@ -54,16 +62,8 @@ export function wholeDrawing(laidOut: LaidOutSegment[]) {
     stationAt,
     targetAt: (target: SegmentMapTarget) =>
       byTarget<SegmentTarget | null>(target, {
-        station: (index) => {
-          const at = stationAt(index)
-          return at && { segment: at.segment, target: { station: at.station } }
-        },
-        shot: (index) => {
-          const from = stationAt(index)
-          return (
-            from && { segment: from.segment, target: { shot: from.station } }
-          )
-        },
+        station: (index) => placed(index, (station) => ({ station })),
+        shot: (index) => placed(index, (shot) => ({ shot })),
         lineMarker: (key) => keyed(segmentLineMarkers, key, target),
         unsurveyedLine: (key) => keyed(segmentUnsurveyedLines, key, target),
       }),
