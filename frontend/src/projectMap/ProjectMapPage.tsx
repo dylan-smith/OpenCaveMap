@@ -21,17 +21,17 @@ import SelectedSegment from './SelectedSegment'
 
 // The project map of one project, laid out as map mode is (see MapLayout): a column with the link back to the project
 // and the heading, and one segment's readings to read (see SelectedSegment), and the drawing of every segment filling
-// the rest (see ProjectMapDrawing). Pointing at a row of the list or at something on the drawing highlights it on
-// both, with a tooltip on the drawing (see useMapFocus), and a click on a row moves the drawing to show its station or
-// shot (see ProjectMapView). A click or tap on a station, or Enter on its button, opens its menu there, which marks it,
-// and from which "Connect to…" connects it to a station of another segment, with the guide over the drawing (see
-// MapMessages), asking first when the stations' depths differ by more than 1 m (see DepthDifferenceDialog). One on a
-// shot opens a segment map's menu for it, and one on a line marker, or adding one, its panel (see useShotEditing). A
-// line marker can be dragged along its segment, and an unsurveyed line moved beside it or re-aimed (see
-// useItemDragging). One on an unsurveyed line opens its panel (see useUnsurveyedLineEditing), and one on empty space a
-// menu that starts placing a new one by eye, as the drawing's "Add unsurveyed line" button does (see
-// useUnsurveyedLineAdding). Each change is saved as it is made, and one that fails is taken back, with a message over
-// the drawing.
+// the rest (see ProjectMapDrawing). A phone-width screen has no list, only the drawing below the link and the heading.
+// Pointing at a row of the list or at something on the drawing highlights it on both, with a tooltip on the drawing
+// (see useMapFocus), and a click on a row moves the drawing to show its station or shot (see ProjectMapView). A click
+// or tap on a station, or Enter on its button, opens its menu there, which marks it, and from which "Connect to…"
+// connects it to a station of another segment, with the guide over the drawing (see MapMessages), asking first when
+// the stations' depths differ by more than 1 m (see DepthDifferenceDialog). One on a shot opens a segment map's menu
+// for it, and one on a line marker, or adding one, its panel (see useShotEditing). A line marker can be dragged along
+// its segment, and an unsurveyed line moved beside it or re-aimed (see useItemDragging). One on an unsurveyed line
+// opens its panel (see useUnsurveyedLineEditing), and one on empty space a menu that starts placing a new one by eye,
+// as the drawing's "Add unsurveyed line" button does (see useUnsurveyedLineAdding). Each change is saved as it is
+// made, and one that fails is taken back, with a message over the drawing.
 function ProjectMap({ projectId }: { projectId: number }) {
   const {
     loading,
@@ -85,6 +85,7 @@ function ProjectMap({ projectId }: { projectId: number }) {
           />
         )
       }
+      columnHiddenOnPhone
     >
       <Box sx={{ minWidth: 0, minHeight: 0, position: 'relative' }}>
         {loading && (

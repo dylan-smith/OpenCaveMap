@@ -135,6 +135,44 @@ test.describe('Project map', () => {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
 
+  test('leaves the selector and the list out on a phone-width screen, where the drawing has the width and its menus, with no detectable accessibility violations', async ({
+    page,
+    request,
+  }) => {
+    await postTwoSegments(request, [5, 5])
+    const map = page.getByRole('img', { name: 'Project map' })
+    const selector = page.getByRole('combobox', { name: 'Segment' })
+    const list = page.getByRole('group', { name: 'Readings of segment 1' })
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto(`/projects/${projectId}/map`)
+
+    await expect(map.getByTestId('segment-map-station')).toHaveCount(4)
+    await expect(
+      page.getByRole('heading', { name: 'Project map' }),
+    ).toBeInViewport({ ratio: 1 })
+    await expect(
+      page.getByRole('link', { name: '← Back to project' }),
+    ).toBeInViewport({ ratio: 1 })
+    await expect(selector).toBeHidden()
+    await expect(list).toBeHidden()
+    expect(await map.boundingBox()).toMatchObject({ x: 0, width: 390 })
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+
+    const shot = (await map
+      .getByTestId('segment-map-shot')
+      .first()
+      .boundingBox())!
+    await page.mouse.click(shot.x + shot.width / 2, shot.y + shot.height / 2)
+    await expect(page.getByRole('menu', { name: 'Shot 1.1' })).toBeVisible()
+    await page.keyboard.press('Escape')
+
+    // The narrowest screen that has the list.
+    await page.setViewportSize({ width: 600, height: 844 })
+    await expect(selector).toBeVisible()
+    await expect(list).toBeVisible()
+  })
+
   test('connects a station of one segment to one of another, by pointer and by keyboard, keeps the connection after a reload, and removes it from its spot’s menu', async ({
     page,
     request,
