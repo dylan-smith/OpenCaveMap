@@ -58,12 +58,7 @@ export type SegmentMapItems = {
 // callbacks and no drag the drawing gets no handlers.
 export function useSegmentMapPointer(
   points: Point[],
-  {
-    lineMarkers,
-    unsurveyedLines,
-    stationLabels,
-    segmentStarts,
-  }: SegmentMapItems,
+  items: SegmentMapItems,
   drawing: { width: number; height: number },
   drag: SegmentMapDrag | null,
   {
@@ -77,10 +72,13 @@ export function useSegmentMapPointer(
   }: SegmentMapPointerCallbacks,
   { report, restingRef, draggedRef }: PointerState,
 ) {
-  const clickableLineMarkers =
-    onLineMarkerClick === undefined ? [] : lineMarkers
-  const clickableLines =
-    onUnsurveyedLineClick === undefined ? [] : unsurveyedLines
+  // The items a click or a press finds.
+  const clickable: SegmentMapItems = {
+    ...items,
+    lineMarkers: onLineMarkerClick === undefined ? [] : items.lineMarkers,
+    unsurveyedLines:
+      onUnsurveyedLineClick === undefined ? [] : items.unsurveyedLines,
+  }
 
   function pointerAt({ element, at }: Resting) {
     return drawingPoint(at, element.getBoundingClientRect(), drawing)
@@ -88,16 +86,7 @@ export function useSegmentMapPointer(
 
   function targetAt(resting: Resting) {
     const pointer = pointerAt(resting)
-    return pointer === null
-      ? undefined
-      : pointerTarget(
-          pointer,
-          points,
-          lineMarkers,
-          unsurveyedLines,
-          stationLabels,
-          segmentStarts,
-        )
+    return pointer === null ? undefined : pointerTarget(pointer, points, items)
   }
 
   function reportAt(resting: Resting) {
@@ -157,14 +146,7 @@ export function useSegmentMapPointer(
         const target = clickedTarget(
           pointer === null
             ? undefined
-            : pointerTarget(
-                pointer,
-                points,
-                clickableLineMarkers,
-                clickableLines,
-                stationLabels,
-                segmentStarts,
-              ),
+            : pointerTarget(pointer, points, clickable),
           draggedRef.current,
         )
         if (pointer === null || target === null) {
@@ -193,7 +175,12 @@ export function useSegmentMapPointer(
         if (
           drag.down(
             event,
-            grabbed(pointer, points, clickableLineMarkers, clickableLines),
+            grabbed(
+              pointer,
+              points,
+              clickable.lineMarkers,
+              clickable.unsurveyedLines,
+            ),
           )
         ) {
           draggedRef.current = false

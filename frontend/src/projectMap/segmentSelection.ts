@@ -1,4 +1,13 @@
+import type { UnitSystem } from '../projects/api'
 import type { ProjectMapGroup, ProjectMapSegment } from './api'
+
+// What the list beside the drawing shows: the project's segments in number order, the one selected, and the unit system
+// their readings are in.
+export type SegmentSelection = {
+  segments: ProjectMapSegment[]
+  selected: ProjectMapSegment
+  unitSystem: UnitSystem
+}
 
 // Every segment of the groups, in segment number order.
 export function segmentsInOrder(

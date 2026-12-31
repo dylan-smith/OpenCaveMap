@@ -74,6 +74,15 @@ export const lineMarkerReach = 12
 export const shotReach = 8
 export const unsurveyedLineReach = 8
 
+// What the pointer can be over on a drawing besides its stations and shots, in the order drawn, with the labels beside
+// its stations. segmentStarts is where each segment's stations start among the points, on a drawing of several.
+type PointerItems = {
+  lineMarkers?: LineMarkerAt[]
+  unsurveyedLines?: UnsurveyedLineAt[]
+  stationLabels?: StationLabelAt[]
+  segmentStarts?: number[]
+}
+
 // The index of the smallest distance within reach, the first of equals, or null where none is.
 function nearest(distances: number[], reach: number) {
   let found: number | null = null
@@ -116,10 +125,12 @@ function nearestKeyed<T extends { key: string }>(
 export function pointerTarget(
   pointer: Point,
   points: Point[],
-  lineMarkers: LineMarkerAt[] = [],
-  unsurveyedLines: UnsurveyedLineAt[] = [],
-  stationLabels: StationLabelAt[] = [],
-  segmentStarts: number[] = [],
+  {
+    lineMarkers = [],
+    unsurveyedLines = [],
+    stationLabels = [],
+    segmentStarts = [],
+  }: PointerItems = {},
 ): SegmentMapTarget | undefined {
   const lineMarker = nearestKeyed(
     lineMarkers,

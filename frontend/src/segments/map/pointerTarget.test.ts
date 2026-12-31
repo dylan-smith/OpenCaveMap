@@ -86,9 +86,9 @@ describe('pointerTarget', () => {
         { x: 200, y: 220 },
         { x: 215, y: 100 },
       ]
-      expect(pointerTarget(pointer, segments, [], [], [], [0, 2])).toEqual(
-        expected,
-      )
+      expect(
+        pointerTarget(pointer, segments, { segmentStarts: [0, 2] }),
+      ).toEqual(expected)
     },
   )
 
@@ -112,7 +112,9 @@ describe('pointerTarget', () => {
     'finds a station by a label beside it, as a T’s, %s',
     (_, pointer, expected) => {
       expect(
-        pointerTarget(pointer, points, [], [], [{ station: 0, x: 100, y: 80 }]),
+        pointerTarget(pointer, points, {
+          stationLabels: [{ station: 0, x: 100, y: 80 }],
+        }),
       ).toEqual(expected)
     },
   )
@@ -164,7 +166,7 @@ describe('pointerTarget', () => {
     ],
     ['out of reach of every line marker', { x: 100, y: 100 }, { station: 0 }],
   ])('finds what is %s', (_, pointer, expected) => {
-    expect(pointerTarget(pointer, points, lineMarkers)).toEqual(expected)
+    expect(pointerTarget(pointer, points, { lineMarkers })).toEqual(expected)
   })
 
   it.each([
@@ -179,7 +181,9 @@ describe('pointerTarget', () => {
     'finds a station or a line marker 13 units from it, both within reach, for a pointer %s',
     (_, pointer, expected) => {
       expect(
-        pointerTarget(pointer, points, [{ key: 'a', x: 113, y: 100 }]),
+        pointerTarget(pointer, points, {
+          lineMarkers: [{ key: 'a', x: 113, y: 100 }],
+        }),
       ).toEqual(expected)
     },
   )
@@ -216,7 +220,7 @@ describe('pointerTarget', () => {
   ])(
     'finds an unsurveyed line where the pointer is %s',
     (_, pointer, expected) => {
-      expect(pointerTarget(pointer, points, [], unsurveyedLines)).toEqual(
+      expect(pointerTarget(pointer, points, { unsurveyedLines })).toEqual(
         expected,
       )
     },
@@ -234,12 +238,10 @@ describe('pointerTarget', () => {
     'finds an unsurveyed line or a line marker 10 units from its stub, both within reach, for a pointer %s',
     (_, pointer, expected) => {
       expect(
-        pointerTarget(
-          pointer,
-          points,
-          [{ key: 'a', x: 160, y: 120 }],
+        pointerTarget(pointer, points, {
+          lineMarkers: [{ key: 'a', x: 160, y: 120 }],
           unsurveyedLines,
-        ),
+        }),
       ).toEqual(expected)
     },
   )
@@ -248,12 +250,12 @@ describe('pointerTarget', () => {
     // The line marker is 6 from the pointer and the stub 7, so the line marker is the only one left, and the station,
     // 4 away, wins over it.
     expect(
-      pointerTarget(
-        { x: 104, y: 100 },
-        points,
-        [{ key: 'a', x: 110, y: 100 }],
-        [{ key: 'u', start: { x: 104, y: 107 }, end: { x: 104, y: 135 } }],
-      ),
+      pointerTarget({ x: 104, y: 100 }, points, {
+        lineMarkers: [{ key: 'a', x: 110, y: 100 }],
+        unsurveyedLines: [
+          { key: 'u', start: { x: 104, y: 107 }, end: { x: 104, y: 135 } },
+        ],
+      }),
     ).toEqual({ station: 0 })
   })
 })

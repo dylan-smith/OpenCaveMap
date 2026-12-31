@@ -82,7 +82,7 @@ describe('targetRow', () => {
       'shot-1000',
     ],
   ])('is the row of %s', (_, target, expected) => {
-    expect(targetRow({ segment: segments[0], target }, 'metric')).toBe(expected)
+    expect(targetRow({ segment: segments[0], target })).toBe(expected)
   })
 })
 
@@ -106,7 +106,7 @@ describe('drawnHighlights', () => {
     ['nothing for another segment’s row', 'station-201', []],
     ['nothing for no row', null, []],
   ])('are %s', (_, row, expected) => {
-    expect([...drawnHighlights(one, row, 'metric', spotOf)]).toEqual(expected)
+    expect([...drawnHighlights(one, row, spotOf)]).toEqual(expected)
   })
 })
 

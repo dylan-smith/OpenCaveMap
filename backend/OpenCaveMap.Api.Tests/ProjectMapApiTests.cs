@@ -53,6 +53,8 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
         second["shots"]![0]!["azimuth"] = 0;
         second["stations"]![1]!["stationType"] = "t";
         var two = await PostCreatedAsync(client, url, second);
+        var inMetres = await GetJsonAsync(client, $"/api/projects/{projectId}/map");
+        Assert.Equal(30m, (decimal)inMetres["groups"]![1]!["segments"]![0]!["shots"]![0]!["distanceReading"]!);
         // The project map is drawn in metres whatever the project's unit system, and its readings are in feet.
         await SetUnitSystemAsync(client, projectId, "imperial");
 
@@ -98,21 +100,6 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
             }
             """,
             map);
-    }
-
-    [Fact]
-    public async Task Get_GivesReadingsInMetres_ForAMetricProject()
-    {
-        using var client = TestApi.SignInAsNewUser(webFactory);
-        var projectId = await CreateProjectAsync(client);
-        await PostCreatedAsync(client, $"/api/projects/{projectId}/segments", ValidSegmentBody());
-
-        var map = await GetJsonAsync(client, $"/api/projects/{projectId}/map");
-
-        Assert.Equal("metric", (string?)map["unitSystem"]);
-        var segment = map["groups"]![0]!["segments"]![0]!;
-        Assert.Equal([3m, 12.5m], segment["stations"]!.AsArray().Select(station => (decimal)station!["depthReading"]!));
-        Assert.Equal(30m, (decimal)segment["shots"]![0]!["distanceReading"]!);
     }
 
     [Fact]
