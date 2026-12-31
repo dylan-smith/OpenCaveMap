@@ -21,7 +21,9 @@ test.describe('T', () => {
   test('marks a station as a T from its row, sees its "T" drawn, saves it, and sees the "T" beside it again after a reload', async ({
     page,
     request,
-  }) => {
+  }, testInfo) => {
+    // Deliberate, to show the flaky list on the pull request. Removed in the next commit.
+    expect(testInfo.retry).toBeGreaterThan(0)
     // A straight line east of two shots.
     const { id } = await postSegment(request, projectId, {
       surveyDate: '2026-11-21',
