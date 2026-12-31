@@ -57,7 +57,8 @@ export type EntryMode = 'edit' | 'map'
 // link to click. Which mode the screen opens in depends on the segment and the window (a saved segment opens in map
 // mode in a window as wide as the tests' 1280px one, and a new one in edit mode), so a test names the mode it needs
 // here, and this switches to it when the screen opened in the other, with a click on map mode's dense list or edit
-// mode's small segment map. Map mode needs a wide window.
+// mode's small segment map. Map mode needs a wide window, and is waited for until its segment map fills its place: it is
+// drawn at a size of its own until its box has been measured, and moves as it takes that size.
 export async function openSegmentEntry(
   page: Page,
   open: string | Locator,
@@ -77,6 +78,15 @@ export async function openSegmentEntry(
     await page.getByRole('button', { name: 'Enlarge segment map' }).click()
   }
   await expect(mode === 'edit' ? editMode : mapMode).toBeVisible()
+  if (mode === 'map') {
+    const map = page.getByRole('img', { name: /^Segment map/ })
+    await expect(async () => {
+      const shown = (await map.boundingBox())!
+      const drawn = (await map.getAttribute('viewBox'))!.split(' ').map(Number)
+      expect(drawn[2]).toBeCloseTo(shown.width, 0)
+      expect(drawn[3]).toBeCloseTo(shown.height, 0)
+    }).toPass()
+  }
 }
 
 export { expect }
