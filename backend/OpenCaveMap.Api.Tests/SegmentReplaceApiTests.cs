@@ -143,6 +143,26 @@ public class SegmentReplaceApiTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
+    public async Task Replace_ChangesOnlyItsOwnStations_NotTheOneConnectedToThem()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var segment = await CreateSegmentAsync(client, projectId, "2026-11-21");
+        var other = await CreateSegmentAsync(client, projectId, "2026-11-22");
+        await ConnectAsync(client, projectId, StationId(segment, 1), StationId(other, 0));
+        var otherUrl = $"/api/projects/{projectId}/segments/{other["id"]}";
+        var before = await GetJsonAsync(client, otherUrl);
+        var body = segment.DeepClone();
+        body["stations"]![1]!["openWater"] = true;
+        body["stations"]![1]!["stationType"] = "t";
+        body["stations"]![1]!["note"] = "Tie-off";
+
+        await PutJsonAsync(client, $"/api/projects/{projectId}/segments/{segment["id"]}", body);
+
+        AssertJson(before.ToJsonString(), await GetJsonAsync(client, otherUrl));
+    }
+
+    [Fact]
     public async Task Replace_AddingAStationInTheMiddle_PutsItInOrder_AndNotesStayWithTheirRows()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);

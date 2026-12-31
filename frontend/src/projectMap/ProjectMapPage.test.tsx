@@ -1,11 +1,12 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { wideScreen } from '../segments/fixtures'
+import { expectDenseLines, wideScreen } from '../segments/fixtures'
 import {
   arrows,
   openWaterDiscs,
   spacing,
+  stationAt,
   stations,
   unsurveyedLines,
   zoomInButton,
@@ -15,7 +16,7 @@ import {
   unreachable,
   unreachableMessage,
 } from '../test/mockFetch'
-import { projectMap } from './fixtures'
+import { connectedProjectMap, projectMap, station11 } from './fixtures'
 import {
   drawing,
   openProjectMap,
@@ -73,6 +74,45 @@ describe('project map page', () => {
     )
     expect(e.clientY).toBeGreaterThan(d.clientY)
     expect(c.clientY).toBeLessThan(b.clientY)
+  })
+
+  it('draws a connected point whose stations disagree once, with its combined marks, while the list gives the station its own', async () => {
+    // Station 1.1 is an end of line, and station 2.0 a T in open water.
+    const map = connectedProjectMap().apart
+    const [first, second] = map.groups[0].segments
+    const combinedMarks = { openWater: true, stationType: 't' as const }
+    first.stations[1] = {
+      ...first.stations[1],
+      stationType: 'endOfLine',
+      combinedMarks,
+    }
+    second.stations[0] = {
+      ...second.stations[0],
+      ...combinedMarks,
+      combinedMarks,
+    }
+    await openProjectMap(async () => jsonResponse(map))
+
+    // Seven stations, two of them at one point.
+    expect(stations()).toHaveLength(6)
+    expect(openWaterDiscs()).toEqual([stationAt(station11)])
+    expect(
+      screen
+        .getAllByTestId('segment-map-station-label')
+        .map((label) => label.textContent),
+    ).toEqual(['T'])
+    expect(
+      screen
+        .getAllByTestId('segment-map-station')
+        .filter((station) => station.hasAttribute('data-end-of-line')),
+    ).toEqual([])
+    expectDenseLines([
+      ['Station 1.0', '10 m', '', ''],
+      ['Shot 1.1', '10 m', '90°', ''],
+      ['Station 1.1', '10 m', '', 'End of line'],
+      ['Shot 1.2', '10 m', '90°', ''],
+      ['Station 1.2', '10 m', '', ''],
+    ])
   })
 
   it('draws the one segment of a project with only one', async () => {

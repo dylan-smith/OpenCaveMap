@@ -72,6 +72,26 @@ describe('pointerTarget', () => {
     expect(pointerTarget({ x: 100, y: 105 }, parallel)).toEqual({ shot: 2 })
   })
 
+  it.each([
+    ['nothing between two segments', { x: 200, y: 150 }, undefined],
+    // Nearer the line between the two segments than the shot of the second.
+    ['the shot of a segment beside it', { x: 201, y: 192 }, { shot: 2 }],
+  ])(
+    'finds %s, as no shot joins a segment’s last station to the next one’s first',
+    (_, pointer, expected) => {
+      // Two segments of one shot each, the second starting south of where the first ends.
+      const segments = [
+        { x: 0, y: 100 },
+        { x: 200, y: 100 },
+        { x: 200, y: 220 },
+        { x: 215, y: 100 },
+      ]
+      expect(pointerTarget(pointer, segments, [], [], [], [0, 2])).toEqual(
+        expected,
+      )
+    },
+  )
+
   it('finds a shot of no length as a station', () => {
     const stacked = [
       { x: 100, y: 100 },

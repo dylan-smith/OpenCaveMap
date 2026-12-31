@@ -12,7 +12,12 @@ function segmentMap(segmentNumber: number) {
 // Which stations and shots the segment map highlights, by their position along the segment, and how many stations it
 // rings as the ends of a highlighted shot.
 export function highlighted(segmentNumber: number) {
-  const map = within(segmentMap(segmentNumber))
+  return highlightedIn(segmentMap(segmentNumber))
+}
+
+// The same for a map's drawing of any kind, counting every station and shot drawn on it in turn.
+export function highlightedIn(drawing: HTMLElement) {
+  const map = within(drawing)
   const indexes = (elements: HTMLElement[]) =>
     elements.flatMap((element, index) =>
       element.hasAttribute('data-highlighted') ? [index] : [],
