@@ -4,3 +4,6 @@
 # Images are never converted, even if git takes one for text
 *.png binary
 *.webp binary
+
+# Mnemo files keep the bytes the device wrote, but are text, so they still diff
+*.dmp -text
