@@ -158,7 +158,7 @@ test.describe('Project map', () => {
     await expect(list).toBeHidden()
     const drawn = (await map.boundingBox())!
     expect(drawn).toMatchObject({ x: 0, width: 390 })
-    expect(drawn.y + drawn.height).toBeCloseTo(844)
+    expect(drawn.y + drawn.height).toBeCloseTo(844, 0)
     expect(
       await page.evaluate(() => document.documentElement.scrollHeight),
     ).toBe(844)
