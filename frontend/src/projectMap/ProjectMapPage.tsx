@@ -18,7 +18,8 @@ import SelectedSegment from './SelectedSegment'
 // The project map of one project, laid out as map mode is (see MapLayout): a column with the link back to the project
 // and the heading, and one segment's readings to read (see SelectedSegment), and the drawing of every segment filling
 // the rest (see ProjectMapDrawing). Pointing at a row of the list or at something on the drawing highlights it on both,
-// with a tooltip on the drawing (see useMapFocus). A click or tap on a station, or Enter on its button, opens its menu there, from which "Connect to…" connects it to a station of another segment,
+// with a tooltip on the drawing (see useMapFocus), and a click on a row moves the drawing to show its station or shot
+// (see ProjectMapView). A click or tap on a station, or Enter on its button, opens its menu there, from which "Connect to…" connects it to a station of another segment,
 // with the guide over the drawing (see ConnectingGuide), asking first when the stations' depths differ by more than 1 m
 // (see DepthDifferenceDialog). It edits nothing else.
 function ProjectMap({ projectId }: { projectId: number }) {
@@ -30,6 +31,8 @@ function ProjectMap({ projectId }: { projectId: number }) {
     selection,
     segmentSelected,
     focus,
+    viewRef,
+    rowClicked,
     laidOut,
     spots,
     connecting,
@@ -61,6 +64,7 @@ function ProjectMap({ projectId }: { projectId: number }) {
             {...selection}
             rowFocus={focus.rowFocus}
             onSelect={segmentSelected}
+            onRowClick={rowClicked}
           />
         )
       }
@@ -89,6 +93,7 @@ function ProjectMap({ projectId }: { projectId: number }) {
               dimmed={connecting.dimmed}
               highlights={focus.highlights}
               tooltip={focus.tooltip}
+              viewRef={viewRef}
               onTargetHover={focus.targetHovered}
               onHoverEnd={focus.hoverEnded}
               onStationClick={stationClicked}

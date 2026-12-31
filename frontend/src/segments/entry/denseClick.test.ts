@@ -1,22 +1,18 @@
 import type { MouseEvent } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { clickEdits, editOnClick } from './denseClick'
+import { clickActs, editOnClick, rowOnClick } from './denseClick'
 
-describe('clickEdits', () => {
+describe('clickActs', () => {
   it.each([
-    ['switches when there is no selection', null, true],
+    ['acts when there is no selection', null, true],
+    ['acts when the selection selects nothing', { isCollapsed: true }, true],
     [
-      'switches when the selection selects nothing',
-      { isCollapsed: true },
-      true,
-    ],
-    [
-      "doesn't switch when the click ends a selection of text",
+      "doesn't act when the click ends a selection of text",
       { isCollapsed: false },
       false,
     ],
   ])('%s', (_, selection, expected) => {
-    expect(clickEdits(selection)).toBe(expected)
+    expect(clickActs(selection)).toBe(expected)
   })
 })
 
@@ -48,5 +44,21 @@ describe('editOnClick', () => {
     editOnClick(onEdit)({ target: part(name) } as unknown as MouseEvent)
 
     expect(onEdit).toHaveBeenCalledWith(expected)
+  })
+})
+
+describe('rowOnClick', () => {
+  it.each([
+    ['ignores a click that ends a selection of text', 1, 0],
+    ['acts on a press from the keyboard while text is selected', 0, 1],
+  ])('%s', (_, detail, times) => {
+    const selected = { isCollapsed: false } as Selection
+    vi.spyOn(window, 'getSelection').mockReturnValue(selected)
+    const onRowClick = vi.fn()
+
+    rowOnClick(onRowClick)({ detail } as MouseEvent)
+
+    expect(onRowClick).toHaveBeenCalledTimes(times)
+    vi.restoreAllMocks()
   })
 })

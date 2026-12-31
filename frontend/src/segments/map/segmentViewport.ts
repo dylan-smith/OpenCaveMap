@@ -42,7 +42,8 @@ export type ViewportGestures = {
 // zooms about the point under the pointer on the drawing, given drawingRef (see useViewportWheel). A press of a button
 // and a wheel's notch move to the new view over a transition, and the buttons are for the view it is moving to. "Fit to
 // view" fits the segment again too (see useSegmentFit), so it can act at the fitted view when that fit is stale. Without
-// zoomable the positions stay fitted, and there are no buttons, no gestures and no wheel.
+// zoomable the positions stay fitted, and there are no buttons, no gestures and no wheel. step moves the view by any
+// other change, over a transition as a button's press does.
 export function useSegmentViewport(
   { points: fitted, stale, refit }: SegmentFit,
   box: Box,
@@ -53,6 +54,7 @@ export function useSegmentViewport(
   controls: ViewportControls | null
   gestures: ViewportGestures | null
   drawingRef: RefObject<SVGSVGElement | null> | undefined
+  step: (change: ViewportChange) => void
 } {
   const frame = viewportFrame(fitted, box)
   const { target, shown, step, show, hold } = useAnimatedViewport(frame)
@@ -65,7 +67,7 @@ export function useSegmentViewport(
   )
 
   if (!zoomable) {
-    return { points: fitted, controls: null, gestures: null, drawingRef }
+    return { points: fitted, controls: null, gestures: null, drawingRef, step }
   }
   const enabled = viewportActions(target, frame, stale)
   const button = (can: boolean, change: ViewportChange): ViewportButton => ({
@@ -87,5 +89,6 @@ export function useSegmentViewport(
     },
     gestures: { canPan: canPan(frame), show, hold },
     drawingRef,
+    step,
   }
 }

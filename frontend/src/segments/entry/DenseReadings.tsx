@@ -9,7 +9,7 @@ import { denseRows, readingTitle, segmentLine } from './denseRows'
 import type { ListedSegment } from './denseRows'
 import { activateOnKey } from './activateOnKey'
 import { controlBox, plainBox } from './controlBox'
-import { editOnClick } from './denseClick'
+import { editOnClick, rowOnClick } from './denseClick'
 import { useScrollToRow } from './denseScroll'
 import type { RowFocus } from './rowFocus'
 import { tableRowBarSpace, tableRowHighlight } from './rowHighlight'
@@ -45,16 +45,21 @@ export type DenseRowFocus = Pick<
 // With onEdit, as in map mode, the whole list is one control that switches to edit mode: a click on a station's or
 // shot's line lands on its field in the form, and anything else on the list at the top (see editOnClick). Without it,
 // as on the project map, the list is only read, and is a Tab stop so the keyboard can scroll it.
+// With onRowClick, as on the project map, a click on a row reports it, and each row has a button for the keyboard and
+// screen readers that does the same, hidden from sight, with the row outlined while the button has the keyboard's focus.
 // With rowFocus, its rows are highlighted, and report hover, as the form's are (see useRowFocus).
 function DenseReadings({
   segment,
   rowFocus,
   onEdit,
+  onRowClick,
 }: {
   segment: ListedSegment
   rowFocus?: DenseRowFocus
   // Given the field to land on, or null for the top.
   onEdit?: (field: string | null) => void
+  // Given the row's key. Never with onEdit, which makes the whole list one control.
+  onRowClick?: (rowKey: string) => void
 }) {
   const line = segmentLine(segment)
   const listRef = useScrollToRow<HTMLDivElement>(
@@ -128,6 +133,14 @@ function DenseReadings({
           '& thead th': { height: 0, p: 0, border: 0 },
           // Room for a highlighted row's bar, on each line's header cell.
           '& tbody th': { pl: `${tableRowBarSpace}px` },
+          ...(onRowClick && {
+            '& tbody tr': { cursor: 'pointer' },
+            '& tbody tr:has(button:focus-visible)': {
+              outline: '2px solid',
+              outlineColor: (theme) => theme.palette.secondary.main,
+              outlineOffset: '-2px',
+            },
+          }),
         }}
       >
         <colgroup>
@@ -161,6 +174,7 @@ function DenseReadings({
                 rowFocus?.rowHovered(row.key, event.pointerType)
               }
               onPointerLeave={rowFocus?.hoverEnded}
+              onClick={onRowClick && rowOnClick(() => onRowClick(row.key))}
             >
               {/* Named by the full label, and showing a mark for its kind with the bare number. */}
               <TableCell component="th" scope="row">
@@ -183,7 +197,18 @@ function DenseReadings({
                   </TableCell>
                 )
               })}
-              <TableCell>{row.info && <InfoIcon text={row.info} />}</TableCell>
+              <TableCell>
+                {row.info && <InfoIcon text={row.info} />}
+                {/* Its click is the row's, which it bubbles up to. */}
+                {onRowClick && (
+                  <Box
+                    component="button"
+                    type="button"
+                    aria-label={`Show ${row.label} on the map`}
+                    sx={visuallyHidden}
+                  />
+                )}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

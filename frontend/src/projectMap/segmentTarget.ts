@@ -45,6 +45,15 @@ export function targetRow(
   return mapTargetRow(listedSegment(segment, unitSystem), target)
 }
 
+// The station or shot of the segment whose row has this key, or undefined for no row, or one it doesn't have.
+export function rowItem(
+  segment: ProjectMapSegment,
+  rowKey: string | null,
+  unitSystem: UnitSystem,
+) {
+  return mapHighlight(listedSegment(segment, unitSystem), rowKey)
+}
+
 // What the drawing highlights for the selected segment's row with this key, by the id of each segment it is drawn on:
 // its shot, or its station with every other station at the same spot, as they are drawn on top of each other. No row, or
 // one the segment doesn't have, highlights nothing.
@@ -54,7 +63,7 @@ export function drawnHighlights(
   unitSystem: UnitSystem,
   spotOf: SpotOf,
 ): Map<number, SegmentMapHighlight> {
-  const highlight = mapHighlight(listedSegment(selected, unitSystem), rowKey)
+  const highlight = rowItem(selected, rowKey, unitSystem)
   if (highlight === undefined) {
     return new Map()
   }
