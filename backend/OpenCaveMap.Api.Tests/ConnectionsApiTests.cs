@@ -9,7 +9,7 @@ using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 namespace OpenCaveMap.Api.Tests;
 
 // Connecting two segments' stations, and who can, over HTTP. The no-loop rule's cases are in ConnectionValidatorTests,
-// and how a group's positions are worked out in GroupPositionsTests.
+// how a group's positions are worked out in GroupPositionsTests, and the rule for combining marks in CombinedMarksTests.
 public class ConnectionsApiTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
@@ -42,6 +42,33 @@ public class ConnectionsApiTests(WebApplicationFactory<Program> factory)
         Assert.All(
             group.SelectMany(segment => segment!["stations"]!.AsArray()),
             station => Assert.Equal(0d, (double)station!["north"]!, 1e-9));
+    }
+
+    // Segment 1's second station is connected to segment 2's first, and that to segment 3's first, which is the only one
+    // of the three that is a T.
+    [Fact]
+    public async Task Connecting_AndRemovingAConnection_ChangeAPointsCombinedMarks_AndNoStationsOwn()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        var url = $"/api/projects/{projectId}/segments";
+        var one = await PostCreatedAsync(client, url, SegmentWithMarks(station: 1, openWater: false, "endOfLine"));
+        var two = await PostCreatedAsync(client, url, SegmentWithMarks(station: 0, openWater: true, "none"));
+        var three = await PostCreatedAsync(client, url, SegmentWithMarks(station: 0, openWater: false, "t"));
+        int[] point = [StationId(one, 1), StationId(two, 0), StationId(three, 0)];
+
+        await ConnectAsync(client, projectId, point[0], point[1]);
+        var last = await ConnectAsync(client, projectId, point[1], point[2]);
+
+        Assert.Equal(
+            ["False endOfLine in True t", "True none in True t", "False t in True t"],
+            await MarksAsync(client, projectId, point));
+
+        await client.DeleteAsync($"/api/projects/{projectId}/connections/{last["id"]}");
+
+        Assert.Equal(
+            ["False endOfLine in True endOfLine", "True none in True endOfLine", "False t in False t"],
+            await MarksAsync(client, projectId, point));
     }
 
     [Fact]
@@ -151,5 +178,31 @@ public class ConnectionsApiTests(WebApplicationFactory<Program> factory)
             HttpStatusCode.NotFound,
             (await alice.DeleteAsync($"/api/projects/{otherProjectId}/connections/{connection["id"]}")).StatusCode);
         AssertJson($"[{connection.ToJsonString()}]", await ConnectionsAsync(alice, projectId));
+    }
+
+    // A valid segment whose station at the position given has the marks given.
+    private static JsonObject SegmentWithMarks(int station, bool openWater, string stationType)
+    {
+        var body = ValidSegmentBody();
+        body["stations"]![station]!["openWater"] = openWater;
+        body["stations"]![station]!["stationType"] = stationType;
+        return body;
+    }
+
+    // The marks the project map gives each station, in the order of the ids given: its own, then its point's combined
+    // ones, each open water and station type, as "False t in True t".
+    private static async Task<string[]> MarksAsync(HttpClient client, int projectId, int[] stationIds)
+    {
+        var map = await GetJsonAsync(client, $"/api/projects/{projectId}/map");
+        var stations = map["groups"]!.AsArray()
+            .SelectMany(group => group!["segments"]!.AsArray())
+            .SelectMany(segment => segment!["stations"]!.AsArray())
+            .ToDictionary(station => (int)station!["id"]!, station => station!);
+        static string Marks(JsonNode marks)
+        {
+            return $"{(bool)marks["openWater"]!} {(string)marks["stationType"]!}";
+        }
+
+        return [.. stationIds.Select(id => $"{Marks(stations[id])} in {Marks(stations[id]["combinedMarks"]!)}")];
     }
 }

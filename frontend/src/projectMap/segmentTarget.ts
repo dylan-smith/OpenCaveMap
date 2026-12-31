@@ -4,13 +4,11 @@ import {
   mapTargetRow,
   mapTargetText,
 } from '../segments/entry/rowFocus'
-import { byTarget } from '../segments/map/pointerTarget'
 import type { SegmentMapTarget } from '../segments/map/pointerTarget'
 import type { SegmentMapHighlight } from '../segments/map/SegmentMap'
 import type { ProjectMapSegment } from './api'
-import type { ConnectedSpots } from './connectedSpots'
-import { listedSegment } from './listedSegment'
-import { findLineMarker, segmentUnsurveyedLines } from './segmentMarks'
+import type { SpotOf } from './connectedSpots'
+import { listedSegment, segmentKeys } from './listedSegment'
 
 // What the pointer is over on the project map: the segment it belongs to, and what it is on that segment, a station or
 // a shot by its position along it.
@@ -32,17 +30,9 @@ export function foundTarget(
   if (place === null || segment === undefined) {
     return null
   }
-  const has = byTarget(place.target, {
-    station: (station) => station < segment.stations.length,
-    shot: (shot) => shot < segment.shots.length,
-    lineMarker: (key) => findLineMarker(segment, key) !== null,
-    unsurveyedLine: (key) =>
-      segmentUnsurveyedLines(segment).some((line) => line.key === key),
-  })
-  return has ? { segment, target: place.target } : null
+  const item = { segment, target: place.target }
+  return targetRow(item) === null ? null : item
 }
-
-type SpotOf = ConnectedSpots['spotOf']
 
 // What the list shows for what the pointer is over, whose segment is the one to select: at a connected spot, the
 // selected segment's station there, or the lowest-numbered segment's when the selected one has none there, and anything
@@ -63,20 +53,13 @@ export function listedTarget(
 
 // The key of the row the list highlights for what it shows (see listedTarget): a station's or a shot's own, and for a
 // line marker or an unsurveyed line its shot's.
-export function targetRow(
-  { segment, target }: SegmentTarget,
-  unitSystem: UnitSystem,
-) {
-  return mapTargetRow(listedSegment(segment, unitSystem), target)
+export function targetRow({ segment, target }: SegmentTarget) {
+  return mapTargetRow(segmentKeys(segment), target)
 }
 
 // The station or shot of the segment whose row has this key, or undefined for no row, or one it doesn't have.
-export function rowItem(
-  segment: ProjectMapSegment,
-  rowKey: string | null,
-  unitSystem: UnitSystem,
-) {
-  return mapHighlight(listedSegment(segment, unitSystem), rowKey)
+export function rowItem(segment: ProjectMapSegment, rowKey: string | null) {
+  return mapHighlight(segmentKeys(segment), rowKey)
 }
 
 // What the drawing highlights for the selected segment's row with this key, by the id of each segment it is drawn on:
@@ -85,10 +68,9 @@ export function rowItem(
 export function drawnHighlights(
   selected: ProjectMapSegment,
   rowKey: string | null,
-  unitSystem: UnitSystem,
   spotOf: SpotOf,
 ): Map<number, SegmentMapHighlight> {
-  const highlight = rowItem(selected, rowKey, unitSystem)
+  const highlight = rowItem(selected, rowKey)
   if (highlight === undefined) {
     return new Map()
   }
@@ -118,8 +100,8 @@ export function targetText(
       : [{ segment, target }]
   return items
     .flatMap((item) => {
+      const row = targetRow(item)
       const listed = listedSegment(item.segment, unitSystem)
-      const row = mapTargetRow(listed, item.target)
       return (row !== null && mapTargetText(listed, item.target, row)) || []
     })
     .join('\n')

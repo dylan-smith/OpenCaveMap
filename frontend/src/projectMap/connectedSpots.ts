@@ -7,10 +7,13 @@ import type { SegmentStation } from './segmentStation'
 // one station.
 export type MapSpot = { stations: SegmentStation[] }
 
+// Gives the spot a station is at.
+export type SpotOf = (station: SegmentStation) => MapSpot
+
 // The spots the connections make among a project map's segments (see connectedSpots).
 export type ConnectedSpots = {
   connected: MapSpot[]
-  spotOf: (station: SegmentStation) => MapSpot
+  spotOf: SpotOf
 }
 
 // A segment's station's number, such as "1.4".
@@ -85,7 +88,7 @@ export function connectedSpots(
 // when that station's segment's id is among dimmed.
 export function stationSpots(
   segments: ProjectMapSegment[],
-  spotOf: (station: SegmentStation) => MapSpot,
+  spotOf: SpotOf,
   dimmed: Set<number>,
 ) {
   return segments.flatMap((segment) =>
