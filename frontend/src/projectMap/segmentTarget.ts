@@ -4,11 +4,13 @@ import {
   mapTargetRow,
   mapTargetText,
 } from '../segments/entry/rowFocus'
+import { byTarget } from '../segments/map/pointerTarget'
 import type { SegmentMapTarget } from '../segments/map/pointerTarget'
 import type { SegmentMapHighlight } from '../segments/map/SegmentMap'
 import type { ProjectMapSegment } from './api'
 import type { ConnectedSpots } from './connectedSpots'
 import { listedSegment } from './listedSegment'
+import { findLineMarker, segmentUnsurveyedLines } from './segmentMarks'
 
 // What the pointer is over on the project map: the segment it belongs to, and what it is on that segment, a station or
 // a shot by its position along it.
@@ -21,18 +23,23 @@ export type SegmentTarget = {
 // map is read again.
 export type TargetPlace = { segmentId: number; target: SegmentMapTarget }
 
-// What is at the place among the segments, or null for no place, or once its segment or station has gone.
+// What is at the place among the segments, or null for no place, or once its segment, or the item on it, has gone.
 export function foundTarget(
   place: TargetPlace | null,
   segments: ProjectMapSegment[],
 ): SegmentTarget | null {
   const segment = segments.find(({ id }) => id === place?.segmentId)
-  return place === null ||
-    segment === undefined ||
-    ('station' in place.target &&
-      place.target.station >= segment.stations.length)
-    ? null
-    : { segment, target: place.target }
+  if (place === null || segment === undefined) {
+    return null
+  }
+  const has = byTarget(place.target, {
+    station: (station) => station < segment.stations.length,
+    shot: (shot) => shot < segment.shots.length,
+    lineMarker: (key) => findLineMarker(segment, key) !== null,
+    unsurveyedLine: (key) =>
+      segmentUnsurveyedLines(segment).some((line) => line.key === key),
+  })
+  return has ? { segment, target: place.target } : null
 }
 
 type SpotOf = ConnectedSpots['spotOf']

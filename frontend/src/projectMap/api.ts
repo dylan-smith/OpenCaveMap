@@ -64,7 +64,7 @@ export type ProjectMapMarks = { openWater: boolean; stationType: StationType }
 
 // distance is in metres, and distanceReading is the same distance in the project's unit system. An unsurveyed line's
 // offset distance is in metres, as what the project map is drawn from is.
-type ProjectMapShot = {
+export type ProjectMapShot = {
   id: number
   distance: number
   distanceReading: number
@@ -88,6 +88,9 @@ export async function getProjectMap(
   }
   return (await response.json()) as ProjectMap
 }
+
+// A line marker with the shot it is on, as one is saved on its own.
+export type ShotLineMarker = LineMarker & { shotId: number }
 
 // Sends a change to something of the project, at a path under it, with its values. A refusal is thrown with the API's own
 // message for the screen to show, and any other failure with failedMessage.
@@ -156,18 +159,83 @@ export async function setPointMarks(
 
 export const pointMarksFailedMessage = "Unable to save the station's marks."
 
-// Removes one connection of the project. A 404 means the connection is already gone, which is what the caller wanted.
+// Removes something of the project, at a path under it. A 404 means it is already gone, which is what the caller
+// wanted.
+async function sendRemoval(
+  projectId: number,
+  path: string,
+  failedMessage: string,
+) {
+  const response = await apiFetch(
+    `${apiBaseUrl}/api/projects/${projectId}/${path}`,
+    { method: 'DELETE' },
+  )
+  if (!response.ok && response.status !== 404) {
+    throw new Error(failedMessage)
+  }
+}
+
 export async function deleteConnection(
   projectId: number,
   connectionId: number,
 ) {
-  const response = await apiFetch(
-    `${apiBaseUrl}/api/projects/${projectId}/connections/${connectionId}`,
-    { method: 'DELETE' },
+  await sendRemoval(
+    projectId,
+    `connections/${connectionId}`,
+    removeConnectionFailedMessage,
   )
-  if (!response.ok && response.status !== 404) {
-    throw new Error(removeConnectionFailedMessage)
-  }
 }
 
 export const removeConnectionFailedMessage = 'Unable to remove the connection.'
+
+export async function setShotType(
+  projectId: number,
+  shotId: number,
+  type: ShotType,
+) {
+  await sendChange(
+    projectId,
+    `shots/${shotId}/type`,
+    'PUT',
+    { type },
+    shotTypeFailedMessage,
+  )
+}
+
+export const shotTypeFailedMessage = 'Unable to save the shot type.'
+
+// Adds the line marker to its shot, and returns it with the id the API gives it.
+export async function createLineMarker(
+  projectId: number,
+  lineMarker: Omit<ShotLineMarker, 'id'>,
+): Promise<LineMarker> {
+  const response = await sendChange(
+    projectId,
+    'line-markers',
+    'POST',
+    lineMarker,
+    lineMarkerFailedMessage,
+  )
+  return (await response.json()) as LineMarker
+}
+
+// Saves every value of the line marker with this id. It moves to the shot it is sent with, which must be one of its own
+// segment's.
+export async function replaceLineMarker(
+  projectId: number,
+  { id, ...lineMarker }: ShotLineMarker,
+) {
+  await sendChange(
+    projectId,
+    `line-markers/${id}`,
+    'PUT',
+    lineMarker,
+    lineMarkerFailedMessage,
+  )
+}
+
+export async function deleteLineMarker(projectId: number, id: number) {
+  await sendRemoval(projectId, `line-markers/${id}`, lineMarkerFailedMessage)
+}
+
+export const lineMarkerFailedMessage = 'Unable to save the line marker.'

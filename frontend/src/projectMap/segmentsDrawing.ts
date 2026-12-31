@@ -34,11 +34,14 @@ const unmeasured = { width: 400, height: 300 }
 
 // What the project map's drawing reports of the pointer on it, as a segment map does (see useSegmentMapPointer):
 // onTargetHover as it comes over a station, shot, line marker or unsurveyed line of a segment, onHoverEnd as it leaves
-// it, and onStationClick a click or tap on a station, with where on the page the pointer was.
+// it, onStationClick a click or tap on a station, with where on the page the pointer was, and onItemClick one on a shot
+// or a line marker, with how far along the shot the pointer was, for a shot. Without onItemClick a line marker leaves a
+// click to the station under it.
 export type ProjectMapPointerCallbacks = {
   onTargetHover: (target: SegmentTarget) => void
   onHoverEnd: () => void
   onStationClick: (station: SegmentStation, at: Point) => void
+  onItemClick?: (item: SegmentTarget, at: Point, fraction?: number) => void
 }
 
 // What moves the project map's drawing from outside it: show brings a station or shot of a segment, given the segment's
@@ -57,14 +60,19 @@ export type ProjectMapView = {
 // connectedSpots), each once, where it is drawn, with its label, and press, which reports a press on it as a click
 // would. spotLabels are the connected spots' labels. The callbacks report the pointer on it (see
 // ProjectMapPointerCallbacks), which finds what it is over as it does on a segment map, but for a click, which finds
-// the station under a line marker or an unsurveyed line. viewRef is given what moves the drawing from outside it (see
+// the station or shot under an unsurveyed line. viewRef is given what moves the drawing from outside it (see
 // ProjectMapView). svg is what the drawing's element takes: its ref, viewBox, cursor and pointer handlers.
 export function useSegmentsDrawing(
   laidOut: LaidOutSegment[],
   { connected, spotOf }: ConnectedSpots,
   dimmed: Set<number>,
   highlights: Map<number, SegmentMapHighlight>,
-  { onTargetHover, onHoverEnd, onStationClick }: ProjectMapPointerCallbacks,
+  {
+    onTargetHover,
+    onHoverEnd,
+    onStationClick,
+    onItemClick,
+  }: ProjectMapPointerCallbacks,
   viewRef: Ref<ProjectMapView>,
 ) {
   const { ref: boxRef, size } = useBoxSize<HTMLDivElement>(true)
@@ -142,6 +150,14 @@ export function useSegmentsDrawing(
       onTargetHover(target)
     }
   }
+  const itemClicked =
+    onItemClick &&
+    ((clicked: SegmentMapTarget, at: Point, fraction?: number) => {
+      const item = whole.targetAt(clicked)
+      if (item !== null) {
+        onItemClick(item, at, fraction)
+      }
+    })
   const pointerState = usePointerState({ onHover, onHoverEnd })
   const pointer = useSegmentMapPointer(
     points,
@@ -170,6 +186,11 @@ export function useSegmentsDrawing(
           onStationClick(station, at)
         }
       },
+      ...(itemClicked && {
+        onShotClick: (shot, at, fraction) =>
+          itemClicked({ shot }, at, fraction),
+        onLineMarkerClick: (lineMarker, at) => itemClicked({ lineMarker }, at),
+      }),
     },
     pointerState,
   )

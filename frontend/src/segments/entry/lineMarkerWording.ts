@@ -7,7 +7,6 @@ import type { ListedSegment } from './denseRows'
 import { findLineMarker } from './lineMarkerDraft'
 import { oneLine } from './oneLine'
 import { shotLabel, stationLabel } from './segmentDraft'
-import type { Draft } from './segmentDraft'
 
 // Each color a line marker can be, by its name, in the order a line marker's panel offers them.
 const colorNames: Record<LineMarkerColor, string> = {
@@ -37,10 +36,10 @@ function directionText(
 }
 
 // Both ways an arrow on the shot at this position along the segment can point, in the order its panel offers them.
-export function directionChoices(draft: Draft, shot: number) {
+export function directionChoices(segment: ListedSegment, shot: number) {
   return (['towardsFrom', 'towardsTo'] as const).map((direction) => ({
     value: direction,
-    label: directionText(draft, shot, direction),
+    label: directionText(segment, shot, direction),
   }))
 }
 
@@ -58,12 +57,12 @@ export const lineMarkerAdditions = (['arrow', 'cookie', 'rem'] as const).map(
 
 // What a line marker's panel is headed with, naming its type and the shot it is on, as in "Cookie on Shot 3.2".
 export function lineMarkerHeading(
-  draft: Draft,
+  segment: ListedSegment,
   shot: number,
   type: LineMarkerType,
 ) {
   const name = typeNames[type]
-  return `${name[0].toUpperCase()}${name.slice(1)} on ${shotLabel(draft, shot)}`
+  return `${name[0].toUpperCase()}${name.slice(1)} on ${shotLabel(segment, shot)}`
 }
 
 // What the line marker with this key says on one line, as the segment map's tooltip shows it: its color and type, its

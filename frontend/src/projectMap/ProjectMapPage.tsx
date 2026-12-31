@@ -7,7 +7,9 @@ import { Link, useParams } from 'react-router'
 import NotFoundPage from '../NotFoundPage'
 import { parseId } from '../parseId'
 import { projectNotFoundMessage } from '../projects/projectNotFound'
+import LineMarkerPanel from '../segments/entry/LineMarkerPanel'
 import MapLayout from '../segments/entry/MapLayout'
+import ShotMenu from '../segments/entry/ShotMenu'
 import DepthDifferenceDialog from './DepthDifferenceDialog'
 import MapMessages from './MapMessages'
 import ProjectMapDrawing from './ProjectMapDrawing'
@@ -21,7 +23,8 @@ import SelectedSegment from './SelectedSegment'
 // with a tooltip on the drawing (see useMapFocus), and a click on a row moves the drawing to show its station or shot
 // (see ProjectMapView). A click or tap on a station, or Enter on its button, opens its menu there, which marks it, and from which
 // "Connect to…" connects it to a station of another segment, with the guide over the drawing (see MapMessages), asking
-// first when the stations' depths differ by more than 1 m (see DepthDifferenceDialog). Each change is saved as it is
+// first when the stations' depths differ by more than 1 m (see DepthDifferenceDialog). One on a shot opens a segment
+// map's menu for it, and one on a line marker, or adding one, its panel (see useShotEditing). Each change is saved as it is
 // made, and one that fails is taken back, with a message over the drawing.
 function ProjectMap({ projectId }: { projectId: number }) {
   const {
@@ -43,6 +46,8 @@ function ProjectMap({ projectId }: { projectId: number }) {
     stationClicked,
     menuChosen,
     menuClosed,
+    itemClicked,
+    shotEditing,
   } = useProjectMapScreen(projectId)
 
   if (notFound) {
@@ -100,6 +105,7 @@ function ProjectMap({ projectId }: { projectId: number }) {
               onTargetHover={focus.targetHovered}
               onHoverEnd={focus.hoverEnded}
               onStationClick={stationClicked}
+              onItemClick={itemClicked}
             />
           ))}
         <MapMessages
@@ -117,6 +123,18 @@ function ProjectMap({ projectId }: { projectId: number }) {
           menu={menu}
           onClose={menuClosed}
           onAction={menuChosen}
+        />
+        <ShotMenu
+          menu={shotEditing.menu}
+          onChoose={shotEditing.typeChosen}
+          onAddLineMarker={shotEditing.lineMarkerChosen}
+          onClose={menuClosed}
+        />
+        <LineMarkerPanel
+          panel={shotEditing.panel}
+          onChange={shotEditing.changed}
+          onRemove={shotEditing.removed}
+          onClose={shotEditing.closed}
         />
       </Box>
     </MapLayout>

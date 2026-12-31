@@ -61,18 +61,27 @@ export function lineMarkersToSend(
 
 // A new line marker of this type is red with no note, and a new arrow points towards the station its shot runs from,
 // until the surveyor changes it. A cookie or a REM points neither way.
-export function newLineMarker(
+export function newLineMarkerValues(
   type: LineMarkerType,
   position: number,
-): DraftLineMarker {
+): Omit<DraftLineMarker, 'key' | 'id'> {
   return {
-    key: nextLineMarkerKey(),
-    id: null,
     position,
     type,
     direction: type === 'arrow' ? 'towardsFrom' : null,
     color: 'red',
     note: '',
+  }
+}
+
+export function newLineMarker(
+  type: LineMarkerType,
+  position: number,
+): DraftLineMarker {
+  return {
+    ...newLineMarkerValues(type, position),
+    key: nextLineMarkerKey(),
+    id: null,
   }
 }
 
