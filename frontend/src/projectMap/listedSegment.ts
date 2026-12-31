@@ -30,6 +30,11 @@ export function segmentKeys(segment: ProjectMapSegment): SegmentKeys {
   }
 }
 
+// The name of the button of the row with this label, which moves the drawing to show its station or shot.
+export function rowButtonName(label: string) {
+  return `Show ${label} on the map`
+}
+
 // A segment of the project map as the dense list shows it, with the values stored with that segment: its readings, in
 // the project's unit system, rounded as the segment's own page rounds them. A line marker's and an unsurveyed line's
 // key is the one it is drawn with (see segmentMarks).
