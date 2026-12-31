@@ -267,15 +267,12 @@ describe('panning the segment map in map mode', () => {
     expect(highlightedRows()).toEqual(['Station 3.1'])
   })
 
-  it('shows a grab cursor over the segment map once it is zoomed, and a grabbing one during a drag', async () => {
+  it('shows a grab cursor over the segment map at the fitted view, and a grabbing one during a drag', async () => {
     const user = userEvent.setup()
     wideScreen()
     mockApi()
     await openSavedSegment()
     const drawing = draggableDrawing(3)
-    expect(drawing).not.toHaveStyle({ cursor: 'grab' })
-
-    await user.click(zoomInButton())
     expect(drawing).toHaveStyle({ cursor: 'grab' })
     const start = { clientX: 200, clientY: 150 }
     await user.pointer([
@@ -309,10 +306,9 @@ describe('panning the segment map in map mode', () => {
     expect(stations()).toEqual(shifted(zoomed, 0, 15))
   })
 
-  it('stays fitted when the wheel zooms back to the fitted view during a drag, and hovers and drags again after it', async () => {
+  it('pans on when the wheel zooms back to the fitted zoom during a drag, and hovers again after it', async () => {
     const user = userEvent.setup()
     await openZoomedSegment(user)
-    const zoomed = stations()
     const drawing = draggableDrawing(3)
     const start = { clientX: 200, clientY: 150 }
     await user.pointer([
@@ -323,25 +319,17 @@ describe('panning the segment map in map mode', () => {
     for (let notch = 0; notch < 5; notch += 1) {
       wheelAt(drawing, moved(start, 0, 10), { deltaY: 100 })
     }
-    expect(fitButton()).toBeDisabled()
-    const fitted = stations()
-    expect(fitted).not.toEqual(zoomed)
+    expect(zoomOutButton()).toBeDisabled()
+    const zoomedOut = stations()
     await user.pointer([
       { coords: moved(start, 0, 30) },
       { keys: '[/MouseLeft]' },
     ])
 
-    expect(stations()).toEqual(fitted)
+    expect(stations()).toEqual(shifted(zoomedOut, 0, 20))
     expect(drawing).not.toHaveStyle({ cursor: 'grabbing' })
     await user.pointer({ coords: stationAt(1) })
     expect(highlightedRows()).toEqual(['Station 3.1'])
-    await user.click(zoomInButton())
-    await user.pointer([
-      { keys: '[MouseLeft>]', target: drawing, coords: start },
-      { coords: moved(start, 0, 10) },
-    ])
-    expect(drawing).toHaveStyle({ cursor: 'grabbing' })
-    await user.pointer({ keys: '[/MouseLeft]' })
   })
 })
 
@@ -357,14 +345,10 @@ function wheelAt(
 
 describe('zooming the segment map with the wheel in map mode', () => {
   it('zooms in about the point under the pointer as the wheel turns up, and out as it turns down', async () => {
-    const user = userEvent.setup()
     wideScreen()
     mockApi()
     await openSavedSegment()
     const fittedSpacing = spacing()
-    // Zoomed in until the segment is wider and taller than the drawing, so keeping it in view doesn't move it.
-    await user.click(zoomInButton())
-    await user.click(zoomInButton())
     const drawing = mapDrawing(3)
     const pointer = shotMiddle(0)
 
@@ -372,13 +356,13 @@ describe('zooming the segment map with the wheel in map mode', () => {
 
     expect(shotMiddle(0).clientX).toBeCloseTo(pointer.clientX)
     expect(shotMiddle(0).clientY).toBeCloseTo(pointer.clientY)
-    expect(spacing()).toBeCloseTo(fittedSpacing * 2.25 * 1.2)
+    expect(spacing()).toBeCloseTo(fittedSpacing * 1.2)
 
     wheelAt(drawing, pointer, { deltaY: 100 })
 
     expect(shotMiddle(0).clientX).toBeCloseTo(pointer.clientX)
     expect(shotMiddle(0).clientY).toBeCloseTo(pointer.clientY)
-    expect(spacing()).toBeCloseTo(fittedSpacing * 2.25)
+    expect(spacing()).toBeCloseTo(fittedSpacing)
   })
 
   it('zooms with Ctrl held, as a trackpad pinch sends', async () => {

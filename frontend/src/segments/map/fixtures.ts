@@ -162,7 +162,7 @@ export const fitButton = () =>
   screen.getByRole('button', { name: 'Fit to view' })
 
 // Saved segment 3 in map mode, zoomed 2.25 times with two presses of "Zoom in". It is taller than it is wide, and
-// zoomed so it is larger than the drawing both ways, and can be panned some way in every direction.
+// zoomed so it is larger than the drawing both ways.
 export async function openZoomedSegment(user = userEvent.setup()) {
   wideScreen()
   mockApi()
