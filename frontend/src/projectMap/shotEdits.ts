@@ -4,7 +4,11 @@ import { newLineMarkerValues } from '../segments/entry/lineMarkerDraft'
 import type { LineMarkerChange } from '../segments/entry/lineMarkerDraft'
 import { lineMarkerPanel } from '../segments/entry/lineMarkerPanelState'
 import { shotMenu } from '../segments/entry/shotMenuState'
-import { lineMarkerFailedMessage, shotTypeFailedMessage } from './api'
+import {
+  lineMarkerFailedMessage,
+  setShotType,
+  shotTypeFailedMessage,
+} from './api'
 import type { ShotLineMarker } from './api'
 import type { lineMarkerSaves } from './lineMarkerSaves'
 import { listedSegment } from './listedSegment'
@@ -17,12 +21,10 @@ import {
   changeShotType,
   removeLineMarker,
 } from './shotChanges'
-import type { shotTypeSaves } from './shotTypeSaves'
 import type { MapChange } from './storedMap'
 
 type Popup = MapPopup['popup']
 type LineMarkerSaves = ReturnType<typeof lineMarkerSaves>
-type ShotTypeSaves = ReturnType<typeof shotTypeSaves>
 
 // The shot whose menu is open, or null for none: what the menu shows, the shot's id, and its anchor station's (see
 // MapChange), the one the shot runs from.
@@ -91,15 +93,17 @@ export function newShotLineMarker(
   return { ...newLineMarkerValues(type, menu.fraction), id, shotId }
 }
 
+// Sets the shot's type. The changes to one shot's type are stored in the order they were made.
 export function shotTypeChange(
+  projectId: number,
   { shotId, anchorId }: Pick<OpenShot, 'shotId' | 'anchorId'>,
   type: ShotType,
-  saveType: ShotTypeSaves,
 ): MapChange {
   return {
-    send: () => saveType(shotId, type),
+    send: () => setShotType(projectId, shotId, type),
     shown: (map) => changeShotType(map, shotId, type),
     anchorId,
+    shotIds: [shotId],
     operation: 'setShotType',
     failedMessage: shotTypeFailedMessage,
   }
