@@ -77,6 +77,13 @@ test.describe('Map mode', () => {
       expect((await backLink.boundingBox())!.x).toBeLessThanOrEqual(16)
       expect(listBox.x).toBeLessThanOrEqual(16)
       expect(listBox.y + listBox.height).toBeLessThanOrEqual(height)
+      // The buttons sit clear of the dense list's bottom edge.
+      const saveBox = (await page
+        .getByRole('button', { name: 'Save segment' })
+        .boundingBox())!
+      expect(saveBox.y - (listBox.y + listBox.height)).toBeGreaterThanOrEqual(
+        16,
+      )
       expect(
         await page.evaluate(() => document.documentElement.scrollHeight),
       ).toBeLessThanOrEqual(height)

@@ -60,6 +60,9 @@ function DenseReadings({
       onKeyDown={activateOnKey(() => onEdit(null))}
       sx={{
         height: '100%',
+        // Its padding and border are inside that height, whatever the column it is in sizes by (see MapMode), so it
+        // ends where its place does and stays clear of the buttons below it.
+        boxSizing: 'border-box',
         overflowY: 'auto',
         // Never scrolls sideways, whatever is in it.
         overflowX: 'hidden',
