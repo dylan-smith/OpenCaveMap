@@ -276,7 +276,7 @@ describe('carryViewport', () => {
       view(4, -270, -60),
     ],
     [
-      'keeps a segment panned off-center at the fitted zoom there',
+      'keeps a segment panned off-centre at the fitted zoom there',
       view(1, 100, -20),
       view(1, 200, -40),
     ],
@@ -284,8 +284,8 @@ describe('carryViewport', () => {
     expect(rounded(carryViewport(from, frame, larger))).toEqual(expected)
   })
 
-  // Off-center as a segment is that is fitted with a stub above it, which takes as much room at any size.
-  it('keeps the fitted view of a segment off the drawing’s center', () => {
+  // Off-centre as a segment is that is fitted with a stub above it, which takes as much room at any size.
+  it('keeps the fitted view of a segment off the drawing’s centre', () => {
     const aside = (width: number) =>
       viewportFrame(
         [
@@ -388,7 +388,7 @@ describe('panBy', () => {
     expect(rounded(panBy(from, frame, distance))).toEqual(expected)
   })
 
-  // From (10, 20) to (100, 80), so its right end is at the drawing's center, as stubs to its right can leave it.
+  // From (10, 20) to (100, 80), so its right end is at the drawing's centre, as stubs to its right can leave it.
   it.each([
     ['left', -300, -52],
     ['right', 300, 142],

@@ -16,9 +16,12 @@ export type ViewportChange = (view: Viewport, frame: ViewportFrame) => Viewport
 const maxZoom = 50
 const zoomStep = 1.5
 
+// How close a zoom or a pan is to a value to count as it, so the rounding of steps that come back to it doesn't count.
+const rounding = 1e-9
+
 // How much of the segment a pan leaves in the drawing along each axis: 48 pixels on the screen, which are the drawing's
 // units, as a segment map that pans is drawn at the size its box is measured to be (see useBoxSize).
-const leftInView = 48
+const keptInView = 48
 
 type Bounds = { minX: number; maxX: number; minY: number; maxY: number }
 
@@ -46,7 +49,7 @@ function centre(box: Box): Point {
 // Whether a view is the fitted view, with a pan that zooming in and back out about one point leaves by rounding counted
 // as none.
 function isFitted({ zoom, pan }: Viewport) {
-  return zoom === 1 && Math.abs(pan.x) < 1e-9 && Math.abs(pan.y) < 1e-9
+  return zoom === 1 && Math.abs(pan.x) < rounding && Math.abs(pan.y) < rounding
 }
 
 // The fitted positions as the view shows them.
@@ -68,23 +71,23 @@ export function viewportPoints(
 // The zoom kept from the fitted view to the limit, with a step's rounding back onto either end.
 function clampZoom(zoom: number) {
   const clamped = Math.min(maxZoom, Math.max(1, zoom))
-  if (Math.abs(clamped - 1) < 1e-9) {
+  if (Math.abs(clamped - 1) < rounding) {
     return 1
   }
-  return Math.abs(clamped - maxZoom) < 1e-9 ? maxZoom : clamped
+  return Math.abs(clamped - maxZoom) < rounding ? maxZoom : clamped
 }
 
 // The pan along one axis, kept so the segment can't leave the drawing. lo and hi are the segment's ends scaled by the
 // zoom, and half is half the drawing's length, all from the drawing's centre. The segment can move toward either edge
-// until only leftInView of it is inside the drawing, or all of it where it is shorter than that.
+// until only keptInView of it is inside the drawing, or all of it where it is shorter than that.
 function clampAxis(pan: number, lo: number, hi: number, half: number) {
-  const kept = Math.min(leftInView, hi - lo)
+  const kept = Math.min(keptInView, hi - lo)
   return Math.min(half - kept - lo, Math.max(kept - half - hi, pan))
 }
 
 // The view kept within its limits: the zoom from the fitted view to 50 times it, and the pan so the segment's bounds
-// can't leave the drawing (see clampAxis). The fitted view is always within them, even where the fit is stale and part
-// of what it draws is past the drawing's edge (see steadyFit), so nothing moves it until the user does.
+// can't leave the drawing (see clampAxis). The fitted view is always within them: positions that have
+// changed since they were fitted can be past the drawing's edge, and the view doesn't move by itself to keep them in.
 function clampViewport(view: Viewport, frame: ViewportFrame): Viewport {
   const { bounds, box } = frame
   const zoom = clampZoom(view.zoom)
