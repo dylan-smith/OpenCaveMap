@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { expectDenseLines } from '../segments/fixtures'
+import { expectDenseLines, wideScreen } from '../segments/fixtures'
 import { stations } from '../segments/map/fixtures'
 import { jsonResponse } from '../test/mockFetch'
 import type { ProjectMap } from './api'
@@ -96,5 +96,21 @@ describe("the project map page's list of readings", () => {
     expect(screen.getByText('No survey date')).toBeInTheDocument()
     expectDenseLines([['Station 2.0', '7 ft', '', '']])
     expect(stations()).toEqual(drawn)
+  })
+
+  it('closes the open selector when the screen narrows to a phone’s width, where there is no list', async () => {
+    const user = userEvent.setup()
+    const width = wideScreen()
+    await openProjectMap(async () => jsonResponse(projectInFeet()))
+    await user.click(selector())
+    expect(screen.getAllByRole('option')).toHaveLength(3)
+
+    width.resize(599)
+
+    expect(screen.queryByRole('option')).toBeNull()
+    expect(screen.getByRole('img', { name: 'Project map' })).toBeVisible()
+    expect(
+      screen.queryByRole('group', { name: 'Readings of segment 1' }),
+    ).toBeNull()
   })
 })
