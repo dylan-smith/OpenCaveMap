@@ -22,7 +22,7 @@ import type { UnsurveyedLinePlacingProps } from '../segments/map/unsurveyedLineP
 import { spotLabel, stationId, stationSpots } from './connectedSpots'
 import type { ConnectedSpots } from './connectedSpots'
 import type { LaidOutSegment } from './groupLayout'
-import { ownSegment } from './segmentDrag'
+import { ownSegment } from './ownSegment'
 import { segmentLineMarkers } from './segmentMarks'
 import type { SegmentStation } from './segmentStation'
 import type { SegmentTarget } from './segmentTarget'

@@ -2,7 +2,6 @@ import { useRef, useState } from 'react'
 import type { PointerEvent } from 'react'
 import {
   dragCursor,
-  dragFollowed,
   dragLifted,
   dragMoved,
   gestureChange,
@@ -10,12 +9,14 @@ import {
 } from './drag'
 import {
   pressDown,
+  pressDrop,
+  pressFollowed,
   pressMove,
   pressPutBack,
   sendDrop,
   sendMove,
 } from './mapPress'
-import type { MapGrab, MapMove, MapPress, SegmentMapMoves } from './mapPress'
+import type { MapGrab, MapPress, SegmentMapMoves } from './mapPress'
 import { placingTarget } from './placingSteps'
 import type { PlacingGuide } from './placingSteps'
 import { drawingPoint, pagePoint } from './pointerTarget'
@@ -62,8 +63,6 @@ export function useSegmentMapDrag(
   hoveredShot: (grab: MapGrab, shot: number) => number = (_, shot) => shot,
 ): SegmentMapDrag | null {
   const press = useRef<MapPress | null>(null)
-  // The last move the press under way has reported, for its drop.
-  const lastMove = useRef<MapMove | null>(null)
   const [dragging, setDragging] = useState(false)
   const [guide, setGuide] = useState<PlacingGuide | null>(null)
 
@@ -79,10 +78,13 @@ export function useSegmentMapDrag(
       gestures.hold(false)
       setDragging(false)
       setGuide(null)
-      if (lastMove.current !== null) {
-        sendDrop(lastMove.current, moves)
-        lastMove.current = null
-      }
+    }
+  }
+  const drop = (pointerId: number) => {
+    const dropped = pressDrop(press.current, pointerId)
+    lift(pointerId)
+    if (dropped) {
+      sendDrop(dropped, moves)
     }
   }
   return {
@@ -112,7 +114,7 @@ export function useSegmentMapDrag(
       }
       // Without the primary button, as when it is released while another is still held and no pointerup comes.
       if (!holdsPrimary(event.buttons)) {
-        lift(event.pointerId)
+        drop(event.pointerId)
         return null
       }
       press.current = moved
@@ -135,7 +137,7 @@ export function useSegmentMapDrag(
         grab === null ? [] : pointsFor(grab),
         scale,
       )
-      press.current = dragFollowed(moved)
+      press.current = pressFollowed(moved, step)
       if (step === null) {
         // An unsurveyed line that stays where it was, as its far end comes onto its start, keeps its shot highlighted.
         return { highlight: highlighted(guide) }
@@ -145,17 +147,15 @@ export function useSegmentMapDrag(
       }
       if (step.move) {
         sendMove(step.move, moves)
-        lastMove.current = step.move
       }
       setGuide(step.guide)
       return { highlight: highlighted(step.guide) }
     },
-    up: (event) => lift(event.pointerId),
+    up: (event) => drop(event.pointerId),
     cancel: (event) => {
       const putBack = pressPutBack(press.current, event.pointerId)
       if (putBack) {
         sendMove(putBack, moves)
-        lastMove.current = null
       }
       lift(event.pointerId)
     },
