@@ -37,10 +37,10 @@ export function useShotEditing(
   const listed = popup && unitSystem && listedSegment(popup.segment, unitSystem)
 
   function openShot() {
-    if (!popup || !unitSystem || !listed || !('shot' in popup.target)) {
+    if (!popup || !listed || !('shot' in popup.target)) {
       return null
     }
-    const row = targetRow(popup, unitSystem)
+    const row = targetRow(popup)
     const menu =
       row === null
         ? null

@@ -1,4 +1,4 @@
-// The border a box beside a map has when it is only read, as the project map's dense list is.
+// The border of a box beside a map that is only read, as a dense list that is no control is.
 export const plainBox = {
   border: 1,
   borderColor: 'divider',

@@ -4,16 +4,23 @@ import type { SegmentMapTarget } from '../map/pointerTarget'
 import type { SegmentMapHighlight } from '../map/SegmentMap'
 import { rowText } from './denseRows'
 import type { ListedSegment } from './denseRows'
-import { findLineMarker } from './lineMarkerDraft'
 import { lineMarkerText } from './lineMarkerWording'
 import type { Draft } from './segmentDraft'
-import { findUnsurveyedLine } from './unsurveyedLineDraft'
+import type { ShotList } from './shotItems'
 import { unsurveyedLineText } from './unsurveyedLineWording'
+
+type Keyed = { key: string }
+
+// The keys of a segment's rows, and of what is on and off its shots, which a draft and a listed segment have.
+export type SegmentKeys = {
+  stations: Keyed[]
+  shots: (Keyed & Record<ShotList, Keyed[]>)[]
+}
 
 // The station or shot the segment map highlights for the row with this key. No row, or a row that has gone,
 // highlights nothing.
 export function mapHighlight(
-  segment: ListedSegment,
+  segment: SegmentKeys,
   rowKey: string | null,
 ): SegmentMapHighlight | undefined {
   const station = segment.stations.findIndex((row) => row.key === rowKey)
@@ -27,16 +34,17 @@ export function mapHighlight(
 // The key of the row for a station or shot on the segment map, or of the shot a line marker is on or an unsurveyed
 // line is off, or null where the segment has no such row.
 export function mapTargetRow(
-  segment: ListedSegment,
+  segment: SegmentKeys,
   target: SegmentMapTarget,
 ): string | null {
-  const shotRow = (found: { shot: number } | null) =>
-    found && segment.shots[found.shot].key
+  const shotRowWith = (list: ShotList, key: string) =>
+    segment.shots.find((shot) => shot[list].some((item) => item.key === key))
+      ?.key ?? null
   return byTarget(target, {
     station: (station) => segment.stations.at(station)?.key ?? null,
     shot: (shot) => segment.shots.at(shot)?.key ?? null,
-    lineMarker: (lineMarker) => shotRow(findLineMarker(segment, lineMarker)),
-    unsurveyedLine: (line) => shotRow(findUnsurveyedLine(segment, line)),
+    lineMarker: (lineMarker) => shotRowWith('lineMarkers', lineMarker),
+    unsurveyedLine: (line) => shotRowWith('unsurveyedLines', line),
   })
 }
 

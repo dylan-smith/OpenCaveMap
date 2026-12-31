@@ -41,7 +41,8 @@ function anchorIdOf({ stations }: MapSpot) {
 // selection is what the column beside the drawing shows: the project's segments in number order, the one selected (see
 // selectedSegment), and the unit system its readings are in. It is null while loading and for a project with no
 // segments. segmentSelected selects another segment by its id, which leaves the drawing as it is. focus is what the
-// pointer and the open menu highlight on the list and the drawing, and the drawing's tooltip (see useMapFocus).
+// pointer and the open menu highlight on the list and the drawing, and the drawing's tooltip, which there is none of
+// while the menu or the question about depths is open (see useMapFocus).
 // rowClicked takes the key of a row of the list, and moves the drawing, which viewRef is for, to show that row's station
 // or shot (see ProjectMapView).
 // stationClicked takes a press on a station where the pointer was: while connecting it only picks the station's spot,
@@ -70,11 +71,18 @@ export function useProjectMapScreen(projectId: number) {
     selected && { segments, selected, unitSystem: map.unitSystem }
   const popups = useMapPopup(segments)
   const { popup } = popups
-  const focus = useMapFocus(selection, spots.spotOf, setSelectedId, popup)
 
   // Once connected, the station pressed first is the anchor station.
   const connecting = useConnecting(projectId, groups, ({ from }) =>
     stored.readAgain(stationId(from)),
+  )
+
+  const focus = useMapFocus(
+    selection,
+    spots.spotOf,
+    setSelectedId,
+    popup,
+    connecting.depthQuestion !== '',
   )
 
   // Opens an item's menu or panel. Every click on the drawing that opens one comes here, so none opens while connecting.
@@ -147,8 +155,7 @@ export function useProjectMapScreen(projectId: number) {
     focus,
     viewRef,
     rowClicked: (rowKey: string) => {
-      const item =
-        selection && rowItem(selection.selected, rowKey, selection.unitSystem)
+      const item = selection && rowItem(selection.selected, rowKey)
       if (item) {
         viewRef.current?.show(selection.selected.id, item)
       }

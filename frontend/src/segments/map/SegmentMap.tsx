@@ -34,29 +34,28 @@ export type SegmentMapHighlight = { station: number } | { shot: number }
 // own units, which set its shape: it fills the width it is given. With fill it fills its container's width and height
 // instead, and takes its shape from them. highlight is a station or shot to pick out, and one that isn't drawn picks
 // out nothing. Without bordered it draws no border, for a box it is in that has one of the same width, or for a
-// segment map edge to edge with lines of the layout's own beside it.
-// onHover and onHoverEnd report the station or shot the pointer comes over and leaves, each with a hover area wider
-// than what is drawn (see useSegmentMapPointer). A segment map that reports hover shows tooltip, while there is one,
-// beside the pointer (see MapTooltip). onStationClick reports a click or tap on a station, found as hover finds it,
-// with where on the page the pointer was, and onShotClick one on a shot, with where the pointer was and the fraction
-// along the shot nearest it, and onEmptyClick one on empty space, with where the pointer was. Hover over an unsurveyed
-// line is reported, by its key, and wins over the station or shot under it, and the nearer of it and a line marker
-// wins where the two overlap (see pointerTarget). Only with onUnsurveyedLineClick is a click or tap on one reported, with where on the page the
+// segment map edge to edge with lines of the layout's own beside it. onHover and onHoverEnd report the station or shot
+// the pointer comes over and leaves, each with a hover area wider than what is drawn (see useSegmentMapPointer). A
+// segment map that reports hover shows tooltip, while there is one, beside the pointer (see MapTooltip).
+// onStationClick reports a click or tap on a station, found as hover finds it, with where on the page the pointer was,
+// and onShotClick one on a shot, with where the pointer was and the fraction along the shot nearest it, and
+// onEmptyClick one on empty space, with where the pointer was. Hover over an unsurveyed line is reported, by its key,
+// and wins over the station or shot under it, and the nearer of it and a line marker wins where the two overlap (see
+// pointerTarget). Only with onUnsurveyedLineClick is a click or tap on one reported, with where on the page the
 // pointer was: without it a click finds the station or shot under it. Only with onLineMarkerClick are the line markers
 // reported: a click or tap on one, by its key, with where on the page the pointer was, and hover over one, which wins
 // over the station or shot under it. Without it the pointer finds the stations and shots under them. With zoomable,
-// moves reports a drag, at any zoom (see SegmentMapMoves): with onLineMarkerClick, one that starts on a line marker, as
-// it moves the line marker onto the nearest shot, and with onUnsurveyedLineClick, one that starts on an unsurveyed
+// moves reports a drag, at any zoom (see SegmentMapMoves): with onLineMarkerClick, one that starts on a line marker,
+// as it moves the line marker onto the nearest shot, and with onUnsurveyedLineClick, one that starts on an unsurveyed
 // line's start, as it moves the line, or on its far end, as it re-aims it, showing placing's guide in place of the
 // tooltip (see unsurveyedLineDragged). A drag that is cancelled reports a move back to where it was. With zoomable it
 // can be zoomed, with buttons in its corner outside the drawing and with the wheel over it (see useSegmentViewport):
-// the stations spread apart while what is drawn, line markers included, and the hover areas, keep their size. It
-// pans, at any zoom, with a drag that doesn't start on what moves takes (see useSegmentMapDrag), under a grab cursor. A
+// the stations spread apart while what is drawn, line markers included, and the hover areas, keep their size. It pans,
+// at any zoom, with a drag that doesn't start on what moves takes (see useSegmentMapDrag), under a grab cursor. A
 // touch on it is its own and never scrolls the page: one finger pans it, or drags what it lands on, and two pan and
-// zoom it.
-// With unsurveyedLinePlacing and zoomable, an "Add unsurveyed line" button above the zoom buttons places one by eye
-// (see useUnsurveyedLinePlacing), showing its guide on the drawing in place of the tooltip, and nothing pans meanwhile.
-// The placing under way and the guide's text, placing or dragging, are unsurveyedLinePlacing's.
+// zoom it. With unsurveyedLinePlacing and zoomable, an "Add unsurveyed line" button above the zoom buttons places one
+// by eye (see useUnsurveyedLinePlacing), showing its guide on the drawing in place of the tooltip, and nothing pans
+// meanwhile. The placing under way and the guide's text, placing or dragging, are unsurveyedLinePlacing's.
 function SegmentMap({
   readings,
   lineMarkers = [],

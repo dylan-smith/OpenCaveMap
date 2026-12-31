@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { mapSegment, mapStation } from './fixtures'
+import { mapSegment, mapStation, projectMap } from './fixtures'
+import { layOutGroups } from './groupLayout'
 import type { LaidOutSegment } from './groupLayout'
 import { wholeDrawing, segmentPoints } from './wholeDrawing'
 
@@ -37,6 +38,27 @@ describe('wholeDrawing', () => {
     expect(
       found && { number: found.segment.number, station: found.station },
     ).toEqual(expected)
+  })
+
+  // Segment 1, with three stations, an arrow on its second shot and an unsurveyed line off its first, then segment 3.
+  it.each([
+    { target: { station: 4 }, expected: [3, { station: 1 }] },
+    { target: { shot: 1 }, expected: [1, { shot: 1 }] },
+    { target: { shot: 3 }, expected: [3, { shot: 0 }] },
+    {
+      target: { lineMarker: 'line-marker-301' },
+      expected: [1, { lineMarker: 'line-marker-301' }],
+    },
+    {
+      target: { unsurveyedLine: 'unsurveyed-line-401' },
+      expected: [1, { unsurveyedLine: 'unsurveyed-line-401' }],
+    },
+    { target: { lineMarker: 'line-marker-gone' }, expected: null },
+  ])('finds $target on its own segment', ({ target, expected }) => {
+    const found = wholeDrawing(layOutGroups(projectMap().groups)).targetAt(
+      target,
+    )
+    expect(found && [found.segment.number, found.target]).toEqual(expected)
   })
 
   it('gives each segment its own part of the drawn points', () => {
