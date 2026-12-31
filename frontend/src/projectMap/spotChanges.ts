@@ -7,7 +7,7 @@ import {
 import type { ProjectMapMarks } from './api'
 import { stationId } from './connectedSpots'
 import type { MapSpot } from './connectedSpots'
-import { changedMarks, markSpot } from './markedSpot'
+import { changedMarks, markSpot } from './spotMarksChange'
 import type { MapChange } from './storedMap'
 
 // The changes a station's menu makes to the project map (see MapChange), each to a spot. The spot's first station, lower

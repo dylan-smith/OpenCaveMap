@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectMapMarks } from './api'
 import { mapSegment, mapStation } from './fixtures'
-import { changedMarks, markSpot } from './markedSpot'
+import { changedMarks, markSpot } from './spotMarksChange'
 
 // Stations 1.1 and 2.0 are one spot, in open water by station 2.0's own mark, and station 2.1 is a T.
 const openWater = { openWater: true, stationType: 'none' as const }

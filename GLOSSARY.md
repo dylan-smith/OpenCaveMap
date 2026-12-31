@@ -82,7 +82,7 @@ A statement that a station in one segment and a station in another segment are t
 _Avoid_: Link, junction, tie-in, join
 
 **Spot**:
-The one place in the cave that stations connected to each other, directly or through other stations, are all at. A station with no connection is at a spot of its own.
+The one place in the cave where stations connected to each other, directly or through other stations, all are. A station with no connection is at a spot of its own.
 _Avoid_: Point, connected point
 
 **Line marker**:
