@@ -14,7 +14,7 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
     private readonly WebApplicationFactory<Program> webFactory = TestApi.Configure(factory);
 
     [Fact]
-    public async Task Get_GivesEachSegmentAGroupOfItsOwn_InNumberOrder_WithPositionsAndLengthsInMetresUnrounded()
+    public async Task Get_GivesEachSegmentAGroupOfItsOwn_InNumberOrder_WithLengthsInMetres_AndReadingsInTheProjectsUnitSystem_Unrounded()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
@@ -23,9 +23,11 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
         first["stations"]![0]!["openWater"] = true;
         first["stations"]![1]!["stationType"] = "endOfLine";
         first["stations"]![0]!["depth"] = 10;
+        first["stations"]![0]!["note"] = "Tie-off";
         first["stations"]![1]!["depth"] = 13;
         first["shots"]![0]!["distance"] = 5;
         first["shots"]![0]!["azimuth"] = 0;
+        first["shots"]![0]!["note"] = "Restriction";
         first["shots"]![0]!["type"] = "jump";
         first["shots"]![0]!["lineMarkers"] = new JsonArray(new JsonObject
         {
@@ -41,15 +43,17 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
             ["offsetDistance"] = 2,
             ["offsetDirection"] = 90,
             ["direction"] = 0,
-            ["note"] = null,
+            ["note"] = "Gold line",
         });
         var one = await PostCreatedAsync(client, url, first);
         var second = ValidSegmentBody();
         second["name"] = null;
+        second["note"] = null;
+        second["surveyDate"] = null;
         second["shots"]![0]!["azimuth"] = 0;
         second["stations"]![1]!["stationType"] = "t";
         var two = await PostCreatedAsync(client, url, second);
-        // The project map is in metres whatever the project's unit system.
+        // The project map is drawn in metres whatever the project's unit system, and its readings are in feet.
         await SetUnitSystemAsync(client, projectId, "imperial");
 
         var map = await GetJsonAsync(client, $"/api/projects/{projectId}/map");
@@ -61,31 +65,32 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
         AssertJson(
             $$"""
             {
+              "unitSystem": "imperial",
               "groups": [
                 { "segments": [ {
-                  "id": {{one["id"]}}, "number": 1, "name": "Main line",
+                  "id": {{one["id"]}}, "number": 1, "surveyDate": "2026-11-21", "name": "Main line", "note": "Good visibility",
                   "stations": [
-                    { "id": {{stations(one)[0]!["id"]}}, "depth": 10, "openWater": true, "stationType": "none", "east": 0, "north": 0 },
-                    { "id": {{stations(one)[1]!["id"]}}, "depth": 13, "openWater": false, "stationType": "endOfLine", "east": 0, "north": 4 }
+                    { "id": {{stations(one)[0]!["id"]}}, "depth": 10, "depthReading": 32.808398950131233595800524934, "note": "Tie-off", "openWater": true, "stationType": "none", "east": 0, "north": 0 },
+                    { "id": {{stations(one)[1]!["id"]}}, "depth": 13, "depthReading": 42.650918635170603674540682415, "note": null, "openWater": false, "stationType": "endOfLine", "east": 0, "north": 4 }
                   ],
                   "shots": [ {
-                    "id": {{shots(one)[0]!["id"]}}, "distance": 5, "azimuth": 0, "type": "jump",
+                    "id": {{shots(one)[0]!["id"]}}, "distance": 5, "distanceReading": 16.404199475065616797900262467, "azimuth": 0, "type": "jump", "note": "Restriction",
                     "lineMarkers": [
                       { "id": {{shots(one)[0]!["lineMarkers"]![0]!["id"]}}, "position": 0.5, "type": "arrow", "direction": "towardsTo", "color": "white", "note": "Exit" }
                     ],
                     "unsurveyedLines": [
-                      { "id": {{shots(one)[0]!["unsurveyedLines"]![0]!["id"]}}, "position": 0.25, "offsetDistance": 2, "offsetDirection": 90, "direction": 0 }
+                      { "id": {{shots(one)[0]!["unsurveyedLines"]![0]!["id"]}}, "position": 0.25, "offsetDistance": 2, "offsetDirection": 90, "direction": 0, "note": "Gold line" }
                     ]
                   } ]
                 } ] },
                 { "segments": [ {
-                  "id": {{two["id"]}}, "number": 2, "name": null,
+                  "id": {{two["id"]}}, "number": 2, "surveyDate": null, "name": null, "note": null,
                   "stations": [
-                    { "id": {{stations(two)[0]!["id"]}}, "depth": 3, "openWater": false, "stationType": "none", "east": 0, "north": 0 },
-                    { "id": {{stations(two)[1]!["id"]}}, "depth": 12.5, "openWater": false, "stationType": "t", "east": 0, "north": 28.45610655026439 }
+                    { "id": {{stations(two)[0]!["id"]}}, "depth": 3, "depthReading": 9.842519685039370078740157480, "note": null, "openWater": false, "stationType": "none", "east": 0, "north": 0 },
+                    { "id": {{stations(two)[1]!["id"]}}, "depth": 12.5, "depthReading": 41.010498687664041994750656168, "note": null, "openWater": false, "stationType": "t", "east": 0, "north": 28.45610655026439 }
                   ],
                   "shots": [ {
-                    "id": {{shots(two)[0]!["id"]}}, "distance": 30, "azimuth": 0, "type": "permanent", "lineMarkers": [], "unsurveyedLines": []
+                    "id": {{shots(two)[0]!["id"]}}, "distance": 30, "distanceReading": 98.42519685039370078740157480, "azimuth": 0, "type": "permanent", "note": null, "lineMarkers": [], "unsurveyedLines": []
                   } ]
                 } ] }
               ],
@@ -96,12 +101,27 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
+    public async Task Get_GivesReadingsInMetres_ForAMetricProject()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var projectId = await CreateProjectAsync(client);
+        await PostCreatedAsync(client, $"/api/projects/{projectId}/segments", ValidSegmentBody());
+
+        var map = await GetJsonAsync(client, $"/api/projects/{projectId}/map");
+
+        Assert.Equal("metric", (string?)map["unitSystem"]);
+        var segment = map["groups"]![0]!["segments"]![0]!;
+        Assert.Equal([3m, 12.5m], segment["stations"]!.AsArray().Select(station => (decimal)station!["depthReading"]!));
+        Assert.Equal(30m, (decimal)segment["shots"]![0]!["distanceReading"]!);
+    }
+
+    [Fact]
     public async Task Get_HasNoGroups_ForAProjectWithNoSegments()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
 
-        AssertJson("""{ "groups": [], "connections": [] }""", await GetJsonAsync(client, $"/api/projects/{projectId}/map"));
+        AssertJson("""{ "unitSystem": "metric", "groups": [], "connections": [] }""", await GetJsonAsync(client, $"/api/projects/{projectId}/map"));
     }
 
     [Fact]

@@ -7,7 +7,7 @@ import type {
   StationType,
 } from '../api'
 import type { SegmentReadings } from '../map/stationPositions'
-import { roundLength } from '../readings'
+import { lengthText, roundLength } from '../readings'
 import { stationLabelAt, stationNumberAt } from '../stationLabel'
 import { lineMarkersToSend, toDraftLineMarkers } from './lineMarkerDraft'
 import type { DraftLineMarker } from './lineMarkerDraft'
@@ -121,8 +121,8 @@ function readingText(reading: number | null) {
   return reading === null ? '' : String(reading)
 }
 
-function lengthText(length: number | null, unitSystem: UnitSystem) {
-  return length === null ? '' : String(roundLength(length, unitSystem))
+function draftLength(length: number | null, unitSystem: UnitSystem) {
+  return length === null ? '' : lengthText(length, unitSystem)
 }
 
 // A depth or distance is shown rounded, so while it still reads as the number shown, the unrounded one the API sent
@@ -153,7 +153,7 @@ export function toDraft(
     stations: segment.stations.map((station) => ({
       key: nextRowKey(),
       id: station.id,
-      depth: lengthText(station.depth, segment.unitSystem),
+      depth: draftLength(station.depth, segment.unitSystem),
       savedDepth: station.depth,
       note: station.note ?? '',
       openWater: station.openWater,
@@ -163,7 +163,7 @@ export function toDraft(
     shots: segment.shots.map((shot) => ({
       key: nextRowKey(),
       id: shot.id,
-      distance: lengthText(shot.distance, segment.unitSystem),
+      distance: draftLength(shot.distance, segment.unitSystem),
       savedDistance: shot.distance,
       azimuth: readingText(shot.azimuth),
       type: shot.type,
@@ -347,20 +347,22 @@ export function rowField(rowKey: string, field: string) {
 
 // A label is the word Station or Shot and the row's number: the segment's number and the row's position, joined by a
 // dot. Stations count from 0 and shots from 1.
-export function stationNumber(draft: Draft, index: number) {
-  return stationNumberAt(draft.number, index)
+type Numbered = Pick<Draft, 'number'>
+
+export function stationNumber(segment: Numbered, index: number) {
+  return stationNumberAt(segment.number, index)
 }
 
-export function shotNumber(draft: Draft, index: number) {
-  return `${draft.number}.${index + 1}`
+export function shotNumber(segment: Numbered, index: number) {
+  return `${segment.number}.${index + 1}`
 }
 
-export function stationLabel(draft: Draft, index: number) {
-  return stationLabelAt(draft.number, index)
+export function stationLabel(segment: Numbered, index: number) {
+  return stationLabelAt(segment.number, index)
 }
 
-export function shotLabel(draft: Draft, index: number) {
-  return `Shot ${shotNumber(draft, index)}`
+export function shotLabel(segment: Numbered, index: number) {
+  return `Shot ${shotNumber(segment, index)}`
 }
 
 // The readings in the order they're written on a slate: each station's depth, then the distance and azimuth of the

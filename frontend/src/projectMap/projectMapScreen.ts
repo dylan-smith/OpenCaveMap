@@ -14,6 +14,7 @@ import type { MapSpot } from './connectedSpots'
 import { useConnecting } from './connecting'
 import { laidOutAt, layOutGroups } from './groupLayout'
 import type { LayoutAnchor } from './groupLayout'
+import { segmentsInOrder, selectedSegment } from './segmentSelection'
 import type { SegmentStation } from './segmentStation'
 import { stationMenu } from './stationMenu'
 import type { StationMenuAction, StationMenuContents } from './stationMenu'
@@ -30,6 +31,9 @@ function anchorStationOf({ stations }: MapSpot) {
 // project map, the menu open on one of its spots, and connecting (see useConnecting). notFound is set when there is no
 // such project among the user's. laidOut is every segment where the page draws it (see layOutGroups), and empty while
 // loading and for a project with no segments, and spots gives the spot each station is at (see connectedSpots).
+// selection is what the column beside the drawing shows: the project's segments in number order, the one selected (see
+// selectedSegment), and the unit system its readings are in. It is null while loading and for a project with no
+// segments. segmentSelected selects another segment by its id, which leaves the drawing as it is.
 // stationClicked takes a press on a station where the pointer was: while connecting it picks the station's spot, and
 // otherwise it opens the spot's menu there. menuChosen does what an action of the menu chose, and menuClosed closes
 // it. Once a connection is made or removed the project map is read again, laid out so the anchor station of the spot
@@ -44,13 +48,13 @@ export function useProjectMapScreen(projectId: number) {
   const [errorMessage, setErrorMessage] = useState('')
   const [menu, setMenu] = useState<StationMenuContents | null>(null)
   const [anchor, setAnchor] = useState<LayoutAnchor | null>(null)
+  const [selectedId, setSelectedId] = useState<number | null>(null)
 
   const groups = map?.groups ?? []
   const laidOut = layOutGroups(groups, anchor)
-  const spots = connectedSpots(
-    groups.flatMap(({ segments }) => segments),
-    map?.connections ?? [],
-  )
+  const segments = segmentsInOrder(groups)
+  const selected = selectedSegment(segments, selectedId)
+  const spots = connectedSpots(segments, map?.connections ?? [])
 
   // Counts the reads after a change, so that only the latest one's result is shown.
   const reads = useRef(0)
@@ -131,6 +135,9 @@ export function useProjectMapScreen(projectId: number) {
     notFound,
     errorMessage,
     loaded: map !== null,
+    selection: map &&
+      selected && { segments, selected, unitSystem: map.unitSystem },
+    segmentSelected: setSelectedId,
     laidOut,
     spots,
     connecting,

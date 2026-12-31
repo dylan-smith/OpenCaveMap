@@ -86,8 +86,8 @@ export function useSegmentList(
   }
 }
 
-// A segment's title in the list: its number, and its name when it has one.
-export function segmentTitle(segment: SegmentSummary) {
+// A segment's title in a list of segments: its number, and its name when it has one.
+export function segmentTitle(segment: Pick<SegmentSummary, 'number' | 'name'>) {
   return segment.name === null
     ? `Segment ${segment.number}`
     : `Segment ${segment.number} · ${segment.name}`

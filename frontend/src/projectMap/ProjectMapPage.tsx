@@ -4,18 +4,20 @@ import Button from '@mui/material/Button'
 import CircularProgress from '@mui/material/CircularProgress'
 import Typography from '@mui/material/Typography'
 import { Link, useParams } from 'react-router'
-import { fullWindowHeight } from '../fullWindow'
 import NotFoundPage from '../NotFoundPage'
 import { parseId } from '../parseId'
 import { projectNotFoundMessage } from '../projects/projectNotFound'
+import MapLayout from '../segments/entry/MapLayout'
 import ConnectingGuide from './ConnectingGuide'
 import DepthDifferenceDialog from './DepthDifferenceDialog'
 import ProjectMapDrawing from './ProjectMapDrawing'
 import { useProjectMapScreen } from './projectMapScreen'
 import ProjectMapStationMenu from './ProjectMapStationMenu'
+import SelectedSegment from './SelectedSegment'
 
-// The project map of one project, across the window below the app header: a line with the link back to the project and
-// the heading, and the drawing of every segment filling the rest (see ProjectMapDrawing). A click or tap on a station,
+// The project map of one project, laid out as map mode is (see MapLayout): a column with the link back to the project
+// and the heading, and one segment's readings to read (see SelectedSegment), and the drawing of every segment filling
+// the rest (see ProjectMapDrawing). A click or tap on a station,
 // or Enter on its button, opens its menu there, from which "Connect to…" connects it to a station of another segment,
 // with the guide over the drawing (see ConnectingGuide), asking first when the stations' depths differ by more than 1 m
 // (see DepthDifferenceDialog). It edits nothing else.
@@ -25,6 +27,8 @@ function ProjectMap({ projectId }: { projectId: number }) {
     notFound,
     errorMessage,
     loaded,
+    selection,
+    segmentSelected,
     laidOut,
     spots,
     connecting,
@@ -39,34 +43,24 @@ function ProjectMap({ projectId }: { projectId: number }) {
   }
 
   return (
-    <Box
-      sx={{
-        display: 'grid',
-        gridTemplateRows: 'auto minmax(0, 1fr)',
-        height: fullWindowHeight,
-        minHeight: 400,
-        bgcolor: 'background.paper',
-      }}
+    <MapLayout
+      titleLine={
+        <>
+          <Button component={Link} to={`/projects/${projectId}`}>
+            ← Back to project
+          </Button>
+          <Typography variant="h6" component="h2" noWrap>
+            Project map
+          </Typography>
+        </>
+      }
+      column={
+        selection && (
+          <SelectedSegment {...selection} onSelect={segmentSelected} />
+        )
+      }
     >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-          px: 2,
-          py: 1,
-          borderBottom: 1,
-          borderColor: 'divider',
-        }}
-      >
-        <Button component={Link} to={`/projects/${projectId}`}>
-          ← Back to project
-        </Button>
-        <Typography variant="h6" component="h2">
-          Project map
-        </Typography>
-      </Box>
-      <Box sx={{ minHeight: 0, position: 'relative' }}>
+      <Box sx={{ minWidth: 0, minHeight: 0, position: 'relative' }}>
         {loading && (
           <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
             <CircularProgress aria-label="Loading" />
@@ -108,7 +102,7 @@ function ProjectMap({ projectId }: { projectId: number }) {
           onAction={menuChosen}
         />
       </Box>
-    </Box>
+    </MapLayout>
   )
 }
 

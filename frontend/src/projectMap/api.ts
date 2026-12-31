@@ -2,17 +2,20 @@ import { apiBaseUrl } from '../config'
 import { apiFetch } from '../api/client'
 import { ApiError } from '../api/errors'
 import type { ValidationProblem } from '../api/errors'
+import type { UnitSystem } from '../projects/api'
 import type {
   LineMarker,
   ShotType,
   StationType,
-  UnsurveyedLinePlacement,
+  UnsurveyedLine,
 } from '../segments/api'
 
 // A project's project map: every segment of the project, in groups ordered by the lowest segment number in each, and
 // every connection of the project. A group is the segments placed relative to each other, and each station's position
-// is within its group. Every length is in metres, whatever the project's unit system, and every value is unrounded.
+// is within its group. Every length is in metres, whatever the project's unit system, but for the readings, which are
+// in unitSystem, the project's, and every value is unrounded.
 export type ProjectMap = {
+  unitSystem: UnitSystem
   groups: ProjectMapGroup[]
   connections: ProjectMapConnection[]
 }
@@ -28,34 +31,42 @@ export type ProjectMapConnection = {
   otherStationId: number
 }
 
-// A segment as the project map draws it, its stations and shots in order along the line, where shots[i] runs from
-// stations[i] to stations[i + 1].
+// A segment as the project map draws and lists it, its stations and shots in order along the line, where shots[i] runs
+// from stations[i] to stations[i + 1]. Its survey date is YYYY-MM-DD, or null when it's unknown.
 export type ProjectMapSegment = {
   id: number
   number: number
+  surveyDate: string | null
   name: string | null
+  note: string | null
   stations: ProjectMapStation[]
   shots: ProjectMapShot[]
 }
 
-// east and north are where the station lies seen from above, in metres from its group's origin.
+// east and north are where the station lies seen from above, in metres from its group's origin. depth is in metres, and
+// depthReading is the same depth in the project's unit system.
 export type ProjectMapStation = {
   id: number
   depth: number
+  depthReading: number
+  note: string | null
   openWater: boolean
   stationType: StationType
   east: number
   north: number
 }
 
-// An unsurveyed line's offset distance is in metres, as every length on the project map is.
+// distance is in metres, and distanceReading is the same distance in the project's unit system. An unsurveyed line's
+// offset distance is in metres, as what the project map is drawn from is.
 type ProjectMapShot = {
   id: number
   distance: number
+  distanceReading: number
   azimuth: number
   type: ShotType
+  note: string | null
   lineMarkers: LineMarker[]
-  unsurveyedLines: (UnsurveyedLinePlacement & { id: number })[]
+  unsurveyedLines: UnsurveyedLine[]
 }
 
 // The project's project map. Returns null when there's no project with this id among the user's.

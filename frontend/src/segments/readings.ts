@@ -6,6 +6,11 @@ export function roundLength(value: number, unitSystem: UnitSystem) {
   return roundHalfAwayFromZero(value, unitSystem === 'imperial' ? 1 : 2)
 }
 
+// A depth or distance as it is shown, rounded, without its unit.
+export function lengthText(value: number, unitSystem: UnitSystem) {
+  return String(roundLength(value, unitSystem))
+}
+
 // The unit depths and distances are shown with.
 export function lengthUnit(unitSystem: UnitSystem) {
   return unitSystem === 'imperial' ? 'ft' : 'm'

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Data;
+using OpenCaveMap.Api.Models;
 using OpenCaveMap.Api.ProjectMaps;
 using OpenCaveMap.Api.Projects;
 
@@ -19,12 +20,12 @@ public class ProjectMapController(OpenCaveMapDbContext dbContext, ILogger<Projec
 {
     /// <summary>
     /// The project's project map: every segment, in groups, with where each station lies within its group, and the
-    /// project's connections.
+    /// project's connections. Readings are in the project's unit system.
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<ProjectMapResponse>> Get(int projectId)
     {
-        if (!await dbContext.Projects.ExistsAsync(projectId))
+        if (await dbContext.Projects.FindUnitSystemAsync(projectId) is not UnitSystem unitSystem)
         {
             logger.LogWarning("Project {ProjectId} not found for its project map", projectId);
             return NotFound();
@@ -48,6 +49,6 @@ public class ProjectMapController(OpenCaveMapDbContext dbContext, ILogger<Projec
 
         logger.LogInformation("Retrieved the project map of {Count} segments in project {ProjectId}", segments.Count, projectId);
 
-        return Ok(ProjectMapMapping.Of(segments, connections));
+        return Ok(ProjectMapMapping.Of(segments, connections, unitSystem));
     }
 }

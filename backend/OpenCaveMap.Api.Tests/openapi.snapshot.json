@@ -249,9 +249,13 @@
               "$ref": "#/components/schemas/ProjectMapGroup"
             },
             "type": "array"
+          },
+          "unitSystem": {
+            "$ref": "#/components/schemas/UnitSystem"
           }
         },
         "required": [
+          "unitSystem",
           "groups",
           "connections"
         ],
@@ -264,6 +268,12 @@
             "type": "integer"
           },
           "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
             "type": [
               "null",
               "string"
@@ -284,12 +294,21 @@
               "$ref": "#/components/schemas/ProjectMapStation"
             },
             "type": "array"
+          },
+          "surveyDate": {
+            "format": "date",
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "required": [
           "id",
           "number",
+          "surveyDate",
           "name",
+          "note",
           "stations",
           "shots"
         ],
@@ -305,6 +324,10 @@
             "format": "double",
             "type": "number"
           },
+          "distanceReading": {
+            "format": "double",
+            "type": "number"
+          },
           "id": {
             "format": "int32",
             "type": "integer"
@@ -314,6 +337,12 @@
               "$ref": "#/components/schemas/LineMarkerResponse"
             },
             "type": "array"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "type": {
             "$ref": "#/components/schemas/ShotType"
@@ -328,8 +357,10 @@
         "required": [
           "id",
           "distance",
+          "distanceReading",
           "azimuth",
           "type",
+          "note",
           "lineMarkers",
           "unsurveyedLines"
         ],
@@ -338,6 +369,10 @@
       "ProjectMapStation": {
         "properties": {
           "depth": {
+            "format": "double",
+            "type": "number"
+          },
+          "depthReading": {
             "format": "double",
             "type": "number"
           },
@@ -353,6 +388,12 @@
             "format": "double",
             "type": "number"
           },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "openWater": {
             "type": "boolean"
           },
@@ -363,6 +404,8 @@
         "required": [
           "id",
           "depth",
+          "depthReading",
+          "note",
           "openWater",
           "stationType",
           "east",
@@ -379,6 +422,12 @@
           "id": {
             "format": "int32",
             "type": "integer"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "offsetDirection": {
             "format": "double",
@@ -398,7 +447,8 @@
           "position",
           "offsetDistance",
           "offsetDirection",
-          "direction"
+          "direction",
+          "note"
         ],
         "type": "object"
       },
