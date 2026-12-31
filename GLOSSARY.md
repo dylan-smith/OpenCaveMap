@@ -78,8 +78,12 @@ A drawing of all a project's segments seen from above, each placed where it lies
 _Avoid_: System map, cave map, overview
 
 **Connection**:
-A statement that a station in one segment and a station in another segment are the same point in the cave. Both stations stay as they are, with their own labels, depths and notes. Each station keeps its own open water mark and station type, stored with its segment, and a segment map shows only its own. The project map draws connected stations as one point with one set of marks, combined from every station there, and a mark changed on the project map is changed on every station at the point.
+A statement that a station in one segment and a station in another segment are the same spot in the cave. Both stations stay as they are, with their own labels, depths and notes. Each station keeps its own open water mark and station type, stored with its segment, and a segment map shows only its own. The project map draws connected stations as one spot with one set of marks, combined from every station there, and a mark changed on the project map is changed on every station at the spot.
 _Avoid_: Link, junction, tie-in, join
+
+**Spot**:
+The one place in the cave that stations connected to each other, directly or through other stations, are all at. A station with no connection is at a spot of its own.
+_Avoid_: Point, connected point
 
 **Line marker**:
 Something a diver has fixed to the line at a point along a shot. It belongs to exactly one shot. A line marker is an arrow, a cookie or a REM.
@@ -118,5 +122,5 @@ Whether distances and depths are entered and shown in metric (metres) or imperia
 _Avoid_: Units, measurement system
 
 **Label**:
-The identifier the software gives a station or a shot, made of its segment's number and its position in that segment. Stations count from 0 and shots from 1, so shot `3.2` runs from station `3.1` to station `3.2`. Surveyors never choose labels. Where connections make several stations one point, the project map labels it with every station's label, lower segment number first, separated by ` / ` (`1.4 / 2.0`).
+The identifier the software gives a station or a shot, made of its segment's number and its position in that segment. Stations count from 0 and shots from 1, so shot `3.2` runs from station `3.1` to station `3.2`. Surveyors never choose labels. Where connections make several stations one spot, the project map labels it with every station's label, lower segment number first, separated by ` / ` (`1.4 / 2.0`).
 _Avoid_: Name, ID

@@ -76,7 +76,7 @@ describe('project map page', () => {
     expect(c.clientY).toBeLessThan(b.clientY)
   })
 
-  it('draws a connected point whose stations disagree once, with its combined marks, while the list gives the station its own', async () => {
+  it('draws a connected spot whose stations disagree once, with its combined marks, while the list gives the station its own', async () => {
     // Station 1.1 is an end of line, and station 2.0 a T in open water.
     const map = connectedProjectMap().apart
     const [first, second] = map.groups[0].segments
@@ -93,7 +93,7 @@ describe('project map page', () => {
     }
     await openProjectMap(async () => jsonResponse(map))
 
-    // Seven stations, two of them at one point.
+    // Seven stations, two of them at one spot.
     expect(stations()).toHaveLength(6)
     expect(openWaterDiscs()).toEqual([stationAt(station11)])
     expect(

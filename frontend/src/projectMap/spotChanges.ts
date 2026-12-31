@@ -1,13 +1,13 @@
 import {
   deleteConnection,
-  pointMarksFailedMessage,
   removeConnectionFailedMessage,
-  setPointMarks,
+  setSpotMarks,
+  spotMarksFailedMessage,
 } from './api'
 import type { ProjectMapMarks } from './api'
 import { stationId } from './connectedSpots'
 import type { MapSpot } from './connectedSpots'
-import { changedMarks, markPoint } from './pointMarks'
+import { changedMarks, markSpot } from './markedSpot'
 import type { MapChange } from './storedMap'
 
 // The changes a station's menu makes to the project map (see MapChange), each to a spot. The spot's first station, lower
@@ -29,14 +29,14 @@ export function markChange(
   return {
     ...at,
     send: (stored) =>
-      setPointMarks(
+      setSpotMarks(
         projectId,
         at.anchorId,
         changedMarks(stored, at.anchorId, change),
       ),
-    shown: (map) => markPoint(map, spot, change),
-    operation: 'setPointMarks',
-    failedMessage: pointMarksFailedMessage,
+    shown: (map) => markSpot(map, spot, change),
+    operation: 'setSpotMarks',
+    failedMessage: spotMarksFailedMessage,
   }
 }
 

@@ -218,7 +218,7 @@ test.describe('Project map', () => {
     })
   })
 
-  test('adds an arrow and an unsurveyed line to a shot and marks a connected point as a T, and shows them after a reload, on the project map and on the segments’ pages', async ({
+  test('adds an arrow and an unsurveyed line to a shot and marks a connected spot as a T, and shows them after a reload, on the project map and on the segments’ pages', async ({
     page,
     request,
   }) => {

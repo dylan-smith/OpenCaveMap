@@ -13,7 +13,7 @@ public static class ProjectMapMapping
     /// <summary>
     /// The project map of a project's segments, each with its stations, shots, line markers and unsurveyed lines
     /// loaded, and its connections: the segments in groups, placed within them (see <see cref="GroupPositions"/>), with
-    /// their readings converted to the unit system and each station's own marks beside its point's combined ones (see
+    /// their readings converted to the unit system and each station's own marks beside its spot's combined ones (see
     /// <see cref="CombinedMarks"/>).
     /// </summary>
     public static ProjectMapResponse Of(
@@ -35,14 +35,14 @@ public static class ProjectMapMapping
                 new ConnectionResponse(connection.Id, connection.StationId, connection.OtherStationId))]);
     }
 
-    // The combined marks of the point each station is at, by the station's id.
+    // The combined marks of the spot each station is at, by the station's id.
     private static Dictionary<int, ProjectMapMarks> MarksByStation(
         IEnumerable<Segment> segments, IEnumerable<(int StationId, int OtherStationId)> connectedStations)
     {
         var stations = segments.SelectMany(segment => segment.Stations).ToDictionary(station => station.Id);
-        return StationPoints.Of(stations.Keys, connectedStations)
-            .Select(point => (Point: point, Marks: CombinedMarks.Of([.. point.Select(id => stations[id])])))
-            .SelectMany(item => item.Point.Select(id => (Id: id, item.Marks)))
+        return StationSpots.Of(stations.Keys, connectedStations)
+            .Select(spot => (Spot: spot, Marks: CombinedMarks.Of([.. spot.Select(id => stations[id])])))
+            .SelectMany(item => item.Spot.Select(id => (Id: id, item.Marks)))
             .ToDictionary(item => item.Id, item => item.Marks);
     }
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectMapMarks } from './api'
 import { mapSegment, mapStation } from './fixtures'
-import { changedMarks, markPoint } from './pointMarks'
+import { changedMarks, markSpot } from './markedSpot'
 
 // Stations 1.1 and 2.0 are one spot, in open water by station 2.0's own mark, and station 2.1 is a T.
 const openWater = { openWater: true, stationType: 'none' as const }
@@ -22,7 +22,7 @@ const map = {
 const words = ({ openWater: open, stationType }: ProjectMapMarks) =>
   `${open ? 'open ' : ''}${stationType}`
 
-describe('markPoint', () => {
+describe('markSpot', () => {
   it.each([
     [
       'every station of a connected spot, whole, and no other',
@@ -38,7 +38,7 @@ describe('markPoint', () => {
       ['t', 'none', 'open none', 't'],
     ],
   ])('marks %s', (_, stations, expected) => {
-    const marked = markPoint(
+    const marked = markSpot(
       map,
       { stations },
       { stationType: 't' },
@@ -57,7 +57,7 @@ describe('markPoint', () => {
 
 describe('changedMarks', () => {
   it.each([
-    ['its point’s marks with the change', 101, 'open t'],
+    ['its spot’s marks with the change', 101, 'open t'],
     ['the change alone for a station that has gone', 999, 't'],
   ])('gives %s', (_, id, expected) => {
     expect(words(changedMarks(map, id, { stationType: 't' }))).toBe(expected)

@@ -2,7 +2,7 @@ import type { ProjectMap, ProjectMapMarks } from './api'
 import { stationId } from './connectedSpots'
 import type { MapSpot } from './connectedSpots'
 
-// The marks to store for the point a station of the map is at, by the station's id: the point's marks with a change
+// The marks to store for the spot a station of the map is at, by the station's id: the spot's marks with a change
 // made to them. A station the map doesn't have has none, and the API refuses it.
 export function changedMarks(
   map: ProjectMap,
@@ -23,7 +23,7 @@ export function changedMarks(
 
 // The map with a change made to a spot's marks, as the API stores it: the same marks, whole, for every station there,
 // and so for the spot.
-export function markPoint(
+export function markSpot(
   map: ProjectMap,
   spot: MapSpot,
   change: Partial<ProjectMapMarks>,

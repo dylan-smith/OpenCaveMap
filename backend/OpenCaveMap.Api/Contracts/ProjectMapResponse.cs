@@ -43,8 +43,8 @@ public record ProjectMapSegment(
 /// <param name="OpenWater">The station's own mark, as stored with its segment.</param>
 /// <param name="StationType">The station's own type, as stored with its segment.</param>
 /// <param name="CombinedMarks">
-/// The marks its point is drawn with, combined from every station connected to it, directly or through other stations.
-/// Every station at a point has the same ones, and a station with no connection has its own.
+/// The marks its spot is drawn with, combined from every station connected to it, directly or through other stations.
+/// Every station at a spot has the same ones, and a station with no connection has its own.
 /// </param>
 public record ProjectMapStation(
     int Id,
@@ -58,7 +58,7 @@ public record ProjectMapStation(
     double North);
 
 /// <summary>
-/// The marks a point is drawn with.
+/// The marks a spot is drawn with.
 /// </summary>
 public record ProjectMapMarks(bool OpenWater, StationType StationType);
 

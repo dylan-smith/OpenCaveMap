@@ -6,7 +6,7 @@ import type {
 } from './api'
 
 // A station of the project map at a position in its group, in metres east and north, with no note, and with no marks
-// but those given, which are both its own and its point's combined marks, as they are for a station with no connection.
+// but those given, which are both its own and its spot's combined marks, as they are for a station with no connection.
 export function mapStation(
   id: number,
   east: number,

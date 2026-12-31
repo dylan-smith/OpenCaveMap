@@ -33,14 +33,14 @@ describe('spotMarks', () => {
       label: true,
     },
     {
-      case: 'a connected point with its combined marks, on its lowest-numbered segment',
+      case: 'a connected spot with its combined marks, on its lowest-numbered segment',
       segment: one,
       station: 1,
       expected: { openWater: true, stationType: 't', elsewhere: false },
       label: true,
     },
     {
-      case: 'nothing for a connected point another segment draws',
+      case: 'nothing for a connected spot another segment draws',
       segment: two,
       station: 0,
       expected: { openWater: true, stationType: 't', elsewhere: true },
