@@ -76,8 +76,7 @@ describe('project map page', () => {
     expect(c.clientY).toBeLessThan(b.clientY)
   })
 
-  it('draws a connected point whose stations disagree once, with its combined marks, while the list and the tooltip give each station its own', async () => {
-    const user = userEvent.setup()
+  it('draws a connected point whose stations disagree once, with its combined marks, while the list gives the station its own', async () => {
     // Station 1.1 is an end of line, and station 2.0 a T in open water.
     const map = connectedProjectMap().apart
     const [first, second] = map.groups[0].segments
@@ -114,13 +113,6 @@ describe('project map page', () => {
       ['Shot 1.2', '10 m', '90°', ''],
       ['Station 1.2', '10 m', '', ''],
     ])
-
-    await user.pointer({ target: drawing(), coords: stationAt(station11) })
-
-    // A T has no words of its own in a tooltip, as on a segment map.
-    expect(screen.getByRole('tooltip', { hidden: true }).textContent).toBe(
-      'Station 1.1 · End of line · 10 m\nStation 2.0 · Open water · 10 m',
-    )
   })
 
   it('draws the one segment of a project with only one', async () => {

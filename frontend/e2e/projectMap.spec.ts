@@ -76,6 +76,9 @@ test.describe('Project map', () => {
     const map = page.getByRole('img', { name: 'Project map' })
     await expect(map.getByTestId('segment-map-station')).toHaveCount(5)
     await expect(map.getByTestId('segment-map-shot')).toHaveCount(3)
+    await expect(
+      page.getByRole('group', { name: 'Readings of segment 1' }),
+    ).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
     // Segment 2's last station. The drawing takes the click, not the dot, so it is clicked where the dot is.
@@ -92,6 +95,47 @@ test.describe('Project map', () => {
     await expect(page).toHaveURL(
       new RegExp(`/projects/${projectId}/segments/${second.id}$`),
     )
+  })
+
+  test('scrolls a long segment’s readings beside the drawing, which stays in view, and its open selector has no detectable accessibility violations', async ({
+    page,
+    request,
+  }) => {
+    const shots = 60
+    await postSegment(request, projectId, {
+      surveyDate: '2026-11-21',
+      unitSystem: 'metric',
+      stations: Array.from({ length: shots + 1 }, () => ({
+        depth: 9,
+        openWater: false,
+        stationType: 'none' as const,
+      })),
+      shots: Array.from({ length: shots }, (_, index) => ({
+        distance: 12,
+        azimuth: index * 3,
+        type: 'permanent' as const,
+      })),
+    })
+
+    await page.goto(`/projects/${projectId}/map`)
+    const map = page.getByRole('img', { name: 'Project map' })
+    const lastRow = page.getByRole('row', { name: /^Station 1\.60/ })
+    await expect(lastRow).not.toBeInViewport()
+    const drawn = await map.boundingBox()
+
+    // From the keyboard, which the list takes focus for.
+    await page.getByRole('group', { name: 'Readings of segment 1' }).focus()
+    await page.keyboard.press('End')
+
+    await expect(lastRow).toBeInViewport()
+    expect(await map.boundingBox()).toEqual(drawn)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+
+    await page.getByRole('combobox', { name: 'Segment' }).click()
+    await expect(page.getByRole('option')).toHaveCount(1)
+    // The menu fades in, and colors measured part-way through fail the contrast check.
+    await expect(page.locator('.MuiMenu-paper')).toHaveCSS('opacity', '1')
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
 
   test('connects a station of one segment to one of another, by pointer and by keyboard, keeps the connection after a reload, and removes it from its spot’s menu', async ({
@@ -129,7 +173,9 @@ test.describe('Project map', () => {
     })
 
     await test.step('connects station 2.0, pressed from the keyboard, and keeps the connection after a reload', async () => {
-      await page.getByRole('button', { name: 'Station 2.0' }).focus()
+      await page
+        .getByRole('button', { name: 'Station 2.0', exact: true })
+        .focus()
       await page.keyboard.press('Enter')
 
       await expect(labels).toHaveText(['1.1 / 2.0'])
@@ -149,6 +195,22 @@ test.describe('Project map', () => {
         .toBeGreaterThan(drawn.x + drawn.width + 50)
       await spot.focus()
       expect(await map.boundingBox()).toEqual(drawn)
+    })
+
+    await test.step('moves the drawing to the spot when the row of its station is pressed, by pointer and by keyboard', async () => {
+      const drawn = (await map.boundingBox())!
+      const middle = drawn.x + drawn.width / 2
+      const spotMiddle = async () => {
+        const { x, width } = (await spot.boundingBox())!
+        return x + width / 2
+      }
+      await page.getByRole('rowheader', { name: 'Station 1.1' }).click()
+      await expect.poll(spotMiddle).toBeCloseTo(middle, 0)
+
+      await page
+        .getByRole('button', { name: 'Show Station 1.0 on the map' })
+        .press('Enter')
+      await expect.poll(spotMiddle).toBeGreaterThan(drawn.x + drawn.width)
     })
 
     await test.step('removes the connection from the spot’s menu, with the spot back in view, and keeps it removed after a reload', async () => {
@@ -186,10 +248,10 @@ test.describe('Project map', () => {
     const labels = page.getByTestId('project-map-spot-label')
     await expect(page.getByTestId('segment-map-station')).toHaveCount(4)
 
-    await page.getByRole('button', { name: 'Station 1.1' }).focus()
+    await page.getByRole('button', { name: 'Station 1.1', exact: true }).focus()
     await page.keyboard.press('Enter')
     await page.getByRole('menuitem', { name: 'Connect to…' }).click()
-    await page.getByRole('button', { name: 'Station 2.0' }).focus()
+    await page.getByRole('button', { name: 'Station 2.0', exact: true }).focus()
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name: 'Connect these stations?' })
     await expect(dialog).toContainText("These stations' depths differ by 2 m.")
