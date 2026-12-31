@@ -1,6 +1,13 @@
-import type { LineMarkerChange } from '../segments/entry/lineMarkerDraft'
-import { createLineMarker, deleteLineMarker, replaceLineMarker } from './api'
-import type { ShotLineMarker } from './api'
+import {
+  createLineMarker,
+  deleteLineMarker,
+  lineMarkerFailedMessage,
+  replaceLineMarker,
+} from './api'
+import type { ProjectMapSegment, ShotLineMarker } from './api'
+import { changeLineMarker } from './shotChanges'
+import type { ShotLineMarkerChange } from './shotChanges'
+import type { MapChange } from './storedMap'
 
 let lastNewId = 0
 
@@ -64,7 +71,7 @@ export function lineMarkerSaves(projectId: number) {
       remember(newId, sent)
       return sent
     },
-    changed: (lineMarker: ShotLineMarker, changes: LineMarkerChange) =>
+    changed: (lineMarker: ShotLineMarker, changes: ShotLineMarkerChange) =>
       queued(lineMarker, async (stored) => {
         const changed = { ...stored, ...changes }
         await replaceLineMarker(projectId, changed)
@@ -75,5 +82,24 @@ export function lineMarkerSaves(projectId: number) {
         await deleteLineMarker(projectId, stored.id)
         return stored
       }),
+  }
+}
+
+export type LineMarkerSaves = ReturnType<typeof lineMarkerSaves>
+
+// Changes to a line marker of the segment, found on it with its shot's position (see findLineMarker), as the project map
+// saves them. The station its shot runs from keeps its place in the drawing.
+export function lineMarkerChange(
+  saves: LineMarkerSaves,
+  segment: ProjectMapSegment,
+  { lineMarker, shot }: { lineMarker: ShotLineMarker; shot: number },
+  changes: ShotLineMarkerChange,
+): MapChange {
+  return {
+    send: () => saves.changed(lineMarker, changes),
+    shown: (last) => changeLineMarker(last, saves.idOf(lineMarker.id), changes),
+    anchorId: segment.stations[shot].id,
+    operation: 'replaceLineMarker',
+    failedMessage: lineMarkerFailedMessage,
   }
 }

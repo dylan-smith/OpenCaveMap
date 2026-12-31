@@ -11,6 +11,8 @@ import { connectedSpots, stationId } from './connectedSpots'
 import type { MapSpot } from './connectedSpots'
 import { useConnecting } from './connecting'
 import { layOutGroups } from './groupLayout'
+import { useLineMarkerDragging } from './lineMarkerDragging'
+import { lineMarkerSaves } from './lineMarkerSaves'
 import { useMapFocus } from './mapFocus'
 import { useMapPopup } from './mapPopup'
 import { markPoint } from './pointMarks'
@@ -46,7 +48,8 @@ function anchorIdOf({ stations }: MapSpot) {
 // and otherwise it selects the segment the list shows for it, as hover does, and opens the spot's menu there. menuChosen
 // does what an action of the menu chose, and menuClosed closes it. itemClicked takes a press on a shot or a line marker,
 // and opens its menu or panel in the same way, which shotEditing has (see useShotEditing), and is undefined while
-// connecting, so that a press finds the station under a line marker. loadError is why there is no map to draw, and
+// connecting, so that a press finds the station under a line marker, and drags none. lineMarkerMoves takes a drag of a
+// line marker, and saves it where it is dropped (see useLineMarkerDragging). loadError is why there is no map to draw, and
 // changeError what went wrong since, in a change or in connecting, until changeErrorDismissed is called.
 export function useProjectMapScreen(projectId: number) {
   const { map, anchor, loading, notFound, errorMessage, ...stored } =
@@ -55,6 +58,7 @@ export function useProjectMapScreen(projectId: number) {
   useFullWindow(!notFound)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const viewRef = useRef<ProjectMapView>(null)
+  const [saves] = useState(() => lineMarkerSaves(projectId))
 
   const groups = map?.groups ?? []
   const connections = map?.connections ?? []
@@ -96,8 +100,10 @@ export function useProjectMapScreen(projectId: number) {
     projectId,
     map?.unitSystem ?? null,
     popups,
+    saves,
     save,
   )
+  const dragging = useLineMarkerDragging(segments, saves, save)
 
   function menuChosen(action: StationMenuAction) {
     popups.closed()
@@ -147,7 +153,7 @@ export function useProjectMapScreen(projectId: number) {
         viewRef.current?.show(selection.selected.id, item)
       }
     },
-    laidOut,
+    laidOut: dragging.shown(laidOut),
     spots,
     connecting,
     menu:
@@ -169,6 +175,7 @@ export function useProjectMapScreen(projectId: number) {
     menuChosen,
     menuClosed: popups.closed,
     itemClicked: connecting.connecting ? undefined : openPopup,
+    lineMarkerMoves: dragging.moves,
     shotEditing,
   }
 }

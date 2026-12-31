@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { UnitSystem } from '../projects/api'
 import type { LineMarkerType } from '../segments/api'
 import { newLineMarkerValues } from '../segments/entry/lineMarkerDraft'
@@ -11,22 +10,19 @@ import {
   shotTypeFailedMessage,
 } from './api'
 import type { ShotLineMarker } from './api'
-import { lineMarkerSaves, newLineMarkerId } from './lineMarkerSaves'
+import { lineMarkerChange, newLineMarkerId } from './lineMarkerSaves'
+import type { LineMarkerSaves } from './lineMarkerSaves'
 import { listedSegment } from './listedSegment'
 import type { MapPopup } from './mapPopup'
 import { findLineMarker, lineMarkerKey } from './segmentMarks'
 import type { SegmentTarget } from './segmentTarget'
 import { targetRow } from './segmentTarget'
-import {
-  addLineMarker,
-  changeLineMarker,
-  changeShotType,
-  removeLineMarker,
-} from './shotChanges'
+import { addLineMarker, changeShotType, removeLineMarker } from './shotChanges'
 import type { MapChange } from './storedMap'
 
 // Changing the shots of the project map and the line markers on them, from a segment map's own menu and panel, open
-// on popup's item (see useMapPopup), each change saved through save as it is made. menu is an open shot's menu, whose
+// on popup's item (see useMapPopup), each change saved through save as it is made, a line marker's by saves (see
+// lineMarkerSaves). menu is an open shot's menu, whose
 // typeChosen sets the shot's type, and whose lineMarkerChosen adds a line marker of a type where the shot was clicked,
 // and opens its panel there at once. panel is an open line marker's panel, whose changed saves a color or a direction,
 // and holds a note until closed, which saves it if it was changed. removed removes the line marker, and what was typed
@@ -35,9 +31,9 @@ export function useShotEditing(
   projectId: number,
   unitSystem: UnitSystem | null,
   { popup, ...popups }: MapPopup,
+  saves: LineMarkerSaves,
   save: (change: MapChange) => void,
 ) {
-  const [saves] = useState(() => lineMarkerSaves(projectId))
   const listed = popup && unitSystem && listedSegment(popup.segment, unitSystem)
 
   function openShot() {
@@ -71,9 +67,8 @@ export function useShotEditing(
       found && {
         panel: { ...panel, note: popups.typedNote ?? panel.note },
         savedNote: panel.note,
-        lineMarker: found.lineMarker,
-        // The station its shot runs from keeps its place in the drawing.
-        anchorId: popup.segment.stations[found.shot].id,
+        segment: popup.segment,
+        found,
       }
     )
   }
@@ -83,15 +78,7 @@ export function useShotEditing(
 
   function changeSaved(changes: LineMarkerChange) {
     if (open !== null) {
-      const { lineMarker, anchorId } = open
-      save({
-        send: () => saves.changed(lineMarker, changes),
-        shown: (last) =>
-          changeLineMarker(last, saves.idOf(lineMarker.id), changes),
-        anchorId,
-        operation: 'replaceLineMarker',
-        failedMessage: lineMarkerFailedMessage,
-      })
+      save(lineMarkerChange(saves, open.segment, open.found, changes))
     }
   }
 
@@ -151,11 +138,12 @@ export function useShotEditing(
     removed: () => {
       popups.closed()
       if (open !== null) {
-        const { lineMarker, anchorId } = open
+        const { segment, found } = open
+        const { lineMarker } = found
         save({
           send: () => saves.removed(lineMarker),
           shown: (last) => removeLineMarker(last, saves.idOf(lineMarker.id)),
-          anchorId,
+          anchorId: segment.stations[found.shot].id,
           operation: 'deleteLineMarker',
           failedMessage: lineMarkerFailedMessage,
         })
