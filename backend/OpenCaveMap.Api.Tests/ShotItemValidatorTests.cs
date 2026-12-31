@@ -49,9 +49,9 @@ public class ShotItemValidatorTests
     {
         var errors = new ModelStateDictionary();
 
-        var valid = ShotItemValidator.Validate(shotId, Shots, replacing, kind, errors);
+        var shot = ShotItemValidator.Validate(shotId, Shots, replacing, kind, errors);
 
-        Assert.Equal(message is null, valid);
+        Assert.Equal(message is null ? shotId : null, shot?.Id);
         Assert.Equal(
             message is null ? [] : [("shotId", message)],
             errors.SelectMany(entry => entry.Value!.Errors.Select(error => (entry.Key, error.ErrorMessage))));

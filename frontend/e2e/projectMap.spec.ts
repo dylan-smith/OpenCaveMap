@@ -218,7 +218,7 @@ test.describe('Project map', () => {
     })
   })
 
-  test('adds an arrow to a shot and marks a connected point as a T, and shows both after a reload, on the project map and on the segments’ pages', async ({
+  test('adds an arrow and an unsurveyed line to a shot and marks a connected point as a T, and shows them after a reload, on the project map and on the segments’ pages', async ({
     page,
     request,
   }) => {
@@ -236,6 +236,7 @@ test.describe('Project map', () => {
     // The "T" a drawing has beside each station marked as one.
     const labels = page.getByTestId('segment-map-station-label')
     const arrows = page.getByTestId('segment-map-arrow')
+    const unsurveyedLines = page.getByTestId('segment-map-unsurveyed-line')
 
     await page.goto(`/projects/${projectId}/map`)
     // The middle of shot 1.1. The drawing takes the click, not the line, so it is clicked where the line is.
@@ -259,6 +260,18 @@ test.describe('Project map', () => {
     expect((await noted).ok()).toBe(true)
     await expect(panel).toHaveCount(0)
 
+    // An unsurveyed line that starts north of the middle of shot 1.1 and heads north.
+    await page.getByRole('button', { name: 'Add unsurveyed line' }).click()
+    const middle = shot.x + shot.width / 2
+    await page.mouse.click(middle, shot.y - 60)
+    await page.mouse.move(middle, shot.y - 100)
+    const added = page.waitForResponse(
+      (response) => response.request().method() === 'POST',
+    )
+    await page.mouse.click(middle, shot.y - 100)
+    await expect(unsurveyedLines).toHaveCount(1)
+    expect((await added).ok()).toBe(true)
+
     await page
       .getByRole('button', { name: 'Station 1.1 / 2.0', exact: true })
       .focus()
@@ -272,6 +285,7 @@ test.describe('Project map', () => {
 
     await page.reload()
     await expect(labels).toHaveText(['T'])
+    await expect(unsurveyedLines).toHaveCount(1)
     await arrows.hover()
     await expect(
       page.getByText(
@@ -279,7 +293,7 @@ test.describe('Project map', () => {
       ),
     ).toBeVisible()
 
-    for (const [{ id }, arrowCount] of [
+    for (const [{ id }, itemCount] of [
       [first, 1],
       [second, 0],
     ] as const) {
@@ -289,7 +303,8 @@ test.describe('Project map', () => {
         'map',
       )
       await expect(labels).toHaveText(['T'])
-      await expect(arrows).toHaveCount(arrowCount)
+      await expect(arrows).toHaveCount(itemCount)
+      await expect(unsurveyedLines).toHaveCount(itemCount)
     }
   })
 

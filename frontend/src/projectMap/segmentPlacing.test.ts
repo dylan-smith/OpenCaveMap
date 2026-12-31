@@ -4,7 +4,7 @@ import type { Placing } from '../segments/map/placingSteps'
 import type { Point } from '../segments/map/stationPositions'
 import { groupOf, mapSegment, mapStation } from './fixtures'
 import { layOutGroups } from './groupLayout'
-import { keptPlacing, onItsSegment, placingShown } from './unsurveyedLineAdding'
+import { keptPlacing, onItsSegment, placingShown } from './segmentPlacing'
 import { wholeDrawing } from './wholeDrawing'
 
 // Segment 1, two shots east then north; segment 2, connected to it at its middle station and heading south; and segment
@@ -40,41 +40,48 @@ function placedAt(start: Point) {
   )
   const aim = drawnAt({ ...start, x: start.x + 5 })
   const { placed } = placingCommitted(placing!, aim, points, 1, starts)
-  return onItsSegment(laidOut, placed!)
+  return onItsSegment(laidOut, placed!, 'new-1')
 }
 
 describe('onItsSegment', () => {
-  it.each<[string, Point, { segment: number; shot: number; shotId: number }]>([
-    [
-      'a segment’s first shot',
-      { x: 5, y: -13 },
-      { segment: 1, shot: 0, shotId: 1000 },
-    ],
-    ['its last shot', { x: 17, y: -3 }, { segment: 1, shot: 1, shotId: 1001 }],
+  // Each row's shot is by its position along its segment, and its place is where along it the line is, how far off, and
+  // in which direction.
+  it.each([
+    ['a segment’s first shot', { x: 5, y: -13 }, first, 0, [0.25, 3, 180]],
+    ['its last shot', { x: 17, y: -3 }, first, 1, [0.7, 3, 270]],
     [
       'the shot of another segment at a connected point',
       { x: 18, y: -20 },
-      { segment: 2, shot: 0, shotId: 1100 },
+      second,
+      0,
+      [1 / 3, 2, 270],
     ],
-    [
-      'a segment of another group',
-      { x: 40, y: 4 },
-      { segment: 3, shot: 0, shotId: 1200 },
-    ],
+    ['a segment of another group', { x: 40, y: 4 }, third, 0, [0.5, 4, 0]],
     [
       'the nearer segment in the gap between two, which no shot crosses',
       { x: 27, y: -1 },
-      { segment: 3, shot: 0, shotId: 1200 },
+      third,
+      0,
+      [0, Math.sqrt(10), 251.565],
     ],
-  ])('puts a line on %s when that is nearest', (_, start, expected) => {
-    const placed = placedAt(start)
-
-    expect({
-      segment: placed?.segment.number,
-      shot: placed?.shot,
-      shotId: placed?.item.shotId,
-    }).toEqual(expected)
-  })
+  ])(
+    'puts a new line on %s when that is nearest',
+    (_, start, segment, shot, [position, offsetDistance, offsetDirection]) => {
+      expect(placedAt(start)).toEqual({
+        segment,
+        item: {
+          id: 'new-1',
+          shotId: segment.shots[shot].id,
+          position: expect.closeTo(position) as number,
+          offsetDistance: expect.closeTo(offsetDistance) as number,
+          offsetDirection: expect.closeTo(offsetDirection) as number,
+          direction: expect.closeTo(90) as number,
+          note: null,
+        },
+        shot,
+      })
+    },
+  )
 })
 
 describe('placingShown', () => {
