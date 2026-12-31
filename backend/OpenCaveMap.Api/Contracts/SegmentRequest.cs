@@ -55,8 +55,11 @@ public class StationRequest : StationMarksRequest
     public string? Note { get; set; }
 }
 
-public class ShotRequest
+public class ShotRequest : ShotTypeRequest
 {
+    public const int MaxLineMarkers = 50;
+    public const string TooManyLineMarkers = "A shot can have at most 50 line markers.";
+
     public int? Id { get; set; }
 
     /// <summary>
@@ -78,15 +81,12 @@ public class ShotRequest
         ErrorMessage = "Azimuth must be from 0 to 360.")]
     public decimal? Azimuth { get; set; }
 
-    [Required(ErrorMessage = "Shot type is required.")]
-    public ShotType? Type { get; set; }
-
     public string? Note { get; set; }
 
     /// <summary>
     /// What is fixed to the line along this shot. Left out, the shot has none.
     /// </summary>
-    [MaxLength(50, ErrorMessage = "A shot can have at most 50 line markers.")]
+    [MaxLength(MaxLineMarkers, ErrorMessage = TooManyLineMarkers)]
     [NoNullItems(ErrorMessage = "A line marker can't be null.")]
     public List<LineMarkerRequest>? LineMarkers { get; set; }
 
@@ -102,33 +102,9 @@ public class ShotRequest
 /// <summary>
 /// A line marker on a shot. One with an identity may have been on another shot of the segment, and moves to this one.
 /// </summary>
-public class LineMarkerRequest
+public class LineMarkerRequest : LineMarkerFieldsRequest
 {
     public int? Id { get; set; }
-
-    /// <summary>
-    /// A fraction along the shot, from 0 at the station it runs from to 1 at the one it runs to.
-    /// </summary>
-    [Required(ErrorMessage = "Position is required.")]
-    [Range(0.0, 1.0, ErrorMessage = "Position must be from 0 to 1.")]
-    public double? Position { get; set; }
-
-    [Required(ErrorMessage = "Type is required.")]
-    public LineMarkerType? Type { get; set; }
-
-    /// <summary>
-    /// Which way an arrow points. An arrow must have one, and a cookie or a REM must not.
-    /// </summary>
-    public LineMarkerDirection? Direction { get; set; }
-
-    [Required(ErrorMessage = "Color is required.")]
-    public LineMarkerColor? Color { get; set; }
-
-    /// <summary>
-    /// Trimmed, and absent when blank.
-    /// </summary>
-    [MaxLength(500, ErrorMessage = "Note must be 500 characters or fewer.")]
-    public string? Note { get; set; }
 }
 
 /// <summary>
