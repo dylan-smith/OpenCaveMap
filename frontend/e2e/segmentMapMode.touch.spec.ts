@@ -139,8 +139,7 @@ test.describe('Map mode by touch', () => {
     })
     const cdp = await page.context().newCDPSession(page)
 
-    // Each drag moves the finger up, which would scroll the page, and across, which pans the segment map: it is a line
-    // with no height, so it stays centred up and down.
+    // Each drag moves the finger up, which would scroll the page, and across. The segment map pans both ways.
     const starts = {
       'empty space': async () => moved(await centreOf(map), 0, -60),
       'a station’s dot': () => centreOf(stations.nth(1)),
@@ -162,8 +161,13 @@ test.describe('Map mode by touch', () => {
       await drag(cdp, [from], [moved(from, across, -60)])
       await expect
         .poll(positions, { message: `a drag from ${start}` })
-        .toEqual(before.map(([x, y]) => [expect.closeTo(x + across, 0), y]))
-      // Back and forth, so the segment never reaches the edge, where it would stop.
+        .toEqual(
+          before.map(([x, y]) => [
+            expect.closeTo(x + across, 0),
+            expect.closeTo(y - 60, 0),
+          ]),
+        )
+      // Back and forth, so the segment stays well inside the drawing.
       across = -across
     }
     expect(await scrolledAfterAMoment(page)).toBe(0)

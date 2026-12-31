@@ -1,5 +1,5 @@
-import { notchZoom } from './viewport'
 import type { Viewport } from './viewport'
+import { notchZoom } from './wheelZoom'
 
 // A transition of a segment map's viewport: from the view shown to a target, over a duration in milliseconds.
 export type ViewportTransition = {

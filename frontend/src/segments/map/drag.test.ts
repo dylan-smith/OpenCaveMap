@@ -104,7 +104,7 @@ describe('dragDown', () => {
       null,
     ],
     [
-      'follows a finger where nothing pans, as a second can zoom',
+      'follows a finger even where nothing pans',
       null,
       false,
       down(1, 'touch'),
@@ -213,8 +213,8 @@ describe('dragGesture', () => {
   })
 })
 
-// The segment of viewport's tests: 200 by 100 with a margin of 10, fitted from (10, 30) to (190, 70). At zoom 2 its
-// height fits, so it pans only across.
+// The segment of viewport's tests: 200 by 100 with a margin of 10, fitted from (10, 30) to (190, 70). At zoom 2 it
+// pans 42 up or down before only 48 of it is left in the drawing.
 describe('gestureChange', () => {
   const frame = viewportFrame(
     [
@@ -230,8 +230,8 @@ describe('gestureChange', () => {
     [
       'pans the view by the distance, within its limits',
       zoomed,
-      { pan: { x: 30, y: 25 } },
-      { zoom: 2, pan: { x: 30, y: 0 } },
+      { pan: { x: 30, y: 60 } },
+      { zoom: 2, pan: { x: 30, y: 42 } },
     ],
     // The fingers spread from 10 apart to 40, either side of (145, 60), as zooming 4 times about it does.
     [

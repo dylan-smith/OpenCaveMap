@@ -26,10 +26,10 @@ export type ViewportControls = {
 }
 
 // What the gestures that follow the hand change: a drag of a mouse or pen, and one or two fingers. canPan is whether a
-// mouse or pen can pan the view, which it can once zoomed past the fitted view; fingers are followed wherever the
-// segment map can be zoomed, since two of them zoom. show sets the view directly from the view shown (see
-// useAnimatedViewport), and every gesture's move goes through it. hold says whether a gesture is under way, so a step
-// taken during it lands at once (see landsAtOnce).
+// mouse or pen can pan the view, which it can at any zoom wherever there is something to zoom (see canPan); fingers are
+// followed either way. show sets the view directly from the view shown (see useAnimatedViewport), and every gesture's
+// move goes through it. hold says whether a gesture is under way, so a step taken during it lands at once (see
+// landsAtOnce).
 export type ViewportGestures = {
   canPan: boolean
   show: (change: ViewportChange) => void
@@ -41,8 +41,9 @@ export type ViewportGestures = {
 // its zoom and centre as the drawing is resized. A wheel over map, the element that holds the drawing and the buttons,
 // zooms about the point under the pointer on the drawing, given drawingRef (see useViewportWheel). A press of a button
 // and a wheel's notch move to the new view over a transition, and the buttons are for the view it is moving to. "Fit to
-// view" fits the segment again too (see useSegmentFit), so it can act at the fitted view when that fit is stale. Without
-// zoomable the positions stay fitted, and there are no buttons, no gestures and no wheel.
+// view" at the fitted zoom only pans, which lands at once (see transitionDuration). It fits the segment again too (see
+// useSegmentFit), so it can act at the fitted view when that fit is stale. Without zoomable the positions stay
+// fitted, and there are no buttons, no gestures and no wheel.
 export function useSegmentViewport(
   { points: fitted, stale, refit }: SegmentFit,
   box: Box,
@@ -85,7 +86,7 @@ export function useSegmentViewport(
         },
       },
     },
-    gestures: { canPan: canPan(target, frame), show, hold },
+    gestures: { canPan: canPan(frame), show, hold },
     drawingRef,
   }
 }

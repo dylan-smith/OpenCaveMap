@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import type { RefObject } from 'react'
 import { drawingPoint } from './pointerTarget'
 import type { Point } from './stationPositions'
-import { wheelZoomFactor } from './viewport'
+import { wheelZoomFactor } from './wheelZoom'
 
 // Zooms a segment map with the wheel, when enabled is set: onZoom is given the point under the pointer, in the
 // drawing's units, and the wheel's zoom factor (see wheelZoomFactor). The listener goes on map, the element that holds

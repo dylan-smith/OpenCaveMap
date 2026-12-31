@@ -12,7 +12,7 @@ import {
 import type { ViewportTransition } from './viewportTransition'
 
 // 200 wide and 100 high, centred on (100, 50), with a segment that fills its width: "Zoom in" goes 1.5 times about the
-// centre. At zoom 4 the segment can pan 270 either way across and 40 up or down.
+// centre. At zoom 4 the segment can pan 412 either way across and 82 up or down.
 const frame = viewportFrame(
   [
     { x: 10, y: 70 },
