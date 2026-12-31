@@ -17,12 +17,12 @@ import {
   sendMove,
 } from './mapPress'
 import type { MapGrab, MapPress, SegmentMapMoves } from './mapPress'
+import type { DrawnStations } from './nearestPoint'
 import { placingTarget } from './placingSteps'
 import type { PlacingGuide } from './placingSteps'
 import { drawingPoint, pagePoint } from './pointerTarget'
 import type { SegmentMapTarget } from './pointerTarget'
 import type { ViewportGestures } from './segmentViewport'
-import type { Point } from './stationPositions'
 import { pastDragThreshold } from './viewport'
 
 // A drag on a segment map, for useSegmentMapPointer to call from the drawing's handlers. down takes what the pointer
@@ -47,10 +47,9 @@ export type SegmentMapDrag = {
 // threshold (see viewport), and two fingers pan and zoom it together (see twoFingerView). A press that takes something
 // of a kind moves has a handler for drags that instead, at any zoom (see pressDown): past the threshold, each move is
 // reported through moves (see pressMove), a line marker onto the shot nearest it, and an unsurveyed line moved or
-// re-aimed, showing placing's guide and highlighting the shot it is off. points are where the stations are drawn, and
-// scale is how many of the drawing's units one of the readings' is (see drawingScale). On a drawing of several segments,
-// segmentStarts is where each segment's stations start among the points, and what is dragged can go to any segment's
-// shots, each named by its place among the points. As those places can change during a drag, drawnGrab then gives what
+// re-aimed, showing placing's guide and highlighting the shot it is off. stations are where the stations are drawn, and
+// scale is how many of the drawing's units one of the readings' is (see drawingScale). On a drawing of several segments
+// what is dragged can go to any segment's shots, each named by its place among every segment's. As those places can change during a drag, drawnGrab then gives what
 // the press took by the places as they are drawn. A drag that ends as its pointer is lifted reports its last move as
 // dropped (see sendDrop), and one that is cancelled, or loses the drawing's capture, reports a move back to where it was
 // instead (see pressPutBack). The drawing captures each pointer, so a drag carries on outside it until the pointer is
@@ -58,10 +57,9 @@ export type SegmentMapDrag = {
 export function useSegmentMapDrag(
   gestures: ViewportGestures | null,
   drawing: { width: number; height: number },
-  points: Point[],
+  stations: DrawnStations,
   scale: number,
   moves: SegmentMapMoves = {},
-  segmentStarts?: number[],
   drawnGrab: (grab: MapGrab) => MapGrab = (grab) => grab,
 ): SegmentMapDrag | null {
   const press = useRef<MapPress | null>(null)
@@ -131,9 +129,8 @@ export function useSegmentMapDrag(
       const step = pressMove(
         { ...moved, grab: moved.grab && drawnGrab(moved.grab) },
         (point) => drawingPoint(point, shown, drawing),
-        points,
+        stations,
         scale,
-        segmentStarts,
       )
       press.current = pressFollowed(moved, step)
       if (step === null) {

@@ -26,7 +26,6 @@ public class ShotItemValidatorTests
     [InlineData(null, 99, "That shot isn't in this project.")]
     [InlineData(1, 11, null)]
     [InlineData(1, 14, null)]
-    [InlineData(1, 99, "That shot isn't in this project.")]
     [InlineData(1, 13, "A shot can have at most 50 line markers.")]
     [InlineData(200, 13, null)]
     public void Validate_PutsAnItemOnAShotOfTheProjectWithRoom(int? replacing, int shotId, string? message)

@@ -1,4 +1,5 @@
 import { nearestPoint } from './nearestPoint'
+import type { DrawnStations } from './nearestPoint'
 import type { LineMarkerAt } from './pointerTarget'
 import type { Point } from './stationPositions'
 
@@ -43,8 +44,7 @@ export type LineMarkerGrab = {
 // whichever of them the point is nearer. Null where no shot is drawn.
 function lineMarkerDrop(
   point: Point,
-  points: Point[],
-  segmentStarts?: number[],
+  { points, segmentStarts }: DrawnStations,
 ): LineMarkerDrop | null {
   const nearest = nearestPoint(point, points, segmentStarts)
   return nearest && { shot: nearest.shot, position: nearest.position }
@@ -64,17 +64,14 @@ export function lineMarkerGrab(
 }
 
 // Where a drag of a line marker drops it with the pointer at a point: where its centre would be, kept as far from the
-// pointer as it was when taken (see lineMarkerDrop), so it moves by what the pointer moved. segmentStarts is for a
-// drawing of several segments (see nearestPoint).
+// pointer as it was when taken (see lineMarkerDrop), so it moves by what the pointer moved.
 export function lineMarkerDragged(
   { offset }: LineMarkerGrab,
   pointer: Point,
-  points: Point[],
-  segmentStarts?: number[],
+  stations: DrawnStations,
 ): LineMarkerDrop | null {
   return lineMarkerDrop(
     { x: pointer.x + offset.x, y: pointer.y + offset.y },
-    points,
-    segmentStarts,
+    stations,
   )
 }

@@ -185,11 +185,11 @@ describe('project map page, dragging an unsurveyed line', () => {
       },
     ])
     expect(unsurveyedLineStub().start).toEqual(near(shotMiddle(0)))
+    expect(selector()).toHaveTextContent('Segment 1')
     await user.pointer({
       target: drawing(),
       coords: moved(unsurveyedLineStub().start, 10, 0),
     })
-    expect(selector()).toHaveTextContent('Segment 1')
     expect(tooltip()).toHaveTextContent(
       /^Unsurveyed line .* off Shot 1\.1 .*Tight$/,
     )

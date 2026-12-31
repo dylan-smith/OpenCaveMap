@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectMapSegment, ProjectMapShot } from './api'
 import { groupOf, mapSegment, mapStation } from './fixtures'
-import { addItem, changeSegmentsItem } from './shotChanges'
+import { addItem, itemChange } from './shotChanges'
 
 const line = (id: number): ProjectMapShot['unsurveyedLines'][number] => ({
   id,
@@ -49,7 +49,7 @@ describe('addItem', () => {
   })
 })
 
-describe('changeSegmentsItem', () => {
+describe('itemChange', () => {
   it.each([
     [
       'changes an item in its place among its shot’s others',
@@ -82,13 +82,9 @@ describe('changeSegmentsItem', () => {
       [[line(1), line(2), line(3)], [line(4)], [line(5)]],
     ],
   ])('%s', (_, id, changes, expected) => {
-    const changed = changeSegmentsItem(
-      [segment, other],
-      'unsurveyedLines',
-      id,
-      changes,
-    )
+    const segments = [segment, other]
+    const change = itemChange(segments, 'unsurveyedLines', id, changes)
 
-    expect(changed.flatMap(linesOf)).toEqual(expected)
+    expect(segments.map(change).flatMap(linesOf)).toEqual(expected)
   })
 })

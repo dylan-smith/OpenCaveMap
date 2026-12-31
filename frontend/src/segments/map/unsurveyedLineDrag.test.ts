@@ -137,8 +137,8 @@ describe('unsurveyedLineDragged', () => {
       null,
     ],
   ])('%s', (_, taken, pointer, drawn, expected) => {
-    expect(unsurveyedLineDragged(taken, pointer, drawn, scale)).toEqual(
-      expected,
-    )
+    expect(
+      unsurveyedLineDragged(taken, pointer, { points: drawn }, scale),
+    ).toEqual(expected)
   })
 })

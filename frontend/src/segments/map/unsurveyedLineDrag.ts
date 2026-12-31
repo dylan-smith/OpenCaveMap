@@ -1,3 +1,4 @@
+import type { DrawnStations } from './nearestPoint'
 import { aimFrom, placingGuide, startFrom } from './placingSteps'
 import type { PlacedUnsurveyedLine, PlacingGuide } from './placingSteps'
 import type { UnsurveyedLineAt } from './pointerTarget'
@@ -61,13 +62,12 @@ export function unsurveyedLineGrab(
 // A drag of its start moves it there as placing's first step chooses a start (see startFrom), on whichever shot is
 // nearest, and keeps its direction. A drag of its far end turns it as placing's second step aims (see aimFrom), and
 // keeps its place. Null, leaving the line as the last move left it, for a far end on the start, which has no direction,
-// and where its shot, or for its start any shot, isn't drawn. segmentStarts is startFrom's.
+// and where its shot, or for its start any shot, isn't drawn.
 export function unsurveyedLineDragged(
   { from, end, offset }: UnsurveyedLineGrab,
   pointer: Point,
-  points: Point[],
+  { points, segmentStarts }: DrawnStations,
   scale: number,
-  segmentStarts?: number[],
 ): { to: PlacedUnsurveyedLine; guide: PlacingGuide | null } | null {
   const at = { x: pointer.x + offset.x, y: pointer.y + offset.y }
   const { line } = from

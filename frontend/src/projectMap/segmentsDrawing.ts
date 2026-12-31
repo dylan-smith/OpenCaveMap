@@ -168,10 +168,9 @@ export function useSegmentsDrawing(
   const drag = useSegmentMapDrag(
     gestures,
     { width, height },
-    points,
+    { points, segmentStarts: whole.starts },
     scale,
     moves,
-    whole.starts,
     (grab) => regrabbed(grab, items.unsurveyedLines),
   )
   const guide = placing?.guide ?? drag?.guide ?? null

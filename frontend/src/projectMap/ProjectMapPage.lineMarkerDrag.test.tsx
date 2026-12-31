@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -12,6 +12,7 @@ import {
   stations,
 } from '../segments/map/fixtures'
 import { highlightedRows } from '../segments/entry/fixtures'
+import { fill } from '../test/fill'
 import { jsonResponse } from '../test/mockFetch'
 import { projectMap } from './fixtures'
 import {
@@ -118,8 +119,8 @@ describe('project map page, dragging a line marker', () => {
 
     expect(sent()).toEqual([put(1200, 0.25)])
     expect(arrowAt()).toEqual(near(alongShot(shot31, 0.25)))
-    await user.pointer({ target, coords: moved(arrowAt(), 1, 0) })
     expect(selector()).toHaveTextContent('Segment 3')
+    await user.pointer({ target, coords: moved(arrowAt(), 1, 0) })
     expect(
       screen.getByText(/^White arrow · .*Station 3\.1/),
     ).toBeInTheDocument()
@@ -220,6 +221,25 @@ describe('project map page, dragging a line marker', () => {
 
     expect(await screen.findByText(message)).toBeInTheDocument()
     await waitFor(() => expect(arrowAt()).toEqual(before))
+  })
+
+  it('takes the panel open on it, and the list, back to its old segment when the move is refused', async () => {
+    const user = userEvent.setup()
+    const held = heldResponse()
+    await openForChanges(projectMap, () => held.response)
+    await drag(user, arrowAt(), alongShot(shot31, 0.25))
+    await clickAt(user, arrowAt())
+    expect(
+      screen.getByRole('dialog', { name: 'Arrow on Shot 3.1' }),
+    ).toBeInTheDocument()
+    await fill(user, screen.getByLabelText('Note'), 'Exit')
+
+    await held.land(new Response(null, { status: 500 }))
+
+    const panel = screen.getByRole('dialog', { name: 'Arrow on Shot 1.2' })
+    expect(within(panel).getByLabelText('Note')).toHaveValue('Exit')
+    expect(selector()).toHaveTextContent('Segment 1')
+    expect(highlightedRows()).toEqual(['Shot 1.2'])
   })
 
   it('pans the drawing with a drag that starts off it', async () => {

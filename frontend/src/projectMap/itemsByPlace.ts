@@ -12,24 +12,22 @@ export function itemsByPlace(
   }[],
   starts: number[],
 ) {
+  const byPlace = <At extends { shot: number }>(at: At, index: number) => ({
+    ...at,
+    shot: at.shot + starts[index],
+  })
   return {
     lineMarkers: segments.flatMap(({ lineMarkers }, index) =>
-      lineMarkers.map((lineMarker) => {
-        const { start } = lineMarker
-        return {
-          ...lineMarker,
-          start: { ...start, shot: start.shot + starts[index] },
-        }
-      }),
+      lineMarkers.map((lineMarker) => ({
+        ...lineMarker,
+        start: byPlace(lineMarker.start, index),
+      })),
     ),
     unsurveyedLines: segments.flatMap(({ unsurveyedLines }, index) =>
-      unsurveyedLines.map((unsurveyedLine) => {
-        const { line, order } = unsurveyedLine.from
-        return {
-          ...unsurveyedLine,
-          from: { line: { ...line, shot: line.shot + starts[index] }, order },
-        }
-      }),
+      unsurveyedLines.map(({ from, ...unsurveyedLine }) => ({
+        ...unsurveyedLine,
+        from: { ...from, line: byPlace(from.line, index) },
+      })),
     ),
   }
 }

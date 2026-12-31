@@ -8,6 +8,7 @@ import type {
 } from './lineMarkerDrag'
 import { dragDown, dragFollowed, dragGesture } from './drag'
 import type { DragGesture, DragPress } from './drag'
+import type { DrawnStations } from './nearestPoint'
 import type { PlacedUnsurveyedLine, PlacingGuide } from './placingSteps'
 import { byTarget, pointerTarget } from './pointerTarget'
 import type { Point } from './stationPositions'
@@ -135,17 +136,16 @@ const nothing: PressStep = { gesture: null, move: null, guide: null }
 // What a move of a press past the drag threshold does (see PressStep): pans or pinches the view for a press that takes
 // nothing (see dragGesture), drops a line marker onto the shot nearest it (see lineMarkerDragged), or moves or re-aims
 // an unsurveyed line, showing placing's guide (see unsurveyedLineDragged). inDrawing takes a point on the page into the
-// drawing's units, and gives null for a drawing that isn't shown. points are where the stations are drawn, and scale
+// drawing's units, and gives null for a drawing that isn't shown. stations are where the stations are drawn, and scale
 // how many of the drawing's units one of the readings' is (see drawingScale). Null where nothing changes: for a pan
 // with nothing to show, and where what the press drags stays as the last move left it, guide and all, on a drawing that
-// isn't shown and where the drag can't take it anywhere. segmentStarts is for a drawing of several segments,
-// where what is dragged can go to any segment's shots (see nearestPoint).
+// isn't shown and where the drag can't take it anywhere. On a drawing of several segments what is dragged
+// can go to any segment's shots.
 export function pressMove(
   press: MapPress,
   inDrawing: (point: Point) => Point | null,
-  points: Point[],
+  stations: DrawnStations,
   scale: number,
-  segmentStarts?: number[],
 ): PressStep | null {
   const { grab } = press
   if (grab === null) {
@@ -158,7 +158,7 @@ export function pressMove(
   }
   return byKind<MapGrab, PressStep | null>(grab, {
     lineMarker: (taken) => {
-      const drop = lineMarkerDragged(taken, pointer, points, segmentStarts)
+      const drop = lineMarkerDragged(taken, pointer, stations)
       const { lineMarker, start } = taken
       return (
         drop && {
@@ -168,13 +168,7 @@ export function pressMove(
       )
     },
     unsurveyedLine: (taken) => {
-      const dragged = unsurveyedLineDragged(
-        taken,
-        pointer,
-        points,
-        scale,
-        segmentStarts,
-      )
+      const dragged = unsurveyedLineDragged(taken, pointer, stations, scale)
       const { unsurveyedLine, from } = taken
       return (
         dragged && {

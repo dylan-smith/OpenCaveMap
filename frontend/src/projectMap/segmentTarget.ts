@@ -17,8 +17,9 @@ export type SegmentTarget = {
   target: SegmentMapTarget
 }
 
-// What the pointer is over, or a menu or panel is open on, by its segment's id, which still names it once the project
-// map is read again.
+// What the pointer is over, or a menu or panel is open on, as it is still named once the project map is read again: a
+// station or a shot by its segment's id and its position along it, and a line marker or an unsurveyed line by its key
+// alone, with the id of the segment it was last on.
 export type TargetPlace = { segmentId: number; target: SegmentMapTarget }
 
 // What is at the place among the segments, or null for no place, or once its segment, or the item on it, has gone. A

@@ -1,28 +1,18 @@
 import { describe, expect, it } from 'vitest'
 import { projectMap } from './fixtures'
-import { draggedItem, withDraggedItem } from './itemDragging'
+import { droppedItem, withDraggedItem } from './itemDragging'
 import { itemsOf } from './shotItems'
 
-// Segment 1, with the arrow on its second shot, and segment 3.
-const segments = projectMap().groups.flatMap((group) => group.segments)
-
-describe('draggedItem', () => {
-  it.each([
-    ['the segment that has the item', 'line-marker-301', 10],
-    ['nothing once it has gone', 'line-marker-9', undefined],
-  ])('gives %s', (_, key, segmentId) => {
-    expect(draggedItem(segments, 'lineMarkers', key)?.segment.id).toBe(
-      segmentId,
-    )
-  })
-})
+// Segment 1, whose id is 10, with the arrow on its second shot, and segment 3, whose id is 12.
+const laidOut = projectMap().groups.flatMap(({ segments }) =>
+  segments.map((segment) => ({ segment, positions: [] })),
+)
+const key = 'line-marker-301'
 
 describe('withDraggedItem', () => {
   it('has the item on the shot the drag has it on, alone, of any segment', () => {
-    const laidOut = segments.map((segment) => ({ segment, positions: [] }))
-
     const shown = withDraggedItem(laidOut, 'lineMarkers', {
-      key: 'line-marker-301',
+      key,
       changes: { shotId: 1200, position: 0.25 },
     })
 
@@ -36,5 +26,32 @@ describe('withDraggedItem', () => {
         ),
       ),
     ).toEqual([[[], []], [[[301, 0.25]]]])
+  })
+})
+
+describe('droppedItem', () => {
+  it.each([
+    ['onto another segment', { shotId: 1200, position: 0.25 }, 12],
+    ['onto another shot of its segment', { shotId: 1000, position: 0.25 }, 10],
+    ['onto a shot that has gone, on its segment still', { shotId: 9 }, 10],
+  ])('is the item where it is stored, dropped %s', (_, changes, droppedOn) => {
+    expect(droppedItem(laidOut, 'lineMarkers', { key, changes })).toMatchObject(
+      {
+        segment: { id: 10 },
+        found: { item: { id: 301, shotId: 1001, position: 0.5 }, shot: 1 },
+        changes,
+        droppedOn,
+      },
+    )
+  })
+
+  it.each([
+    ['for a drag that changes nothing', null],
+    [
+      'once the item has gone',
+      { key: 'line-marker-9', changes: { shotId: 1200 } },
+    ],
+  ])('is nothing %s', (_, drag) => {
+    expect(droppedItem(laidOut, 'lineMarkers', drag)).toBeNull()
   })
 })

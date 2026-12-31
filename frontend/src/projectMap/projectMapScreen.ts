@@ -41,8 +41,8 @@ import { unsurveyedLineSaves } from './unsurveyedLineSaves'
 // itemClicked takes a press on a shot, a line marker or an unsurveyed line, and opens its menu or panel in the same
 // way, which shotEditing and unsurveyedLineEditing have (see useShotEditing and useUnsurveyedLineEditing), and is
 // undefined while connecting, so that a press finds the station under a line marker, and drags nothing. moves takes a
-// drag of a line marker or an unsurveyed line, onto or off a shot of any segment, and saves it where it is dropped (see
-// useItemDragging). adding places a new unsurveyed line, from empty space's menu or the drawing's button, and is
+// drag of a line marker or an unsurveyed line, onto or off a shot of any segment, and saves it where it is dropped and
+// selects the segment it is then on (see useItemDragging). adding places a new unsurveyed line, from empty space's menu or the drawing's button, and is
 // disabled while connecting (see useUnsurveyedLineAdding): one placed is saved, and its segment selected. loadError is
 // why there is no map to draw, and changeError what went wrong since, in a change or in connecting, until
 // changeErrorDismissed is called.
@@ -70,7 +70,7 @@ export function useProjectMapScreen(projectId: number) {
   const spots = connectedSpots(segments, connections)
   const selection = map &&
     selected && { segments, selected, unitSystem: map.unitSystem }
-  const popups = useMapPopup(segments)
+  const popups = useMapPopup(segments, setSelectedId)
   const { popup } = popups
 
   // Once connected, the station pressed first is the anchor station.
@@ -107,6 +107,12 @@ export function useProjectMapScreen(projectId: number) {
     void stored.save(change)
   }
 
+  // Saves an item dropped on the segment with the id given, which the list then shows, as it has the item.
+  function itemDropped(change: MapChange, segmentId: number) {
+    setSelectedId(segmentId)
+    save(change)
+  }
+
   const shotEditing = useShotEditing(
     projectId,
     map?.unitSystem ?? null,
@@ -118,13 +124,13 @@ export function useProjectMapScreen(projectId: number) {
     laidOut,
     saves.lineMarkers,
     lineMarkerChanges,
-    save,
+    itemDropped,
   )
   const unsurveyedLineDragging = useItemDragging(
     laidOut,
     saves.unsurveyedLines,
     unsurveyedLineChanges,
-    save,
+    itemDropped,
   )
   const unsurveyedLineEditing = useUnsurveyedLineEditing(
     map?.unitSystem ?? null,
