@@ -5,6 +5,7 @@ using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Models;
 using OpenCaveMap.Api.ProjectMaps;
 using OpenCaveMap.Api.Projects;
+using OpenCaveMap.Api.Segments;
 
 namespace OpenCaveMap.Api.Controllers;
 
@@ -108,8 +109,7 @@ public class UnsurveyedLinesController(OpenCaveMapDbContext dbContext, ILogger<U
         }
 
         var unsurveyedLine = await dbContext.Segments
-            .Where(segment => segment.ProjectId == projectId)
-            .SelectMany(segment => segment.Shots)
+            .ShotsOfProject(projectId)
             .SelectMany(shot => shot.UnsurveyedLines)
             .SingleOrDefaultAsync(unsurveyedLine => unsurveyedLine.Id == unsurveyedLineId);
 
@@ -125,8 +125,7 @@ public class UnsurveyedLinesController(OpenCaveMapDbContext dbContext, ILogger<U
     private async Task<List<ItemShot>> ShotsAsync(int projectId)
     {
         return await dbContext.Segments
-            .Where(segment => segment.ProjectId == projectId)
-            .SelectMany(segment => segment.Shots)
+            .ShotsOfProject(projectId)
             .Select(shot => new ItemShot(
                 shot.Id, shot.SegmentId, shot.UnsurveyedLines.Select(unsurveyedLine => unsurveyedLine.Id).ToList()))
             .ToListAsync();

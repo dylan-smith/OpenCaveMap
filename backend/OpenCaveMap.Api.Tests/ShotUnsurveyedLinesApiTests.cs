@@ -122,6 +122,25 @@ public class ShotUnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
         AssertJson(before.ToJsonString(), await OnProjectMapAsync(alice, projectId));
     }
 
+    // One of the user's own projects, but not the line's. It is sent with a shot of the project it is sent through.
+    [Fact]
+    public async Task ReplaceAndDelete_AreNotFound_ThroughAnotherOfTheUsersProjects_AndChangeNothing()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var (projectId, segment) = await CreateTwoShotsAsync(client);
+        var (otherProjectId, other) = await CreateTwoShotsAsync(client);
+        var id = await AddAsync(client, projectId, ShotId(segment, 0));
+        var before = await OnProjectMapAsync(client, projectId);
+
+        var replaced = await client.PutAsJsonAsync(
+            Url(otherProjectId, id), UnsurveyedLine(ShotId(other, 0), 0.9, 1, 0, 0, null));
+        var deleted = await client.DeleteAsync(Url(otherProjectId, id));
+
+        Assert.Equal(HttpStatusCode.NotFound, replaced.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, deleted.StatusCode);
+        AssertJson(before.ToJsonString(), await OnProjectMapAsync(client, projectId));
+    }
+
     private static string Url(int projectId, int? id = null)
     {
         return $"/api/projects/{projectId}/unsurveyed-lines{(id is null ? "" : $"/{id}")}";

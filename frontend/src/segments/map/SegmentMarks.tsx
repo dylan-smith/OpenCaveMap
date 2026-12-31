@@ -2,7 +2,8 @@ import type { ComponentProps } from 'react'
 import SegmentLines from './SegmentLines'
 import SegmentStations from './SegmentStations'
 
-const none = new Set<number>()
+// A segment map draws every one of its stations itself.
+const noStationsElsewhere = new Set<number>()
 
 // One segment's marks, drawn at the points given in the drawing's own units, where points[i] is station i's and
 // readings.shots[i] runs from points[i] to points[i + 1]: open water discs under everything, then the shots, dashed for
@@ -26,8 +27,8 @@ function SegmentMarks(
 ) {
   return (
     <>
-      <SegmentLines {...marks} drawnElsewhere={none} />
-      <SegmentStations {...marks} drawnElsewhere={none} />
+      <SegmentLines {...marks} drawnElsewhere={noStationsElsewhere} />
+      <SegmentStations {...marks} drawnElsewhere={noStationsElsewhere} />
     </>
   )
 }

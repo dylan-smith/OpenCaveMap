@@ -10,10 +10,7 @@ import type { SegmentMapTarget } from '../segments/map/pointerTarget'
 import { useSegmentMapDrag } from '../segments/map/segmentMapDrag'
 import { useSegmentMapPointer } from '../segments/map/segmentMapPointer'
 import { useSegmentViewport } from '../segments/map/segmentViewport'
-import {
-  drawingMargin,
-  placedStationLabels,
-} from '../segments/map/stationLabel'
+import { drawingMargin } from '../segments/map/stationLabel'
 import type { SegmentMapHighlight } from '../segments/map/SegmentMap'
 import type { Point } from '../segments/map/stationPositions'
 import {
@@ -29,7 +26,7 @@ import { ownSegment } from './segmentDrag'
 import { segmentLineMarkers } from './segmentMarks'
 import type { SegmentStation } from './segmentStation'
 import type { SegmentTarget } from './segmentTarget'
-import { spotMarks } from './spotMarks'
+import { spotMarks, spotStationLabels } from './spotMarks'
 import { useSteadyFit } from './steadyFit'
 import { viewShowing } from './viewShowing'
 import { segmentPoints, wholeDrawing } from './wholeDrawing'
@@ -61,7 +58,7 @@ export type ProjectMapPlacing = UnsurveyedLinePlacingProps & { off: boolean }
 // What moves the project map's drawing from outside it: show brings a station or shot of a segment, given the segment's
 // id, into view (see viewShowing).
 export type ProjectMapView = {
-  show: (segmentId: number, item: SegmentMapHighlight) => void
+  show: (segmentId: number, stationOrShot: SegmentMapHighlight) => void
 }
 
 // The project map's drawing of the segments laid out (see layOutGroups), all to one scale with north up, filling the
@@ -110,33 +107,28 @@ export function useSegmentsDrawing(
     boxRef,
   )
   useImperativeHandle(viewRef, () => ({
-    show: (segmentId, item) => {
-      const fitted = whole
-        .itemPlaces(segmentId, item)
-        .map((place) => fit.points[place])
-      if (fitted.length > 0) {
-        step((view, frame) => viewShowing(view, frame, fitted))
-      }
-    },
+    show: (segmentId, stationOrShot) =>
+      step((view, frame) =>
+        viewShowing(
+          view,
+          frame,
+          whole.stationOrShotPoints(fit.points, segmentId, stationOrShot),
+        ),
+      ),
   }))
   const scale = drawingScale(whole.positions, points)
   const segments = segmentPoints(points, laidOut, whole.starts).map(
     (drawn, index) => {
       const { segment } = laidOut[index]
       const highlighted = highlightedMarks(highlights.get(segment.id))
-      const { readings, drawnElsewhere } = spotMarks(segment, spotOf)
+      const marks = spotMarks(segment, spotOf)
       return {
         key: segment.id,
         dimmed: dimmed.has(segment.id),
         points: drawn,
-        readings,
-        drawnElsewhere,
+        ...marks,
         ...highlighted,
-        labels: placedStationLabels(
-          drawn,
-          readings,
-          highlighted.highlightedStation,
-        ).filter(({ station }) => !drawnElsewhere.has(station)),
+        labels: spotStationLabels(drawn, marks, highlighted.highlightedStation),
         unsurveyedLines: placedUnsurveyedLines(
           drawn,
           scale,
