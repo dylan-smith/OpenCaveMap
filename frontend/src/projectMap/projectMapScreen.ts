@@ -46,18 +46,17 @@ function anchorIdOf({ stations }: MapSpot) {
 // segments. segmentSelected selects another segment by its id, which leaves the drawing as it is. focus is what the
 // pointer and the open menu highlight on the list and the drawing, and the drawing's tooltip, which there is none of
 // while the menu or the question about depths is open (see useMapFocus).
-// rowClicked takes the key of a row of the list, and moves the drawing, which viewRef is for, to show that row's station
-// or shot (see ProjectMapView).
-// stationClicked takes a press on a station where the pointer was: while connecting it only picks the station's spot,
-// and otherwise it selects the segment the list shows for it, as hover does, and opens the spot's menu there. menuChosen
-// does what an action of the menu chose, and menuClosed closes it. itemClicked takes a press on a shot, a line marker or
-// an unsurveyed line, and opens its menu or panel in the same way, which shotEditing and unsurveyedLineEditing have (see
-// useShotEditing and useUnsurveyedLineEditing), and is undefined while connecting, so that a press finds the station
-// under a line marker, and drags none. lineMarkerMoves takes a drag of a line marker, and saves it where it is dropped
-// (see useLineMarkerDragging). adding places a new unsurveyed line, from empty space's menu or the drawing's button, and
-// is off while connecting (see useUnsurveyedLineAdding): one placed is saved, and its segment selected. loadError is why there
-// is no map to draw, and changeError what went wrong since, in a change or in connecting, until changeErrorDismissed is
-// called.
+// rowClicked takes the key of a row of the list, and moves the drawing, which viewRef is for, to show that row's
+// station or shot (see ProjectMapView). stationClicked takes a press on a station where the pointer was: while
+// connecting it only picks the station's spot, and otherwise it selects the segment the list shows for it, as hover
+// does, and opens the spot's menu there. menuChosen does what an action of the menu chose, and menuClosed closes it.
+// itemClicked takes a press on a shot, a line marker or an unsurveyed line, and opens its menu or panel in the same
+// way, which shotEditing and unsurveyedLineEditing have (see useShotEditing and useUnsurveyedLineEditing), and is
+// undefined while connecting, so that a press finds the station under a line marker, and drags none. lineMarkerMoves
+// takes a drag of a line marker, and saves it where it is dropped (see useLineMarkerDragging). adding places a new
+// unsurveyed line, from empty space's menu or the drawing's button, and is off while connecting (see
+// useUnsurveyedLineAdding): one placed is saved, and its segment selected. loadError is why there is no map to draw,
+// and changeError what went wrong since, in a change or in connecting, until changeErrorDismissed is called.
 export function useProjectMapScreen(projectId: number) {
   const { map, anchor, loading, notFound, errorMessage, ...stored } =
     useStoredMap(projectId)
@@ -94,8 +93,8 @@ export function useProjectMapScreen(projectId: number) {
     connecting.depthQuestion !== '',
   )
 
-  // Opens an item's menu or panel. Every click on the drawing that opens one comes here, so none opens while connecting.
-  // While an unsurveyed line is placed a station's button still opens its menu, which ends placing.
+  // Opens an item's menu or panel. Every click on the drawing that opens one comes here, so none opens while
+  // connecting. While an unsurveyed line is placed a station's button still opens its menu, which ends placing.
   function openPopup(item: SegmentTarget, at: Point, fraction?: number) {
     if (!connecting.connecting) {
       adding.ended()

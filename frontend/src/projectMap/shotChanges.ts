@@ -38,7 +38,8 @@ export function changeShotType(
   )
 }
 
-// Adds the item, with the id it now has, after its shot's others. A map read since it was stored has it already, and stays as it is.
+// Adds the item, with the id it now has, after its shot's others. A map read since it was stored has it already, and
+// stays as it is.
 export function addItem<L extends ShotList>(
   map: ProjectMap,
   list: L,
