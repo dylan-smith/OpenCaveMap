@@ -8,8 +8,8 @@ import NotFoundPage from '../NotFoundPage'
 import { parseId } from '../parseId'
 import { projectNotFoundMessage } from '../projects/projectNotFound'
 import MapLayout from '../segments/entry/MapLayout'
-import ConnectingGuide from './ConnectingGuide'
 import DepthDifferenceDialog from './DepthDifferenceDialog'
+import MapMessages from './MapMessages'
 import ProjectMapDrawing from './ProjectMapDrawing'
 import { useProjectMapScreen } from './projectMapScreen'
 import ProjectMapStationMenu from './ProjectMapStationMenu'
@@ -19,14 +19,17 @@ import SelectedSegment from './SelectedSegment'
 // and the heading, and one segment's readings to read (see SelectedSegment), and the drawing of every segment filling
 // the rest (see ProjectMapDrawing). Pointing at a row of the list or at something on the drawing highlights it on
 // both, with a tooltip on the drawing (see useMapFocus), and a click on a row moves the drawing to show its station or
-// shot (see ProjectMapView). A click or tap on a station, or Enter on its button, opens its menu there, from which
-// "Connect to…" connects it to a station of another segment, with the guide over the drawing (see ConnectingGuide),
-// asking first when the stations' depths differ by more than 1 m (see DepthDifferenceDialog). It edits nothing else.
+// shot (see ProjectMapView). A click or tap on a station, or Enter on its button, opens its menu there, which marks it,
+// and from which "Connect to…" connects it to a station of another segment, with the guide over the drawing (see
+// MapMessages), asking first when the stations' depths differ by more than 1 m (see DepthDifferenceDialog). Each change
+// is saved as it is made, and one that fails is taken back, with a message over the drawing.
 function ProjectMap({ projectId }: { projectId: number }) {
   const {
     loading,
     notFound,
-    errorMessage,
+    loadError,
+    changeError,
+    changeErrorDismissed,
     loaded,
     selection,
     segmentSelected,
@@ -75,9 +78,9 @@ function ProjectMap({ projectId }: { projectId: number }) {
             <CircularProgress aria-label="Loading" />
           </Box>
         )}
-        {errorMessage && (
+        {loadError && (
           <Alert severity="error" sx={{ m: 2 }}>
-            {errorMessage}
+            {loadError}
           </Alert>
         )}
         {loaded &&
@@ -99,11 +102,11 @@ function ProjectMap({ projectId }: { projectId: number }) {
               onStationClick={stationClicked}
             />
           ))}
-        <ConnectingGuide
+        <MapMessages
           guideText={connecting.guideText}
-          errorMessage={connecting.errorMessage}
+          errorMessage={changeError}
           onCancel={connecting.cancelled}
-          onDismiss={connecting.errorDismissed}
+          onDismiss={changeErrorDismissed}
         />
         <DepthDifferenceDialog
           question={connecting.depthQuestion}

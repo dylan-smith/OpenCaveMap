@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import type { APIRequestContext } from '@playwright/test'
 import { postProject, postSegment } from './api'
-import { expect, test } from './fixtures'
+import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
 // The project map: every segment of a project drawn on one page, and connecting them there, through the real API.
@@ -21,16 +21,13 @@ test.describe('Project map', () => {
   })
 
   // Adds segment 1, heading east, and segment 2, heading north, each one shot of 12 m from a station at the depth given
-  // to one 1 m deeper.
+  // to one 1 m deeper, and returns them as saved.
   async function postTwoSegments(
     request: APIRequestContext,
     [firstDepth, secondDepth]: [number, number],
   ) {
-    for (const [azimuth, depth] of [
-      [90, firstDepth],
-      [0, secondDepth],
-    ]) {
-      await postSegment(request, projectId, {
+    const post = (azimuth: number, depth: number) =>
+      postSegment(request, projectId, {
         surveyDate: '2026-11-21',
         unitSystem: 'metric',
         stations: [
@@ -39,7 +36,7 @@ test.describe('Project map', () => {
         ],
         shots: [{ distance: 12, azimuth, type: 'permanent' }],
       })
-    }
+    return [await post(90, firstDepth), await post(0, secondDepth)]
   }
 
   test('opens from the project page, draws every segment, and opens a segment from a station, with no detectable accessibility violations', async ({
@@ -219,6 +216,49 @@ test.describe('Project map', () => {
       await expect(map.getByTestId('segment-map-station')).toHaveCount(4)
       await expect(labels).toHaveCount(0)
     })
+  })
+
+  test('marks a connected point as a T from its menu, and shows it after a reload, on the project map and on both segments’ pages', async ({
+    page,
+    request,
+  }) => {
+    const [first, second] = await postTwoSegments(request, [5, 6])
+    const connected = await request.post(
+      `${projectsApiUrl}/${projectId}/connections`,
+      {
+        data: {
+          stationId: first.stations[1].id,
+          otherStationId: second.stations[0].id,
+        },
+      },
+    )
+    expect(connected.ok()).toBe(true)
+    // The "T" a drawing has beside each station marked as one.
+    const labels = page.getByTestId('segment-map-station-label')
+
+    await page.goto(`/projects/${projectId}/map`)
+    await page
+      .getByRole('button', { name: 'Station 1.1 / 2.0', exact: true })
+      .focus()
+    await page.keyboard.press('Enter')
+    const saved = page.waitForResponse(
+      (response) => response.request().method() === 'PUT',
+    )
+    await page.getByRole('menuitem', { name: 'Mark as T' }).click()
+    await expect(labels).toHaveText(['T'])
+    expect((await saved).ok()).toBe(true)
+
+    await page.reload()
+    await expect(labels).toHaveText(['T'])
+
+    for (const { id } of [first, second]) {
+      await openSegmentEntry(
+        page,
+        `/projects/${projectId}/segments/${id}`,
+        'map',
+      )
+      await expect(labels).toHaveText(['T'])
+    }
   })
 
   test('asks first when the stations’ depths differ, connects them when the surveyor continues, and keeps the connection after a reload', async ({

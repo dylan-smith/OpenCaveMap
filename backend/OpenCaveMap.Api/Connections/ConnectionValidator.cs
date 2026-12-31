@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using OpenCaveMap.Api.Contracts;
+using OpenCaveMap.Api.Validation;
 
 namespace OpenCaveMap.Api.Connections;
 
@@ -40,7 +41,7 @@ public static class ConnectionValidator
         {
             if (!stationSegments.ContainsKey(id))
             {
-                errors.AddModelError(key, "That station isn't in this project.");
+                errors.AddModelError(key, FieldRules.StationNotInProject);
                 found = false;
             }
         }

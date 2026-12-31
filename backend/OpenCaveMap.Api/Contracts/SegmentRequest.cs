@@ -42,7 +42,7 @@ public class SegmentRequest
     public List<ShotRequest>? Shots { get; set; }
 }
 
-public class StationRequest
+public class StationRequest : StationMarksRequest
 {
     public int? Id { get; set; }
 
@@ -53,20 +53,6 @@ public class StationRequest
     public decimal? Depth { get; set; }
 
     public string? Note { get; set; }
-
-    /// <summary>
-    /// Whether the station is in open water. Required, since a save replaces the whole segment and a missing value
-    /// would clear the mark.
-    /// </summary>
-    [Required(ErrorMessage = "Open water is required.")]
-    public bool? OpenWater { get; set; }
-
-    /// <summary>
-    /// Whether the station is an end of line, a T, or neither. Required, since a save replaces the whole segment and a
-    /// missing value would clear the mark.
-    /// </summary>
-    [Required(ErrorMessage = "Station type is required.")]
-    public StationType? StationType { get; set; }
 }
 
 public class ShotRequest

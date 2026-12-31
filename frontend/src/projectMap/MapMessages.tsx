@@ -2,10 +2,10 @@ import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 
-// What connecting shows over the top of the project map, so the drawing never moves for it: while connecting, the
-// guide's text with a "Cancel" button that ends it (onCancel), and after a refusal or a failure, its message, which
-// onDismiss closes. Nothing otherwise.
-function ConnectingGuide({
+// What the project map says over the top of its drawing, so the drawing never moves for it: while connecting, the
+// guide's text with a "Cancel" button that ends it (onCancel), and after a change that was refused or failed, or a
+// failed read of the map, its message, which onDismiss closes. Nothing otherwise.
+function MapMessages({
   guideText,
   errorMessage,
   onCancel,
@@ -43,4 +43,4 @@ function ConnectingGuide({
   )
 }
 
-export default ConnectingGuide
+export default MapMessages

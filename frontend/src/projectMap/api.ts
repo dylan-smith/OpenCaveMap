@@ -54,10 +54,13 @@ export type ProjectMapStation = {
   note: string | null
   openWater: boolean
   stationType: StationType
-  combinedMarks: { openWater: boolean; stationType: StationType }
+  combinedMarks: ProjectMapMarks
   east: number
   north: number
 }
+
+// The marks of a station, or of a point: whether it is in open water, and its station type.
+export type ProjectMapMarks = { openWater: boolean; stationType: StationType }
 
 // distance is in metres, and distanceReading is the same distance in the project's unit system. An unsurveyed line's
 // offset distance is in metres, as what the project map is drawn from is.
@@ -86,19 +89,21 @@ export async function getProjectMap(
   return (await response.json()) as ProjectMap
 }
 
-// Connects two stations of the project. A refusal, such as one that would close a loop, is thrown with the API's own
-// message for the screen to show.
-export async function createConnection(
+// Sends a change to something of the project, at a path under it, with its values. A refusal is thrown with the API's own
+// message for the screen to show, and any other failure with failedMessage.
+async function sendChange(
   projectId: number,
-  stationId: number,
-  otherStationId: number,
-): Promise<ProjectMapConnection> {
+  path: string,
+  method: 'POST' | 'PUT',
+  body: unknown,
+  failedMessage: string,
+): Promise<Response> {
   const response = await apiFetch(
-    `${apiBaseUrl}/api/projects/${projectId}/connections`,
+    `${apiBaseUrl}/api/projects/${projectId}/${path}`,
     {
-      method: 'POST',
+      method,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ stationId, otherStationId }),
+      body: JSON.stringify(body),
     },
   )
   if (response.status === 400) {
@@ -107,16 +112,49 @@ export async function createConnection(
       400,
       Object.values(problem.errors ?? {})
         .flat()
-        .join(' ') || connectFailedMessage,
+        .join(' ') || failedMessage,
     )
   }
   if (!response.ok) {
-    throw new Error(connectFailedMessage)
+    throw new Error(failedMessage)
   }
+  return response
+}
+
+// Connects two stations of the project. It is refused when it would close a loop (see sendChange).
+export async function createConnection(
+  projectId: number,
+  stationId: number,
+  otherStationId: number,
+): Promise<ProjectMapConnection> {
+  const response = await sendChange(
+    projectId,
+    'connections',
+    'POST',
+    { stationId, otherStationId },
+    connectFailedMessage,
+  )
   return (await response.json()) as ProjectMapConnection
 }
 
 export const connectFailedMessage = 'Unable to connect the stations.'
+
+// Sets the marks of the point a station is at: the API writes both to every station there, or to none (see sendChange).
+export async function setPointMarks(
+  projectId: number,
+  stationId: number,
+  marks: ProjectMapMarks,
+) {
+  await sendChange(
+    projectId,
+    'point-marks',
+    'PUT',
+    { stationId, ...marks },
+    pointMarksFailedMessage,
+  )
+}
+
+export const pointMarksFailedMessage = "Unable to save the station's marks."
 
 // Removes one connection of the project. A 404 means the connection is already gone, which is what the caller wanted.
 export async function deleteConnection(
