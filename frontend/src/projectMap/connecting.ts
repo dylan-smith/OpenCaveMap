@@ -58,19 +58,15 @@ export function useConnecting(
     return () => document.removeEventListener('keydown', cancel, true)
   }, [active])
 
-  function failed(error: unknown, operation: string) {
-    trackException(error, { operation })
-    attempted(null)
-    setErrorMessage(describeFetchError(error, connectFailedMessage))
-  }
-
   async function send(connection: ChosenConnection) {
     setBusy(true)
     try {
       const { stationId, otherStationId } = connectionRequest(connection)
       await createConnection(projectId, stationId, otherStationId)
     } catch (error) {
-      failed(error, 'createConnection')
+      trackException(error, { operation: 'createConnection' })
+      attempted(null)
+      setErrorMessage(describeFetchError(error, connectFailedMessage))
       return
     } finally {
       setBusy(false)
