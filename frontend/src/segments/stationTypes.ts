@@ -21,7 +21,7 @@ export const stationTypes: Record<StationType, StationTypeLook> = {
     bar: true,
     label: null,
   },
-  t: { menuName: 'T', rowMark: null, bar: false, label: 'T' },
+  t: { menuName: 'T', rowMark: 'T', bar: false, label: 'T' },
 }
 
 // Every station type, in the order above.
