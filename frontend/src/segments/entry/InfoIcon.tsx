@@ -8,7 +8,7 @@ import { visuallyHidden } from './visuallyHidden'
 // What more there is to say about a row or the segment in the dense list, such as its note, or that a shot is a jump
 // shot: an icon that shows the text in full in a tooltip (see useInfoTooltip). A screen reader reads the same text from
 // hidden text beside it instead, after the name given, if any, so the icon and the tooltip are hidden from it, and the
-// icon is out of the Tab order, which keeps the list one Tab stop.
+// icon is out of the Tab order, so it adds no Tab stop to the list.
 function InfoIcon({ text, name }: { text: string; name?: string }) {
   const tooltip = useInfoTooltip()
   return (

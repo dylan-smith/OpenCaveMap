@@ -1,5 +1,5 @@
 import type { MouseEvent } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clickActs, editOnClick, rowOnClick } from './denseClick'
 
 describe('clickActs', () => {
@@ -48,6 +48,10 @@ describe('editOnClick', () => {
 })
 
 describe('rowOnClick', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it.each([
     ['ignores a click that ends a selection of text', 1, 0],
     ['acts on a press from the keyboard while text is selected', 0, 1],
@@ -59,6 +63,5 @@ describe('rowOnClick', () => {
     rowOnClick(onRowClick)({ detail } as MouseEvent)
 
     expect(onRowClick).toHaveBeenCalledTimes(times)
-    vi.restoreAllMocks()
   })
 })
