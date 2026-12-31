@@ -123,14 +123,21 @@ function flakySection() {
   if (!fs.existsSync(file)) {
     return [];
   }
-  const names = JSON.parse(fs.readFileSync(file, 'utf8')).suites.flatMap((suite) => flakyTests(suite, []));
+  let names;
+  try {
+    names = JSON.parse(fs.readFileSync(file, 'utf8')).suites.flatMap((suite) => flakyTests(suite, []));
+  } catch (error) {
+    // The rest of the comment is worth posting without the list.
+    console.warn(`Could not read ${file}: ${error.message}`);
+    return ['⚠️ The list of flaky tests could not be read from the Playwright report.'];
+  }
   if (names.length === 0) {
     return [];
   }
   return [
     '### ⚠️ Flaky E2E Tests',
     'These failed, then passed on a retry. A flaky test does not fail the run.',
-    names.map((name) => `- \`${name}\``).join('\n'),
+    names.map((name) => `- ${codeSpan(name)}`).join('\n'),
   ];
 }
 
@@ -145,12 +152,19 @@ function flakyTests(suite, parents) {
   ];
 }
 
+// Fenced with more backticks than the text has in a row, so that a backtick in it doesn't end the span.
+function codeSpan(text) {
+  const longest = Math.max(0, ...[...text.matchAll(/`+/g)].map(([run]) => run.length));
+  const fence = '`'.repeat(longest + 1);
+  return `${fence} ${text} ${fence}`;
+}
+
 module.exports = async ({ github, context }) => {
   const marker = '<!-- opencavemap-test-results -->';
   const sections = [
     { title: 'Backend Tests', file: 'backend', result: process.env.BACKEND_RESULT },
     { title: 'Frontend Unit Tests', file: 'frontend', result: process.env.FRONTEND_RESULT },
-    { title: 'E2E Tests', file: 'e2e', result: process.env.E2E_RESULT },
+    { title: 'E2E Tests', file: 'e2e', result: process.env.E2E_RESULT, details: flakySection },
   ];
 
   // Each test job writes its results as JSON via publish-unit-test-result-action (json_file).
@@ -167,9 +181,9 @@ module.exports = async ({ github, context }) => {
     if (results.conclusion !== 'success') {
       body.push(`[View failure details](${results.check_url})`);
     }
+    body.push(...(section.details?.() ?? []));
   }
-  // The E2E section is the last one above, so the list falls under it.
-  body.push(...flakySection(), ...coverageSection());
+  body.push(...coverageSection());
 
   const { owner, repo } = context.repo;
   const issue_number = context.issue.number;
