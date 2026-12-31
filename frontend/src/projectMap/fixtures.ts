@@ -5,19 +5,26 @@ import type {
   ProjectMapStation,
 } from './api'
 
-// A station of the project map at a position in its group, in metres east and north, with no marks or note.
+// A station of the project map at a position in its group, in metres east and north, with no note, and with no marks
+// but those given, which are both its own and its point's combined marks, as they are for a station with no connection.
 export function mapStation(
   id: number,
   east: number,
   north: number,
+  marks: Partial<ProjectMapStation['combinedMarks']> = {},
 ): ProjectMapStation {
+  const combinedMarks = {
+    openWater: false,
+    stationType: 'none' as const,
+    ...marks,
+  }
   return {
     id,
     depth: 10,
     depthReading: 10,
     note: null,
-    openWater: false,
-    stationType: 'none',
+    ...combinedMarks,
+    combinedMarks,
     east,
     north,
   }
@@ -60,8 +67,8 @@ export function groupOf(segment: ProjectMapSegment): ProjectMapGroup {
 // at an end of line.
 export function projectMap(): ProjectMap {
   const first = mapSegment(10, 1, [
-    { ...mapStation(101, 0, 0), openWater: true },
-    { ...mapStation(102, 20, 0), stationType: 't' },
+    mapStation(101, 0, 0, { openWater: true }),
+    mapStation(102, 20, 0, { stationType: 't' }),
     mapStation(103, 20, 15),
   ])
   first.shots[1] = {
@@ -93,7 +100,7 @@ export function projectMap(): ProjectMap {
   }
   const third = mapSegment(12, 3, [
     mapStation(121, 0, 0),
-    { ...mapStation(122, 0, -12), stationType: 'endOfLine' },
+    mapStation(122, 0, -12, { stationType: 'endOfLine' }),
   ])
   return {
     unitSystem: 'metric',
@@ -142,9 +149,10 @@ export function connectedProjectMap(): {
   }
 }
 
-// Where connectedProjectMap's stations are drawn, counting every segment's stations in turn: 1.0, 1.1, 1.2, 2.0, 2.1,
-// 3.0 and 3.1, where 1.1 and 2.0 are one spot, and once segment 3 is connected, 1.2 and 3.0 another.
+// Where connectedProjectMap's stations are drawn before segment 3 is connected, counting every segment's stations in
+// turn: 1.0, 1.1, 1.2, 2.1, 3.0 and 3.1, as 2.0 is at 1.1's spot, which is drawn once. Once it is connected 3.0 is at
+// 1.2's, and only 3.1's place changes.
 export const station11 = 1
 export const station12 = 2
-export const station21 = 4
-export const station30 = 5
+export const station21 = 3
+export const station30 = 4

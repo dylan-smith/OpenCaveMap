@@ -236,6 +236,21 @@
         ],
         "type": "object"
       },
+      "ProjectMapMarks": {
+        "properties": {
+          "openWater": {
+            "type": "boolean"
+          },
+          "stationType": {
+            "$ref": "#/components/schemas/StationType"
+          }
+        },
+        "required": [
+          "openWater",
+          "stationType"
+        ],
+        "type": "object"
+      },
       "ProjectMapResponse": {
         "properties": {
           "connections": {
@@ -368,6 +383,9 @@
       },
       "ProjectMapStation": {
         "properties": {
+          "combinedMarks": {
+            "$ref": "#/components/schemas/ProjectMapMarks"
+          },
           "depth": {
             "format": "double",
             "type": "number"
@@ -408,6 +426,7 @@
           "note",
           "openWater",
           "stationType",
+          "combinedMarks",
           "east",
           "north"
         ],

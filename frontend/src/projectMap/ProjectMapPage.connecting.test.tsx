@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import { stationAt } from '../segments/map/fixtures'
+import { stationAt, stations } from '../segments/map/fixtures'
 import {
   jsonResponse,
   unreachable,
@@ -117,6 +117,7 @@ describe('project map page, connecting', () => {
     const user = userEvent.setup()
     const { fetch } = await openConnectedMap()
     const first = stationAt(station12)
+    expect(stations()).toHaveLength(6)
     await choose(user, station12, 'Connect to…')
 
     await pressStation(user, station30)
@@ -131,10 +132,10 @@ describe('project map page, connecting', () => {
       otherStationId: 121,
     })
     expect(screen.queryByRole('status')).toBeNull()
-    for (const index of [station12, station30]) {
-      expect(stationAt(index).clientX).toBeCloseTo(first.clientX)
-      expect(stationAt(index).clientY).toBeCloseTo(first.clientY)
-    }
+    // Station 3.0 is now at station 1.2's spot, which is drawn once.
+    expect(stations()).toHaveLength(5)
+    expect(stationAt(station12).clientX).toBeCloseTo(first.clientX)
+    expect(stationAt(station12).clientY).toBeCloseTo(first.clientY)
   })
 
   it.each([

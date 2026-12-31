@@ -72,8 +72,8 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
                 { "segments": [ {
                   "id": {{one["id"]}}, "number": 1, "surveyDate": "2026-11-21", "name": "Main line", "note": "Good visibility",
                   "stations": [
-                    { "id": {{stations(one)[0]!["id"]}}, "depth": 10, "depthReading": 32.808398950131233595800524934, "note": "Tie-off", "openWater": true, "stationType": "none", "east": 0, "north": 0 },
-                    { "id": {{stations(one)[1]!["id"]}}, "depth": 13, "depthReading": 42.650918635170603674540682415, "note": null, "openWater": false, "stationType": "endOfLine", "east": 0, "north": 4 }
+                    { "id": {{stations(one)[0]!["id"]}}, "depth": 10, "depthReading": 32.808398950131233595800524934, "note": "Tie-off", "openWater": true, "stationType": "none", "combinedMarks": { "openWater": true, "stationType": "none" }, "east": 0, "north": 0 },
+                    { "id": {{stations(one)[1]!["id"]}}, "depth": 13, "depthReading": 42.650918635170603674540682415, "note": null, "openWater": false, "stationType": "endOfLine", "combinedMarks": { "openWater": false, "stationType": "endOfLine" }, "east": 0, "north": 4 }
                   ],
                   "shots": [ {
                     "id": {{shots(one)[0]!["id"]}}, "distance": 5, "distanceReading": 16.404199475065616797900262467, "azimuth": 0, "type": "jump", "note": "Restriction",
@@ -88,8 +88,8 @@ public class ProjectMapApiTests(WebApplicationFactory<Program> factory)
                 { "segments": [ {
                   "id": {{two["id"]}}, "number": 2, "surveyDate": null, "name": null, "note": null,
                   "stations": [
-                    { "id": {{stations(two)[0]!["id"]}}, "depth": 3, "depthReading": 9.842519685039370078740157480, "note": null, "openWater": false, "stationType": "none", "east": 0, "north": 0 },
-                    { "id": {{stations(two)[1]!["id"]}}, "depth": 12.5, "depthReading": 41.010498687664041994750656168, "note": null, "openWater": false, "stationType": "t", "east": 0, "north": 28.45610655026439 }
+                    { "id": {{stations(two)[0]!["id"]}}, "depth": 3, "depthReading": 9.842519685039370078740157480, "note": null, "openWater": false, "stationType": "none", "combinedMarks": { "openWater": false, "stationType": "none" }, "east": 0, "north": 0 },
+                    { "id": {{stations(two)[1]!["id"]}}, "depth": 12.5, "depthReading": 41.010498687664041994750656168, "note": null, "openWater": false, "stationType": "t", "combinedMarks": { "openWater": false, "stationType": "t" }, "east": 0, "north": 28.45610655026439 }
                   ],
                   "shots": [ {
                     "id": {{shots(two)[0]!["id"]}}, "distance": 30, "distanceReading": 98.42519685039370078740157480, "azimuth": 0, "type": "permanent", "note": null, "lineMarkers": [], "unsurveyedLines": []

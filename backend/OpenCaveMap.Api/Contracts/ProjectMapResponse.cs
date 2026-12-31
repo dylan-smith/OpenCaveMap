@@ -40,6 +40,12 @@ public record ProjectMapSegment(
 /// <param name="DepthReading">The depth in the project's unit system.</param>
 /// <param name="East">Where the station lies seen from above: metres east of its group's origin.</param>
 /// <param name="North">Where the station lies seen from above: metres north of its group's origin.</param>
+/// <param name="OpenWater">The station's own mark, as stored with its segment.</param>
+/// <param name="StationType">The station's own type, as stored with its segment.</param>
+/// <param name="CombinedMarks">
+/// The marks its point is drawn with, combined from every station connected to it, directly or through other stations.
+/// Every station at a point has the same ones, and a station with no connection has its own.
+/// </param>
 public record ProjectMapStation(
     int Id,
     decimal Depth,
@@ -47,8 +53,14 @@ public record ProjectMapStation(
     string? Note,
     bool OpenWater,
     StationType StationType,
+    ProjectMapMarks CombinedMarks,
     double East,
     double North);
+
+/// <summary>
+/// The marks a point is drawn with.
+/// </summary>
+public record ProjectMapMarks(bool OpenWater, StationType StationType);
 
 /// <param name="Distance">In metres.</param>
 /// <param name="DistanceReading">The distance in the project's unit system.</param>

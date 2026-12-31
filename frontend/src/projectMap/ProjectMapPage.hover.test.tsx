@@ -42,7 +42,7 @@ const openApart = () =>
 const selector = () => screen.getByRole('combobox', { name: 'Segment' })
 
 describe('project map page, hover', () => {
-  it('highlights on the drawing the shot or station of the row the pointer is over, a connected one at every station of its spot', async () => {
+  it('highlights on the drawing the shot or station of the row the pointer is over, a connected one at its spot', async () => {
     const user = userEvent.setup()
     await openApart()
 
@@ -55,8 +55,7 @@ describe('project map page, hover', () => {
     })
 
     await user.hover(row('Station 1.1'))
-    // Stations 1.1 and 2.0.
-    expect(highlightedIn(drawing()).stations).toEqual([station11, 3])
+    expect(highlightedIn(drawing()).stations).toEqual([station11])
     // The tooltip is the drawing's alone.
     expect(screen.queryByText(/^Station 1\.1 ·/)).toBeNull()
 

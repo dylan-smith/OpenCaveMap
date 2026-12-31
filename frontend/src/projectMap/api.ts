@@ -44,7 +44,9 @@ export type ProjectMapSegment = {
 }
 
 // east and north are where the station lies seen from above, in metres from its group's origin. depth is in metres, and
-// depthReading is the same depth in the project's unit system.
+// depthReading is the same depth in the project's unit system. openWater and stationType are the station's own marks, as
+// stored with its segment, and combinedMarks the ones its point is drawn with, which the API combines from every station
+// connected to it, so every station at a point has the same ones, and a station with no connection its own.
 export type ProjectMapStation = {
   id: number
   depth: number
@@ -52,6 +54,7 @@ export type ProjectMapStation = {
   note: string | null
   openWater: boolean
   stationType: StationType
+  combinedMarks: { openWater: boolean; stationType: StationType }
   east: number
   north: number
 }

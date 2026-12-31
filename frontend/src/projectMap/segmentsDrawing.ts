@@ -8,10 +8,7 @@ import type { SegmentMapTarget } from '../segments/map/pointerTarget'
 import { useSegmentMapDrag } from '../segments/map/segmentMapDrag'
 import { useSegmentMapPointer } from '../segments/map/segmentMapPointer'
 import { useSegmentViewport } from '../segments/map/segmentViewport'
-import {
-  drawingMargin,
-  placedStationLabels,
-} from '../segments/map/stationLabel'
+import { drawingMargin } from '../segments/map/stationLabel'
 import type { SegmentMapHighlight } from '../segments/map/SegmentMap'
 import type { Point } from '../segments/map/stationPositions'
 import {
@@ -24,6 +21,7 @@ import type { LaidOutSegment } from './groupLayout'
 import { segmentLineMarkers } from './segmentMarks'
 import type { SegmentStation } from './segmentStation'
 import type { SegmentTarget } from './segmentTarget'
+import { spotMarks, spotStationLabels } from './spotMarks'
 import { useSteadyFit } from './steadyFit'
 import { viewShowing } from './viewShowing'
 import { segmentPoints, wholeDrawing } from './wholeDrawing'
@@ -48,12 +46,13 @@ export type ProjectMapView = {
 
 // The project map's drawing of the segments laid out (see layOutGroups), all to one scale with north up, filling the
 // box boxRef is given: fitted to it as one drawing with the segments' unsurveyed lines, keeping what it was fitted to
-// until "Fit to view" (see useSteadyFit), and panned and zoomed as a segment map is, with buttons (controls), the
-// wheel over the box and drags on the drawing (see useSegmentViewport and useSegmentMapDrag). segments are each
-// segment's marks, placed where they are drawn, for SegmentMarks to draw, each dimmed when its id is among dimmed, and
-// with the station or shot highlights has for its id picked out. stations are the spots the connections make of the
-// stations (see connectedSpots), each once, where it is drawn, with its label, and press, which reports a press on it
-// as a click would. spotLabels are the connected spots' labels. The callbacks report the pointer on it (see
+// until "Fit to view" (see useSteadyFit), and panned and zoomed as a segment map is, with buttons (controls), the wheel
+// over the box and drags on the drawing (see useSegmentViewport and useSegmentMapDrag). segments are each segment's
+// marks, placed where they are drawn, for SegmentLines and SegmentStations to draw, with each connected spot drawn once,
+// with its combined marks (see spotMarks), each dimmed when its id is among dimmed, and with the station or shot
+// highlights has for its id picked out. stations are the spots the connections make of the stations (see
+// connectedSpots), each once, where it is drawn, with its label, and press, which reports a press on it as a click
+// would. spotLabels are the connected spots' labels. The callbacks report the pointer on it (see
 // ProjectMapPointerCallbacks), which finds what it is over as it does on a segment map, but for a click, which finds
 // the station under a line marker or an unsurveyed line. viewRef is given what moves the drawing from outside it (see
 // ProjectMapView). svg is what the drawing's element takes: its ref, viewBox, cursor and pointer handlers.
@@ -94,17 +93,14 @@ export function useSegmentsDrawing(
     (drawn, index) => {
       const { segment } = laidOut[index]
       const highlighted = highlightedMarks(highlights.get(segment.id))
+      const marks = spotMarks(segment, spotOf)
       return {
         key: segment.id,
         dimmed: dimmed.has(segment.id),
         points: drawn,
-        readings: segment,
+        ...marks,
         ...highlighted,
-        labels: placedStationLabels(
-          drawn,
-          segment,
-          highlighted.highlightedStation,
-        ),
+        labels: spotStationLabels(drawn, marks, highlighted.highlightedStation),
         unsurveyedLines: placedUnsurveyedLines(
           drawn,
           scale,

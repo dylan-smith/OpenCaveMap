@@ -13,29 +13,6 @@ public static class SegmentGroups
     public static IReadOnlyList<IReadOnlySet<int>> Of(
         IEnumerable<int> segmentIds, IEnumerable<(int Segment, int OtherSegment)> connectedSegments)
     {
-        var ids = segmentIds.ToList();
-        var parent = ids.ToDictionary(id => id, id => id);
-
-        int Root(int id)
-        {
-            while (parent[id] != id)
-            {
-                id = parent[id];
-            }
-
-            return id;
-        }
-
-        foreach (var (segment, otherSegment) in connectedSegments)
-        {
-            if (parent.ContainsKey(segment) && parent.ContainsKey(otherSegment))
-            {
-                parent[Root(otherSegment)] = Root(segment);
-            }
-        }
-
-        return [.. ids
-            .GroupBy(Root)
-            .Select(group => (IReadOnlySet<int>)group.ToHashSet())];
+        return ConnectedIds.Of(segmentIds, connectedSegments);
     }
 }
