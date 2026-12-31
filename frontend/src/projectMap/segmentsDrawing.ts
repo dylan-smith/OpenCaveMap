@@ -1,3 +1,5 @@
+import { useImperativeHandle } from 'react'
+import type { Ref } from 'react'
 import { useBoxSize } from '../segments/map/boxSize'
 import { highlightedMarks } from '../segments/map/highlightedMarks'
 import { placedLineMarkers } from '../segments/map/lineMarkerPlace'
@@ -23,6 +25,7 @@ import { segmentLineMarkers } from './segmentMarks'
 import type { SegmentStation } from './segmentStation'
 import type { SegmentTarget } from './segmentTarget'
 import { useSteadyFit } from './steadyFit'
+import { viewShowing } from './viewShowing'
 import { segmentPoints, wholeDrawing } from './wholeDrawing'
 
 // The size the drawing takes its shape from until its box has been measured.
@@ -37,6 +40,12 @@ export type ProjectMapPointerCallbacks = {
   onStationClick: (station: SegmentStation, at: Point) => void
 }
 
+// What moves the project map's drawing from outside it: show brings a station or shot of a segment, given the segment's
+// id, into view (see viewShowing).
+export type ProjectMapView = {
+  show: (segmentId: number, stationOrShot: SegmentMapHighlight) => void
+}
+
 // The project map's drawing of the segments laid out (see layOutGroups), all to one scale with north up, filling the
 // box boxRef is given: fitted to it as one drawing with the segments' unsurveyed lines, keeping what it was fitted to
 // until "Fit to view" (see useSteadyFit), and panned and zoomed as a segment map is, with buttons (controls), the
@@ -46,14 +55,15 @@ export type ProjectMapPointerCallbacks = {
 // stations (see connectedSpots), each once, where it is drawn, with its label, and press, which reports a press on it
 // as a click would. spotLabels are the connected spots' labels. The callbacks report the pointer on it (see
 // ProjectMapPointerCallbacks), which finds what it is over as it does on a segment map, but for a click, which finds
-// the station under a line marker or an unsurveyed line. svg is what the drawing's element takes: its ref, viewBox,
-// cursor and pointer handlers.
+// the station under a line marker or an unsurveyed line. viewRef is given what moves the drawing from outside it (see
+// ProjectMapView). svg is what the drawing's element takes: its ref, viewBox, cursor and pointer handlers.
 export function useSegmentsDrawing(
   laidOut: LaidOutSegment[],
   { connected, spotOf }: ConnectedSpots,
   dimmed: Set<number>,
   highlights: Map<number, SegmentMapHighlight>,
   { onTargetHover, onHoverEnd, onStationClick }: ProjectMapPointerCallbacks,
+  viewRef: Ref<ProjectMapView>,
 ) {
   const { ref: boxRef, size } = useBoxSize<HTMLDivElement>(true)
   const { width, height } = size ?? unmeasured
@@ -63,12 +73,22 @@ export function useSegmentsDrawing(
     { positions: whole.positions, lines: whole.lines },
     box,
   )
-  const { points, controls, gestures, drawingRef } = useSegmentViewport(
+  const { points, controls, gestures, drawingRef, step } = useSegmentViewport(
     fit,
     box,
     true,
     boxRef,
   )
+  useImperativeHandle(viewRef, () => ({
+    show: (segmentId, stationOrShot) =>
+      step((view, frame) =>
+        viewShowing(
+          view,
+          frame,
+          whole.stationOrShotPoints(fit.points, segmentId, stationOrShot),
+        ),
+      ),
+  }))
   const scale = drawingScale(whole.positions, points)
   const segments = segmentPoints(points, laidOut, whole.starts).map(
     (drawn, index) => {

@@ -7,6 +7,7 @@ import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { denseRows, readingTitle, segmentLine } from './denseRows'
 import type { ListedSegment } from './denseRows'
+import { rowOnClick } from './denseClick'
 import { denseMode } from './denseMode'
 import { useScrollToRow } from './denseScroll'
 import type { RowFocus } from './rowFocus'
@@ -38,21 +39,34 @@ export type DenseRowFocus = Pick<
   'highlightedRow' | 'mapHoveredRow' | 'rowHovered' | 'hoverEnded'
 >
 
+// What a click on a row does, given its key, and the name of the row's button, given the row's label.
+type DenseRowAction = {
+  act: (rowKey: string) => void
+  buttonName: (label: string) => string
+}
+
+// What a click on the list does: onEdit makes the whole list one control, so its rows then have no action of their own.
+type DenseClicks =
+  // Given the field to land on, or null for the top.
+  | { onEdit: (field: string | null) => void; rowAction?: never }
+  | { onEdit?: never; rowAction?: DenseRowAction }
+
 // A segment's readings, as map mode and the project map list them: a read-only line with the survey date, name and
 // segment note, then a table with a line for each station and shot. The list scrolls on its own.
 // With onEdit, as in map mode, the whole list is one control that switches to edit mode: a click on a station's or
 // shot's line lands on its field in the form, and anything else on the list at the top (see editOnClick). Without it,
 // as on the project map, the list is only read, and is a Tab stop so the keyboard can scroll it (see denseMode).
+// With rowAction, as on the project map, a click on a row does it, and each row has a button for the keyboard and
+// screen readers that does the same, hidden from sight, with the row outlined while the button has the keyboard's focus.
 // With rowFocus, its rows are highlighted, and report hover, as the form's are (see useRowFocus).
 function DenseReadings({
   segment,
   rowFocus,
   onEdit,
-}: {
+  rowAction,
+}: DenseClicks & {
   segment: ListedSegment
   rowFocus?: DenseRowFocus
-  // Given the field to land on, or null for the top.
-  onEdit?: (field: string | null) => void
 }) {
   const line = segmentLine(segment)
   const mode = denseMode(segment.number, onEdit)
@@ -123,6 +137,14 @@ function DenseReadings({
           '& thead th': { height: 0, p: 0, border: 0 },
           // Room for a highlighted row's bar, on each line's header cell.
           '& tbody th': { pl: `${tableRowBarSpace}px` },
+          ...(rowAction && {
+            '& tbody tr': { cursor: 'pointer' },
+            '& tbody tr:has(button:focus-visible)': {
+              outline: '2px solid',
+              outlineColor: (theme) => theme.palette.secondary.main,
+              outlineOffset: '-2px',
+            },
+          }),
         }}
       >
         <colgroup>
@@ -156,13 +178,24 @@ function DenseReadings({
                 rowFocus?.rowHovered(row.key, event.pointerType)
               }
               onPointerLeave={rowFocus?.hoverEnded}
+              onClick={rowAction && rowOnClick(() => rowAction.act(row.key))}
             >
-              {/* Named by the full label, and showing a mark for its kind with the bare number. */}
-              <TableCell component="th" scope="row">
+              {/* Named by the full label alone, without its button's name, and showing a mark for its kind with the
+                  bare number. */}
+              <TableCell component="th" scope="row" aria-label={row.label}>
                 <Box component="span" sx={visuallyHidden}>
                   {row.label}
                 </Box>
                 <RowMarker kind={row.kind} number={row.number} />
+                {/* Its click is the row's, which it bubbles up to. */}
+                {rowAction && (
+                  <Box
+                    component="button"
+                    type="button"
+                    aria-label={rowAction.buttonName(row.label)}
+                    sx={visuallyHidden}
+                  />
+                )}
               </TableCell>
               {/* A station's depth, or a shot's distance and azimuth, under each other. A station's second cell is
                   empty. */}

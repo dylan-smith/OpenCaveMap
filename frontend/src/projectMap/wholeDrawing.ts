@@ -1,5 +1,6 @@
 import { byTarget } from '../segments/map/pointerTarget'
 import type { SegmentMapTarget } from '../segments/map/pointerTarget'
+import type { SegmentMapHighlight } from '../segments/map/SegmentMap'
 import type { Point } from '../segments/map/stationPositions'
 import type { ProjectMapSegment } from './api'
 import type { LaidOutSegment } from './groupLayout'
@@ -13,7 +14,8 @@ import type { SegmentTarget } from './segmentTarget'
 // segmentLines are each segment's unsurveyed lines by its own shots (see segmentUnsurveyedLines). starts gives where
 // each segment's stations start in the list, and stationAt finds the station at a place in it. targetAt finds what the
 // pointer is over on its own segment, given a station or a shot by its place in the list, where a shot has the place of
-// the station it runs from, or a line marker or an unsurveyed line by its key.
+// the station it runs from, or a line marker or an unsurveyed line by its key. stationOrShotPoints picks, from
+// points given for the list, a segment's station's, or both ends' of its shot, and none for a segment not laid out.
 export function wholeDrawing(laidOut: LaidOutSegment[]) {
   const starts: number[] = []
   let count = 0
@@ -60,6 +62,23 @@ export function wholeDrawing(laidOut: LaidOutSegment[]) {
     segmentLines,
     starts,
     stationAt,
+    stationOrShotPoints: (
+      points: Point[],
+      segmentId: number,
+      stationOrShot: SegmentMapHighlight,
+    ) => {
+      const index = laidOut.findIndex(({ segment }) => segment.id === segmentId)
+      if (index < 0) {
+        return []
+      }
+      const start = starts[index]
+      return 'station' in stationOrShot
+        ? [points[start + stationOrShot.station]]
+        : points.slice(
+            start + stationOrShot.shot,
+            start + stationOrShot.shot + 2,
+          )
+    },
     targetAt: (target: SegmentMapTarget) =>
       byTarget<SegmentTarget | null>(target, {
         station: (index) => placed(index, (station) => ({ station })),

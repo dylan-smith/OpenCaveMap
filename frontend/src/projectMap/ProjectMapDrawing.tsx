@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box'
+import type { Ref } from 'react'
 import MapButtons from '../segments/map/MapButtons'
 import MapTooltip from '../segments/map/MapTooltip'
 import type { SegmentMapHighlight } from '../segments/map/SegmentMap'
@@ -6,7 +7,10 @@ import SegmentMarks from '../segments/map/SegmentMarks'
 import type { ConnectedSpots } from './connectedSpots'
 import type { LaidOutSegment } from './groupLayout'
 import { useSegmentsDrawing } from './segmentsDrawing'
-import type { ProjectMapPointerCallbacks } from './segmentsDrawing'
+import type {
+  ProjectMapPointerCallbacks,
+  ProjectMapView,
+} from './segmentsDrawing'
 import SpotLabel from './SpotLabel'
 import StationButtons from './StationButtons'
 
@@ -16,14 +20,16 @@ const dimmedOpacity = 0.25
 // The project map's drawing, filling its container: every segment laid out, each drawn as a segment map draws it, the
 // segments among dimmed faint, the station or shot highlights has for a segment's id in the secondary color, each
 // connected spot labelled with every station at it, and the zoom buttons in its corner (see useSegmentsDrawing).
-// tooltip is shown beside the pointer, while there is one (see MapTooltip). It is an image named "Project map", with a
-// button over each spot for the keyboard (see StationButtons).
+// tooltip is shown beside the pointer, while there is one (see MapTooltip), and viewRef is given what moves the drawing
+// (see ProjectMapView). It is an image named "Project map", with a button over each spot for the keyboard (see
+// StationButtons).
 function ProjectMapDrawing({
   laidOut,
   spots,
   dimmed,
   highlights,
   tooltip,
+  viewRef,
   ...callbacks
 }: ProjectMapPointerCallbacks & {
   laidOut: LaidOutSegment[]
@@ -31,9 +37,10 @@ function ProjectMapDrawing({
   dimmed: Set<number>
   highlights: Map<number, SegmentMapHighlight>
   tooltip: string | undefined
+  viewRef: Ref<ProjectMapView>
 }) {
   const { boxRef, controls, segments, stations, spotLabels, svg } =
-    useSegmentsDrawing(laidOut, spots, dimmed, highlights, callbacks)
+    useSegmentsDrawing(laidOut, spots, dimmed, highlights, callbacks, viewRef)
   return (
     <Box
       ref={boxRef}

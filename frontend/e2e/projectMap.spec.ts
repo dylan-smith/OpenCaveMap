@@ -173,7 +173,9 @@ test.describe('Project map', () => {
     })
 
     await test.step('connects station 2.0, pressed from the keyboard, and keeps the connection after a reload', async () => {
-      await page.getByRole('button', { name: 'Station 2.0' }).focus()
+      await page
+        .getByRole('button', { name: 'Station 2.0', exact: true })
+        .focus()
       await page.keyboard.press('Enter')
 
       await expect(labels).toHaveText(['1.1 / 2.0'])
@@ -230,10 +232,10 @@ test.describe('Project map', () => {
     const labels = page.getByTestId('project-map-spot-label')
     await expect(page.getByTestId('segment-map-station')).toHaveCount(4)
 
-    await page.getByRole('button', { name: 'Station 1.1' }).focus()
+    await page.getByRole('button', { name: 'Station 1.1', exact: true }).focus()
     await page.keyboard.press('Enter')
     await page.getByRole('menuitem', { name: 'Connect to…' }).click()
-    await page.getByRole('button', { name: 'Station 2.0' }).focus()
+    await page.getByRole('button', { name: 'Station 2.0', exact: true }).focus()
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name: 'Connect these stations?' })
     await expect(dialog).toContainText("These stations' depths differ by 2 m.")
