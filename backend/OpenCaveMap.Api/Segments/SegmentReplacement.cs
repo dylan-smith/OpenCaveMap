@@ -62,12 +62,7 @@ public static class SegmentReplacement
 
             foreach (var unsurveyedLineRow in row.UnsurveyedLines)
             {
-                var unsurveyedLine = Match(shot.UnsurveyedLines, unsurveyedLines, unsurveyedLineRow.Id);
-                unsurveyedLine.Position = unsurveyedLineRow.Position;
-                unsurveyedLine.OffsetDistance = unsurveyedLineRow.OffsetDistance;
-                unsurveyedLine.OffsetDirection = unsurveyedLineRow.OffsetDirection;
-                unsurveyedLine.Direction = unsurveyedLineRow.Direction;
-                unsurveyedLine.Note = unsurveyedLineRow.Note;
+                unsurveyedLineRow.WriteTo(Match(shot.UnsurveyedLines, unsurveyedLines, unsurveyedLineRow.Id));
             }
         }
     }

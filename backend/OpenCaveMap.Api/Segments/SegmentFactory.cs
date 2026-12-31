@@ -35,14 +35,8 @@ public static class SegmentFactory
                 Type = shot.Type,
                 Note = shot.Note,
                 LineMarkers = [.. shot.LineMarkers.Select(lineMarker => lineMarker.WriteTo(new LineMarker()))],
-                UnsurveyedLines = [.. shot.UnsurveyedLines.Select(unsurveyedLine => new UnsurveyedLine
-                {
-                    Position = unsurveyedLine.Position,
-                    OffsetDistance = unsurveyedLine.OffsetDistance,
-                    OffsetDirection = unsurveyedLine.OffsetDirection,
-                    Direction = unsurveyedLine.Direction,
-                    Note = unsurveyedLine.Note,
-                })],
+                UnsurveyedLines =
+                    [.. shot.UnsurveyedLines.Select(unsurveyedLine => unsurveyedLine.WriteTo(new UnsurveyedLine()))],
             })],
         };
     }

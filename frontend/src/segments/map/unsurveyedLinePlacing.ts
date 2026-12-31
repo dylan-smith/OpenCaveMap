@@ -67,12 +67,14 @@ export function placingButton(
 // map's tooltip is hidden. Escape ends it too, at either step, leaving nothing placed. One press of the button places
 // one line, through props.placed, and ends placing. The placing under way is props.state's, so whatever else is given
 // it can start placing too. Placing is offered only on a segment map that is zoomable, whose buttons the button joins,
-// and given props; otherwise this is null.
+// and given props; otherwise this is null. On a drawing of several segments, segmentStarts is where each segment's
+// stations start among the points, and a line placed is off the nearest shot of any of them.
 export function useUnsurveyedLinePlacing(
   points: Point[],
   scale: number,
   props: UnsurveyedLinePlacingProps | undefined,
   zoomable: boolean,
+  segmentStarts?: number[],
 ) {
   const placing = props?.state[0] ?? null
   const setPlacing = props?.state[1]
@@ -96,15 +98,16 @@ export function useUnsurveyedLinePlacing(
   if (props === undefined || setPlacing === undefined || !zoomable) {
     return null
   }
-  const guide = placing && placingGuide(placing, points, scale)
+  const guideOf = (at: Placing) =>
+    placingGuide(at, points, scale, segmentStarts)
+  const guide = placing && guideOf(placing)
   const button = placingButton(props.state, points)
   const pointer: PlacingPointer | null = placing && {
-    target: (at) =>
-      placingTarget(placingGuide(placingMoved(placing, at), points, scale)),
+    target: (at) => placingTarget(guideOf(placingMoved(placing, at))),
     move: (at) =>
       setPlacing((previous) => previous && placingMoved(previous, at)),
     commit: (at) => {
-      const next = placingCommitted(placing, at, points, scale)
+      const next = placingCommitted(placing, at, points, scale, segmentStarts)
       setPlacing(next.placing)
       if (next.placed !== null) {
         props.placed(next.placed)

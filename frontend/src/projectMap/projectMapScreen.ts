@@ -26,6 +26,9 @@ import { stationMenu } from './stationMenu'
 import type { StationMenuAction } from './stationMenu'
 import { useStoredMap } from './storedMap'
 import type { MapChange } from './storedMap'
+import { useUnsurveyedLineAdding } from './unsurveyedLineAdding'
+import { useUnsurveyedLineEditing } from './unsurveyedLineEditing'
+import { unsurveyedLineSaves } from './unsurveyedLineSaves'
 
 // The id of a spot's anchor station: the station of it that stays where it is as the map is laid out again after a
 // change at the spot, which is its first, lower segment number first.
@@ -47,10 +50,12 @@ function anchorIdOf({ stations }: MapSpot) {
 // or shot (see ProjectMapView).
 // stationClicked takes a press on a station where the pointer was: while connecting it only picks the station's spot,
 // and otherwise it selects the segment the list shows for it, as hover does, and opens the spot's menu there. menuChosen
-// does what an action of the menu chose, and menuClosed closes it. itemClicked takes a press on a shot or a line marker,
-// and opens its menu or panel in the same way, which shotEditing has (see useShotEditing), and is undefined while
-// connecting, so that a press finds the station under a line marker, and drags none. lineMarkerMoves takes a drag of a
-// line marker, and saves it where it is dropped (see useLineMarkerDragging). loadError is why there is no map to draw, and
+// does what an action of the menu chose, and menuClosed closes it. itemClicked takes a press on a shot, a line marker or
+// an unsurveyed line, and opens its menu or panel in the same way, which shotEditing and unsurveyedLineEditing have (see
+// useShotEditing and useUnsurveyedLineEditing), and is undefined while connecting, so that a press finds the station
+// under a line marker, and drags none. lineMarkerMoves takes a drag of a line marker, and saves it where it is dropped
+// (see useLineMarkerDragging). adding places a new unsurveyed line, from empty space's menu or the drawing's button, and
+// is off while connecting (see useUnsurveyedLineAdding): one placed is saved, and its segment selected. loadError is why there is no map to draw, and
 // changeError what went wrong since, in a change or in connecting, until changeErrorDismissed is called.
 export function useProjectMapScreen(projectId: number) {
   const { map, anchor, loading, notFound, errorMessage, ...stored } =
@@ -59,7 +64,10 @@ export function useProjectMapScreen(projectId: number) {
   useFullWindow(!notFound)
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const viewRef = useRef<ProjectMapView>(null)
-  const [saves] = useState(() => lineMarkerSaves(projectId))
+  const [saves] = useState(() => ({
+    lineMarkers: lineMarkerSaves(projectId),
+    unsurveyedLines: unsurveyedLineSaves(projectId),
+  }))
 
   const groups = map?.groups ?? []
   const connections = map?.connections ?? []
@@ -86,8 +94,10 @@ export function useProjectMapScreen(projectId: number) {
   )
 
   // Opens an item's menu or panel. Every click on the drawing that opens one comes here, so none opens while connecting.
+  // While an unsurveyed line is placed a station's button still opens its menu, which ends placing.
   function openPopup(item: SegmentTarget, at: Point, fraction?: number) {
     if (!connecting.connecting) {
+      adding.ended()
       focus.targetSelected(item)
       popups.opened(item, at, fraction)
     }
@@ -108,10 +118,25 @@ export function useProjectMapScreen(projectId: number) {
     projectId,
     map?.unitSystem ?? null,
     popups,
-    saves,
+    saves.lineMarkers,
     save,
   )
-  const dragging = useLineMarkerDragging(segments, saves, save)
+  const dragging = useLineMarkerDragging(segments, saves.lineMarkers, save)
+  const unsurveyedLineEditing = useUnsurveyedLineEditing(
+    map?.unitSystem ?? null,
+    popups,
+    saves.unsurveyedLines,
+    save,
+  )
+  const adding = useUnsurveyedLineAdding(
+    laidOut,
+    map?.unitSystem ?? 'metric',
+    connecting.connecting,
+    (line) => {
+      setSelectedId(line.segment.id)
+      unsurveyedLineEditing.placed(line)
+    },
+  )
 
   function menuChosen(action: StationMenuAction) {
     popups.closed()
@@ -184,5 +209,7 @@ export function useProjectMapScreen(projectId: number) {
     itemClicked: connecting.connecting ? undefined : openPopup,
     lineMarkerMoves: dragging.moves,
     shotEditing,
+    unsurveyedLineEditing,
+    adding,
   }
 }

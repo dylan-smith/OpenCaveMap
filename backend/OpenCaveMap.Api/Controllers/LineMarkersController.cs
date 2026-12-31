@@ -123,12 +123,12 @@ public class LineMarkersController(OpenCaveMapDbContext dbContext, ILogger<LineM
     }
 
     // Every shot of the project, as a line marker's rules need them.
-    private async Task<List<LineMarkerShot>> ShotsAsync(int projectId)
+    private async Task<List<ItemShot>> ShotsAsync(int projectId)
     {
         return await dbContext.Segments
             .Where(segment => segment.ProjectId == projectId)
             .SelectMany(segment => segment.Shots)
-            .Select(shot => new LineMarkerShot(
+            .Select(shot => new ItemShot(
                 shot.Id, shot.SegmentId, shot.LineMarkers.Select(lineMarker => lineMarker.Id).ToList()))
             .ToListAsync();
     }

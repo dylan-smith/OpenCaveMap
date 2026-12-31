@@ -85,13 +85,18 @@ public static class ProjectMapMapping
                     SegmentResponseMapping.LineMarkersOf(shot),
                     [.. shot.UnsurveyedLines
                         .OrderBy(unsurveyedLine => unsurveyedLine.Id)
-                        .Select(unsurveyedLine => new ProjectMapUnsurveyedLine(
-                            unsurveyedLine.Id,
-                            unsurveyedLine.Position,
-                            unsurveyedLine.OffsetDistance,
-                            unsurveyedLine.OffsetDirection,
-                            unsurveyedLine.Direction,
-                            unsurveyedLine.Note))]))]);
+                        .Select(UnsurveyedLineOf)]))]);
+    }
+
+    public static ProjectMapUnsurveyedLine UnsurveyedLineOf(UnsurveyedLine unsurveyedLine)
+    {
+        return new ProjectMapUnsurveyedLine(
+            unsurveyedLine.Id,
+            unsurveyedLine.Position,
+            unsurveyedLine.OffsetDistance,
+            unsurveyedLine.OffsetDirection,
+            unsurveyedLine.Direction,
+            unsurveyedLine.Note);
     }
 
     private static ProjectMapStation ToStation(

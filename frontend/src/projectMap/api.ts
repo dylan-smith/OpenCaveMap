@@ -239,3 +239,46 @@ export async function deleteLineMarker(projectId: number, id: number) {
 }
 
 export const lineMarkerFailedMessage = 'Unable to save the line marker.'
+
+// An unsurveyed line with the shot it is off, as one is saved on its own, its offset distance in metres.
+export type ShotUnsurveyedLine = UnsurveyedLine & { shotId: number }
+
+// Adds the unsurveyed line off its shot, and returns it with the id the API gives it.
+export async function createUnsurveyedLine(
+  projectId: number,
+  line: Omit<ShotUnsurveyedLine, 'id'>,
+): Promise<UnsurveyedLine> {
+  const response = await sendChange(
+    projectId,
+    'unsurveyed-lines',
+    'POST',
+    line,
+    unsurveyedLineFailedMessage,
+  )
+  return (await response.json()) as UnsurveyedLine
+}
+
+// Saves every value of the unsurveyed line with this id. It moves to the shot it is sent with, which must be one of its
+// own segment's.
+export async function replaceUnsurveyedLine(
+  projectId: number,
+  { id, ...line }: ShotUnsurveyedLine,
+) {
+  await sendChange(
+    projectId,
+    `unsurveyed-lines/${id}`,
+    'PUT',
+    line,
+    unsurveyedLineFailedMessage,
+  )
+}
+
+export async function deleteUnsurveyedLine(projectId: number, id: number) {
+  await sendRemoval(
+    projectId,
+    `unsurveyed-lines/${id}`,
+    unsurveyedLineFailedMessage,
+  )
+}
+
+export const unsurveyedLineFailedMessage = 'Unable to save the unsurveyed line.'

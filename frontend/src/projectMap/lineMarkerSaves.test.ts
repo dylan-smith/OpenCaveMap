@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { jsonResponse, mockFetch } from '../test/mockFetch'
 import type { ShotLineMarker } from './api'
-import { lineMarkerSaves, newLineMarkerId } from './lineMarkerSaves'
+import { newItemId } from './itemSaves'
+import { lineMarkerSaves } from './lineMarkerSaves'
 
 const red: ShotLineMarker = {
   id: 301,
@@ -77,7 +78,7 @@ describe('lineMarkerSaves', () => {
   it('holds the changes to a new line marker until the API has given it its id', async () => {
     const { sent, answer } = heldApi()
     const saves = lineMarkerSaves(7)
-    const added = { ...red, id: newLineMarkerId() }
+    const added = { ...red, id: newItemId() }
     const stored = vi.fn()
 
     const adding = saves.added(added, stored)
@@ -103,7 +104,7 @@ describe('lineMarkerSaves', () => {
   it('sends no change to a new line marker that was never stored', async () => {
     const { sent, answer } = heldApi()
     const saves = lineMarkerSaves(7)
-    const added = { ...red, id: newLineMarkerId() }
+    const added = { ...red, id: newItemId() }
 
     const adding = saves.added(added, vi.fn())
     const changing = saves.changed(added, { color: 'blue' })

@@ -58,8 +58,14 @@ export function placingMoved(placing: Placing, pointer: Point | null): Placing {
 // The start a pointer at a point chooses, given where each station is drawn and scale, how many of the drawing's units
 // one of the readings' is (see drawingScale): beside the point on the surveyed line nearest the pointer, at the
 // pointer, with that point. Null where no shot is drawn. A drag of a placed line's start moves it by this too.
-export function startFrom(pointer: Point, points: Point[], scale: number) {
-  const nearest = nearestPoint(pointer, points)
+// segmentStarts is for a drawing of several segments (see nearestPoint).
+export function startFrom(
+  pointer: Point,
+  points: Point[],
+  scale: number,
+  segmentStarts?: number[],
+) {
+  const nearest = nearestPoint(pointer, points, segmentStarts)
   return (
     nearest && {
       nearest: nearest.at,
@@ -95,15 +101,16 @@ export function aimFrom(
 
 // What placing shows (see PlacingGuide), given where each station is drawn and the drawing's scale. Choosing the
 // start, nothing shows while the pointer is off the drawing or no shot is drawn. Aiming, the start shows wherever the
-// pointer is, and nothing once its shot isn't drawn.
+// pointer is, and nothing once its shot isn't drawn. segmentStarts is startFrom's.
 export function placingGuide(
   placing: Placing,
   points: Point[],
   scale: number,
+  segmentStarts?: number[],
 ): PlacingGuide | null {
   const { pointer } = placing
   if (placing.step === 'start') {
-    const chosen = pointer && startFrom(pointer, points, scale)
+    const chosen = pointer && startFrom(pointer, points, scale, segmentStarts)
     return (
       pointer &&
       chosen && {
@@ -141,15 +148,16 @@ export function placingTarget(
 // Placing after a click, or a finger's lift, at a point on the drawing, and the unsurveyed line it places, if any.
 // Choosing the start, it commits the start the pointer chooses and goes on to aiming. Aiming, it commits the direction
 // from the start to the pointer, places the line and ends placing. A click with no shot drawn, or on the start itself,
-// which has no direction, does nothing.
+// which has no direction, does nothing. segmentStarts is startFrom's.
 export function placingCommitted(
   placing: Placing,
   pointer: Point,
   points: Point[],
   scale: number,
+  segmentStarts?: number[],
 ): { placing: Placing | null; placed: PlacedUnsurveyedLine | null } {
   if (placing.step === 'start') {
-    const chosen = startFrom(pointer, points, scale)
+    const chosen = startFrom(pointer, points, scale, segmentStarts)
     return chosen === null
       ? { placing, placed: null }
       : {

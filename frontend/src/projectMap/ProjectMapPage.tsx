@@ -7,9 +7,11 @@ import { Link, useParams } from 'react-router'
 import NotFoundPage from '../NotFoundPage'
 import { parseId } from '../parseId'
 import { projectNotFoundMessage } from '../projects/projectNotFound'
+import EmptySpaceMenu from '../segments/entry/EmptySpaceMenu'
 import LineMarkerPanel from '../segments/entry/LineMarkerPanel'
 import MapLayout from '../segments/entry/MapLayout'
 import ShotMenu from '../segments/entry/ShotMenu'
+import UnsurveyedLinePanel from '../segments/entry/UnsurveyedLinePanel'
 import DepthDifferenceDialog from './DepthDifferenceDialog'
 import MapMessages from './MapMessages'
 import ProjectMapDrawing from './ProjectMapDrawing'
@@ -25,7 +27,9 @@ import SelectedSegment from './SelectedSegment'
 // and from which "Connect to…" connects it to a station of another segment, with the guide over the drawing (see
 // MapMessages), asking first when the stations' depths differ by more than 1 m (see DepthDifferenceDialog). One on a
 // shot opens a segment map's menu for it, and one on a line marker, or adding one, its panel (see useShotEditing). A
-// line marker can be dragged along its segment (see useLineMarkerDragging). Each change is saved as it is made, and one
+// line marker can be dragged along its segment (see useLineMarkerDragging). One on an unsurveyed line opens its panel (see
+// useUnsurveyedLineEditing), and one on empty space a menu that starts placing a new one by eye, as the drawing's "Add
+// unsurveyed line" button does (see useUnsurveyedLineAdding). Each change is saved as it is made, and one
 // that fails is taken back, with a message over the drawing.
 function ProjectMap({ projectId }: { projectId: number }) {
   const {
@@ -50,6 +54,8 @@ function ProjectMap({ projectId }: { projectId: number }) {
     itemClicked,
     lineMarkerMoves,
     shotEditing,
+    unsurveyedLineEditing,
+    adding,
   } = useProjectMapScreen(projectId)
 
   if (notFound) {
@@ -108,7 +114,9 @@ function ProjectMap({ projectId }: { projectId: number }) {
               onHoverEnd={focus.hoverEnded}
               onStationClick={stationClicked}
               onItemClick={itemClicked}
+              onEmptyClick={adding.emptyClicked}
               lineMarkerMoves={lineMarkerMoves}
+              unsurveyedLinePlacing={adding.placing}
             />
           ))}
         <MapMessages
@@ -138,6 +146,18 @@ function ProjectMap({ projectId }: { projectId: number }) {
           onChange={shotEditing.changed}
           onRemove={shotEditing.removed}
           onClose={shotEditing.closed}
+        />
+        <UnsurveyedLinePanel
+          panel={unsurveyedLineEditing.panel}
+          onNoteChange={unsurveyedLineEditing.noteChanged}
+          onRemove={unsurveyedLineEditing.removed}
+          onClose={unsurveyedLineEditing.closed}
+        />
+        <EmptySpaceMenu
+          menu={adding.menu}
+          label="Project map"
+          onChoose={adding.placingChosen}
+          onClose={adding.menuClosed}
         />
       </Box>
     </MapLayout>

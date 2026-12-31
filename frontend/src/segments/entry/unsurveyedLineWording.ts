@@ -3,7 +3,6 @@ import { lengthUnit, roundLength } from '../readings'
 import type { ListedSegment } from './denseRows'
 import { oneLine } from './oneLine'
 import { shotLabel } from './segmentDraft'
-import type { Draft } from './segmentDraft'
 import { findUnsurveyedLine } from './unsurveyedLineDraft'
 
 // A distance off the surveyed line, rounded as a distance is shown, with its unit, such as "3.25 m".
@@ -17,11 +16,11 @@ export function degreesText(direction: number) {
 }
 
 // What an unsurveyed line's panel is headed with, naming the shot it is off, as in "Unsurveyed line off Shot 3.2".
-export function unsurveyedLineHeading(draft: Draft, shot: number) {
-  return `Unsurveyed line off ${shotLabel(draft, shot)}`
+export function unsurveyedLineHeading(segment: ListedSegment, shot: number) {
+  return `Unsurveyed line off ${shotLabel(segment, shot)}`
 }
 
-// What an unsurveyed line's panel says of where it is, in the draft's unit system: how far it is off the surveyed line,
+// What an unsurveyed line's panel says of where it is, in the project's unit system: how far it is off the surveyed line,
 // as in "3 m off the surveyed line", and which way it heads, as in "Heading 45°".
 export function unsurveyedLinePlaceText(
   line: { offsetDistance: number; direction: number },

@@ -4,20 +4,17 @@ import { newLineMarkerValues } from '../segments/entry/lineMarkerDraft'
 import type { LineMarkerChange } from '../segments/entry/lineMarkerDraft'
 import { lineMarkerPanel } from '../segments/entry/lineMarkerPanelState'
 import { shotMenu } from '../segments/entry/shotMenuState'
-import {
-  lineMarkerFailedMessage,
-  setShotType,
-  shotTypeFailedMessage,
-} from './api'
+import { setShotType, shotTypeFailedMessage } from './api'
 import type { ShotLineMarker } from './api'
-import { lineMarkerChange, newLineMarkerId } from './lineMarkerSaves'
+import { newItemId } from './itemSaves'
 import type { LineMarkerSaves } from './lineMarkerSaves'
 import { listedSegment } from './listedSegment'
 import type { MapPopup } from './mapPopup'
-import { findLineMarker, lineMarkerKey } from './segmentMarks'
+import { lineMarkerKey } from './segmentMarks'
 import type { SegmentTarget } from './segmentTarget'
 import { targetRow } from './segmentTarget'
-import { addLineMarker, changeShotType, removeLineMarker } from './shotChanges'
+import { changeShotType } from './shotChanges'
+import { findItem } from './shotItems'
 import type { MapChange } from './storedMap'
 
 // Changing the shots of the project map and the line markers on them, from a segment map's own menu and panel, open
@@ -61,7 +58,7 @@ export function useShotEditing(
     }
     const key = popup.target.lineMarker
     const panel = lineMarkerPanel(listed, { key, at: popup.at })
-    const found = findLineMarker(popup.segment, key)
+    const found = findItem(popup.segment, 'lineMarkers', key)
     return (
       panel &&
       found && {
@@ -78,7 +75,7 @@ export function useShotEditing(
 
   function changeSaved(changes: LineMarkerChange) {
     if (open !== null) {
-      save(lineMarkerChange(saves, open.segment, open.found, changes))
+      save(saves.change(open.segment, open.found, changes))
     }
   }
 
@@ -104,27 +101,18 @@ export function useShotEditing(
       const { segment, shotId, menu } = shot
       const lineMarker: ShotLineMarker = {
         ...newLineMarkerValues(type, menu.fraction),
-        id: newLineMarkerId(),
+        id: newItemId(),
         shotId,
       }
       const target = (id: number): SegmentTarget => ({
         segment,
         target: { lineMarker: lineMarkerKey(id) },
       })
-      save({
-        send: () =>
-          saves.added(lineMarker, (id) =>
-            popups.renamed(target(lineMarker.id), target(id)),
-          ),
-        shown: (last) =>
-          addLineMarker(last, {
-            ...lineMarker,
-            id: saves.idOf(lineMarker.id),
-          }),
-        anchorId: segment.stations[shot.shot].id,
-        operation: 'createLineMarker',
-        failedMessage: lineMarkerFailedMessage,
-      })
+      save(
+        saves.addition(segment, { item: lineMarker, shot: shot.shot }, (id) =>
+          popups.renamed(target(lineMarker.id), target(id)),
+        ),
+      )
       popups.opened(target(lineMarker.id), menu.at)
     },
     panel: open?.panel ?? null,
@@ -138,15 +126,7 @@ export function useShotEditing(
     removed: () => {
       popups.closed()
       if (open !== null) {
-        const { segment, found } = open
-        const { lineMarker } = found
-        save({
-          send: () => saves.removed(lineMarker),
-          shown: (last) => removeLineMarker(last, saves.idOf(lineMarker.id)),
-          anchorId: segment.stations[found.shot].id,
-          operation: 'deleteLineMarker',
-          failedMessage: lineMarkerFailedMessage,
-        })
+        save(saves.removal(open.segment, open.found))
       }
     },
     closed: () => {
