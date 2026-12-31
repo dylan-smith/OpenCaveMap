@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using OpenCaveMap.Api.Contracts;
+using OpenCaveMap.Api.Validation;
 
 namespace OpenCaveMap.Api.ProjectMaps;
 
@@ -32,8 +33,6 @@ public sealed record ShotItemKind(int Most, string TooMany, string ShotOfAnother
 /// </summary>
 public static class ShotItemValidator
 {
-    public const string ShotNotInProject = "That shot isn't in this project.";
-
     /// <summary>
     /// Whether the item can go on the shot sent, after adding a message to <paramref name="errors"/> when it can't.
     /// </summary>
@@ -46,7 +45,7 @@ public static class ShotItemValidator
         var from = replacing is int id ? shots.First(item => item.ItemIds.Contains(id)) : null;
         var problem = shot switch
         {
-            null => ShotNotInProject,
+            null => FieldRules.ShotNotInProject,
             _ when from is not null && from.SegmentId != shot.SegmentId => kind.ShotOfAnotherSegment,
             _ when from?.Id != shot.Id && shot.ItemIds.Count >= kind.Most => kind.TooMany,
             _ => null,

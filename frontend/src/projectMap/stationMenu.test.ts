@@ -20,7 +20,7 @@ const [markedOne, markedTwo, markedThree] = [one, two, three].map(
 )
 const at = { x: 30, y: 40 }
 
-// Each item as its text and the page it opens, the marks it sets, the connection it removes, or 'connect'. Which
+// Each item as its text and the page it opens, the change it makes to the marks, the connection it removes, or 'connect'. Which
 // connections a spot has, and which station each names, is in spotConnections.test.ts.
 function chosen(item: StationMenuItem) {
   if ('to' in item) {
@@ -28,7 +28,7 @@ function chosen(item: StationMenuItem) {
   }
   const { action } = item
   return action.kind === 'mark'
-    ? action.marks
+    ? action.change
     : action.kind === 'connect'
       ? 'connect'
       : action.connectionId
@@ -54,19 +54,16 @@ describe('stationMenu', () => {
       expected: {
         label: 'Station 1.1',
         items: [
-          ['Mark as open water', { openWater: true, stationType: 'none' }],
-          [
-            'Mark as end of line',
-            { openWater: false, stationType: 'endOfLine' },
-          ],
-          ['Mark as T', { openWater: false, stationType: 't' }],
+          ['Mark as open water', { openWater: true }],
+          ['Mark as end of line', { stationType: 'endOfLine' }],
+          ['Mark as T', { stationType: 't' }],
           ['Connect to…', 'connect'],
           ['Open segment', '/projects/7/segments/10'],
         ],
       },
     },
     {
-      case: 'a connected spot: its combined marks once, each item setting both, connecting from it, removing each of its connections, and each of its segments by number',
+      case: 'a connected spot: its combined marks once, connecting from it, removing each of its connections, and each of its segments by number',
       stations: [
         { segment: markedOne, station: 1 },
         { segment: markedTwo, station: 0 },
@@ -79,12 +76,9 @@ describe('stationMenu', () => {
       expected: {
         label: 'Station 1.1 / 2.0 / 3.0',
         items: [
-          ['Unmark as open water', { openWater: false, stationType: 't' }],
-          [
-            'Mark as end of line',
-            { openWater: true, stationType: 'endOfLine' },
-          ],
-          ['Unmark as T', { openWater: true, stationType: 'none' }],
+          ['Unmark as open water', { openWater: false }],
+          ['Mark as end of line', { stationType: 'endOfLine' }],
+          ['Unmark as T', { stationType: 'none' }],
           ['Connect to…', 'connect'],
           ['Remove connection to 2.0', 4],
           ['Remove connection to 3.0', 5],
