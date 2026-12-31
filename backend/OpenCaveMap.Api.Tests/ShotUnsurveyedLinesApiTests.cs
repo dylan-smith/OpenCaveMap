@@ -179,11 +179,13 @@ public class ShotUnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
         return (int)segment["shots"]![shot]!["id"]!;
     }
 
-    // The unsurveyed lines of each shot of the project's first segment, as the project map reads them.
+    // The unsurveyed lines of each shot of the project, every segment's in turn, as the project map reads them.
     private static async Task<JsonArray> OnProjectMapAsync(HttpClient client, int projectId)
     {
         var map = await GetJsonAsync(client, $"/api/projects/{projectId}/map");
-        var shots = GetField(map, "groups[0].segments")![0]!["shots"]!.AsArray();
+        var shots = map["groups"]!.AsArray()
+            .SelectMany(group => group!["segments"]!.AsArray())
+            .SelectMany(segment => segment!["shots"]!.AsArray());
         return new JsonArray([.. shots.Select(shot => shot!["unsurveyedLines"]!.DeepClone())]);
     }
 }
