@@ -131,7 +131,7 @@ function SegmentMap({
   const drag = useSegmentMapDrag(
     gestures,
     { width, height },
-    () => points,
+    () => ({ points }),
     scale,
     {
       lineMarker: onLineMarkerClick && moves?.lineMarker,

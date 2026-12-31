@@ -221,8 +221,7 @@ export async function createLineMarker(
   return (await response.json()) as LineMarker
 }
 
-// Saves every value of the line marker with this id. It moves to the shot it is sent with, which must be one of its own
-// segment's.
+// Saves every value of the line marker with this id. It moves to the shot it is sent with, which can be any segment's.
 export async function replaceLineMarker(
   projectId: number,
   { id, ...lineMarker }: ShotLineMarker,

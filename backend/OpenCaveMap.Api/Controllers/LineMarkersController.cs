@@ -24,7 +24,7 @@ public class LineMarkersController(OpenCaveMapDbContext dbContext, ILogger<LineM
 
     /// <summary>
     /// Replaces the values of one line marker of the project, keeping its identity. It moves to the shot it is sent
-    /// with, which must be one of its own segment's.
+    /// with, which can be any shot of the project, and so to the segment that shot is on.
     /// </summary>
     [HttpPut("{lineMarkerId:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

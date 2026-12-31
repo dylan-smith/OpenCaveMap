@@ -138,12 +138,14 @@ const nothing: PressStep = { gesture: null, move: null, guide: null }
 // drawing's units, and gives null for a drawing that isn't shown. points are where the stations are drawn, and scale
 // how many of the drawing's units one of the readings' is (see drawingScale). Null where nothing changes: for a pan
 // with nothing to show, and where what the press drags stays as the last move left it, guide and all, on a drawing that
-// isn't shown and where the drag can't take it anywhere.
+// isn't shown and where the drag can't take it anywhere. A line marker can go to the shots of several segments, whose
+// stations start among the points at segmentStarts (see nearestPoint).
 export function pressMove(
   press: MapPress,
   inDrawing: (point: Point) => Point | null,
   points: Point[],
   scale: number,
+  segmentStarts?: number[],
 ): PressStep | null {
   const { grab } = press
   if (grab === null) {
@@ -156,7 +158,7 @@ export function pressMove(
   }
   return byKind<MapGrab, PressStep | null>(grab, {
     lineMarker: (taken) => {
-      const drop = lineMarkerDragged(taken, pointer, points)
+      const drop = lineMarkerDragged(taken, pointer, points, segmentStarts)
       const { lineMarker, start } = taken
       return (
         drop && {

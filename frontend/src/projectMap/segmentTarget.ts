@@ -21,17 +21,23 @@ export type SegmentTarget = {
 // map is read again.
 export type TargetPlace = { segmentId: number; target: SegmentMapTarget }
 
-// What is at the place among the segments, or null for no place, or once its segment, or the item on it, has gone.
+// What is at the place among the segments, or null for no place, or once its segment, or the item on it, has gone. A
+// line marker is found on whichever segment has it now, as one moved to another segment's shot goes back when that isn't
+// saved.
 export function foundTarget(
   place: TargetPlace | null,
   segments: ProjectMapSegment[],
 ): SegmentTarget | null {
-  const segment = segments.find(({ id }) => id === place?.segmentId)
-  if (place === null || segment === undefined) {
+  if (place === null) {
     return null
   }
-  const item = { segment, target: place.target }
-  return targetRow(item) === null ? null : item
+  const { segmentId, target } = place
+  const segment = segments.find(
+    (item) =>
+      ('lineMarker' in target || item.id === segmentId) &&
+      targetRow({ segment: item, target }) !== null,
+  )
+  return segment ? { segment, target } : null
 }
 
 // What the list shows for what the pointer is over, whose segment is the one to select: at a connected spot, the

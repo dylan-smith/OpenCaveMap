@@ -28,21 +28,26 @@ public class ShotItemValidatorTests
     [InlineData(null, 99, "That shot isn't in this project.")]
     [InlineData(1, 11, null)]
     [InlineData(1, 14, null)]
-    [InlineData(1, 21, "A line marker can only move to another shot of its own segment.")]
+    [InlineData(1, 21, null)]
+    [InlineData(1, 99, "That shot isn't in this project.")]
     [InlineData(1, 13, "A shot can have at most 50 line markers.")]
     [InlineData(200, 13, null)]
-    public void Validate_PutsAnItemOnAShotWithRoom_OfItsOwnSegmentWhenItIsSaved(
+    public void Validate_PutsALineMarkerOnAnyShotWithRoom(
         int? replacing, int shotId, string? message)
     {
         AssertValidates(shotId, replacing, ShotItemKind.LineMarker, message);
     }
 
     [Theory]
-    [InlineData(12, null)]
-    [InlineData(13, "A shot can have at most 50 unsurveyed lines.")]
-    public void Validate_CountsAShotsUnsurveyedLines(int shotId, string? message)
+    [InlineData(null, 12, null)]
+    [InlineData(null, 13, "A shot can have at most 50 unsurveyed lines.")]
+    [InlineData(null, 21, null)]
+    [InlineData(1, 14, null)]
+    [InlineData(1, 21, "An unsurveyed line can only move to another shot of its own segment.")]
+    public void Validate_PutsAnUnsurveyedLineOffAShotWithRoom_OfItsOwnSegmentWhenItIsSaved(
+        int? replacing, int shotId, string? message)
     {
-        AssertValidates(shotId, replacing: null, ShotItemKind.UnsurveyedLine, message);
+        AssertValidates(shotId, replacing, ShotItemKind.UnsurveyedLine, message);
     }
 
     private static void AssertValidates(int shotId, int? replacing, ShotItemKind kind, string? message)

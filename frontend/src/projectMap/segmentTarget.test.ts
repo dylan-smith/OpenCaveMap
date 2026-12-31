@@ -53,12 +53,13 @@ describe('foundTarget', () => {
   })
 
   it.each([
-    ['a line marker of its segment', 'line-marker-301', true],
-    ['nothing once its line marker has gone', 'line-marker-302', false],
-  ])('is %s', (_, lineMarker, found) => {
-    const [{ segments }] = projectMap().groups
+    ['a line marker of its segment', 10, 'line-marker-301', true],
+    ['a line marker now on another segment', 12, 'line-marker-301', true],
+    ['nothing once its line marker has gone', 10, 'line-marker-302', false],
+  ])('is %s', (_, segmentId, lineMarker, found) => {
+    const segments = projectMap().groups.flatMap((group) => group.segments)
     const target = { lineMarker }
-    expect(foundTarget({ segmentId: 10, target }, segments)).toEqual(
+    expect(foundTarget({ segmentId, target }, segments)).toEqual(
       found ? { segment: segments[0], target } : null,
     )
   })

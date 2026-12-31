@@ -2,8 +2,9 @@ import { nearestPoint } from './nearestPoint'
 import type { LineMarkerAt } from './pointerTarget'
 import type { Point } from './stationPositions'
 
-// Where a dragged line marker goes: shot, the shot's index along the segment counting from 0, and position, the
-// fraction along that shot (see shotFraction).
+// Where a dragged line marker goes: shot, the shot's index along the segment counting from 0, or on a drawing of several
+// segments its place among every segment's (see nearestPoint), and position, the fraction along that shot (see
+// shotFraction).
 export type LineMarkerDrop = { shot: number; position: number }
 
 // Where a line marker was as a drag took it: its shot and position, and order, its place among the line markers on its
@@ -40,8 +41,12 @@ export type LineMarkerGrab = {
 // Where a line marker dragged to a point goes, given where each station is drawn, both in the drawing's units: the
 // point on the surveyed line nearest it (see nearestPoint). So near a station two shots share, the line marker is on
 // whichever of them the point is nearer. Null where no shot is drawn.
-function lineMarkerDrop(point: Point, points: Point[]): LineMarkerDrop | null {
-  const nearest = nearestPoint(point, points)
+function lineMarkerDrop(
+  point: Point,
+  points: Point[],
+  segmentStarts?: number[],
+): LineMarkerDrop | null {
+  const nearest = nearestPoint(point, points, segmentStarts)
   return nearest && { shot: nearest.shot, position: nearest.position }
 }
 
@@ -59,14 +64,17 @@ export function lineMarkerGrab(
 }
 
 // Where a drag of a line marker drops it with the pointer at a point: where its centre would be, kept as far from the
-// pointer as it was when taken (see lineMarkerDrop), so it moves by what the pointer moved.
+// pointer as it was when taken (see lineMarkerDrop), so it moves by what the pointer moved. segmentStarts is for a
+// drawing of several segments (see nearestPoint).
 export function lineMarkerDragged(
   { offset }: LineMarkerGrab,
   pointer: Point,
   points: Point[],
+  segmentStarts?: number[],
 ): LineMarkerDrop | null {
   return lineMarkerDrop(
     { x: pointer.x + offset.x, y: pointer.y + offset.y },
     points,
+    segmentStarts,
   )
 }

@@ -20,14 +20,14 @@ public sealed record ValidItemOnShot<TItem>(int ShotId, IValidShotItem<TItem> Va
 
 /// <summary>
 /// What differs between the kinds of item a shot has: how many it can have, the message for one more, and the message
-/// for a move to a shot of another segment.
+/// for a move to a shot of another segment, or null for a kind that can move to any shot of the project.
 /// </summary>
-public sealed record ShotItemKind(int Most, string TooMany, string ShotOfAnotherSegment)
+public sealed record ShotItemKind(int Most, string TooMany, string? ShotOfAnotherSegment)
 {
     public static readonly ShotItemKind LineMarker = new(
         ShotRequest.MaxLineMarkers,
         ShotRequest.TooManyLineMarkers,
-        "A line marker can only move to another shot of its own segment.");
+        ShotOfAnotherSegment: null);
 
     public static readonly ShotItemKind UnsurveyedLine = new(
         ShotRequest.MaxUnsurveyedLines,
@@ -54,7 +54,8 @@ public static class ShotItemValidator
         var problem = shot switch
         {
             null => FieldRules.ShotNotInProject,
-            _ when from is not null && from.SegmentId != shot.SegmentId => kind.ShotOfAnotherSegment,
+            _ when kind.ShotOfAnotherSegment is not null && from is not null && from.SegmentId != shot.SegmentId =>
+                kind.ShotOfAnotherSegment,
             _ when from?.Id != shot.Id && shot.ItemIds.Count >= kind.Most => kind.TooMany,
             _ => null,
         };

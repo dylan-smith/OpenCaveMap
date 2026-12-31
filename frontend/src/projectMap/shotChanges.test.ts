@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectMapSegment, ProjectMapShot } from './api'
 import { groupOf, mapSegment, mapStation } from './fixtures'
-import { addItem, changeSegmentItem } from './shotChanges'
+import { addItem, changeSegmentsItem } from './shotChanges'
 
 const line = (id: number): ProjectMapShot['unsurveyedLines'][number] => ({
   id,
@@ -20,6 +20,10 @@ const segment = mapSegment(10, 1, [
 ])
 segment.shots[0].unsurveyedLines = [line(1), line(2), line(3)]
 segment.shots[1].unsurveyedLines = [line(4)]
+
+// Segment 2's shot 1100, with unsurveyed line 5.
+const other = mapSegment(11, 2, [mapStation(111, 0, 0), mapStation(112, 9, 0)])
+other.shots[0].unsurveyedLines = [line(5)]
 
 const linesOf = ({ shots }: ProjectMapSegment) =>
   shots.map(({ unsurveyedLines }) => unsurveyedLines)
@@ -45,32 +49,46 @@ describe('addItem', () => {
   })
 })
 
-describe('changeSegmentItem', () => {
+describe('changeSegmentsItem', () => {
   it.each([
     [
       'changes an item in its place among its shot’s others',
       2,
       { note: 'Exit' },
-      [[line(1), { ...line(2), note: 'Exit' }, line(3)], [line(4)]],
+      [[line(1), { ...line(2), note: 'Exit' }, line(3)], [line(4)], [line(5)]],
     ],
     [
       'moves an item after the others of another shot, with its other changes',
       2,
       { shotId: 1001, position: 0.1 },
-      [
-        [line(1), line(3)],
-        [line(4), { ...line(2), position: 0.1 }],
-      ],
+      [[line(1), line(3)], [line(4), { ...line(2), position: 0.1 }], [line(5)]],
     ],
     [
-      'leaves a segment without the item as it is',
+      'moves an item to a shot of another segment',
+      2,
+      { shotId: 1100 },
+      [[line(1), line(3)], [line(4)], [line(5), line(2)]],
+    ],
+    [
+      'leaves segments without the item as they are',
       9,
       { note: 'Exit' },
-      [[line(1), line(2), line(3)], [line(4)]],
+      [[line(1), line(2), line(3)], [line(4)], [line(5)]],
+    ],
+    [
+      'leaves an item where it is when the shot it moves to has gone',
+      2,
+      { shotId: 9999 },
+      [[line(1), line(2), line(3)], [line(4)], [line(5)]],
     ],
   ])('%s', (_, id, changes, expected) => {
-    const changed = changeSegmentItem(segment, 'unsurveyedLines', id, changes)
+    const changed = changeSegmentsItem(
+      [segment, other],
+      'unsurveyedLines',
+      id,
+      changes,
+    )
 
-    expect(linesOf(changed)).toEqual(expected)
+    expect(changed.flatMap(linesOf)).toEqual(expected)
   })
 })

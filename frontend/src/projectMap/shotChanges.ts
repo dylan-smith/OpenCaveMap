@@ -54,34 +54,39 @@ export function addItem<L extends ShotList>(
   )
 }
 
-// Changes the segment's item with this id, keeping its place among the others on its shot, or adding it after those of
-// another shot of the segment that it moves to. A segment without it stays as it is.
-export function changeSegmentItem<L extends ShotList>(
-  segment: ProjectMapSegment,
+// Changes the item with this id on whichever of the segments has it, keeping its place among the others on its shot, or
+// adding it after those of another shot that it moves to, of any of the segments. Segments without the item, or without
+// the shot it moves to, stay as they are.
+export function changeSegmentsItem<L extends ShotList>(
+  segments: ProjectMapSegment[],
   list: L,
   id: ItemId,
   changes: ItemChanges<L>,
-): ProjectMapSegment {
-  const found = findItemById(segment, list, id)
-  if (found === null) {
-    return segment
+): ProjectMapSegment[] {
+  const found = segments
+    .map((segment) => findItemById(segment, list, id))
+    .find((item) => item !== null)
+  if (!found) {
+    return segments
   }
   const { shotId, ...changed } = { ...found.item, ...changes }
-  return {
-    ...segment,
-    shots: segment.shots.map((shot) => {
-      const stays = shot.id === found.item.shotId && shot.id === shotId
-      const items = stays
-        ? itemsOf(shot, list).map((other) =>
-            other.id === id ? changed : other,
-          )
-        : itemsOf(shot, list).filter((other) => other.id !== id)
-      return {
-        ...shot,
-        [list]: shot.id === shotId && !stays ? [...items, changed] : items,
-      }
-    }),
+  if (!segments.some(({ shots }) => shots.some((shot) => shot.id === shotId))) {
+    return segments
   }
+  const changeShot = (shot: ProjectMapShot): ProjectMapShot => {
+    const stays = shot.id === found.item.shotId && shot.id === shotId
+    const items = stays
+      ? itemsOf(shot, list).map((other) => (other.id === id ? changed : other))
+      : itemsOf(shot, list).filter((other) => other.id !== id)
+    return {
+      ...shot,
+      [list]: shot.id === shotId && !stays ? [...items, changed] : items,
+    }
+  }
+  return segments.map((segment) => ({
+    ...segment,
+    shots: segment.shots.map(changeShot),
+  }))
 }
 
 export function changeItem<L extends ShotList>(
@@ -89,10 +94,15 @@ export function changeItem<L extends ShotList>(
   list: L,
   id: ItemId,
   changes: ItemChanges<L>,
-) {
-  return changeSegments(map, (segment) =>
-    changeSegmentItem(segment, list, id, changes),
+): ProjectMap {
+  const changed = changeSegmentsItem(
+    map.groups.flatMap(({ segments }) => segments),
+    list,
+    id,
+    changes,
   )
+  const byId = new Map(changed.map((segment) => [segment.id, segment]))
+  return changeSegments(map, (segment) => byId.get(segment.id) ?? segment)
 }
 
 // Gives each item of the list the id that idOf gives for its own.

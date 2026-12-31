@@ -25,6 +25,15 @@ import type { ViewportGestures } from './segmentViewport'
 import type { Point } from './stationPositions'
 import { pastDragThreshold } from './viewport'
 
+// The shots a drag can take what it took to: points, where their stations are drawn, and segmentStarts, where each
+// segment's stations start among the points, where they are several segments' (see nearestPoint). A move names a shot
+// by its place among them, and first is the place hover gives the first of them, where that isn't 0.
+export type DragShots = {
+  points: Point[]
+  segmentStarts?: number[]
+  first?: number
+}
+
 // A drag on a segment map, for useSegmentMapPointer to call from the drawing's handlers. down takes what the pointer
 // has taken, or null (see grabbed), and says whether the pointer starts a new gesture, with no press under way. move
 // gives, for a move that is part of a drag, which the pointer then isn't hovering, the shot it highlights, as hover
@@ -47,20 +56,18 @@ export type SegmentMapDrag = {
 // threshold (see viewport), and two fingers pan and zoom it together (see twoFingerView). A press that takes something
 // of a kind moves has a handler for drags that instead, at any zoom (see pressDown): past the threshold, each move is
 // reported through moves (see pressMove), a line marker onto the shot nearest it, and an unsurveyed line moved or
-// re-aimed, showing placing's guide and highlighting the shot it is off. pointsFor gives where the stations are drawn
-// of the segment that what was taken is on, whose shots are the only ones it can go to, and a move names a shot by its
-// place among them. hoveredShot gives the shot at a place among them as hover names it, where that differs. scale is
-// how many of the drawing's units one of the readings' is (see drawingScale). A drag that ends as its pointer is lifted
-// reports its last move as dropped (see sendDrop), and one that is cancelled, or loses the drawing's capture, reports a
-// move back to where it was instead (see pressPutBack). The drawing captures each pointer, so a drag carries on outside
-// it until the pointer is lifted or the capture lost. Null where nothing pans.
+// re-aimed, showing placing's guide and highlighting the shot it is off. shotsFor gives the shots that what was taken
+// can go to (see DragShots). scale is how many of the drawing's units one of the readings' is (see drawingScale). A
+// drag that ends as its pointer is lifted reports its last move as dropped (see sendDrop), and one that is cancelled,
+// or loses the drawing's capture, reports a move back to where it was instead (see pressPutBack). The drawing captures
+// each pointer, so a drag carries on outside it until the pointer is lifted or the capture lost. Null where nothing
+// pans.
 export function useSegmentMapDrag(
   gestures: ViewportGestures | null,
   drawing: { width: number; height: number },
-  pointsFor: (grab: MapGrab) => Point[],
+  shotsFor: (grab: MapGrab) => DragShots,
   scale: number,
   moves: SegmentMapMoves = {},
-  hoveredShot: (grab: MapGrab, shot: number) => number = (_, shot) => shot,
 ): SegmentMapDrag | null {
   const press = useRef<MapPress | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -126,16 +133,18 @@ export function useSegmentMapDrag(
         setDragging(true)
       }
       const { grab } = moved
+      const shots: DragShots = grab === null ? { points: [] } : shotsFor(grab)
       const highlighted = (shown: PlacingGuide | null) =>
-        grab && shown
-          ? placingTarget({ ...shown, shot: hoveredShot(grab, shown.shot) })
-          : undefined
+        placingTarget(
+          shown && { ...shown, shot: shown.shot + (shots.first ?? 0) },
+        )
       const shown = event.currentTarget.getBoundingClientRect()
       const step = pressMove(
         moved,
         (point) => drawingPoint(point, shown, drawing),
-        grab === null ? [] : pointsFor(grab),
+        shots.points,
         scale,
+        shots.segmentStarts,
       )
       press.current = pressFollowed(moved, step)
       if (step === null) {

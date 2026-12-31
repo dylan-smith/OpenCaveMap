@@ -11,6 +11,7 @@ import {
   shotMiddle,
   stations,
 } from '../segments/map/fixtures'
+import { highlightedRows } from '../segments/entry/fixtures'
 import { jsonResponse } from '../test/mockFetch'
 import { projectMap } from './fixtures'
 import {
@@ -21,6 +22,7 @@ import {
   heldResponse,
   openForChanges,
   saved,
+  selector,
   signedInForEachTest,
 } from './projectMapPageTesting'
 
@@ -32,9 +34,10 @@ vi.mock('../telemetry', () => ({
 
 signedInForEachTest()
 
-// Where projectMap's shots 1.1 and 1.2 are drawn. Shot 1.2 has the arrow, halfway along it.
+// Where projectMap's shots 1.1, 1.2 and 3.1 are drawn. Shot 1.2 has the arrow, halfway along it.
 const shot11 = 0
 const shot12 = 1
+const shot31 = 2
 
 type At = ReturnType<typeof arrowAt>
 
@@ -99,6 +102,61 @@ describe('project map page, dragging a line marker', () => {
     expect(arrowAt()).toEqual(near(alongShot(shot11, 0.25)))
   })
 
+  it('moves it onto a shot of another segment, whose line marker it then is, in the list and the tooltip', async () => {
+    const user = userEvent.setup()
+    const { sent } = await openForChanges(
+      projectMap,
+      () => heldResponse().response,
+    )
+    const target = draggable(drawing())
+    await user.pointer([
+      { keys: '[MouseLeft>]', target, coords: arrowAt() },
+      { coords: alongShot(shot31, 0.25) },
+    ])
+    expect(arrowAt()).toEqual(near(alongShot(shot31, 0.25)))
+    await user.pointer({ keys: '[/MouseLeft]' })
+
+    expect(sent()).toEqual([put(1200, 0.25)])
+    expect(arrowAt()).toEqual(near(alongShot(shot31, 0.25)))
+    await user.pointer({ target, coords: moved(arrowAt(), 1, 0) })
+    expect(selector()).toHaveTextContent('Segment 3')
+    expect(
+      screen.getByText(/^White arrow · .*Station 3\.1/),
+    ).toBeInTheDocument()
+    expect(highlightedRows()).toEqual(['Shot 3.1'])
+  })
+
+  it('saves it to the shot it is on when the map read again meanwhile has its segments in another order', async () => {
+    const user = userEvent.setup()
+    const added = heldResponse()
+    const stored = projectMap()
+    const [arrow] = stored.groups[0].segments[0].shots[1].lineMarkers
+    stored.groups[0].segments[0].shots[1].lineMarkers = []
+    const answers = [added.response]
+    const { sent } = await openForChanges(
+      () => stored,
+      () => answers.shift() ?? heldResponse().response,
+    )
+    await clickAt(user, alongShot(shot12, 0.5))
+    await user.click(screen.getByRole('menuitem', { name: 'Add arrow here' }))
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: draggable(drawing()), coords: arrowAt() },
+      { coords: alongShot(shot31, 0.25) },
+    ])
+    const created = { ...arrow, id: 302 }
+    stored.groups[0].segments[0].shots[1].lineMarkers = [created]
+    stored.groups.reverse()
+    await added.land(jsonResponse(created, 201))
+    await user.pointer({ keys: '[/MouseLeft]' })
+
+    expect(sent().slice(1)).toMatchObject([
+      { change: 'PUT line-markers/302', values: { shotId: 1200 } },
+    ])
+  })
+
   it('goes on dragging one just added as the API stores it, and saves it where it is dropped', async () => {
     const user = userEvent.setup()
     const added = heldResponse()
@@ -125,13 +183,13 @@ describe('project map page, dragging a line marker', () => {
     await added.land(jsonResponse(created, 201))
     expect(arrowAt()).toEqual(near(alongShot(shot12, 0.2)))
     await user.pointer([
-      { coords: alongShot(shot11, 0.25) },
+      { coords: alongShot(shot31, 0.25) },
       { keys: '[/MouseLeft]' },
     ])
 
-    expect(arrowAt()).toEqual(near(alongShot(shot11, 0.25)))
+    expect(arrowAt()).toEqual(near(alongShot(shot31, 0.25)))
     expect(sent().slice(1)).toMatchObject([
-      { change: 'PUT line-markers/302', values: { shotId: 1000 } },
+      { change: 'PUT line-markers/302', values: { shotId: 1200 } },
     ])
   })
 
@@ -150,7 +208,7 @@ describe('project map page, dragging a line marker', () => {
     expect(sent()).toEqual([])
   })
 
-  it('puts it back where it was, with the API’s message, when the move is refused', async () => {
+  it('puts it back on its old segment, with the API’s message, when the move to another is refused', async () => {
     const user = userEvent.setup()
     const message = 'A shot can have at most 50 line markers.'
     await openForChanges(projectMap, async () =>
@@ -158,7 +216,7 @@ describe('project map page, dragging a line marker', () => {
     )
     const before = arrowAt()
 
-    await drag(user, before, shotMiddle(shot11))
+    await drag(user, before, shotMiddle(shot31))
 
     expect(await screen.findByText(message)).toBeInTheDocument()
     await waitFor(() => expect(arrowAt()).toEqual(before))

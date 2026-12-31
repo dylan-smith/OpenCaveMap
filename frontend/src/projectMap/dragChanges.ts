@@ -2,18 +2,33 @@ import type { LineMarkerDrop } from '../segments/map/lineMarkerDrag'
 import type { PlacedUnsurveyedLine } from '../segments/map/placingSteps'
 import type { UnsurveyedLineFrom } from '../segments/map/unsurveyedLineDrag'
 import type { ProjectMapSegment } from './api'
+import type { LaidOutSegment } from './groupLayout'
+import { wholeDrawing } from './wholeDrawing'
 
-// What a drag of a line marker changes of it: the shot of its segment it is on and its position along it. Null where it
-// is where the drag took it from, or the segment has no such shot.
-export function lineMarkerChanges(
-  segment: ProjectMapSegment,
+// Where a line marker is on the project map: its shot, by its id, and its position along it.
+export type LineMarkerSpot = { shotId: number; position: number }
+
+// Where the drawing of every segment has a line marker, which names the shot by its place among every segment's (see
+// wholeDrawing). Null where there is no such shot.
+export function lineMarkerSpot(
+  laidOut: LaidOutSegment[],
   { shot, position }: LineMarkerDrop,
-  from: LineMarkerDrop,
+): LineMarkerSpot | null {
+  const at = wholeDrawing(laidOut).stationAt(shot)
+  const found = at?.segment.shots.at(at.station)
+  return found ? { shotId: found.id, position } : null
+}
+
+// What a drag of a line marker changes of it: the shot it is on, which can be any segment's, and its position along it.
+// Null where it is where the drag took it from, or on no shot.
+export function lineMarkerChanges(
+  _: ProjectMapSegment,
+  to: LineMarkerSpot | null,
+  from: LineMarkerSpot | null,
 ) {
-  return shot >= segment.shots.length ||
-    (shot === from.shot && position === from.position)
+  return to?.shotId === from?.shotId && to?.position === from?.position
     ? null
-    : { shotId: segment.shots[shot].id, position }
+    : to
 }
 
 // What a drag of an unsurveyed line changes of it: its direction alone where its far end was dragged, and otherwise its
