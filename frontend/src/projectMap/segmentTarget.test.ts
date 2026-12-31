@@ -4,6 +4,7 @@ import { connectedSpots } from './connectedSpots'
 import { mapSegment, mapStation, projectMap } from './fixtures'
 import {
   drawnHighlights,
+  foundTarget,
   listedTarget,
   targetRow,
   targetText,
@@ -33,6 +34,23 @@ const { spotOf } = connectedSpots(
     { id: 2, stationId: 200, otherStationId: 302 },
   ],
 )
+
+describe('foundTarget', () => {
+  it.each([
+    ['its segment’s last station', 20, { station: 2 }, true],
+    ['nothing once its station has gone', 20, { station: 3 }, false],
+    ['nothing once its segment has gone', 40, { station: 0 }, false],
+    ['a shot of its segment', 20, { shot: 1 }, true],
+  ])('is %s', (_, segmentId, target, found) => {
+    expect(foundTarget({ segmentId, target }, [one, two, three])).toEqual(
+      found ? { segment: two, target } : null,
+    )
+  })
+
+  it('is nothing for no place', () => {
+    expect(foundTarget(null, [one, two, three])).toBeNull()
+  })
+})
 
 describe('listedTarget', () => {
   it.each([
