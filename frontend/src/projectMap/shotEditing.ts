@@ -1,23 +1,22 @@
+import { useState } from 'react'
 import type { UnitSystem } from '../projects/api'
 import type { LineMarkerType } from '../segments/api'
-import { newLineMarkerValues } from '../segments/entry/lineMarkerDraft'
 import type { LineMarkerChange } from '../segments/entry/lineMarkerDraft'
-import { lineMarkerPanel } from '../segments/entry/lineMarkerPanelState'
-import { shotMenu } from '../segments/entry/shotMenuState'
-import {
-  lineMarkerFailedMessage,
-  setShotType,
-  shotTypeFailedMessage,
-} from './api'
-import type { ShotLineMarker } from './api'
-import { lineMarkerChange, newLineMarkerId } from './lineMarkerSaves'
+import { newLineMarkerId } from './lineMarkerSaves'
 import type { LineMarkerSaves } from './lineMarkerSaves'
-import { listedSegment } from './listedSegment'
 import type { MapPopup } from './mapPopup'
-import { findLineMarker, lineMarkerKey } from './segmentMarks'
+import { lineMarkerKey } from './segmentMarks'
 import type { SegmentTarget } from './segmentTarget'
-import { targetRow } from './segmentTarget'
-import { addLineMarker, changeShotType, removeLineMarker } from './shotChanges'
+import {
+  lineMarkerAddition,
+  lineMarkerRemoval,
+  lineMarkerReplacement,
+  newShotLineMarker,
+  openLineMarker,
+  openShot,
+  shotTypeChange,
+} from './shotEdits'
+import { shotTypeSaves } from './shotTypeSaves'
 import type { MapChange } from './storedMap'
 
 // Changing the shots of the project map and the line markers on them, from a segment map's own menu and panel, open
@@ -30,128 +29,57 @@ import type { MapChange } from './storedMap'
 export function useShotEditing(
   projectId: number,
   unitSystem: UnitSystem | null,
-  { popup, ...popups }: MapPopup,
+  { popup, typedNote, ...popups }: MapPopup,
   saves: LineMarkerSaves,
   save: (change: MapChange) => void,
 ) {
-  const listed = popup && unitSystem && listedSegment(popup.segment, unitSystem)
-
-  function openShot() {
-    if (!popup || !listed || !('shot' in popup.target)) {
-      return null
-    }
-    const row = targetRow(popup)
-    const menu =
-      row === null
-        ? null
-        : shotMenu(listed, { row, at: popup.at, fraction: popup.fraction })
-    return (
-      menu && {
-        menu,
-        segment: popup.segment,
-        shot: popup.target.shot,
-        shotId: popup.segment.shots[popup.target.shot].id,
-      }
-    )
-  }
-
-  function openLineMarker() {
-    if (!popup || !listed || !('lineMarker' in popup.target)) {
-      return null
-    }
-    const key = popup.target.lineMarker
-    const panel = lineMarkerPanel(listed, { key, at: popup.at })
-    const found = findLineMarker(popup.segment, key)
-    return (
-      panel &&
-      found && {
-        panel: { ...panel, note: popups.typedNote ?? panel.note },
-        savedNote: panel.note,
-        segment: popup.segment,
-        found,
-      }
-    )
-  }
-
-  const shot = openShot()
-  const open = openLineMarker()
-
-  function changeSaved(changes: LineMarkerChange) {
-    if (open !== null) {
-      save(lineMarkerChange(saves, open.segment, open.found, changes))
-    }
-  }
+  const [saveType] = useState(() => shotTypeSaves(projectId))
+  const shot = openShot(popup, unitSystem)
+  const open = openLineMarker(popup, typedNote, unitSystem)
 
   return {
     menu: shot?.menu ?? null,
     typeChosen: () => {
       popups.closed()
       if (shot !== null) {
-        const { type } = shot.menu.item
-        save({
-          send: () => setShotType(projectId, shot.shotId, type),
-          shown: (last) => changeShotType(last, shot.shotId, type),
-          anchorId: shot.segment.stations[shot.shot].id,
-          operation: 'setShotType',
-          failedMessage: shotTypeFailedMessage,
-        })
+        save(shotTypeChange(shot, shot.menu.item.type, saveType))
       }
     },
     lineMarkerChosen: (type: LineMarkerType) => {
-      if (shot === null) {
+      if (popup === null || shot === null) {
         return
       }
-      const { segment, shotId, menu } = shot
-      const lineMarker: ShotLineMarker = {
-        ...newLineMarkerValues(type, menu.fraction),
-        id: newLineMarkerId(),
-        shotId,
-      }
+      const { segment, at } = popup
+      const { anchorId } = shot
+      const lineMarker = newShotLineMarker(shot, type, newLineMarkerId())
       const target = (id: number): SegmentTarget => ({
         segment,
         target: { lineMarker: lineMarkerKey(id) },
       })
-      save({
-        send: () =>
-          saves.added(lineMarker, (id) =>
-            popups.renamed(target(lineMarker.id), target(id)),
-          ),
-        shown: (last) =>
-          addLineMarker(last, {
-            ...lineMarker,
-            id: saves.idOf(lineMarker.id),
-          }),
-        anchorId: segment.stations[shot.shot].id,
-        operation: 'createLineMarker',
-        failedMessage: lineMarkerFailedMessage,
-      })
-      popups.opened(target(lineMarker.id), menu.at)
+      save(
+        lineMarkerAddition({ lineMarker, anchorId }, saves, (id) =>
+          popups.renamed(target(lineMarker.id), target(id)),
+        ),
+      )
+      popups.opened(target(lineMarker.id), at)
     },
     panel: open?.panel ?? null,
     changed: ({ note, ...changes }: LineMarkerChange) => {
-      if (note === undefined) {
-        changeSaved(changes)
-      } else {
+      if (note !== undefined) {
         popups.noteTyped(note)
+      } else if (open !== null) {
+        save(lineMarkerReplacement(open, changes, saves))
       }
     },
     removed: () => {
       popups.closed()
       if (open !== null) {
-        const { segment, found } = open
-        const { lineMarker } = found
-        save({
-          send: () => saves.removed(lineMarker),
-          shown: (last) => removeLineMarker(last, saves.idOf(lineMarker.id)),
-          anchorId: segment.stations[found.shot].id,
-          operation: 'deleteLineMarker',
-          failedMessage: lineMarkerFailedMessage,
-        })
+        save(lineMarkerRemoval(open, saves))
       }
     },
     closed: () => {
-      if (open !== null && open.panel.note !== open.savedNote) {
-        changeSaved({ note: open.panel.note })
+      if (open?.noteChange) {
+        save(lineMarkerReplacement(open, open.noteChange, saves))
       }
       popups.closed()
     },

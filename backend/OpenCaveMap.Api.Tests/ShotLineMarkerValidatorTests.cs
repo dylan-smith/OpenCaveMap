@@ -6,7 +6,7 @@ using OpenCaveMap.Api.ProjectMaps;
 namespace OpenCaveMap.Api.Tests;
 
 // Which shots a line marker saved on its own can be put on, by calling the validator. A line marker's own rule is in
-// SegmentValidatorTests.
+// LineMarkerValidatorTests.
 public class ShotLineMarkerValidatorTests
 {
     // Shots 11 to 14 of segment 1, and shot 21 of segment 2. Shot 11 has line marker 1, shot 12 has 49, and shot 13

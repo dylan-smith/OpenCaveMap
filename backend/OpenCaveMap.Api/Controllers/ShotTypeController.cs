@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Projects;
+using OpenCaveMap.Api.Segments;
 
 namespace OpenCaveMap.Api.Controllers;
 
@@ -30,8 +31,7 @@ public class ShotTypeController(OpenCaveMapDbContext dbContext, ILogger<ShotType
         }
 
         var shot = await dbContext.Segments
-            .Where(segment => segment.ProjectId == projectId)
-            .SelectMany(segment => segment.Shots)
+            .ShotsOfProject(projectId)
             .SingleOrDefaultAsync(shot => shot.Id == shotId);
 
         if (shot is null)
