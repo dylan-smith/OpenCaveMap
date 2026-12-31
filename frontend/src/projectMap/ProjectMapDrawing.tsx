@@ -15,9 +15,9 @@ const dimmedOpacity = 0.25
 
 // The project map's drawing, filling its container: every segment laid out, each drawn as a segment map draws it, the
 // segments among dimmed faint, the station or shot highlights has for a segment's id in the secondary color, each
-// connected spot labelled with every station at it, and the zoom buttons in its corner (see useSegmentsDrawing). tooltip
-// is shown beside the pointer, while there is one (see MapTooltip). It is an image named "Project map", with a button over each spot for the keyboard
-// (see StationButtons).
+// connected spot labelled with every station at it, and the zoom buttons in its corner (see useSegmentsDrawing).
+// tooltip is shown beside the pointer, while there is one (see MapTooltip). It is an image named "Project map", with a
+// button over each spot for the keyboard (see StationButtons).
 function ProjectMapDrawing({
   laidOut,
   spots,

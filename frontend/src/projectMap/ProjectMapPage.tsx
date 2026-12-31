@@ -17,10 +17,11 @@ import SelectedSegment from './SelectedSegment'
 
 // The project map of one project, laid out as map mode is (see MapLayout): a column with the link back to the project
 // and the heading, and one segment's readings to read (see SelectedSegment), and the drawing of every segment filling
-// the rest (see ProjectMapDrawing). Pointing at a row of the list or at something on the drawing highlights it on both,
-// with a tooltip on the drawing (see useMapFocus). A click or tap on a station, or Enter on its button, opens its menu there, from which "Connect to…" connects it to a station of another segment,
-// with the guide over the drawing (see ConnectingGuide), asking first when the stations' depths differ by more than 1 m
-// (see DepthDifferenceDialog). It edits nothing else.
+// the rest (see ProjectMapDrawing). Pointing at a row of the list or at something on the drawing highlights it on
+// both, with a tooltip on the drawing (see useMapFocus). A click or tap on a station, or Enter on its button, opens
+// its menu there, from which "Connect to…" connects it to a station of another segment, with the guide over the
+// drawing (see ConnectingGuide), asking first when the stations' depths differ by more than 1 m (see
+// DepthDifferenceDialog). It edits nothing else.
 function ProjectMap({ projectId }: { projectId: number }) {
   const {
     loading,

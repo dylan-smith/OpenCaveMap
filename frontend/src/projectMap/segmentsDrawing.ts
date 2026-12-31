@@ -39,14 +39,15 @@ export type ProjectMapPointerCallbacks = {
 
 // The project map's drawing of the segments laid out (see layOutGroups), all to one scale with north up, filling the
 // box boxRef is given: fitted to it as one drawing with the segments' unsurveyed lines, keeping what it was fitted to
-// until "Fit to view" (see useSteadyFit), and panned and zoomed as a segment map is, with buttons (controls), the wheel
-// over the box and drags on the drawing (see useSegmentViewport and useSegmentMapDrag). segments are each segment's
-// marks, placed where they are drawn, for SegmentMarks to draw, each dimmed when its id is among dimmed, and with the
-// station or shot highlights has for its id picked out. stations are
-// the spots the connections make of the stations (see connectedSpots), each once, where it is drawn, with its label,
-// and press, which reports a press on it as a click would. spotLabels are the connected spots' labels. The callbacks
-// report the pointer on it (see ProjectMapPointerCallbacks), which finds what it is over as it does on a segment map,
-// but for a click, which finds the station under a line marker or an unsurveyed line. svg is what the drawing's element takes: its ref, viewBox, cursor and pointer handlers.
+// until "Fit to view" (see useSteadyFit), and panned and zoomed as a segment map is, with buttons (controls), the
+// wheel over the box and drags on the drawing (see useSegmentViewport and useSegmentMapDrag). segments are each
+// segment's marks, placed where they are drawn, for SegmentMarks to draw, each dimmed when its id is among dimmed, and
+// with the station or shot highlights has for its id picked out. stations are the spots the connections make of the
+// stations (see connectedSpots), each once, where it is drawn, with its label, and press, which reports a press on it
+// as a click would. spotLabels are the connected spots' labels. The callbacks report the pointer on it (see
+// ProjectMapPointerCallbacks), which finds what it is over as it does on a segment map, but for a click, which finds
+// the station under a line marker or an unsurveyed line. svg is what the drawing's element takes: its ref, viewBox,
+// cursor and pointer handlers.
 export function useSegmentsDrawing(
   laidOut: LaidOutSegment[],
   { connected, spotOf }: ConnectedSpots,
