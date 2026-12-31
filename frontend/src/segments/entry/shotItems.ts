@@ -32,9 +32,7 @@ export function withShotItems<L extends ShotList>(
   return {
     ...draft,
     shots: draft.shots.map((row, index) =>
-      index === shot
-        ? { ...row, [list]: change(row[list] as ShotItem<L>[]) }
-        : row,
+      index === shot ? { ...row, [list]: change(row[list]) } : row,
     ),
   }
 }
