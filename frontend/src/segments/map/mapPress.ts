@@ -221,7 +221,10 @@ export function sendMove(move: MapMove, moves: SegmentMapMoves) {
 
 // Reports the last move of a drag as where it was dropped, through what moves its kind.
 export function sendDrop(move: MapMove, moves: SegmentMapMoves) {
-  if (move.kind === 'lineMarker') {
-    moves.lineMarker?.dropped?.(move.lineMarker, move.drop, move.start)
-  }
+  byKind(move, {
+    lineMarker: ({ lineMarker, drop, start }) =>
+      moves.lineMarker?.dropped?.(lineMarker, drop, start),
+    unsurveyedLine: ({ unsurveyedLine, to, from }) =>
+      moves.unsurveyedLine?.dropped?.(unsurveyedLine, to, from),
+  })
 }

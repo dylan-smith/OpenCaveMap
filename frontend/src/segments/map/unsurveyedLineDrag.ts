@@ -10,9 +10,14 @@ export type UnsurveyedLineFrom = { line: PlacedUnsurveyedLine; order: number }
 
 // What a drag of an unsurveyed line reports: moved for each move, to where it now is, with where the drag took it
 // from. A drag cancelled after the line has moved reports a move back to where it was. A drag that ends as its pointer
-// is lifted keeps the last move.
+// is lifted keeps the last move, and reports it again as dropped, for a map that saves it then.
 export type UnsurveyedLineMoves = {
   moved: (
+    line: string,
+    to: PlacedUnsurveyedLine,
+    from: UnsurveyedLineFrom,
+  ) => void
+  dropped?: (
     line: string,
     to: PlacedUnsurveyedLine,
     from: UnsurveyedLineFrom,
