@@ -9,6 +9,7 @@ import TextField from '@mui/material/TextField'
 import { useId } from 'react'
 import type { LineMarkerColor, LineMarkerDirection } from '../api'
 import { lineMarkerColors } from '../map/lineMarkerColors'
+import ItemNoteField from './ItemNoteField'
 import type { LineMarkerChange } from './lineMarkerDraft'
 import type { PanelContents } from './lineMarkerPanelState'
 import { colorChoices } from './lineMarkerWording'
@@ -91,11 +92,9 @@ function LineMarkerPanel({
             </MenuItem>
           ))}
         </TextField>
-        <TextField
-          label="Note"
-          size="small"
-          value={panel.note}
-          onChange={(event) => onChange({ note: event.target.value })}
+        <ItemNoteField
+          note={panel.note}
+          onChange={(note) => onChange({ note })}
         />
       </MapItemPanel>
     )
