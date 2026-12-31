@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from '../../auth/session'
 import {
   denseList,
+  expectDenseLines,
   inEditMode,
   inMapMode,
   mockApi,
@@ -35,31 +36,6 @@ afterEach(() => {
   vi.restoreAllMocks()
   vi.clearAllMocks()
 })
-
-// Checks what each line of the dense list says: the label a screen reader hears for it, then its depth or distance,
-// azimuth and note, under the columns' headings, which only a screen reader reads. On the screen, the label is a mark
-// for its kind and the number alone, and a note is an icon.
-function expectDenseLines(expected: string[][]) {
-  const table = within(screen.getByRole('table', { name: 'Readings' }))
-  expect(
-    table.getAllByRole('columnheader').map((heading) => heading.textContent),
-  ).toEqual(['Station or shot', 'Depth or distance', 'Azimuth', 'Info'])
-  const rows = table.getAllByRole('row').slice(1)
-  expect(rows).toHaveLength(expected.length)
-  rows.forEach((row, index) => {
-    const [label, ...cells] = expected[index]
-    const header = within(row).getByRole('rowheader')
-    expect(header).toHaveAccessibleName(label)
-    expect(
-      within(header).getByText(label.replace(/^(Station|Shot) /, '')),
-    ).toBeInTheDocument()
-    expect(
-      within(row)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent),
-    ).toEqual(cells)
-  })
-}
 
 describe('map mode on the segment entry screen', () => {
   it('opens a saved segment in map mode on a wide screen, with the large segment map and the dense list under the heading and the link back to the project page', async () => {

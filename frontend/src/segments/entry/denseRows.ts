@@ -8,8 +8,21 @@ import {
   stationLabel,
   stationNumber,
 } from './segmentDraft'
-import type { Draft } from './segmentDraft'
+import type { Draft, DraftShot, DraftStation } from './segmentDraft'
 import { oneLine } from './oneLine'
+
+// What the dense list needs of the segment it lists: a draft has it, and a saved segment can be listed without making a
+// draft of it. Its readings are text, in unitSystem, and its survey date, name and notes are '' when there are none.
+export type ListedSegment = Pick<
+  Draft,
+  'number' | 'unitSystem' | 'surveyDate' | 'name' | 'note'
+> & {
+  stations: Pick<
+    DraftStation,
+    'key' | 'depth' | 'note' | 'openWater' | 'stationType'
+  >[]
+  shots: Pick<DraftShot, 'key' | 'distance' | 'azimuth' | 'type' | 'note'>[]
+}
 
 // A reading on a line of the dense list, as shown, and the field it was typed in. A blank one is a dash.
 export type DenseReading = {
@@ -72,19 +85,19 @@ function readingText(typed: string, unit: string) {
 }
 
 // One line for each station and shot, in order along the segment: each station, then the shot leaving it.
-export function denseRows(draft: Draft): DenseRow[] {
-  const length = ` ${lengthUnit(draft.unitSystem)}`
-  return draft.stations.flatMap((station, index) => {
+export function denseRows(segment: ListedSegment): DenseRow[] {
+  const length = ` ${lengthUnit(segment.unitSystem)}`
+  return segment.stations.flatMap((station, index) => {
     const stationRow = row({
       key: station.key,
       kind: 'station',
-      label: stationLabel(draft, index),
-      number: stationNumber(draft, index),
+      label: stationLabel(segment, index),
+      number: stationNumber(segment, index),
       marks: rowMarks(station),
       readings: [{ field: 'depth', text: readingText(station.depth, length) }],
       note: station.note,
     })
-    const shot = draft.shots.at(index)
+    const shot = segment.shots.at(index)
     if (!shot) {
       return [stationRow]
     }
@@ -93,8 +106,8 @@ export function denseRows(draft: Draft): DenseRow[] {
       row({
         key: shot.key,
         kind: 'shot',
-        label: shotLabel(draft, index),
-        number: shotNumber(draft, index),
+        label: shotLabel(segment, index),
+        number: shotNumber(segment, index),
         marks: rowMarks(shot),
         readings: [
           { field: 'distance', text: readingText(shot.distance, length) },
@@ -121,8 +134,8 @@ function row({
 // What the row with this key says on one line, as the segment map's tooltip shows it: its label, its marks, and its
 // readings, as the dense list words them, such as "Shot 3.2 · Jump shot · 12.4 m · 087°" or "Station 3.4 · Open water ·
 // End of line · 0.0 m". No row, or a row that has gone, says nothing.
-export function rowText(draft: Draft, rowKey: string | null) {
-  const found = denseRows(draft).find((dense) => dense.key === rowKey)
+export function rowText(segment: ListedSegment, rowKey: string | null) {
+  const found = denseRows(segment).find((dense) => dense.key === rowKey)
   return (
     found &&
     [
@@ -141,7 +154,7 @@ export function readingTitle(reading: DenseReading | undefined) {
 
 // The read-only line above the dense list: its text, the survey date, or that there is none, and the name, then the
 // segment note, which the list shows as an icon, or '' when there is none.
-export function segmentLine(draft: Draft) {
-  const text = oneLine([draft.surveyDate || 'No survey date', draft.name])
-  return { text, note: draft.note.trim() }
+export function segmentLine(segment: ListedSegment) {
+  const text = oneLine([segment.surveyDate || 'No survey date', segment.name])
+  return { text, note: segment.note.trim() }
 }

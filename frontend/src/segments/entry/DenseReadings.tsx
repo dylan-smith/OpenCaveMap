@@ -6,10 +6,8 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { denseRows, readingTitle, segmentLine } from './denseRows'
-import type { Draft } from './segmentDraft'
-import { activateOnKey } from './activateOnKey'
-import { controlBox } from './controlBox'
-import { editOnClick } from './denseClick'
+import type { ListedSegment } from './denseRows'
+import { denseMode } from './denseMode'
 import { useScrollToRow } from './denseScroll'
 import type { RowFocus } from './rowFocus'
 import { tableRowBarSpace, tableRowHighlight } from './rowHighlight'
@@ -29,38 +27,44 @@ const readingColumns = [0, 1]
 // Each column is sized to its content, with the cells' padding, as no heading is shown. The first holds a shot's
 // mark, its indent and "12.345". Each reading's holds "123.45 m", wider than "405.02 ft" and "359.99°", with room to
 // spare between the columns. The info icon has what is left, even beside a vertical scroll bar, and map mode's
-// column for the list is as wide as these need (see MapMode). A longer reading is cut to fit, and shows in full under
+// column for the list is as wide as these need (see MapLayout). A longer reading is cut to fit, and shows in full under
 // the pointer. The first also has room for a highlighted row's bar, which each reading's gives half of.
 const markWidth = 78 + tableRowBarSpace
 const readingWidth = 78 - tableRowBarSpace / readingColumns.length
 
-// Map mode's readings: a read-only line with the survey date, name and segment note, then a table with a line for each
-// station and shot. The whole list is one control that switches to edit mode, and scrolls on its own. A click on a
-// station's or shot's line lands on its field in the form, and anything else on the list at the top (see editOnClick).
-// Its rows are highlighted, and report hover, as the form's are (see useRowFocus).
+// A segment's readings, as map mode and the project map list them: a read-only line with the survey date, name and
+// segment note, then a table with a line for each station and shot. The list scrolls on its own.
+// With onEdit, as in map mode, the whole list is one control that switches to edit mode: a click on a station's or
+// shot's line lands on its field in the form, and anything else on the list at the top (see editOnClick). Without it,
+// as on the project map, the list is only read, and is a Tab stop so the keyboard can scroll it (see denseMode).
+// With rowFocus, its rows are highlighted, and report hover, as the form's are (see useRowFocus).
 function DenseReadings({
-  draft,
+  segment,
   rowFocus,
   onEdit,
 }: {
-  draft: Draft
-  rowFocus: RowFocus
+  segment: ListedSegment
+  rowFocus?: Pick<
+    RowFocus,
+    'highlightedRow' | 'mapHoveredRow' | 'rowHovered' | 'hoverEnded'
+  >
   // Given the field to land on, or null for the top.
-  onEdit: (field: string | null) => void
+  onEdit?: (field: string | null) => void
 }) {
-  const line = segmentLine(draft)
-  const listRef = useScrollToRow<HTMLDivElement>(rowFocus.mapHoveredRow)
+  const line = segmentLine(segment)
+  const mode = denseMode(segment.number, onEdit)
+  const listRef = useScrollToRow<HTMLDivElement>(
+    rowFocus?.mapHoveredRow ?? null,
+  )
   return (
     <Box
       ref={listRef}
       role="group"
-      aria-label="Edit readings"
       tabIndex={0}
-      onClick={editOnClick(onEdit)}
-      onKeyDown={activateOnKey(() => onEdit(null))}
+      {...mode.box}
       sx={{
         height: '100%',
-        // Its padding and border are inside that height, whatever the column it is in sizes by (see MapMode), so it
+        // Its padding and border are inside that height, whatever the column it is in sizes by (see MapLayout), so it
         // ends where its place does and stays clear of the buttons below it.
         boxSizing: 'border-box',
         overflowY: 'auto',
@@ -69,18 +73,20 @@ function DenseReadings({
         // Holds the hidden header text, which is positioned, so it scrolls and is clipped with the list rather than
         // stretching the page.
         position: 'relative',
-        ...controlBox,
+        ...mode.boxSx,
         p: 1,
       }}
     >
-      <Typography
-        variant="caption"
-        color="text.secondary"
-        component="p"
-        sx={{ mb: 0.5 }}
-      >
-        Click to edit
-      </Typography>
+      {mode.caption && (
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          component="p"
+          sx={{ mb: 0.5 }}
+        >
+          {mode.caption}
+        </Typography>
+      )}
       {/* The date and name are cut to fit, so the segment note's icon after them always shows. The line holds the
           note's hidden text, which is positioned, and would otherwise be placed past the list's right edge. */}
       <Typography
@@ -136,17 +142,17 @@ function DenseReadings({
           </TableRow>
         </TableHead>
         <TableBody>
-          {denseRows(draft).map((row) => (
+          {denseRows(segment).map((row) => (
             <TableRow
               key={row.key}
               data-testid="segment-row"
               data-row-key={row.key}
-              data-lands-on={row.landsOn}
-              {...tableRowHighlight(rowFocus.highlightedRow === row.key)}
+              data-lands-on={mode.landsOn(row)}
+              {...tableRowHighlight(rowFocus?.highlightedRow === row.key)}
               onPointerEnter={(event) =>
-                rowFocus.rowHovered(row.key, event.pointerType)
+                rowFocus?.rowHovered(row.key, event.pointerType)
               }
-              onPointerLeave={rowFocus.hoverEnded}
+              onPointerLeave={rowFocus?.hoverEnded}
             >
               {/* Named by the full label, and showing a mark for its kind with the bare number. */}
               <TableCell component="th" scope="row">

@@ -1,19 +1,30 @@
 import type {
+  ProjectMap,
   ProjectMapGroup,
   ProjectMapSegment,
   ProjectMapStation,
 } from './api'
 
-// A station of the project map at a position in its group, in metres east and north, with no marks.
+// A station of the project map at a position in its group, in metres east and north, with no marks or note.
 export function mapStation(
   id: number,
   east: number,
   north: number,
 ): ProjectMapStation {
-  return { id, depth: 10, openWater: false, stationType: 'none', east, north }
+  return {
+    id,
+    depth: 10,
+    depthReading: 10,
+    note: null,
+    openWater: false,
+    stationType: 'none',
+    east,
+    north,
+  }
 }
 
-// A segment of the project map through the stations given, joined by permanent shots with nothing on them.
+// A segment of the project map through the stations given, joined by permanent shots with nothing on them, with no
+// survey date, name or note.
 export function mapSegment(
   id: number,
   number: number,
@@ -22,13 +33,17 @@ export function mapSegment(
   return {
     id,
     number,
+    surveyDate: null,
     name: null,
+    note: null,
     stations,
     shots: stations.slice(1).map((_, index) => ({
       id: id * 100 + index,
       distance: 10,
+      distanceReading: 10,
       azimuth: 90,
       type: 'permanent',
+      note: null,
       lineMarkers: [],
       unsurveyedLines: [],
     })),
@@ -43,7 +58,7 @@ export function groupOf(segment: ProjectMapSegment): ProjectMapGroup {
 // What the API returns for project 7's project map: segment 1, three stations heading east then north, with an open
 // water station, a T, a jump shot, an arrow and an unsurveyed line; and segment 3, two stations heading south ending
 // at an end of line.
-export function projectMap() {
+export function projectMap(): ProjectMap {
   const first = mapSegment(10, 1, [
     { ...mapStation(101, 0, 0), openWater: true },
     { ...mapStation(102, 20, 0), stationType: 't' },
@@ -72,6 +87,7 @@ export function projectMap() {
         offsetDistance: 0,
         offsetDirection: 90,
         direction: 0,
+        note: null,
       },
     ],
   }
@@ -79,14 +95,21 @@ export function projectMap() {
     mapStation(121, 0, 0),
     { ...mapStation(122, 0, -12), stationType: 'endOfLine' },
   ])
-  return { groups: [groupOf(first), groupOf(third)], connections: [] }
+  return {
+    unitSystem: 'metric',
+    groups: [groupOf(first), groupOf(third)],
+    connections: [],
+  }
 }
 
 // Project 7's project map before and after segment 3 is connected: segment 1, three stations heading east then north,
 // and segment 2, which starts at segment 1's second station, so the two are one group with station 1.1 and station 2.0
 // at one spot; and segment 3, two stations heading south, apart. connected is the map once station 3.0 is connected to
 // station 1.2, which places segment 3 starting there.
-export function connectedProjectMap() {
+export function connectedProjectMap(): {
+  apart: ProjectMap
+  connected: ProjectMap
+} {
   const first = mapSegment(10, 1, [
     mapStation(101, 0, 0),
     mapStation(102, 20, 0),
@@ -104,10 +127,12 @@ export function connectedProjectMap() {
   const connection = { id: 501, stationId: 102, otherStationId: 111 }
   return {
     apart: {
+      unitSystem: 'metric',
       groups: [{ segments: [first, second] }, groupOf(third(0, 0))],
       connections: [connection],
     },
     connected: {
+      unitSystem: 'metric',
       groups: [{ segments: [first, second, third(20, 15)] }],
       connections: [
         connection,

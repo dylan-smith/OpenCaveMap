@@ -5,7 +5,7 @@ import {
   within,
 } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { onTestFinished, vi } from 'vitest'
+import { expect, onTestFinished, vi } from 'vitest'
 import { jsonResponse, mockFetch } from '../test/mockFetch'
 import { renderAt } from '../test/renderAt'
 
@@ -391,6 +391,31 @@ export const smallMap = () =>
 
 export const denseList = () =>
   screen.getByRole('group', { name: 'Edit readings' })
+
+// Checks what each line of the dense list says: the label a screen reader hears for it, then its depth or distance,
+// azimuth and note, under the columns' headings, which only a screen reader reads. On the screen, the label is a mark
+// for its kind and the number alone, and a note is an icon.
+export function expectDenseLines(expected: string[][]) {
+  const table = within(screen.getByRole('table', { name: 'Readings' }))
+  expect(
+    table.getAllByRole('columnheader').map((heading) => heading.textContent),
+  ).toEqual(['Station or shot', 'Depth or distance', 'Azimuth', 'Info'])
+  const rows = table.getAllByRole('row').slice(1)
+  expect(rows).toHaveLength(expected.length)
+  rows.forEach((row, index) => {
+    const [label, ...cells] = expected[index]
+    const header = within(row).getByRole('rowheader')
+    expect(header).toHaveAccessibleName(label)
+    expect(
+      within(header).getByText(label.replace(/^(Station|Shot) /, '')),
+    ).toBeInTheDocument()
+    expect(
+      within(row)
+        .getAllByRole('cell')
+        .map((cell) => cell.textContent),
+    ).toEqual(cells)
+  })
+}
 
 // Opens a row's menu with its ellipsis button, named for the row, and chooses one of its items.
 export async function chooseRowAction(row: string, item: string) {

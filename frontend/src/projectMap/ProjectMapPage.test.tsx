@@ -77,7 +77,9 @@ describe('project map page', () => {
 
   it('draws the one segment of a project with only one', async () => {
     const [onlyGroup] = projectMap().groups
-    await openProjectMap(async () => jsonResponse({ groups: [onlyGroup] }))
+    await openProjectMap(async () =>
+      jsonResponse({ ...projectMap(), groups: [onlyGroup] }),
+    )
 
     const map = within(drawing())
     expect(map.getAllByTestId('segment-map-station')).toHaveLength(3)
@@ -86,13 +88,15 @@ describe('project map page', () => {
 
   it('says there is nothing to draw yet for a project with no segments', async () => {
     await openProjectMap(async () =>
-      jsonResponse({ groups: [], connections: [] }),
+      jsonResponse({ ...projectMap(), groups: [] }),
     )
 
     expect(
       screen.getByText(/There's nothing to draw yet\./),
     ).toBeInTheDocument()
     expect(screen.queryByRole('img', { name: 'Project map' })).toBeNull()
+    expect(screen.queryByRole('combobox', { name: 'Segment' })).toBeNull()
+    expect(screen.queryByRole('table', { name: 'Readings' })).toBeNull()
   })
 
   it('zooms in with its button, spreading the stations 1.5 times', async () => {

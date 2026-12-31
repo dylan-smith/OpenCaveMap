@@ -23,10 +23,15 @@ export function segmentUnsurveyedLines(
   segment: ProjectMapSegment,
 ): MapUnsurveyedLine[] {
   return segment.shots.flatMap((shot, index) =>
-    shot.unsurveyedLines.map(({ id, ...placement }) => ({
-      key: `unsurveyed-line-${id}`,
-      shot: index,
-      ...placement,
-    })),
+    shot.unsurveyedLines.map(
+      ({ id, position, offsetDistance, offsetDirection, direction }) => ({
+        key: `unsurveyed-line-${id}`,
+        shot: index,
+        position,
+        offsetDistance,
+        offsetDirection,
+        direction,
+      }),
+    ),
   )
 }
