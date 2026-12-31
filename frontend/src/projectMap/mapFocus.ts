@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import type { UnitSystem } from '../projects/api'
 import { hovers } from '../segments/map/pointerTarget'
 import type { SegmentMapTarget } from '../segments/map/pointerTarget'
 import type { SegmentMapHighlight } from '../segments/map/SegmentMap'
 import type { ProjectMapSegment } from './api'
-import type { ConnectedSpots } from './connectedSpots'
+import type { SpotOf } from './connectedSpots'
+import type { SegmentSelection } from './segmentSelection'
 import {
   drawnHighlights,
   listedTarget,
@@ -23,14 +23,12 @@ type Hover = { row: string } | { segmentId: number; target: SegmentMapTarget }
 // highlights are what the drawing highlights for that row, by segment id (see drawnHighlights). targetHovered takes
 // what the pointer comes over on the drawing, and selects the segment the list shows for it, which stays selected once
 // hoverEnded says the pointer has left. tooltip is what the drawing's tooltip says of what the pointer is over on it,
-// and undefined for none, as while popupOpen. selection is null while there is no segment to list.
+// and undefined for none, as while popupOpen. Once another segment is selected under a pointer that rests on the
+// drawing, as from the keyboard, what it is over is neither highlighted nor worded. selection is null while there is
+// no segment to list.
 export function useMapFocus(
-  selection: {
-    segments: ProjectMapSegment[]
-    selected: ProjectMapSegment
-    unitSystem: UnitSystem
-  } | null,
-  spotOf: ConnectedSpots['spotOf'],
+  selection: SegmentSelection | null,
+  spotOf: SpotOf,
   segmentSelected: (segmentId: number) => void,
   popupOpen: boolean,
 ) {
@@ -69,15 +67,15 @@ export function useMapFocus(
   }
 
   const { segments, selected, unitSystem } = selection
-  const hoveredTarget = targetOf(hover, segments)
-  const mapHoveredRow =
-    hoveredTarget &&
-    targetRow(listedTarget(hoveredTarget, selected.id, spotOf), unitSystem)
+  const pointedAt = targetOf(hover, segments)
+  const listed = pointedAt && listedTarget(pointedAt, selected.id, spotOf)
+  const hoveredTarget = listed?.segment.id === selected.id ? pointedAt : null
+  const mapHoveredRow = hoveredTarget && listed && targetRow(listed)
   const highlightedRow = hover && 'row' in hover ? hover.row : mapHoveredRow
 
   return {
     rowFocus: { highlightedRow, mapHoveredRow, rowHovered, hoverEnded },
-    highlights: drawnHighlights(selected, highlightedRow, unitSystem, spotOf),
+    highlights: drawnHighlights(selected, highlightedRow, spotOf),
     tooltip:
       hoveredTarget === null || popupOpen
         ? undefined

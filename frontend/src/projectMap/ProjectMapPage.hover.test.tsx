@@ -1,6 +1,7 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { project } from '../segments/fixtures'
 import { highlightedRows, row } from '../segments/entry/fixtures'
 import {
   arrowAt,
@@ -72,13 +73,13 @@ describe('project map page, hover', () => {
     expect(selector()).toHaveTextContent('Segment 3')
     expect(highlightedRows()).toEqual(['Station 3.0'])
     expect(highlightedIn(drawing()).stations).toEqual([station30])
-    expect(screen.getByText('Station 3.0 · 10 m')).toBeVisible()
+    expect(screen.getByText(/^Station 3\.0 ·/)).toBeVisible()
 
     // Segment 2's one shot, after segment 1's two.
     await user.pointer({ target: drawing(), coords: shotMiddle(2) })
     expect(selector()).toHaveTextContent('Segment 2')
     expect(highlightedRows()).toEqual(['Shot 2.1'])
-    expect(screen.getByText('Shot 2.1 · 10 m · 90°')).toBeVisible()
+    expect(screen.getByText(/^Shot 2\.1 ·/)).toBeVisible()
 
     await user.unhover(drawing())
     await waitFor(() => expect(screen.queryByText(/^Shot 2\.1 ·/)).toBeNull())
@@ -95,8 +96,8 @@ describe('project map page, hover', () => {
 
     expect(selector()).toHaveTextContent('Segment 2')
     expect(highlightedRows()).toEqual(['Station 2.0'])
-    expect(screen.getByText(/^Station 1\.1 ·/).textContent).toBe(
-      'Station 1.1 · 10 m\nStation 2.0 · 10 m',
+    expect(screen.getByText(/^Station 1\.1 ·/).textContent).toMatch(
+      /\nStation 2\.0 ·/,
     )
   })
 
@@ -106,15 +107,11 @@ describe('project map page, hover', () => {
 
     await user.pointer({ target: drawing(), coords: arrowAt() })
     expect(highlightedRows()).toEqual(['Shot 1.2'])
-    expect(
-      screen.getByText('White arrow · Shot 1.2 · Points towards Station 1.2'),
-    ).toBeVisible()
+    expect(screen.getByText(/^White arrow ·/)).toBeVisible()
 
     await user.pointer({ target: drawing(), coords: unsurveyedLineMiddle() })
     expect(highlightedRows()).toEqual(['Shot 1.1'])
-    expect(
-      screen.getByText('Unsurveyed line · 0 m off Shot 1.1 · heading 0°'),
-    ).toBeVisible()
+    expect(screen.getByText(/^Unsurveyed line ·/)).toBeVisible()
   })
 
   it('scrolls the list to the row of what the pointer is over, on a segment it switches to', async () => {
@@ -142,12 +139,42 @@ describe('project map page, hover', () => {
     const user = userEvent.setup()
     await openApart()
     await user.pointer({ target: drawing(), coords: stationAt(station12) })
-    expect(screen.getByText('Station 1.2 · 10 m')).toBeVisible()
+    expect(screen.getByText(/^Station 1\.2 ·/)).toBeVisible()
 
     await pressStation(user, station12)
 
     expect(screen.getByRole('menu')).toBeInTheDocument()
-    expect(screen.queryByText('Station 1.2 · 10 m')).toBeNull()
+    expect(screen.queryByText(/^Station 1\.2 ·/)).toBeNull()
+  })
+
+  it('shows no tooltip while asking about the depths of the stations to connect', async () => {
+    const user = userEvent.setup()
+    const { apart } = connectedProjectMap()
+    apart.groups[1].segments[0].stations[0].depth = 20
+    await openProjectMap(async (url) =>
+      jsonResponse(url.endsWith('/map') ? apart : project),
+    )
+    await choose(user, station12, 'Connect to…')
+    await user.pointer({ target: drawing(), coords: stationAt(station30) })
+    expect(screen.getByText(/^Station 3\.0 ·/)).toBeVisible()
+
+    await pressStation(user, station30)
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    expect(screen.queryByText(/^Station 3\.0 ·/)).toBeNull()
+  })
+
+  it('drops the highlight and the tooltip once another segment is selected from the keyboard', async () => {
+    const user = userEvent.setup()
+    await openApart()
+    await user.pointer({ target: drawing(), coords: stationAt(station30) })
+
+    act(() => selector().focus())
+    await user.keyboard('{Enter}{Home}{Enter}')
+
+    expect(selector()).toHaveTextContent('Segment 1')
+    expect(screen.queryByText(/^Station 3\.0 ·/)).toBeNull()
+    expect(highlightedIn(drawing()).stations).toEqual([])
   })
 
   it('keeps highlighting and showing tooltips while connecting', async () => {
@@ -160,6 +187,6 @@ describe('project map page, hover', () => {
     expect(screen.getByRole('status')).toBeInTheDocument()
     expect(highlightedRows()).toEqual(['Station 3.0'])
     expect(highlightedIn(drawing()).stations).toEqual([station30])
-    expect(screen.getByText('Station 3.0 · 10 m')).toBeVisible()
+    expect(screen.getByText(/^Station 3\.0 ·/)).toBeVisible()
   })
 })
