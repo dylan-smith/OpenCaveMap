@@ -20,10 +20,10 @@ type Hover = { row: string } | { segmentId: number; target: SegmentMapTarget }
 // What the pointer hovers on the project map page, and what that highlights. rowFocus ties the list of the selected
 // segment to it, as useRowFocus does map mode's: the row hovered, itself or by what the pointer is over on the drawing
 // (see listedTarget), is highlighted, and mapHoveredRow is the one hovered on the drawing, for the list to scroll to.
-// highlights are what the drawing highlights for that row, by segment id (see drawnHighlights). targetHovered takes what
-// the pointer comes over on the drawing, and selects the segment the list shows for it, which stays selected once
-// hoverEnded says the pointer has left. tooltip is what the drawing's tooltip says of what the pointer is over on it, and
-// undefined for none, as while popupOpen. selection is null while there is no segment to list.
+// highlights are what the drawing highlights for that row, by segment id (see drawnHighlights). targetHovered takes
+// what the pointer comes over on the drawing, and selects the segment the list shows for it, which stays selected once
+// hoverEnded says the pointer has left. tooltip is what the drawing's tooltip says of what the pointer is over on it,
+// and undefined for none, as while popupOpen. selection is null while there is no segment to list.
 export function useMapFocus(
   selection: {
     segments: ProjectMapSegment[]
