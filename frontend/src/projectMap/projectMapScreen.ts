@@ -9,7 +9,7 @@ import { useMapPopup } from './mapPopup'
 import { segmentsInOrder, selectedSegment } from './segmentSelection'
 import type { ProjectMapView } from './segmentsDrawing'
 import type { SegmentStation } from './segmentStation'
-import { rowItem } from './segmentTarget'
+import { rowStationOrShot } from './segmentTarget'
 import type { SegmentTarget } from './segmentTarget'
 import { markChange, removeConnectionChange } from './spotChanges'
 import { stationMenu } from './stationMenu'
@@ -106,9 +106,10 @@ export function useProjectMapScreen(projectId: number) {
     focus,
     viewRef,
     rowClicked: (rowKey: string) => {
-      const item = selection && rowItem(selection.selected, rowKey)
-      if (item) {
-        viewRef.current?.show(selection.selected.id, item)
+      const stationOrShot =
+        selection && rowStationOrShot(selection.selected, rowKey)
+      if (stationOrShot) {
+        viewRef.current?.show(selection.selected.id, stationOrShot)
       }
     },
     laidOut,

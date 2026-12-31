@@ -7,7 +7,7 @@ import type { Point } from '../segments/map/stationPositions'
 const rounding = 1e-6
 
 // The view moved to show every one of the points, a station's or both ends of a shot, given where they are fitted. A
-// view that already draws them all inside the drawing's margin stays as it is. Any other pans to put their middle at
+// view that already draws them all inside the drawing's margin, or is given none, stays as it is. Any other pans to put their middle at
 // the drawing's centre, at the same zoom unless they are too far apart to fit, when it first zooms out until they do.
 export function viewShowing(
   view: Viewport,
