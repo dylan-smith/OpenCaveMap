@@ -9,7 +9,7 @@ import { useRowMenu } from './rowMenuState'
 import type { RowHandlers } from './rowHandlers'
 import { rowGap, rowHighlightSx } from './rowHighlight'
 import { dotSize, labelWidth, shotIndent } from './rowLayout'
-import { readingMaxLength, rowField } from './segmentDraft'
+import { readingMaxLength, rowField, rowNoteMaxLength } from './segmentDraft'
 import type { DraftShot } from './segmentDraft'
 import { shotLine } from './shotLine'
 import { shotTypeToggle } from './shotTypeToggle'
@@ -182,7 +182,11 @@ export const ShotRow = memo(function ShotRow({
         sx={{ flex: 1, minWidth: 160 }}
         slotProps={{
           // Notes are occasional, so Tab skips them. Alt+N in a reading reaches one.
-          htmlInput: { 'aria-label': `${label} note`, tabIndex: -1 },
+          htmlInput: {
+            'aria-label': `${label} note`,
+            tabIndex: -1,
+            maxLength: rowNoteMaxLength,
+          },
         }}
       />
       <RowMenu
