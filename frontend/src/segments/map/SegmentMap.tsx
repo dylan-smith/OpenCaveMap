@@ -128,16 +128,10 @@ function SegmentMap({
     unsurveyedLinePlacing,
     zoomable,
   )
-  const drag = useSegmentMapDrag(
-    gestures,
-    { width, height },
-    () => ({ points }),
-    scale,
-    {
-      lineMarker: onLineMarkerClick && moves?.lineMarker,
-      unsurveyedLine: onUnsurveyedLineClick && moves?.unsurveyedLine,
-    },
-  )
+  const drag = useSegmentMapDrag(gestures, { width, height }, points, scale, {
+    lineMarker: onLineMarkerClick && moves?.lineMarker,
+    unsurveyedLine: onUnsurveyedLineClick && moves?.unsurveyedLine,
+  })
   // Placing's guide, or the same guide while an unsurveyed line is dragged, worded as placing words it.
   const guide = placing?.guide ?? drag?.guide ?? null
   const guideText = guide && unsurveyedLinePlacing?.guideText(guide)

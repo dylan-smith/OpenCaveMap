@@ -7,10 +7,10 @@ using OpenCaveMap.Api.Validation;
 namespace OpenCaveMap.Api.ProjectMaps;
 
 /// <summary>
-/// A shot of the project an item can be saved on, a line marker or an unsurveyed line: its id, its segment's, and
-/// those of the items of that kind it has.
+/// A shot of the project an item can be saved on, a line marker or an unsurveyed line: its id, and those of the items of
+/// that kind it has.
 /// </summary>
-public sealed record ItemShot(int Id, int SegmentId, IReadOnlyList<int> ItemIds);
+public sealed record ItemShot(int Id, IReadOnlyList<int> ItemIds);
 
 /// <summary>
 /// An item saved on its own that has passed every rule, ready to store on the shot with this id.
@@ -19,25 +19,22 @@ public sealed record ValidItemOnShot<TItem>(int ShotId, IValidShotItem<TItem> Va
     where TItem : IShotItem;
 
 /// <summary>
-/// What differs between the kinds of item a shot has: how many it can have, the message for one more, and the message
-/// for a move to a shot of another segment, or null for a kind that can move to any shot of the project.
+/// What differs between the kinds of item a shot has: how many it can have, and the message for one more.
 /// </summary>
-public sealed record ShotItemKind(int Most, string TooMany, string? ShotOfAnotherSegment)
+public sealed record ShotItemKind(int Most, string TooMany)
 {
     public static readonly ShotItemKind LineMarker = new(
         ShotRequest.MaxLineMarkers,
-        ShotRequest.TooManyLineMarkers,
-        ShotOfAnotherSegment: null);
+        ShotRequest.TooManyLineMarkers);
 
     public static readonly ShotItemKind UnsurveyedLine = new(
         ShotRequest.MaxUnsurveyedLines,
-        ShotRequest.TooManyUnsurveyedLines,
-        "An unsurveyed line can only move to another shot of its own segment.");
+        ShotRequest.TooManyUnsurveyedLines);
 }
 
 /// <summary>
 /// Validates which shot an item saved on its own, a line marker or an unsurveyed line, is sent with: the rules that
-/// need the project's shots.
+/// need the project's shots. A saved item can move to any shot of the project, and so to another segment.
 /// </summary>
 public static class ShotItemValidator
 {
@@ -54,8 +51,6 @@ public static class ShotItemValidator
         var problem = shot switch
         {
             null => FieldRules.ShotNotInProject,
-            _ when kind.ShotOfAnotherSegment is not null && from is not null && from.SegmentId != shot.SegmentId =>
-                kind.ShotOfAnotherSegment,
             _ when from?.Id != shot.Id && shot.ItemIds.Count >= kind.Most => kind.TooMany,
             _ => null,
         };

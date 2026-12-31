@@ -35,18 +35,19 @@ public class ShotUnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
-    public async Task Replace_ChangesTheLine_AndMovesItToAnotherShotOfItsSegment()
+    public async Task Replace_ChangesTheLine_AndMovesItToAShotOfAnotherSegment()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var (projectId, segment) = await CreateTwoShotsAsync(client);
+        var other = await CreateSegmentAsync(client, projectId, "2026-11-22");
         var id = await AddAsync(client, projectId, ShotId(segment, 0));
 
         var response = await client.PutAsJsonAsync(
-            Url(projectId, id), UnsurveyedLine(ShotId(segment, 1), 0.75, 1.5, 180, 200, "Goes down"));
+            Url(projectId, id), UnsurveyedLine(ShotId(other, 0), 0.75, 1.5, 180, 200, "Goes down"));
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         AssertJson(
-            $$"""[[], [{ "id": {{id}}, "position": 0.75, "offsetDistance": 1.5, "offsetDirection": 180, "direction": 200, "note": "Goes down" }]]""",
+            $$"""[[], [], [{ "id": {{id}}, "position": 0.75, "offsetDistance": 1.5, "offsetDirection": 180, "direction": 200, "note": "Goes down" }]]""",
             await OnProjectMapAsync(client, projectId));
     }
 
@@ -83,11 +84,11 @@ public class ShotUnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
 
     // The other rules for the shot it is sent with are in ShotItemValidatorTests.
     [Fact]
-    public async Task Replace_RejectsAMoveToAShotOfAnotherSegment_AndChangesNothing()
+    public async Task Replace_RejectsAMoveToAShotOfAnotherProject_AndChangesNothing()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var (projectId, segment) = await CreateTwoShotsAsync(client);
-        var other = await CreateSegmentAsync(client, projectId, "2026-11-22");
+        var (_, other) = await CreateTwoShotsAsync(client);
         var id = await AddAsync(client, projectId, ShotId(segment, 0));
         var before = await OnProjectMapAsync(client, projectId);
 
@@ -96,7 +97,7 @@ public class ShotUnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
 
         await AssertValidationErrorsAsync(response, new()
         {
-            ["shotId"] = ["An unsurveyed line can only move to another shot of its own segment."],
+            ["shotId"] = ["That shot isn't in this project."],
         });
         AssertJson(before.ToJsonString(), await OnProjectMapAsync(client, projectId));
     }

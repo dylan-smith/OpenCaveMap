@@ -22,8 +22,8 @@ export type SegmentTarget = {
 export type TargetPlace = { segmentId: number; target: SegmentMapTarget }
 
 // What is at the place among the segments, or null for no place, or once its segment, or the item on it, has gone. A
-// line marker is found on whichever segment has it now, as one moved to another segment's shot goes back when that isn't
-// saved.
+// line marker or an unsurveyed line is found on whichever segment has it now, as one moved to another segment's shot goes
+// back when that isn't saved.
 export function foundTarget(
   place: TargetPlace | null,
   segments: ProjectMapSegment[],
@@ -34,7 +34,9 @@ export function foundTarget(
   const { segmentId, target } = place
   const segment = segments.find(
     (item) =>
-      ('lineMarker' in target || item.id === segmentId) &&
+      (item.id === segmentId ||
+        'lineMarker' in target ||
+        'unsurveyedLine' in target) &&
       targetRow({ segment: item, target }) !== null,
   )
   return segment ? { segment, target } : null

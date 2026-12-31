@@ -259,8 +259,8 @@ export async function createUnsurveyedLine(
   return (await response.json()) as UnsurveyedLine
 }
 
-// Saves every value of the unsurveyed line with this id. It moves to the shot it is sent with, which must be one of its
-// own segment's.
+// Saves every value of the unsurveyed line with this id. It moves to the shot it is sent with, which can be any
+// segment's.
 export async function replaceUnsurveyedLine(
   projectId: number,
   { id, ...line }: ShotUnsurveyedLine,

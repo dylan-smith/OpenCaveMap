@@ -61,12 +61,13 @@ export function unsurveyedLineGrab(
 // A drag of its start moves it there as placing's first step chooses a start (see startFrom), on whichever shot is
 // nearest, and keeps its direction. A drag of its far end turns it as placing's second step aims (see aimFrom), and
 // keeps its place. Null, leaving the line as the last move left it, for a far end on the start, which has no direction,
-// and where its shot, or for its start any shot, isn't drawn.
+// and where its shot, or for its start any shot, isn't drawn. segmentStarts is startFrom's.
 export function unsurveyedLineDragged(
   { from, end, offset }: UnsurveyedLineGrab,
   pointer: Point,
   points: Point[],
   scale: number,
+  segmentStarts?: number[],
 ): { to: PlacedUnsurveyedLine; guide: PlacingGuide | null } | null {
   const at = { x: pointer.x + offset.x, y: pointer.y + offset.y }
   const { line } = from
@@ -83,11 +84,16 @@ export function unsurveyedLineDragged(
           ),
         }
   }
-  const chosen = startFrom(at, points, scale)
+  const chosen = startFrom(at, points, scale, segmentStarts)
   return (
     chosen && {
       to: { ...chosen.start, direction: line.direction },
-      guide: placingGuide({ step: 'start', pointer: at }, points, scale),
+      guide: placingGuide(
+        { step: 'start', pointer: at },
+        points,
+        scale,
+        segmentStarts,
+      ),
     }
   )
 }

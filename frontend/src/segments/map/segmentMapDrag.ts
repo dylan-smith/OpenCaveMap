@@ -25,15 +25,6 @@ import type { ViewportGestures } from './segmentViewport'
 import type { Point } from './stationPositions'
 import { pastDragThreshold } from './viewport'
 
-// The shots a drag can take what it took to: points, where their stations are drawn, and segmentStarts, where each
-// segment's stations start among the points, where they are several segments' (see nearestPoint). A move names a shot
-// by its place among them, and first is the place hover gives the first of them, where that isn't 0.
-export type DragShots = {
-  points: Point[]
-  segmentStarts?: number[]
-  first?: number
-}
-
 // A drag on a segment map, for useSegmentMapPointer to call from the drawing's handlers. down takes what the pointer
 // has taken, or null (see grabbed), and says whether the pointer starts a new gesture, with no press under way. move
 // gives, for a move that is part of a drag, which the pointer then isn't hovering, the shot it highlights, as hover
@@ -56,18 +47,22 @@ export type SegmentMapDrag = {
 // threshold (see viewport), and two fingers pan and zoom it together (see twoFingerView). A press that takes something
 // of a kind moves has a handler for drags that instead, at any zoom (see pressDown): past the threshold, each move is
 // reported through moves (see pressMove), a line marker onto the shot nearest it, and an unsurveyed line moved or
-// re-aimed, showing placing's guide and highlighting the shot it is off. shotsFor gives the shots that what was taken
-// can go to (see DragShots). scale is how many of the drawing's units one of the readings' is (see drawingScale). A
-// drag that ends as its pointer is lifted reports its last move as dropped (see sendDrop), and one that is cancelled,
-// or loses the drawing's capture, reports a move back to where it was instead (see pressPutBack). The drawing captures
-// each pointer, so a drag carries on outside it until the pointer is lifted or the capture lost. Null where nothing
-// pans.
+// re-aimed, showing placing's guide and highlighting the shot it is off. points are where the stations are drawn, and
+// scale is how many of the drawing's units one of the readings' is (see drawingScale). On a drawing of several segments,
+// segmentStarts is where each segment's stations start among the points, and what is dragged can go to any segment's
+// shots, each named by its place among the points. As those places can change during a drag, drawnGrab then gives what
+// the press took by the places as they are drawn. A drag that ends as its pointer is lifted reports its last move as
+// dropped (see sendDrop), and one that is cancelled, or loses the drawing's capture, reports a move back to where it was
+// instead (see pressPutBack). The drawing captures each pointer, so a drag carries on outside it until the pointer is
+// lifted or the capture lost. Null where nothing pans.
 export function useSegmentMapDrag(
   gestures: ViewportGestures | null,
   drawing: { width: number; height: number },
-  shotsFor: (grab: MapGrab) => DragShots,
+  points: Point[],
   scale: number,
   moves: SegmentMapMoves = {},
+  segmentStarts?: number[],
+  drawnGrab: (grab: MapGrab) => MapGrab = (grab) => grab,
 ): SegmentMapDrag | null {
   const press = useRef<MapPress | null>(null)
   const [dragging, setDragging] = useState(false)
@@ -132,24 +127,18 @@ export function useSegmentMapDrag(
         }
         setDragging(true)
       }
-      const { grab } = moved
-      const shots: DragShots = grab === null ? { points: [] } : shotsFor(grab)
-      const highlighted = (shown: PlacingGuide | null) =>
-        placingTarget(
-          shown && { ...shown, shot: shown.shot + (shots.first ?? 0) },
-        )
       const shown = event.currentTarget.getBoundingClientRect()
       const step = pressMove(
-        moved,
+        { ...moved, grab: moved.grab && drawnGrab(moved.grab) },
         (point) => drawingPoint(point, shown, drawing),
-        shots.points,
+        points,
         scale,
-        shots.segmentStarts,
+        segmentStarts,
       )
       press.current = pressFollowed(moved, step)
       if (step === null) {
         // An unsurveyed line that stays where it was, as its far end comes onto its start, keeps its shot highlighted.
-        return { highlight: highlighted(guide) }
+        return { highlight: placingTarget(guide) }
       }
       if (step.gesture) {
         gestures.show(gestureChange(step.gesture))
@@ -158,7 +147,7 @@ export function useSegmentMapDrag(
         sendMove(step.move, moves)
       }
       setGuide(step.guide)
-      return { highlight: highlighted(step.guide) }
+      return { highlight: placingTarget(step.guide) }
     },
     up: (event) => drop(event.pointerId),
     cancel: (event) => {

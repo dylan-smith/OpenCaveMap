@@ -3,10 +3,9 @@ import { useFullWindow } from '../fullWindow'
 import type { Point } from '../segments/map/stationPositions'
 import { connectedSpots, stationId } from './connectedSpots'
 import { useConnecting } from './connecting'
-import { unsurveyedLineChanges } from './dragChanges'
+import { lineMarkerChanges, unsurveyedLineChanges } from './dragChanges'
 import { layOutGroups } from './groupLayout'
 import { useItemDragging } from './itemDragging'
-import { useLineMarkerDragging } from './lineMarkerDragging'
 import { lineMarkerSaves } from './lineMarkerSaves'
 import { useMapFocus } from './mapFocus'
 import { useMapPopup } from './mapPopup'
@@ -42,11 +41,11 @@ import { unsurveyedLineSaves } from './unsurveyedLineSaves'
 // itemClicked takes a press on a shot, a line marker or an unsurveyed line, and opens its menu or panel in the same
 // way, which shotEditing and unsurveyedLineEditing have (see useShotEditing and useUnsurveyedLineEditing), and is
 // undefined while connecting, so that a press finds the station under a line marker, and drags nothing. moves takes a
-// drag of a line marker, onto a shot of any segment, or of an unsurveyed line, off a shot of its own, and saves it where
-// it is dropped (see useLineMarkerDragging and useItemDragging). adding places a new unsurveyed line, from empty space's
-// menu or the drawing's button, and is disabled while connecting (see useUnsurveyedLineAdding): one placed is saved,
-// and its segment selected. loadError is why there is no map to draw, and changeError what went wrong since, in a
-// change or in connecting, until changeErrorDismissed is called.
+// drag of a line marker or an unsurveyed line, onto or off a shot of any segment, and saves it where it is dropped (see
+// useItemDragging). adding places a new unsurveyed line, from empty space's menu or the drawing's button, and is
+// disabled while connecting (see useUnsurveyedLineAdding): one placed is saved, and its segment selected. loadError is
+// why there is no map to draw, and changeError what went wrong since, in a change or in connecting, until
+// changeErrorDismissed is called.
 export function useProjectMapScreen(projectId: number) {
   const { anchor, loading, notFound, errorMessage, ...stored } =
     useStoredMap(projectId)
@@ -115,13 +114,14 @@ export function useProjectMapScreen(projectId: number) {
     saves.lineMarkers,
     save,
   )
-  const lineMarkerDragging = useLineMarkerDragging(
+  const lineMarkerDragging = useItemDragging(
     laidOut,
     saves.lineMarkers,
+    lineMarkerChanges,
     save,
   )
   const unsurveyedLineDragging = useItemDragging(
-    segments,
+    laidOut,
     saves.unsurveyedLines,
     unsurveyedLineChanges,
     save,

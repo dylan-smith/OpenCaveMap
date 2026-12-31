@@ -51,7 +51,7 @@ public class LineMarkersController(OpenCaveMapDbContext dbContext, ILogger<LineM
     protected override IQueryable<ItemShot> WithItemIds(IQueryable<Shot> shots)
     {
         return shots.Select(shot => new ItemShot(
-            shot.Id, shot.SegmentId, shot.LineMarkers.Select(lineMarker => lineMarker.Id).ToList()));
+            shot.Id, shot.LineMarkers.Select(lineMarker => lineMarker.Id).ToList()));
     }
 
     protected override ValidItemOnShot<LineMarker>? Validate(
