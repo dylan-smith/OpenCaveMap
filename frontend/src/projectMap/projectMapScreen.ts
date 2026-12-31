@@ -55,8 +55,9 @@ function anchorIdOf({ stations }: MapSpot) {
 // useShotEditing and useUnsurveyedLineEditing), and is undefined while connecting, so that a press finds the station
 // under a line marker, and drags none. lineMarkerMoves takes a drag of a line marker, and saves it where it is dropped
 // (see useLineMarkerDragging). adding places a new unsurveyed line, from empty space's menu or the drawing's button, and
-// is off while connecting (see useUnsurveyedLineAdding): one placed is saved, and its segment selected. loadError is why there is no map to draw, and
-// changeError what went wrong since, in a change or in connecting, until changeErrorDismissed is called.
+// is off while connecting (see useUnsurveyedLineAdding): one placed is saved, and its segment selected. loadError is why there
+// is no map to draw, and changeError what went wrong since, in a change or in connecting, until changeErrorDismissed is
+// called.
 export function useProjectMapScreen(projectId: number) {
   const { map, anchor, loading, notFound, errorMessage, ...stored } =
     useStoredMap(projectId)
