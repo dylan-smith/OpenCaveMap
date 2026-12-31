@@ -7,7 +7,7 @@ import {
   drawnMap,
   withChangeStored,
   withMapRead,
-  writesSameStation,
+  writeSameItem,
 } from './storedMapSteps'
 import type { StoredMap } from './storedMapSteps'
 
@@ -19,14 +19,15 @@ const readAgainFailedMessage =
 // it is stored then, without the changes still being saved, and throws when it is refused or fails. shown is the map
 // with the change made, which is drawn until the stored one is read, and leaves the map as it is for a change that is
 // drawn only once it is stored. anchorId is the station that keeps its place in the drawing when the map is read again.
-// stationIds are the stations it writes to, if any: changes that write to the same one are sent in the order they were
-// made, each once the one before it has ended. A failure is tracked as operation, and shown as failedMessage unless
+// stationIds are the stations it writes to, and shotIds the shots, if any: changes that write to the same one are sent in
+// the order they were made, each once the one before it has ended. A failure is tracked as operation, and shown as failedMessage unless
 // there is more to say of it (see describeFetchError).
 export type MapChange = {
   send: (stored: ProjectMap) => Promise<unknown>
   shown: (map: ProjectMap) => ProjectMap
   anchorId: number
   stationIds?: number[]
+  shotIds?: number[]
   operation: string
   failedMessage: string
 }
@@ -102,7 +103,7 @@ export function useStoredMap(projectId: number) {
     const ended = send(
       change,
       sending.current
-        .filter((other) => writesSameStation(other.change, change))
+        .filter((other) => writeSameItem(other.change, change))
         .map((other) => other.ended),
     )
     sending.current.push({ change, ended })

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { projectMap } from './fixtures'
 import {
   newShotLineMarker,
@@ -86,9 +86,9 @@ describe('newShotLineMarker', () => {
 describe('shotTypeChange', () => {
   it('shows the type, keeping the shot’s first station in place', () => {
     const change = shotTypeChange(
+      7,
       { shotId: 1001, anchorId: 102 },
       'permanent',
-      vi.fn(),
     )
 
     const map = change.shown(projectMap())
