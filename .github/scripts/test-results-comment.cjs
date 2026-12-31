@@ -1,7 +1,7 @@
 // Creates or updates the PR comment that summarizes the backend, frontend and E2E test results.
 // Run from actions/github-script, which passes in `github` and `context`. The test result summaries must
-// already be downloaded to test-results/, along with the backend and frontend coverage reports, and
-// BACKEND_RESULT, FRONTEND_RESULT and E2E_RESULT hold each test job's result.
+// already be downloaded to test-results/, along with the backend and frontend coverage reports and
+// Playwright's JSON report, and BACKEND_RESULT, FRONTEND_RESULT and E2E_RESULT hold each test job's result.
 const fs = require('fs');
 const path = require('path');
 
@@ -116,6 +116,35 @@ function percentage(covered, total) {
   return total === 0 ? '—' : `${((covered / total) * 100).toFixed(1)}% (${covered}/${total})`;
 }
 
+// Lists the E2E tests that failed and then passed on a retry, from Playwright's JSON report. They don't fail
+// the run, so the list is what makes them seen. Empty when there are none.
+function flakySection() {
+  const file = 'test-results/e2e-playwright-report.json';
+  if (!fs.existsSync(file)) {
+    return [];
+  }
+  const names = JSON.parse(fs.readFileSync(file, 'utf8')).suites.flatMap((suite) => flakyTests(suite, []));
+  if (names.length === 0) {
+    return [];
+  }
+  return [
+    '### ⚠️ Flaky E2E Tests',
+    'These failed, then passed on a retry. A flaky test does not fail the run.',
+    names.map((name) => `- \`${name}\``).join('\n'),
+  ];
+}
+
+// A file's suite is titled with the file's name, and each `describe` in it is a suite of its own.
+function flakyTests(suite, parents) {
+  const titles = [...parents, suite.title];
+  return [
+    ...(suite.specs ?? [])
+      .filter((spec) => spec.tests.some((test) => test.status === 'flaky'))
+      .map((spec) => [...titles, spec.title].join(' › ')),
+    ...(suite.suites ?? []).flatMap((child) => flakyTests(child, titles)),
+  ];
+}
+
 module.exports = async ({ github, context }) => {
   const marker = '<!-- opencavemap-test-results -->';
   const sections = [
@@ -139,7 +168,8 @@ module.exports = async ({ github, context }) => {
       body.push(`[View failure details](${results.check_url})`);
     }
   }
-  body.push(...coverageSection());
+  // The E2E section is the last one above, so the list falls under it.
+  body.push(...flakySection(), ...coverageSection());
 
   const { owner, repo } = context.repo;
   const issue_number = context.issue.number;
