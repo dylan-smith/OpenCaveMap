@@ -11,9 +11,8 @@ import {
 import type { Draft, DraftShot, DraftStation } from './segmentDraft'
 import { oneLine } from './oneLine'
 
-// What the dense list needs of the segment it lists, which a draft has, and a saved segment shown read-only can be
-// given (see listedSegment in projectMap/). Its readings are text, in unitSystem, and its survey date, name and notes
-// are '' when there are none.
+// What the dense list needs of the segment it lists: a draft has it, and a saved segment can be listed without making a
+// draft of it. Its readings are text, in unitSystem, and its survey date, name and notes are '' when there are none.
 export type ListedSegment = Pick<
   Draft,
   'number' | 'unitSystem' | 'surveyDate' | 'name' | 'note'

@@ -121,7 +121,7 @@ function readingText(reading: number | null) {
   return reading === null ? '' : String(reading)
 }
 
-function draftLength(length: number | null, unitSystem: UnitSystem) {
+function lengthReadingText(length: number | null, unitSystem: UnitSystem) {
   return length === null ? '' : lengthText(length, unitSystem)
 }
 
@@ -153,7 +153,7 @@ export function toDraft(
     stations: segment.stations.map((station) => ({
       key: nextRowKey(),
       id: station.id,
-      depth: draftLength(station.depth, segment.unitSystem),
+      depth: lengthReadingText(station.depth, segment.unitSystem),
       savedDepth: station.depth,
       note: station.note ?? '',
       openWater: station.openWater,
@@ -163,7 +163,7 @@ export function toDraft(
     shots: segment.shots.map((shot) => ({
       key: nextRowKey(),
       id: shot.id,
-      distance: draftLength(shot.distance, segment.unitSystem),
+      distance: lengthReadingText(shot.distance, segment.unitSystem),
       savedDistance: shot.distance,
       azimuth: readingText(shot.azimuth),
       type: shot.type,
