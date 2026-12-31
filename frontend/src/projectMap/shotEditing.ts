@@ -21,11 +21,11 @@ import type { MapChange } from './storedMap'
 
 // Changing the shots of the project map and the line markers on them, from a segment map's own menu and panel, open
 // on popup's item (see useMapPopup), each change saved through save as it is made, a line marker's by saves (see
-// lineMarkerSaves). menu is an open shot's menu, whose
-// typeChosen sets the shot's type, and whose lineMarkerChosen adds a line marker of a type where the shot was clicked,
-// and opens its panel there at once. panel is an open line marker's panel, whose changed saves a color or a direction,
-// and holds a note until closed, which saves it if it was changed. removed removes the line marker, and what was typed
-// in its note with it. Each is null when it isn't open. unitSystem is null while the map is loading.
+// lineMarkerSaves). menu is an open shot's menu, whose typeChosen sets the shot's type, and whose lineMarkerChosen adds
+// a line marker of a type where the shot was clicked, and opens its panel there at once. panel is an open line marker's
+// panel, whose changed saves a color or a direction, and holds a note until closed, which saves it if it was changed.
+// removed removes the line marker, and what was typed in its note with it. Each is null when it isn't open. unitSystem
+// is null while the map is loading.
 export function useShotEditing(
   projectId: number,
   unitSystem: UnitSystem | null,

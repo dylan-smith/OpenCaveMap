@@ -5,24 +5,28 @@ import type {
 } from '../segments/map/lineMarkerDrag'
 import type { ProjectMapSegment } from './api'
 import type { LaidOutSegment } from './groupLayout'
-import { lineMarkerChange } from './lineMarkerSaves'
 import type { LineMarkerSaves } from './lineMarkerSaves'
 import { findLineMarker } from './segmentMarks'
 import { changeSegmentLineMarker } from './shotChanges'
+import { lineMarkerReplacement } from './shotEdits'
 import type { MapChange } from './storedMap'
 
 // A line marker being dragged, by its key, and where on its segment the drag has it.
 type Dragged = { key: string; drop: LineMarkerDrop }
 
-// The segment's line marker with this key (see findLineMarker), with what a drag to a place on the segment changes of
-// it, or null where the segment has no such line marker or shot.
+// The segment's line marker with this key, its shot's anchor station's id (see MapChange), and what a drag to a place on
+// the segment changes of it, or null where the segment has no such line marker or shot.
 function lineMarkerMove(
   segment: ProjectMapSegment,
   { key, drop: { shot, position } }: Dragged,
 ) {
   const found = findLineMarker(segment, key)
   return found && shot < segment.shots.length
-    ? { ...found, changes: { shotId: segment.shots[shot].id, position } }
+    ? {
+        lineMarker: found.lineMarker,
+        anchorId: segment.stations[found.shot].id,
+        changes: { shotId: segment.shots[shot].id, position },
+      }
     : null
 }
 
@@ -48,7 +52,7 @@ export function useLineMarkerDragging(
       for (const segment of segments) {
         const move = lineMarkerMove(segment, { key, drop })
         if (move !== null) {
-          save(lineMarkerChange(saves, segment, move, move.changes))
+          save(lineMarkerReplacement(move, move.changes, saves))
         }
       }
     },
