@@ -8,10 +8,7 @@ import type { SegmentMapTarget } from '../segments/map/pointerTarget'
 import { useSegmentMapDrag } from '../segments/map/segmentMapDrag'
 import { useSegmentMapPointer } from '../segments/map/segmentMapPointer'
 import { useSegmentViewport } from '../segments/map/segmentViewport'
-import {
-  drawingMargin,
-  placedStationLabels,
-} from '../segments/map/stationLabel'
+import { drawingMargin } from '../segments/map/stationLabel'
 import type { SegmentMapHighlight } from '../segments/map/SegmentMap'
 import type { Point } from '../segments/map/stationPositions'
 import {
@@ -24,7 +21,7 @@ import type { LaidOutSegment } from './groupLayout'
 import { segmentLineMarkers } from './segmentMarks'
 import type { SegmentStation } from './segmentStation'
 import type { SegmentTarget } from './segmentTarget'
-import { spotMarks } from './spotMarks'
+import { spotMarks, spotStationLabels } from './spotMarks'
 import { useSteadyFit } from './steadyFit'
 import { viewShowing } from './viewShowing'
 import { segmentPoints, wholeDrawing } from './wholeDrawing'
@@ -96,19 +93,14 @@ export function useSegmentsDrawing(
     (drawn, index) => {
       const { segment } = laidOut[index]
       const highlighted = highlightedMarks(highlights.get(segment.id))
-      const { readings, drawnElsewhere } = spotMarks(segment, spotOf)
+      const marks = spotMarks(segment, spotOf)
       return {
         key: segment.id,
         dimmed: dimmed.has(segment.id),
         points: drawn,
-        readings,
-        drawnElsewhere,
+        ...marks,
         ...highlighted,
-        labels: placedStationLabels(
-          drawn,
-          readings,
-          highlighted.highlightedStation,
-        ).filter(({ station }) => !drawnElsewhere.has(station)),
+        labels: spotStationLabels(drawn, marks, highlighted.highlightedStation),
         unsurveyedLines: placedUnsurveyedLines(
           drawn,
           scale,
