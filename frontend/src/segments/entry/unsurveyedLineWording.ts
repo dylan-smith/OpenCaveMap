@@ -1,5 +1,6 @@
 import type { UnitSystem } from '../../projects/api'
 import { lengthUnit, roundLength } from '../readings'
+import type { ListedSegment } from './denseRows'
 import { oneLine } from './oneLine'
 import { shotLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
@@ -35,15 +36,15 @@ export function unsurveyedLinePlaceText(
 // What the unsurveyed line with this key says on one line, as the segment map's tooltip shows it: how far it is off
 // its shot, which way it heads, then its note, if it has one, such as "Unsurveyed line · 3 m off Shot 3.2 · heading 45°
 // · Red line". One that has gone says nothing.
-export function unsurveyedLineText(draft: Draft, key: string) {
-  const found = findUnsurveyedLine(draft, key)
+export function unsurveyedLineText(segment: ListedSegment, key: string) {
+  const found = findUnsurveyedLine(segment, key)
   if (found === null) {
     return undefined
   }
   const { shot, item: line } = found
   return oneLine([
     'Unsurveyed line',
-    `${offsetText(line.offsetDistance, draft.unitSystem)} off ${shotLabel(draft, shot)}`,
+    `${offsetText(line.offsetDistance, segment.unitSystem)} off ${shotLabel(segment, shot)}`,
     `heading ${degreesText(line.direction)}`,
     line.note,
   ])

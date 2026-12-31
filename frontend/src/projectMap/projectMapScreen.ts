@@ -14,6 +14,7 @@ import type { MapSpot } from './connectedSpots'
 import { useConnecting } from './connecting'
 import { laidOutAt, layOutGroups } from './groupLayout'
 import type { LayoutAnchor } from './groupLayout'
+import { useMapFocus } from './mapFocus'
 import { segmentsInOrder, selectedSegment } from './segmentSelection'
 import type { SegmentStation } from './segmentStation'
 import { stationMenu } from './stationMenu'
@@ -33,7 +34,9 @@ function anchorStationOf({ stations }: MapSpot) {
 // loading and for a project with no segments, and spots gives the spot each station is at (see connectedSpots).
 // selection is what the column beside the drawing shows: the project's segments in number order, the one selected (see
 // selectedSegment), and the unit system its readings are in. It is null while loading and for a project with no
-// segments. segmentSelected selects another segment by its id, which leaves the drawing as it is.
+// segments. segmentSelected selects another segment by its id, which leaves the drawing as it is. focus is what the
+// pointer highlights on the list and the drawing, and the drawing's tooltip, which there is none of while the menu is
+// open (see useMapFocus).
 // stationClicked takes a press on a station where the pointer was: while connecting it picks the station's spot, and
 // otherwise it opens the spot's menu there. menuChosen does what an action of the menu chose, and menuClosed closes
 // it. Once a connection is made or removed the project map is read again, laid out so the anchor station of the spot
@@ -55,6 +58,14 @@ export function useProjectMapScreen(projectId: number) {
   const segments = segmentsInOrder(groups)
   const selected = selectedSegment(segments, selectedId)
   const spots = connectedSpots(segments, map?.connections ?? [])
+  const selection = map &&
+    selected && { segments, selected, unitSystem: map.unitSystem }
+  const focus = useMapFocus(
+    selection,
+    spots.spotOf,
+    setSelectedId,
+    menu !== null,
+  )
 
   // Counts the reads after a change, so that only the latest one's result is shown.
   const reads = useRef(0)
@@ -135,9 +146,9 @@ export function useProjectMapScreen(projectId: number) {
     notFound,
     errorMessage,
     loaded: map !== null,
-    selection: map &&
-      selected && { segments, selected, unitSystem: map.unitSystem },
+    selection,
     segmentSelected: setSelectedId,
+    focus,
     laidOut,
     spots,
     connecting,

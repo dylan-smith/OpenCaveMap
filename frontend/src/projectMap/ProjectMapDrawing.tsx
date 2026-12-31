@@ -1,11 +1,12 @@
 import Box from '@mui/material/Box'
 import MapButtons from '../segments/map/MapButtons'
+import MapTooltip from '../segments/map/MapTooltip'
+import type { SegmentMapHighlight } from '../segments/map/SegmentMap'
 import SegmentMarks from '../segments/map/SegmentMarks'
-import type { Point } from '../segments/map/stationPositions'
 import type { ConnectedSpots } from './connectedSpots'
 import type { LaidOutSegment } from './groupLayout'
-import type { SegmentStation } from './segmentStation'
 import { useSegmentsDrawing } from './segmentsDrawing'
+import type { ProjectMapPointerCallbacks } from './segmentsDrawing'
 import SpotLabel from './SpotLabel'
 import StationButtons from './StationButtons'
 
@@ -13,22 +14,26 @@ import StationButtons from './StationButtons'
 const dimmedOpacity = 0.25
 
 // The project map's drawing, filling its container: every segment laid out, each drawn as a segment map draws it, the
-// segments among dimmed faint, each connected spot labelled with every station at it, and the zoom buttons in its
-// corner (see useSegmentsDrawing). It is an image named "Project map", with a button over each spot for the keyboard
+// segments among dimmed faint, the station or shot highlights has for a segment's id in the secondary color, each
+// connected spot labelled with every station at it, and the zoom buttons in its corner (see useSegmentsDrawing). tooltip
+// is shown beside the pointer, while there is one (see MapTooltip). It is an image named "Project map", with a button over each spot for the keyboard
 // (see StationButtons).
 function ProjectMapDrawing({
   laidOut,
   spots,
   dimmed,
-  onStationClick,
-}: {
+  highlights,
+  tooltip,
+  ...callbacks
+}: ProjectMapPointerCallbacks & {
   laidOut: LaidOutSegment[]
   spots: ConnectedSpots
   dimmed: Set<number>
-  onStationClick: (station: SegmentStation, at: Point) => void
+  highlights: Map<number, SegmentMapHighlight>
+  tooltip: string | undefined
 }) {
   const { boxRef, controls, segments, stations, spotLabels, svg } =
-    useSegmentsDrawing(laidOut, spots, dimmed, onStationClick)
+    useSegmentsDrawing(laidOut, spots, dimmed, highlights, callbacks)
   return (
     <Box
       ref={boxRef}
@@ -39,32 +44,31 @@ function ProjectMapDrawing({
         position: 'relative',
         // Clipped, not hidden, so the keyboard's focus on a station past the edge can't scroll the drawing aside.
         overflow: 'clip',
+        '& [data-highlighted]': { color: 'secondary.main' },
       }}
     >
-      <svg
-        width="100%"
-        height="100%"
-        role="img"
-        aria-label="Project map"
-        {...svg}
-      >
-        {segments.map(({ key, dimmed: faint, ...marks }) => (
-          <g
-            key={key}
-            opacity={faint ? dimmedOpacity : undefined}
-            data-testid={faint ? 'project-map-dimmed-segment' : undefined}
-          >
-            <SegmentMarks
-              {...marks}
-              highlightedStation={null}
-              highlightedShot={null}
-            />
-          </g>
-        ))}
-        {spotLabels.map(({ key, ...label }) => (
-          <SpotLabel key={key} {...label} />
-        ))}
-      </svg>
+      <MapTooltip text={tooltip}>
+        <svg
+          width="100%"
+          height="100%"
+          role="img"
+          aria-label="Project map"
+          {...svg}
+        >
+          {segments.map(({ key, dimmed: faint, ...marks }) => (
+            <g
+              key={key}
+              opacity={faint ? dimmedOpacity : undefined}
+              data-testid={faint ? 'project-map-dimmed-segment' : undefined}
+            >
+              <SegmentMarks {...marks} />
+            </g>
+          ))}
+          {spotLabels.map(({ key, ...label }) => (
+            <SpotLabel key={key} {...label} />
+          ))}
+        </svg>
+      </MapTooltip>
       <StationButtons stations={stations} />
       {controls !== null && <MapButtons controls={controls} />}
     </Box>

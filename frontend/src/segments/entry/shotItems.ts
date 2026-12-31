@@ -1,3 +1,4 @@
+import type { ListedSegment } from './denseRows'
 import type { Draft, DraftShot } from './segmentDraft'
 
 // The lists a shot's row holds beside its readings, of things on or off the shot, each with a key of its own: its line
@@ -7,13 +8,13 @@ export type ShotList = 'lineMarkers' | 'unsurveyedLines'
 export type ShotItem<L extends ShotList> = DraftShot[L][number]
 
 // The item with this key in a list of the shots' rows, and its shot's position along the segment, or null where it has
-// gone from the draft.
+// gone from the segment.
 export function findOnShot<L extends ShotList>(
-  draft: Draft,
+  segment: ListedSegment,
   list: L,
   key: string,
 ): { shot: number; item: ShotItem<L> } | null {
-  for (const [shot, row] of draft.shots.entries()) {
+  for (const [shot, row] of segment.shots.entries()) {
     const item = (row[list] as ShotItem<L>[]).find((found) => found.key === key)
     if (item) {
       return { shot, item }

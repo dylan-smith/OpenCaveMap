@@ -111,13 +111,15 @@ function nearestKeyed<T extends { key: string }>(
 // is drawn over them. A station within reach wins over any shot, so a station at the end of a shot can be picked out,
 // and the nearest wins among several, so stacked stations can each be reached. A label beside a station is part of it:
 // the pointer within reach of the label's middle is as near the station as it is to the label. Nothing within reach
-// gives nothing.
+// gives nothing. On a drawing of several segments, points are every segment's stations in turn, and segmentStarts where
+// each segment's start among them, as no shot runs from the last station of one to the first of the next.
 export function pointerTarget(
   pointer: Point,
   points: Point[],
   lineMarkers: LineMarkerAt[] = [],
   unsurveyedLines: UnsurveyedLineAt[] = [],
   stationLabels: StationLabelAt[] = [],
+  segmentStarts: number[] = [],
 ): SegmentMapTarget | undefined {
   const lineMarker = nearestKeyed(
     lineMarkers,
@@ -153,7 +155,11 @@ export function pointerTarget(
   const shot = nearest(
     points
       .slice(1)
-      .map((to, index) => distanceToShot(pointer, points[index], to)),
+      .map((to, index) =>
+        segmentStarts.includes(index + 1)
+          ? Infinity
+          : distanceToShot(pointer, points[index], to),
+      ),
     shotReach,
   )
   return shot === null ? undefined : { shot }

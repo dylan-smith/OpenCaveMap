@@ -3,22 +3,25 @@ import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
 import type { UnitSystem } from '../projects/api'
 import DenseReadings from '../segments/entry/DenseReadings'
+import type { DenseRowFocus } from '../segments/entry/DenseReadings'
 import { segmentTitle } from '../segments/list/segmentList'
 import type { ProjectMapSegment } from './api'
 import { listedSegment } from './listedSegment'
 
 // The project map's column below its heading: the selector, which lists every segment and holds the selected one, and
 // that segment's readings, listed as map mode lists them but only to be read, and scrolling on their own. Each segment's
-// list starts at its top.
+// list starts at its top. rowFocus ties its rows to the drawing (see useMapFocus).
 function SelectedSegment({
   segments,
   selected,
   unitSystem,
+  rowFocus,
   onSelect,
 }: {
   segments: ProjectMapSegment[]
   selected: ProjectMapSegment
   unitSystem: UnitSystem
+  rowFocus: DenseRowFocus
   onSelect: (segmentId: number) => void
 }) {
   return (
@@ -48,6 +51,7 @@ function SelectedSegment({
         <DenseReadings
           key={selected.id}
           segment={listedSegment(selected, unitSystem)}
+          rowFocus={rowFocus}
         />
       </Box>
     </>

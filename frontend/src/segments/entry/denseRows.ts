@@ -11,9 +11,10 @@ import {
 import type { Draft, DraftShot, DraftStation } from './segmentDraft'
 import { oneLine } from './oneLine'
 
-// What the dense list needs of the segment it lists, which a draft has, and a saved segment shown read-only can be
-// given (see listedSegment in projectMap/). Its readings are text, in unitSystem, and its survey date, name and notes
-// are '' when there are none.
+// What the dense list needs of the segment it lists, and what ties its rows to a map beside it needs (see rowFocus),
+// which a draft has, and a saved segment shown read-only can be given (see listedSegment in projectMap/). Its readings
+// are text, in unitSystem, as an unsurveyed line's offset distance is, and its survey date, name and notes are '' when
+// there are none.
 export type ListedSegment = Pick<
   Draft,
   'number' | 'unitSystem' | 'surveyDate' | 'name' | 'note'
@@ -22,7 +23,16 @@ export type ListedSegment = Pick<
     DraftStation,
     'key' | 'depth' | 'note' | 'openWater' | 'stationType'
   >[]
-  shots: Pick<DraftShot, 'key' | 'distance' | 'azimuth' | 'type' | 'note'>[]
+  shots: Pick<
+    DraftShot,
+    | 'key'
+    | 'distance'
+    | 'azimuth'
+    | 'type'
+    | 'note'
+    | 'lineMarkers'
+    | 'unsurveyedLines'
+  >[]
 }
 
 // A reading on a line of the dense list, as shown, and the field it was typed in. A blank one is a dash.

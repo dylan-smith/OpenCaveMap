@@ -1,9 +1,10 @@
 import Box from '@mui/material/Box'
-import Tooltip from '@mui/material/Tooltip'
 import { useBoxSize } from './boxSize'
+import { highlightedMarks } from './highlightedMarks'
 import { placedLineMarkers } from './lineMarkerPlace'
 import type { MapLineMarker } from './lineMarkerPlace'
 import MapButtons from './MapButtons'
+import MapTooltip from './MapTooltip'
 import type { SegmentMapMoves } from './mapPress'
 import { usePlacingPointer } from './placingPointer'
 import { usePointerState } from './pointerState'
@@ -36,8 +37,7 @@ export type SegmentMapHighlight = { station: number } | { shot: number }
 // segment map edge to edge with lines of the layout's own beside it.
 // onHover and onHoverEnd report the station or shot the pointer comes over and leaves, each with a hover area wider
 // than what is drawn (see useSegmentMapPointer). A segment map that reports hover shows tooltip, while there is one,
-// beside the pointer, which it follows. The tooltip is hidden from assistive technology: it repeats what the screen
-// around the segment map says in full. onStationClick reports a click or tap on a station, found as hover finds it,
+// beside the pointer (see MapTooltip). onStationClick reports a click or tap on a station, found as hover finds it,
 // with where on the page the pointer was, and onShotClick one on a shot, with where the pointer was and the fraction
 // along the shot nearest it, and onEmptyClick one on empty space, with where the pointer was. Hover over an unsurveyed
 // line is reported, by its key, and wins over the station or shot under it, and the nearer of it and a line marker
@@ -105,10 +105,7 @@ function SegmentMap({
     width: givenWidth,
     height: givenHeight,
   }
-  const highlightedStation =
-    highlight && 'station' in highlight ? highlight.station : null
-  const highlightedShot =
-    highlight && 'shot' in highlight ? highlight.shot : null
+  const { highlightedStation, highlightedShot } = highlightedMarks(highlight)
   const box = { width, height, margin: drawingMargin }
   const positions = stationPositions(readings)
   const fit = useSegmentFit(positions, unsurveyedLines, box, zoomable)
@@ -209,21 +206,11 @@ function SegmentMap({
       {onHover === undefined ? (
         drawing
       ) : (
-        // Shown and hidden by the hover the segment map reports, not by the tooltip's own listeners.
-        <Tooltip
-          title={tooltip ?? ''}
-          open={tooltip !== undefined && !placing?.hidesTooltip && !drag?.guide}
-          followCursor
-          disableHoverListener
-          disableFocusListener
-          disableTouchListener
-          slotProps={{
-            popper: { 'aria-hidden': true },
-            transition: { timeout: 0 },
-          }}
+        <MapTooltip
+          text={placing?.hidesTooltip || drag?.guide ? undefined : tooltip}
         >
           {drawing}
-        </Tooltip>
+        </MapTooltip>
       )}
       {controls !== null && (
         <MapButtons controls={controls} placing={placing?.button} />
