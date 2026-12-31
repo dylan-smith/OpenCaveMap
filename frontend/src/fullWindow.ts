@@ -2,8 +2,12 @@ import { createContext, useContext, useLayoutEffect, useState } from 'react'
 import { appHeaderHeight } from './appHeaderHeight'
 import type { PageWidth } from './pageWidth'
 
-// The height of the window below the app header, which a page laid out across the whole window has.
-export const fullWindowHeight = `calc(100vh - ${appHeaderHeight}px)`
+// The height of the window below the app header, which a page laid out across the whole window has, on a phone-width
+// screen (xs) and from sm up, where the header is taller.
+export const fullWindowHeight = {
+  xs: `calc(100vh - ${appHeaderHeight.xs}px)`,
+  sm: `calc(100vh - ${appHeaderHeight.sm}px)`,
+}
 
 // How a page asks the shell to lay it out across the whole window below the app header, with no column and no padding,
 // given by the shell (see useFullWindow).
