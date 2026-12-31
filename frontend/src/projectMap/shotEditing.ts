@@ -1,17 +1,14 @@
 import type { UnitSystem } from '../projects/api'
 import type { LineMarkerType } from '../segments/api'
 import type { LineMarkerChange } from '../segments/entry/lineMarkerDraft'
+import { lineMarkerPanel } from '../segments/entry/lineMarkerPanelState'
 import { newItemId } from './itemSaves'
 import type { LineMarkerSaves } from './lineMarkerSaves'
 import type { MapPopup } from './mapPopup'
+import { openItem, panelEnds } from './openItem'
 import { lineMarkerKey } from './segmentMarks'
 import type { SegmentTarget } from './segmentTarget'
-import {
-  newShotLineMarker,
-  openLineMarker,
-  openShot,
-  shotTypeChange,
-} from './shotEdits'
+import { newShotLineMarker, openShot, shotTypeChange } from './shotEdits'
 import type { MapChange } from './storedMap'
 
 // Changing the shots of the project map and the line markers on them, from a segment map's own menu and panel, open
@@ -29,7 +26,13 @@ export function useShotEditing(
   save: (change: MapChange) => void,
 ) {
   const shot = openShot(popup, unitSystem)
-  const open = openLineMarker(popup, typedNote, unitSystem)
+  const open = openItem(
+    popup,
+    typedNote,
+    unitSystem,
+    'lineMarkers',
+    lineMarkerPanel,
+  )
 
   return {
     menu: shot?.menu ?? null,
@@ -64,17 +67,6 @@ export function useShotEditing(
         save(saves.change(open.segment, open.found, changes))
       }
     },
-    removed: () => {
-      popups.closed()
-      if (open !== null) {
-        save(saves.removal(open.segment, open.found))
-      }
-    },
-    closed: () => {
-      if (open?.noteChange) {
-        save(saves.change(open.segment, open.found, open.noteChange))
-      }
-      popups.closed()
-    },
+    ...panelEnds(open, popups.closed, saves, save),
   }
 }

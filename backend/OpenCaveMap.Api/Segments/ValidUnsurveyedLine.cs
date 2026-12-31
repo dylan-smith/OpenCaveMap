@@ -13,6 +13,7 @@ namespace OpenCaveMap.Api.Segments;
 /// <param name="OffsetDistance">In metres, unrounded.</param>
 public sealed record ValidUnsurveyedLine(
     int? Id, double Position, double OffsetDistance, double OffsetDirection, double Direction, string? Note)
+    : IValidShotItem<UnsurveyedLine>
 {
     /// <summary>
     /// The unsurveyed line of a request, saved with its segment or on its own. Every rule it has is the contract's

@@ -1,7 +1,6 @@
 import type { UnitSystem } from '../projects/api'
 import type { LineMarkerType, ShotType } from '../segments/api'
 import { newLineMarkerValues } from '../segments/entry/lineMarkerDraft'
-import { lineMarkerPanel } from '../segments/entry/lineMarkerPanelState'
 import { shotMenu } from '../segments/entry/shotMenuState'
 import { setShotType, shotTypeFailedMessage } from './api'
 import type { ShotLineMarker } from './api'
@@ -9,7 +8,6 @@ import { listedSegment } from './listedSegment'
 import type { MapPopup } from './mapPopup'
 import { targetRow } from './segmentTarget'
 import { changeShotType } from './shotChanges'
-import { findItem } from './shotItems'
 import type { MapChange } from './storedMap'
 
 type Popup = MapPopup['popup']
@@ -32,37 +30,6 @@ export function openShot(popup: Popup, unitSystem: UnitSystem | null) {
       shot: target.shot,
       shotId: segment.shots[target.shot].id,
       anchorId: segment.stations[target.shot].id,
-    }
-  )
-}
-
-// The line marker whose panel is open, or null for none: what the panel shows, with the note being typed, its
-// segment, the line marker as found there (see findItem), and noteChange, what closing the panel saves, or null when the note is as it
-// was.
-export function openLineMarker(
-  popup: Popup,
-  typedNote: string | null,
-  unitSystem: UnitSystem | null,
-) {
-  if (!popup || !unitSystem || !('lineMarker' in popup.target)) {
-    return null
-  }
-  const { segment, target, at } = popup
-  const panel = lineMarkerPanel(listedSegment(segment, unitSystem), {
-    key: target.lineMarker,
-    at,
-  })
-  const found = findItem(segment, 'lineMarkers', target.lineMarker)
-  return (
-    panel &&
-    found && {
-      panel: { ...panel, note: typedNote ?? panel.note },
-      segment,
-      found,
-      noteChange:
-        typedNote === null || typedNote === panel.note
-          ? null
-          : { note: typedNote },
     }
   )
 }

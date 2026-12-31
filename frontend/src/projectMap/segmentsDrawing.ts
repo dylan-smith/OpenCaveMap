@@ -50,9 +50,11 @@ export type ProjectMapPointerCallbacks = {
   lineMarkerMoves: LineMarkerMoves
 }
 
-// What the project map's drawing places unsurveyed lines with (see UnsurveyedLinePlacingProps), and off, whether its
-// button is disabled.
-export type ProjectMapPlacing = UnsurveyedLinePlacingProps & { off: boolean }
+// What the project map's drawing places unsurveyed lines with (see UnsurveyedLinePlacingProps), and disabled, whether
+// its button is disabled.
+export type ProjectMapPlacing = UnsurveyedLinePlacingProps & {
+  disabled: boolean
+}
 
 // What moves the project map's drawing from outside it: show brings a station or shot of a segment, given the segment's
 // id, into view (see viewShowing).
@@ -240,7 +242,7 @@ export function useSegmentsDrawing(
     placing: placing && {
       button: {
         ...placing.button,
-        enabled: placing.button.enabled && !unsurveyedLinePlacing.off,
+        enabled: placing.button.enabled && !unsurveyedLinePlacing.disabled,
       },
       guide: placing.guide,
       guideText: placing.guideText,

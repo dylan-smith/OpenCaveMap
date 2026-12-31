@@ -4,7 +4,7 @@ namespace OpenCaveMap.Api.Models;
 /// Something a diver has fixed to the line at a point along a shot: an arrow, a cookie or a REM. It belongs to one shot
 /// and is removed with it. Every line marker has a color, and only an arrow has a direction.
 /// </summary>
-public class LineMarker
+public class LineMarker : IShotItem
 {
     public int Id { get; set; }
 

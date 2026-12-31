@@ -1,5 +1,7 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using OpenCaveMap.Api.Contracts;
+using OpenCaveMap.Api.Models;
+using OpenCaveMap.Api.Segments;
 using OpenCaveMap.Api.Validation;
 
 namespace OpenCaveMap.Api.ProjectMaps;
@@ -9,6 +11,12 @@ namespace OpenCaveMap.Api.ProjectMaps;
 /// those of the items of that kind it has.
 /// </summary>
 public sealed record ItemShot(int Id, int SegmentId, IReadOnlyList<int> ItemIds);
+
+/// <summary>
+/// An item saved on its own that has passed every rule, ready to store on the shot with this id.
+/// </summary>
+public sealed record ValidItemOnShot<TItem>(int ShotId, IValidShotItem<TItem> Values)
+    where TItem : IShotItem;
 
 /// <summary>
 /// What differs between the kinds of item a shot has: how many it can have, the message for one more, and the message
@@ -34,11 +42,11 @@ public sealed record ShotItemKind(int Most, string TooMany, string ShotOfAnother
 public static class ShotItemValidator
 {
     /// <summary>
-    /// Whether the item can go on the shot sent, after adding a message to <paramref name="errors"/> when it can't.
+    /// Returns the shot the item goes on, or null after adding a message to <paramref name="errors"/>.
     /// </summary>
     /// <param name="shots">Every shot of the project, with its items of this kind.</param>
     /// <param name="replacing">The saved item the request replaces, by id, or null for a new one.</param>
-    public static bool Validate(
+    public static ItemShot? Validate(
         int shotId, IReadOnlyList<ItemShot> shots, int? replacing, ShotItemKind kind, ModelStateDictionary errors)
     {
         var shot = shots.FirstOrDefault(item => item.Id == shotId);
@@ -51,11 +59,12 @@ public static class ShotItemValidator
             _ => null,
         };
 
-        if (problem is not null)
+        if (problem is null)
         {
-            errors.AddModelError("shotId", problem);
+            return shot;
         }
 
-        return problem is null;
+        errors.AddModelError("shotId", problem);
+        return null;
     }
 }

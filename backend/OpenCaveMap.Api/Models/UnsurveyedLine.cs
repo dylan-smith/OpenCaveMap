@@ -5,7 +5,7 @@ namespace OpenCaveMap.Api.Models;
 /// with compass directions (ADR 0005), so it keeps its place beside the shot when the shot's readings are corrected.
 /// It belongs to one shot and is removed with it. It is not a line marker.
 /// </summary>
-public class UnsurveyedLine
+public class UnsurveyedLine : IShotItem
 {
     public int Id { get; set; }
 
