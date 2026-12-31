@@ -41,7 +41,10 @@ export function targetRow({ segment, target }: SegmentTarget) {
 }
 
 // The station or shot of the segment whose row has this key, or undefined for no row, or one it doesn't have.
-export function rowItem(segment: ProjectMapSegment, rowKey: string | null) {
+export function rowStationOrShot(
+  segment: ProjectMapSegment,
+  rowKey: string | null,
+) {
   return mapHighlight(segmentKeys(segment), rowKey)
 }
 
@@ -53,7 +56,7 @@ export function drawnHighlights(
   rowKey: string | null,
   spotOf: SpotOf,
 ): Map<number, SegmentMapHighlight> {
-  const highlight = rowItem(selected, rowKey)
+  const highlight = rowStationOrShot(selected, rowKey)
   if (highlight === undefined) {
     return new Map()
   }

@@ -4,7 +4,7 @@ import TextField from '@mui/material/TextField'
 import DenseReadings from '../segments/entry/DenseReadings'
 import type { DenseRowFocus } from '../segments/entry/DenseReadings'
 import { segmentTitle } from '../segments/list/segmentList'
-import { listedSegment } from './listedSegment'
+import { listedSegment, rowButtonName } from './listedSegment'
 import type { SegmentSelection } from './segmentSelection'
 
 // The project map's column below its heading: the selector, which lists every segment and holds the selected one, and
@@ -61,7 +61,7 @@ function SelectedSegment({
           key={selected.id}
           segment={listedSegment(selected, unitSystem)}
           rowFocus={rowFocus}
-          onRowClick={onRowClick}
+          rowAction={{ act: onRowClick, buttonName: rowButtonName }}
         />
       </Box>
     </>

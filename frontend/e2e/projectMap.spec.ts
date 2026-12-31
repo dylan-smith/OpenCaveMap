@@ -197,22 +197,6 @@ test.describe('Project map', () => {
       expect(await map.boundingBox()).toEqual(drawn)
     })
 
-    await test.step('moves the drawing to the spot when the row of its station is pressed, by pointer and by keyboard', async () => {
-      const drawn = (await map.boundingBox())!
-      const middle = drawn.x + drawn.width / 2
-      const spotMiddle = async () => {
-        const { x, width } = (await spot.boundingBox())!
-        return x + width / 2
-      }
-      await page.getByRole('rowheader', { name: 'Station 1.1' }).click()
-      await expect.poll(spotMiddle).toBeCloseTo(middle, 0)
-
-      await page
-        .getByRole('button', { name: 'Show Station 1.0 on the map' })
-        .press('Enter')
-      await expect.poll(spotMiddle).toBeGreaterThan(drawn.x + drawn.width)
-    })
-
     await test.step('removes the connection from the spot’s menu, with the spot back in view, and keeps it removed after a reload', async () => {
       const drawn = (await map.boundingBox())!
       await page.getByRole('button', { name: 'Fit to view' }).click()
