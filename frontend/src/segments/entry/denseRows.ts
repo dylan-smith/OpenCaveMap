@@ -11,10 +11,10 @@ import {
 import type { Draft, DraftShot, DraftStation } from './segmentDraft'
 import { oneLine } from './oneLine'
 
-// What the dense list needs of the segment it lists, and what ties its rows to a map beside it needs (see rowFocus),
-// which a draft has, and a saved segment shown read-only can be given (see listedSegment in projectMap/). Its readings
-// are text, in unitSystem, as an unsurveyed line's offset distance is, and its survey date, name and notes are '' when
-// there are none.
+// What the dense list needs of the segment it lists, and what a map beside it needs to word what is on it (see
+// mapTargetText in rowFocus): a draft has it, and a saved segment can be listed without making a draft of it. Its
+// readings are text, in unitSystem, as an unsurveyed line's offset distance is, and its survey date, name and notes are
+// '' when there are none.
 export type ListedSegment = Pick<
   Draft,
   'number' | 'unitSystem' | 'surveyDate' | 'name' | 'note'

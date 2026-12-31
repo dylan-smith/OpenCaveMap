@@ -7,9 +7,7 @@ import TableRow from '@mui/material/TableRow'
 import Typography from '@mui/material/Typography'
 import { denseRows, readingTitle, segmentLine } from './denseRows'
 import type { ListedSegment } from './denseRows'
-import { activateOnKey } from './activateOnKey'
-import { controlBox, plainBox } from './controlBox'
-import { editOnClick } from './denseClick'
+import { denseMode } from './denseMode'
 import { useScrollToRow } from './denseScroll'
 import type { RowFocus } from './rowFocus'
 import { tableRowBarSpace, tableRowHighlight } from './rowHighlight'
@@ -44,7 +42,7 @@ export type DenseRowFocus = Pick<
 // segment note, then a table with a line for each station and shot. The list scrolls on its own.
 // With onEdit, as in map mode, the whole list is one control that switches to edit mode: a click on a station's or
 // shot's line lands on its field in the form, and anything else on the list at the top (see editOnClick). Without it,
-// as on the project map, the list is only read, and is a Tab stop so the keyboard can scroll it.
+// as on the project map, the list is only read, and is a Tab stop so the keyboard can scroll it (see denseMode).
 // With rowFocus, its rows are highlighted, and report hover, as the form's are (see useRowFocus).
 function DenseReadings({
   segment,
@@ -57,6 +55,7 @@ function DenseReadings({
   onEdit?: (field: string | null) => void
 }) {
   const line = segmentLine(segment)
+  const mode = denseMode(segment.number, onEdit)
   const listRef = useScrollToRow<HTMLDivElement>(
     rowFocus?.mapHoveredRow ?? null,
   )
@@ -64,12 +63,8 @@ function DenseReadings({
     <Box
       ref={listRef}
       role="group"
-      aria-label={
-        onEdit ? 'Edit readings' : `Readings of segment ${segment.number}`
-      }
       tabIndex={0}
-      onClick={onEdit && editOnClick(onEdit)}
-      onKeyDown={onEdit && activateOnKey(() => onEdit(null))}
+      {...mode.box}
       sx={{
         height: '100%',
         // Its padding and border are inside that height, whatever the column it is in sizes by (see MapLayout), so it
@@ -81,18 +76,18 @@ function DenseReadings({
         // Holds the hidden header text, which is positioned, so it scrolls and is clipped with the list rather than
         // stretching the page.
         position: 'relative',
-        ...(onEdit ? controlBox : plainBox),
+        ...mode.boxSx,
         p: 1,
       }}
     >
-      {onEdit && (
+      {mode.caption && (
         <Typography
           variant="caption"
           color="text.secondary"
           component="p"
           sx={{ mb: 0.5 }}
         >
-          Click to edit
+          {mode.caption}
         </Typography>
       )}
       {/* The date and name are cut to fit, so the segment note's icon after them always shows. The line holds the
@@ -155,7 +150,7 @@ function DenseReadings({
               key={row.key}
               data-testid="segment-row"
               data-row-key={row.key}
-              data-lands-on={onEdit && row.landsOn}
+              data-lands-on={mode.landsOn(row)}
               {...tableRowHighlight(rowFocus?.highlightedRow === row.key)}
               onPointerEnter={(event) =>
                 rowFocus?.rowHovered(row.key, event.pointerType)
