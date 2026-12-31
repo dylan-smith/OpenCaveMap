@@ -1,0 +1,154 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type { UserEvent } from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import {
+  alongShot,
+  arrowAt,
+  moved,
+  pointerOn,
+  shifted,
+  shotMiddle,
+  stations,
+} from '../segments/map/fixtures'
+import { jsonResponse } from '../test/mockFetch'
+import { projectMap } from './fixtures'
+import {
+  choose,
+  draggable,
+  drawing,
+  heldResponse,
+  openForChanges,
+  saved,
+  signedInForEachTest,
+} from './projectMapPageTesting'
+
+vi.mock('../telemetry', () => ({
+  trackEvent: vi.fn(),
+  trackException: vi.fn(),
+  trackPageView: vi.fn(),
+}))
+
+signedInForEachTest()
+
+// Where projectMap's shots 1.1 and 1.2 are drawn. Shot 1.2 has the arrow, halfway along it.
+const shot11 = 0
+const shot12 = 1
+
+type At = ReturnType<typeof arrowAt>
+
+const near = ({ clientX, clientY }: At) => ({
+  clientX: expect.closeTo(clientX) as number,
+  clientY: expect.closeTo(clientY) as number,
+})
+
+async function drag(user: UserEvent, from: At, to: At) {
+  await user.pointer([
+    { keys: '[MouseLeft>]', target: draggable(drawing()), coords: from },
+    { coords: to },
+    { keys: '[/MouseLeft]' },
+  ])
+}
+
+const put = (shotId: number, position: number) => ({
+  change: 'PUT line-markers/301',
+  values: {
+    shotId,
+    position: expect.closeTo(position) as number,
+    type: 'arrow',
+    direction: 'towardsTo',
+    color: 'white',
+    note: null,
+  },
+})
+
+describe('project map page, dragging a line marker', () => {
+  it('moves it onto another shot of its segment as it is dragged, without panning, and saves it once, as it is dropped', async () => {
+    const user = userEvent.setup()
+    const held = heldResponse()
+    const stored = projectMap()
+    const { sent } = await openForChanges(
+      () => stored,
+      () => held.response,
+    )
+    const drawn = stations()
+
+    await user.pointer([
+      {
+        keys: '[MouseLeft>]',
+        target: draggable(drawing()),
+        coords: arrowAt(),
+      },
+      { coords: alongShot(shot12, 0.2) },
+      { coords: alongShot(shot11, 0.25) },
+    ])
+    expect(arrowAt()).toEqual(near(alongShot(shot11, 0.25)))
+    expect(sent()).toEqual([])
+    await user.pointer({ keys: '[/MouseLeft]' })
+
+    expect(sent()).toEqual([put(1000, 0.25)])
+    expect(arrowAt()).toEqual(near(alongShot(shot11, 0.25)))
+    expect(stations()).toEqual(drawn)
+    expect(screen.queryByRole('dialog')).toBeNull()
+
+    const { shots } = stored.groups[0].segments[0]
+    shots[0].lineMarkers = [{ ...shots[1].lineMarkers[0], position: 0.25 }]
+    shots[1].lineMarkers = []
+    await held.land(saved())
+    expect(arrowAt()).toEqual(near(alongShot(shot11, 0.25)))
+  })
+
+  it('puts it back where it was, saving nothing, when the drag is cancelled', async () => {
+    const { sent } = await openForChanges(projectMap, async () => saved())
+    const before = arrowAt()
+    const target = draggable(drawing())
+    const mouse = pointerOn(target, 'mouse', 1)
+
+    mouse.down(before)
+    mouse.move(alongShot(shot12, 0.2))
+    expect(arrowAt()).toEqual(near(alongShot(shot12, 0.2)))
+    fireEvent.pointerCancel(target, { pointerId: 1, pointerType: 'mouse' })
+
+    expect(arrowAt()).toEqual(before)
+    expect(sent()).toEqual([])
+  })
+
+  it('puts it back where it was, with the API’s message, when the move is refused', async () => {
+    const user = userEvent.setup()
+    const message = 'A shot can have at most 50 line markers.'
+    await openForChanges(projectMap, async () =>
+      jsonResponse({ errors: { shotId: [message] } }, 400),
+    )
+    const before = arrowAt()
+
+    await drag(user, before, shotMiddle(shot11))
+
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    await waitFor(() => expect(arrowAt()).toEqual(before))
+  })
+
+  it('pans the drawing with a drag that starts off it', async () => {
+    const user = userEvent.setup()
+    const { sent } = await openForChanges(projectMap, async () => saved())
+    const drawn = stations()
+    const start = alongShot(shot12, 0.1)
+
+    await drag(user, start, moved(start, 10, -15))
+
+    expect(stations()).toEqual(shifted(drawn, 10, -15))
+    expect(sent()).toEqual([])
+  })
+
+  it('pans the drawing with a drag that starts on it while connecting', async () => {
+    const user = userEvent.setup()
+    const { sent } = await openForChanges(projectMap, async () => saved())
+    await choose(user, 3, 'Connect to…')
+    const drawn = stations()
+
+    await drag(user, arrowAt(), moved(arrowAt(), 10, -15))
+
+    expect(stations()).toEqual(shifted(drawn, 10, -15))
+    expect(arrowAt()).toEqual(near(shotMiddle(shot12)))
+    expect(sent()).toEqual([])
+  })
+})

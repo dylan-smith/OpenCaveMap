@@ -1,6 +1,6 @@
-import type { LineMarkerChange } from '../segments/entry/lineMarkerDraft'
 import { createLineMarker, deleteLineMarker, replaceLineMarker } from './api'
 import type { ShotLineMarker } from './api'
+import type { ShotLineMarkerChange } from './shotChanges'
 
 let lastNewId = 0
 
@@ -64,7 +64,7 @@ export function lineMarkerSaves(projectId: number) {
       remember(newId, sent)
       return sent
     },
-    changed: (lineMarker: ShotLineMarker, changes: LineMarkerChange) =>
+    changed: (lineMarker: ShotLineMarker, changes: ShotLineMarkerChange) =>
       queued(lineMarker, async (stored) => {
         const changed = { ...stored, ...changes }
         await replaceLineMarker(projectId, changed)
@@ -77,3 +77,5 @@ export function lineMarkerSaves(projectId: number) {
       }),
   }
 }
+
+export type LineMarkerSaves = ReturnType<typeof lineMarkerSaves>

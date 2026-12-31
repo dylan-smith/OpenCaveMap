@@ -12,9 +12,14 @@ export type LineMarkerStart = LineMarkerDrop & { order: number }
 
 // What a drag of a line marker reports: moved for each move, onto a shot, with where the drag took it from. A drag
 // cancelled after the line marker has moved reports a move back to where it started. A drag that ends as its pointer is
-// lifted keeps the last move.
+// lifted keeps the last move, and reports it again as dropped, for a map that saves it then.
 export type LineMarkerMoves = {
   moved: (
+    lineMarker: string,
+    drop: LineMarkerDrop,
+    start: LineMarkerStart,
+  ) => void
+  dropped?: (
     lineMarker: string,
     drop: LineMarkerDrop,
     start: LineMarkerStart,

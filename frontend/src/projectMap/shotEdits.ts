@@ -1,7 +1,6 @@
 import type { UnitSystem } from '../projects/api'
 import type { LineMarkerType, ShotType } from '../segments/api'
 import { newLineMarkerValues } from '../segments/entry/lineMarkerDraft'
-import type { LineMarkerChange } from '../segments/entry/lineMarkerDraft'
 import { lineMarkerPanel } from '../segments/entry/lineMarkerPanelState'
 import { shotMenu } from '../segments/entry/shotMenuState'
 import {
@@ -10,7 +9,7 @@ import {
   shotTypeFailedMessage,
 } from './api'
 import type { ShotLineMarker } from './api'
-import type { lineMarkerSaves } from './lineMarkerSaves'
+import type { LineMarkerSaves } from './lineMarkerSaves'
 import { listedSegment } from './listedSegment'
 import type { MapPopup } from './mapPopup'
 import { findLineMarker } from './segmentMarks'
@@ -21,10 +20,10 @@ import {
   changeShotType,
   removeLineMarker,
 } from './shotChanges'
+import type { ShotLineMarkerChange } from './shotChanges'
 import type { MapChange } from './storedMap'
 
 type Popup = MapPopup['popup']
-type LineMarkerSaves = ReturnType<typeof lineMarkerSaves>
 
 // The shot whose menu is open, or null for none: what the menu shows, the shot's id, and its anchor station's (see
 // MapChange), the one the shot runs from.
@@ -127,7 +126,7 @@ export function lineMarkerAddition(
 
 export function lineMarkerReplacement(
   { lineMarker, anchorId }: OpenLineMarker,
-  changes: LineMarkerChange,
+  changes: ShotLineMarkerChange,
   saves: LineMarkerSaves,
 ): MapChange {
   return {

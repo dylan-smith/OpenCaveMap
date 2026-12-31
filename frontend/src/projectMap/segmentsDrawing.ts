@@ -2,6 +2,7 @@ import { useImperativeHandle } from 'react'
 import type { Ref } from 'react'
 import { useBoxSize } from '../segments/map/boxSize'
 import { highlightedMarks } from '../segments/map/highlightedMarks'
+import type { LineMarkerMoves } from '../segments/map/lineMarkerDrag'
 import { placedLineMarkers } from '../segments/map/lineMarkerPlace'
 import { usePointerState } from '../segments/map/pointerState'
 import type { SegmentMapTarget } from '../segments/map/pointerTarget'
@@ -18,6 +19,7 @@ import {
 import { spotLabel, stationId, stationSpots } from './connectedSpots'
 import type { ConnectedSpots } from './connectedSpots'
 import type { LaidOutSegment } from './groupLayout'
+import { ownSegmentPoints } from './segmentDrag'
 import { segmentLineMarkers } from './segmentMarks'
 import type { SegmentStation } from './segmentStation'
 import type { SegmentTarget } from './segmentTarget'
@@ -32,13 +34,15 @@ const unmeasured = { width: 400, height: 300 }
 // What the project map's drawing reports of the pointer on it, as a segment map does (see useSegmentMapPointer):
 // onTargetHover as it comes over a station, shot, line marker or unsurveyed line of a segment, onHoverEnd as it leaves
 // it, onStationClick a click or tap on a station, with where on the page the pointer was, and onItemClick one on a shot
-// or a line marker, with how far along the shot the pointer was, for a shot. Without onItemClick a line marker leaves a
-// click to the station under it.
+// or a line marker, with how far along the shot the pointer was, for a shot. lineMarkerMoves is what a drag of a line
+// marker reports to (see LineMarkerMoves), onto the shots of its own segment only, each by its place on that segment.
+// Without onItemClick a line marker leaves a click to the station under it, and a drag that starts on it pans.
 export type ProjectMapPointerCallbacks = {
   onTargetHover: (target: SegmentTarget) => void
   onHoverEnd: () => void
   onStationClick: (station: SegmentStation, at: Point) => void
   onItemClick?: (item: SegmentTarget, at: Point, fraction?: number) => void
+  lineMarkerMoves: LineMarkerMoves
 }
 
 // What moves the project map's drawing from outside it: show brings a station or shot of a segment, given the segment's
@@ -69,6 +73,7 @@ export function useSegmentsDrawing(
     onHoverEnd,
     onStationClick,
     onItemClick,
+    lineMarkerMoves,
   }: ProjectMapPointerCallbacks,
   viewRef: Ref<ProjectMapView>,
 ) {
@@ -135,7 +140,13 @@ export function useSegmentsDrawing(
     at: drawnAt(station),
     press: (at: Point) => onStationClick(station, at),
   }))
-  const drag = useSegmentMapDrag(gestures, { width, height }, points, scale)
+  const drag = useSegmentMapDrag(
+    gestures,
+    { width, height },
+    (grab) => ownSegmentPoints(segments, grab),
+    scale,
+    { lineMarker: lineMarkerMoves },
+  )
   const onHover = (hovered: SegmentMapTarget) => {
     const target = whole.targetAt(hovered)
     if (target !== null) {

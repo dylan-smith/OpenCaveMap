@@ -24,8 +24,9 @@ import SelectedSegment from './SelectedSegment'
 // shot (see ProjectMapView). A click or tap on a station, or Enter on its button, opens its menu there, which marks it,
 // and from which "Connect to…" connects it to a station of another segment, with the guide over the drawing (see
 // MapMessages), asking first when the stations' depths differ by more than 1 m (see DepthDifferenceDialog). One on a
-// shot opens a segment map's menu for it, and one on a line marker, or adding one, its panel (see useShotEditing). Each
-// change is saved as it is made, and one that fails is taken back, with a message over the drawing.
+// shot opens a segment map's menu for it, and one on a line marker, or adding one, its panel (see useShotEditing). A
+// line marker can be dragged along its segment (see useLineMarkerDragging). Each change is saved as it is made, and one
+// that fails is taken back, with a message over the drawing.
 function ProjectMap({ projectId }: { projectId: number }) {
   const {
     loading,
@@ -47,6 +48,7 @@ function ProjectMap({ projectId }: { projectId: number }) {
     menuChosen,
     menuClosed,
     itemClicked,
+    lineMarkerMoves,
     shotEditing,
   } = useProjectMapScreen(projectId)
 
@@ -106,6 +108,7 @@ function ProjectMap({ projectId }: { projectId: number }) {
               onHoverEnd={focus.hoverEnded}
               onStationClick={stationClicked}
               onItemClick={itemClicked}
+              lineMarkerMoves={lineMarkerMoves}
             />
           ))}
         <MapMessages
