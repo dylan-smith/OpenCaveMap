@@ -362,6 +362,41 @@ test.describe('Accessibility', () => {
     })
   }
 
+  test("project map with placing's guide shown has no detectable accessibility violations", async ({
+    page,
+    request,
+  }) => {
+    const { id } = await postProject(request, {
+      name: `A11y placing project ${Date.now()}`,
+    })
+
+    try {
+      await postSegment(request, id, {
+        surveyDate: '2026-11-21',
+        unitSystem: 'metric',
+        name: 'Main line',
+        stations: [
+          { depth: 5, openWater: false, stationType: 'none' },
+          { depth: 5, openWater: false, stationType: 'none' },
+        ],
+        shots: [{ distance: 12.5, azimuth: 90, type: 'permanent' }],
+      })
+
+      await page.goto(`/projects/${id}/map`)
+      const shot = (await page.getByTestId('segment-map-shot').boundingBox())!
+      await page.getByRole('button', { name: 'Add unsurveyed line' }).click()
+      await page.mouse.move(shot.x + shot.width / 2, shot.y - 40)
+      await expect(page.getByTestId('segment-map-placing-text')).toHaveText(
+        / m$/,
+      )
+      const results = await new AxeBuilder({ page }).analyze()
+
+      expect(results.violations).toEqual([])
+    } finally {
+      await request.delete(`${projectsApiUrl}/${id}`)
+    }
+  })
+
   test('import screen showing why a file was refused has no detectable accessibility violations', async ({
     page,
     request,

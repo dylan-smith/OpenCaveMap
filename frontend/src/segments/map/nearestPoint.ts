@@ -6,10 +6,10 @@ import type { Point } from './stationPositions'
 export type SurveyedLinePoint = { shot: number; position: number; at: Point }
 
 // The point on the surveyed line nearest a point, given where each station is drawn, both in the drawing's units: on
-// the drawn shot nearest it, the first of equals, at the fraction of it nearest the point. So beside a station two shots
-// share it is on whichever of them the point is nearer, and beyond an end of the segment it is that end's station. Null
-// where no shot is drawn. On a drawing of several segments, points are every segment's stations in turn, and
-// segmentStarts where each segment's start among them, as for pointerTarget.
+// the drawn shot nearest it, the first of equals, at the fraction of it nearest the point. So beside a station two
+// shots share it is on whichever of them the point is nearer, and beyond an end of the segment it is that end's
+// station. Null where no shot is drawn. On a drawing of several segments, points are every segment's stations in turn,
+// and segmentStarts where each segment's start among them, as for pointerTarget.
 export function nearestPoint(
   point: Point,
   points: Point[],

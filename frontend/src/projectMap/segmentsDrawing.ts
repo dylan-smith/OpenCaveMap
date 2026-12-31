@@ -40,10 +40,10 @@ const unmeasured = { width: 400, height: 300 }
 // What the project map's drawing reports of the pointer on it, as a segment map does (see useSegmentMapPointer):
 // onTargetHover as it comes over a station, shot, line marker or unsurveyed line of a segment, onHoverEnd as it leaves
 // it, onStationClick a click or tap on a station, with where on the page the pointer was, onItemClick one on a shot, a
-// line marker or an unsurveyed line, with how far along the shot the pointer was, for a shot, and onEmptyClick one on the
-// drawing's empty space. moves is what a drag of a line marker or an unsurveyed line reports to (see SegmentMapMoves),
-// onto or off the shots of its own segment only, each by its place on that segment.
-// Without onItemClick a line marker or an unsurveyed line leaves a click to the station or shot under it, and a drag that
+// line marker or an unsurveyed line, with how far along the shot the pointer was, for a shot, and onEmptyClick one on
+// the drawing's empty space. moves is what a drag of a line marker or an unsurveyed line reports to (see
+// SegmentMapMoves), onto or off the shots of its own segment only, each by its place on that segment. Without
+// onItemClick a line marker or an unsurveyed line leaves a click to the station or shot under it, and a drag that
 // starts on it pans.
 export type ProjectMapPointerCallbacks = {
   onTargetHover: (target: SegmentTarget) => void
@@ -68,8 +68,8 @@ export type ProjectMapView = {
 // box boxRef is given: fitted to it as one drawing with the segments' unsurveyed lines, keeping what it was fitted to
 // until "Fit to view" (see useSteadyFit), and panned and zoomed as a segment map is, with buttons (controls), the wheel
 // over the box and drags on the drawing (see useSegmentViewport and useSegmentMapDrag). segments are each segment's
-// marks, placed where they are drawn, for SegmentLines and SegmentStations to draw, with each connected spot drawn once,
-// with its combined marks (see spotMarks), each dimmed when its id is among dimmed, and with the station or shot
+// marks, placed where they are drawn, for SegmentLines and SegmentStations to draw, with each connected spot drawn
+// once, with its combined marks (see spotMarks), each dimmed when its id is among dimmed, and with the station or shot
 // highlights has for its id picked out. stations are the spots the connections make of the stations (see
 // connectedSpots), each once, where it is drawn, with its label, and press, which reports a press on it as a click
 // would. spotLabels are the connected spots' labels. The callbacks report the pointer on it (see

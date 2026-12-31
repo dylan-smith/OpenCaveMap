@@ -26,8 +26,8 @@ export type SegmentUnsurveyedLine = {
   shot: number
 }
 
-// The unsurveyed line placed on the drawing of every segment, on the segment whose shot it is off: placed names the shot
-// by its place among every segment's (see wholeDrawing). New, with no note. Null where there is no such shot.
+// The unsurveyed line placed on the drawing of every segment, on the segment whose shot it is off: placed names the
+// shot by its place among every segment's (see wholeDrawing). New, with no note. Null where there is no such shot.
 export function onItsSegment(
   laidOut: LaidOutSegment[],
   { shot: place, ...placement }: PlacedUnsurveyedLine,
@@ -61,8 +61,8 @@ export function keptPlacing(
   return { placing, shotId: at?.segment.shots.at(at.station)?.id ?? null }
 }
 
-// Placing as the drawing takes it, with its start's shot where it is now among the segments laid out. A start whose shot
-// has gone is to be chosen again.
+// Placing as the drawing takes it, with its start's shot where it is now among the segments laid out. A start whose
+// shot has gone is to be chosen again.
 export function placingShown(
   laidOut: LaidOutSegment[],
   kept: KeptPlacing | null,
