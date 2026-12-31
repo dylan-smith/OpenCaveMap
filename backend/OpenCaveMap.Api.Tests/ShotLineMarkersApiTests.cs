@@ -121,6 +121,25 @@ public class ShotLineMarkersApiTests(WebApplicationFactory<Program> factory)
         AssertJson(before.ToJsonString(), await LineMarkersAsync(alice, projectId, segment));
     }
 
+    // One of the user's own projects, but not the line marker's. It is sent with a shot of the project it is sent through.
+    [Fact]
+    public async Task ReplaceAndDelete_AreNotFound_ThroughAnotherOfTheUsersProjects_AndChangeNothing()
+    {
+        using var client = TestApi.SignInAsNewUser(webFactory);
+        var (projectId, segment) = await CreateTwoShotsAsync(client);
+        var (otherProjectId, other) = await CreateTwoShotsAsync(client);
+        var id = await AddArrowAsync(client, projectId, ShotId(segment, 0));
+        var before = await LineMarkersAsync(client, projectId, segment);
+
+        var replaced = await client.PutAsJsonAsync(
+            Url(otherProjectId, id), LineMarker(ShotId(other, 0), 0.9, "cookie", null, "blue", null));
+        var deleted = await client.DeleteAsync(Url(otherProjectId, id));
+
+        Assert.Equal(HttpStatusCode.NotFound, replaced.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, deleted.StatusCode);
+        AssertJson(before.ToJsonString(), await LineMarkersAsync(client, projectId, segment));
+    }
+
     private static string Url(int projectId, int? id = null)
     {
         return $"/api/projects/{projectId}/line-markers{(id is null ? "" : $"/{id}")}";

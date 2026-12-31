@@ -88,6 +88,28 @@ describe('project map page, changing a shot from its menu', () => {
     ])
   })
 
+  it('sends a second change to a shot’s type only once the first has been answered, so they are stored in the order made', async () => {
+    const user = userEvent.setup()
+    const first = heldResponse()
+    const answers = [first.response, Promise.resolve(saved())]
+    const { sent } = await openForChanges(withoutArrow, () => answers.shift()!)
+    const types = () => sent().map(({ values }) => values)
+
+    await clickAt(user, shotMiddle(shot12))
+    await user.click(item('Mark as permanent shot'))
+    await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+    await clickAt(user, shotMiddle(shot12))
+    await user.click(item('Mark as jump shot'))
+    expect(row('Shot 1.2')).toHaveTextContent('Jump shot')
+    expect(types()).toEqual([{ type: 'permanent' }])
+
+    await first.land(saved())
+
+    await waitFor(() =>
+      expect(types()).toEqual([{ type: 'permanent' }, { type: 'jump' }]),
+    )
+  })
+
   it('says so when a shot type can’t be saved, and puts it back', async () => {
     const user = userEvent.setup()
     await openForChanges(

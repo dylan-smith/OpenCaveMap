@@ -109,8 +109,7 @@ public class LineMarkersController(OpenCaveMapDbContext dbContext, ILogger<LineM
         }
 
         var lineMarker = await dbContext.Segments
-            .Where(segment => segment.ProjectId == projectId)
-            .SelectMany(segment => segment.Shots)
+            .ShotsOfProject(projectId)
             .SelectMany(shot => shot.LineMarkers)
             .SingleOrDefaultAsync(lineMarker => lineMarker.Id == lineMarkerId);
 
@@ -126,8 +125,7 @@ public class LineMarkersController(OpenCaveMapDbContext dbContext, ILogger<LineM
     private async Task<List<LineMarkerShot>> ShotsAsync(int projectId)
     {
         return await dbContext.Segments
-            .Where(segment => segment.ProjectId == projectId)
-            .SelectMany(segment => segment.Shots)
+            .ShotsOfProject(projectId)
             .Select(shot => new LineMarkerShot(
                 shot.Id, shot.SegmentId, shot.LineMarkers.Select(lineMarker => lineMarker.Id).ToList()))
             .ToListAsync();

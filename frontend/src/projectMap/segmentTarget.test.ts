@@ -4,6 +4,7 @@ import { connectedSpots } from './connectedSpots'
 import { mapSegment, mapStation, projectMap } from './fixtures'
 import {
   drawnHighlights,
+  foundTarget,
   listedTarget,
   targetRow,
   targetText,
@@ -83,6 +84,26 @@ describe('targetRow', () => {
     ],
   ])('is the row of %s', (_, target, expected) => {
     expect(targetRow({ segment: segments[0], target })).toBe(expected)
+  })
+})
+
+describe('foundTarget', () => {
+  const [{ segments }] = projectMap().groups
+  it.each([
+    ['a shot', { shot: 1 }],
+    ['a line marker', { lineMarker: 'line-marker-301' }],
+  ])('is %s its segment has', (_, target) => {
+    expect(foundTarget({ segmentId: 10, target }, segments)).toEqual({
+      segment: segments[0],
+      target,
+    })
+  })
+
+  it.each([
+    ['a shot', { shot: 2 }],
+    ['a line marker', { lineMarker: 'line-marker-302' }],
+  ])('is nothing for %s that has gone', (_, target) => {
+    expect(foundTarget({ segmentId: 10, target }, segments)).toBeNull()
   })
 })
 

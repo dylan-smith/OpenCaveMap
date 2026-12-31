@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Segments;
+using OpenCaveMap.Api.Validation;
 
 namespace OpenCaveMap.Api.ProjectMaps;
 
@@ -21,7 +22,6 @@ public sealed record LineMarkerShot(int Id, int SegmentId, IReadOnlyList<int> Li
 /// </summary>
 public static class ShotLineMarkerValidator
 {
-    public const string ShotNotInProject = "That shot isn't in this project.";
     public const string ShotOfAnotherSegment = "A line marker can only move to another shot of its own segment.";
 
     /// <summary>
@@ -37,7 +37,7 @@ public static class ShotLineMarkerValidator
 
         if (shot is null)
         {
-            errors.AddModelError("shotId", ShotNotInProject);
+            errors.AddModelError("shotId", FieldRules.ShotNotInProject);
         }
         else if (from is not null && from.SegmentId != shot.SegmentId)
         {
