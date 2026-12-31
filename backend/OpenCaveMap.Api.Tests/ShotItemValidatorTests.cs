@@ -4,7 +4,8 @@ using OpenCaveMap.Api.ProjectMaps;
 namespace OpenCaveMap.Api.Tests;
 
 // Which shots a line marker or an unsurveyed line saved on its own can be put on, by calling the validator. That each
-// kind's save asks it is in ShotLineMarkersApiTests and ShotUnsurveyedLinesApiTests.
+// kind's save asks it is in ShotLineMarkersApiTests and ShotUnsurveyedLinesApiTests, and a line marker's own rule in
+// LineMarkerValidatorTests.
 public class ShotItemValidatorTests
 {
     // Shots 11 to 14 of segment 1, and shot 21 of segment 2. Shot 11 has item 1, shot 12 has 49, and shot 13 has 50, of

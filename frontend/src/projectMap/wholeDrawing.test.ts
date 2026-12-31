@@ -61,6 +61,32 @@ describe('wholeDrawing', () => {
     expect(found && [found.segment.number, found.target]).toEqual(expected)
   })
 
+  it.each([
+    { case: 'a station', id: 30, stationOrShot: { station: 1 }, xs: [5] },
+    {
+      case: "a shot's two ends",
+      id: 10,
+      stationOrShot: { shot: 1 },
+      xs: [1, 2],
+    },
+    {
+      case: 'none for a segment not laid out',
+      id: 40,
+      stationOrShot: { station: 0 },
+      xs: [],
+    },
+  ])('picks the points of $case', ({ id, stationOrShot, xs }) => {
+    const points = [0, 1, 2, 3, 4, 5].map((x) => ({ x, y: 0 }))
+
+    const picked = wholeDrawing(segments).stationOrShotPoints(
+      points,
+      id,
+      stationOrShot,
+    )
+
+    expect(picked.map(({ x }) => x)).toEqual(xs)
+  })
+
   it('gives each segment its own part of the drawn points', () => {
     const { starts } = wholeDrawing(segments)
     const drawn = [0, 1, 2, 3, 4, 5].map((x) => ({ x, y: x }))

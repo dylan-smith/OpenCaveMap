@@ -71,11 +71,12 @@ export function placingShown(
     return kept && kept.placing
   }
   const { placing, shotId } = kept
-  for (const { segment } of laidOut) {
+  const { starts } = wholeDrawing(laidOut)
+  for (const [index, { segment }] of laidOut.entries()) {
     const shot = segment.shots.findIndex(({ id }) => id === shotId)
     if (shot >= 0) {
-      const [place] = wholeDrawing(laidOut).itemPlaces(segment.id, { shot })
-      return { ...placing, start: { ...placing.start, shot: place } }
+      const start = { ...placing.start, shot: starts[index] + shot }
+      return { ...placing, start }
     }
   }
   return { step: 'start', pointer: placing.pointer }

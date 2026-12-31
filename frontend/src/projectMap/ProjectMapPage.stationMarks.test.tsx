@@ -9,7 +9,11 @@ import {
   stationLabels,
   stations,
 } from '../segments/map/fixtures'
-import { jsonResponse } from '../test/mockFetch'
+import {
+  jsonResponse,
+  unreachable,
+  unreachableMessage,
+} from '../test/mockFetch'
 import type { ProjectMap, ProjectMapMarks } from './api'
 import {
   connectedProjectMap,
@@ -201,6 +205,87 @@ describe('project map page, marking a station from its menu', () => {
     ).toBeInTheDocument()
     expect([openWaterDiscs().length, drawnWithT()]).toEqual([0, 1])
   })
+
+  it.each([
+    { first: 'fails', status: 500, openWater: false },
+    { first: 'is stored', status: 204, openWater: true },
+  ])(
+    'sends a second change to a point only once the first has ended, with the first’s mark only if it $first',
+    async ({ status, openWater }) => {
+      const user = userEvent.setup()
+      const held = heldResponse()
+      const after = withMarks(connectedProjectMap().apart, {
+        103: { openWater, stationType: 't' },
+      })
+      const sent: unknown[] = []
+      await openMap((marks) => {
+        sent.push(marks)
+        return sent.length === 1 ? held.response : Promise.resolve(saved())
+      }, after)
+      await choose(user, station12, 'Mark as open water')
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+      await choose(user, station12, 'Mark as T')
+      await waitFor(() => expect(screen.queryByRole('menu')).toBeNull())
+      expect([openWaterDiscs().length, drawnWithT()]).toEqual([1, 1])
+      expect(sent).toHaveLength(1)
+
+      await held.land(new Response(null, { status }))
+
+      await waitFor(() => expect(sent).toHaveLength(2))
+      expect(sent[1]).toEqual({ stationId: 103, openWater, stationType: 't' })
+      expect([openWaterDiscs().length, drawnWithT()]).toEqual([
+        openWater ? 1 : 0,
+        1,
+      ])
+      expect(
+        screen.queryAllByText("Unable to save the station's marks."),
+      ).toHaveLength(openWater ? 0 : 1)
+    },
+  )
+
+  it('draws a mark that was stored though the request for it failed', async () => {
+    const user = userEvent.setup()
+    const after = withMarks(connectedProjectMap().apart, {
+      103: { openWater: true, stationType: 'none' },
+    })
+    await openMap(unreachable, after)
+
+    await choose(user, station12, 'Mark as open water')
+
+    expect(await screen.findByText(unreachableMessage)).toBeInTheDocument()
+    await waitFor(() => expect(openWaterDiscs()).toHaveLength(1))
+  })
+
+  it.each([
+    { save: 'was stored', status: 204, says: '' },
+    {
+      save: 'failed',
+      status: 500,
+      says: "Unable to save the station's marks. ",
+    },
+  ])(
+    'says that the map couldn’t be read again after a change that $save, until it is read',
+    async ({ status, says }) => {
+      const user = userEvent.setup()
+      let requests = 0
+      await openProjectMap(async (_url, init) => {
+        requests += 1
+        return init?.method === 'PUT'
+          ? new Response(null, { status: requests === 2 ? status : 204 })
+          : requests === 3
+            ? new Response(null, { status: 500 })
+            : jsonResponse(connectedProjectMap().apart)
+      })
+      const message = `${says}The map couldn't be read again, so it may not show what is stored.`
+
+      await choose(user, station12, 'Mark as open water')
+      expect(await screen.findByText(message)).toBeInTheDocument()
+
+      await choose(user, station12, 'Mark as T')
+      await waitFor(() => expect(requests).toBe(5))
+      expect(screen.queryByText(message)).toBeNull()
+    },
+  )
 
   it('opens no menu from a tap while connecting, and leaves the list on its segment', async () => {
     const user = userEvent.setup()
