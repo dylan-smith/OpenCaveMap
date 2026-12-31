@@ -26,10 +26,10 @@ export type ViewportControls = {
 }
 
 // What the gestures that follow the hand change: a drag of a mouse or pen, and one or two fingers. canPan is whether a
-// mouse or pen can pan the view, which it can once zoomed past the fitted view; fingers are followed wherever the
-// segment map can be zoomed, since two of them zoom. show sets the view directly from the view shown (see
-// useAnimatedViewport), and every gesture's move goes through it. hold says whether a gesture is under way, so a step
-// taken during it lands at once (see landsAtOnce).
+// mouse or pen can pan the view, which it can at any zoom wherever there is something to zoom (see canPan); fingers are
+// followed either way. show sets the view directly from the view shown (see useAnimatedViewport), and every gesture's
+// move goes through it. hold says whether a gesture is under way, so a step taken during it lands at once (see
+// landsAtOnce).
 export type ViewportGestures = {
   canPan: boolean
   show: (change: ViewportChange) => void
@@ -85,7 +85,7 @@ export function useSegmentViewport(
         },
       },
     },
-    gestures: { canPan: canPan(target, frame), show, hold },
+    gestures: { canPan: canPan(frame), show, hold },
     drawingRef,
   }
 }

@@ -64,9 +64,8 @@ describe('panning and zooming the segment map by touch in map mode', () => {
     first.move(moved(between, -30, 0))
     second.move(moved(between, 30, 0))
 
-    // Segment 3 is narrow: 3 times its width still fits across the drawing, which keeps it centred that way, so only
-    // up and down does the station between the fingers stay where it was.
     expect(spacing()).toBeCloseTo(fittedSpacing * 3)
+    expect(stationAt(1).clientX).toBeCloseTo(between.clientX)
     expect(stationAt(1).clientY).toBeCloseTo(between.clientY)
     expect(fitButton()).toBeEnabled()
   })

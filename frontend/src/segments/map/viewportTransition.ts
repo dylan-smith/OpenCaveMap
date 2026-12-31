@@ -1,5 +1,5 @@
-import { notchZoom } from './viewport'
 import type { Viewport } from './viewport'
+import { notchZoom } from './wheelZoom'
 
 // A transition of a segment map's viewport: from the view shown to a target, over a duration in milliseconds.
 export type ViewportTransition = {
@@ -11,6 +11,9 @@ export type ViewportTransition = {
 // How long a zoom of a wheel's notch or more takes. A smaller one takes less, in proportion on a log scale, so the many
 // small steps of a trackpad pinch each land within a frame and the segment map doesn't lag behind the fingers.
 const fullDuration = 200
+
+// How far a pan goes that takes as long, in the drawing's units.
+const fullPan = 100
 
 // The share of the way an ease-out has gone after a share of its time, both from 0 to 1: fast at first, slowing to a
 // stop.
@@ -26,9 +29,17 @@ export function transitionProgress(elapsed: number, duration: number) {
   return Math.min(1, Math.max(0, elapsed / duration))
 }
 
+// How long a step takes: the longer of its zoom's time and its pan's, each in proportion up to fullDuration. The pan
+// counted is what is past the pan a zoom about the drawing's centre makes, so a pinch's small step stays short however
+// far the view is panned, and "Fit to view" moves at any zoom.
 export function transitionDuration(from: Viewport, to: Viewport) {
-  const steps = Math.abs(Math.log(to.zoom / from.zoom)) / Math.log(notchZoom)
-  return fullDuration * Math.min(1, steps)
+  const scale = to.zoom / from.zoom
+  const steps = Math.abs(Math.log(scale)) / Math.log(notchZoom)
+  const panned = Math.hypot(
+    to.pan.x - from.pan.x * scale,
+    to.pan.y - from.pan.y * scale,
+  )
+  return fullDuration * Math.min(1, Math.max(steps, panned / fullPan))
 }
 
 // Whether a step lands at once, with no transition: one with no duration, one for a system that asks for reduced

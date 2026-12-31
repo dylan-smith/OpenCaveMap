@@ -100,7 +100,6 @@ describe('moving the segment map to its new view in map mode', () => {
     const drawing = draggableDrawing(3)
     const start = { clientX: 200, clientY: 150 }
 
-    // Segment 3 is taller than it is wide, so it can be panned up and down part of the way to a zoom of 1.5.
     await user.pointer([
       { keys: '[MouseLeft>]', target: drawing, coords: start },
       { coords: { clientX: 200, clientY: 160 } },

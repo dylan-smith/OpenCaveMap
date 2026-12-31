@@ -50,9 +50,10 @@ export type SegmentMapHighlight = { station: number } | { shot: number }
 // line's start, as it moves the line, or on its far end, as it re-aims it, showing placing's guide in place of the
 // tooltip (see unsurveyedLineDragged). A drag that is cancelled reports a move back to where it was. With zoomable it
 // can be zoomed, with buttons in its corner outside the drawing and with the wheel over it (see useSegmentViewport):
-// the stations spread apart while what is drawn, line markers included, and the hover areas, keep their size. Zoomed,
-// it pans with a drag that doesn't start on what moves takes (see useSegmentMapDrag), under a grab cursor. A touch on
-// it is its own and never scrolls the page: one finger pans it, or drags what it lands on, and two pan and zoom it.
+// the stations spread apart while what is drawn, line markers included, and the hover areas, keep their size. It
+// pans, at any zoom, with a drag that doesn't start on what moves takes (see useSegmentMapDrag), under a grab cursor. A
+// touch on it is its own and never scrolls the page: one finger pans it, or drags what it lands on, and two pan and
+// zoom it.
 // With unsurveyedLinePlacing and zoomable, an "Add unsurveyed line" button above the zoom buttons places one by eye
 // (see useUnsurveyedLinePlacing), showing its guide on the drawing in place of the tooltip, and nothing pans meanwhile.
 // The placing under way and the guide's text, placing or dragging, are unsurveyedLinePlacing's.

@@ -51,9 +51,9 @@ function followed(pointers: DragPointer[]) {
 }
 
 // The press after a pointer goes down on the drawing, or null where it neither starts a press nor joins the one under
-// way. A press of a mouse or pen starts one (see startsDrag), and so does a finger, which zooms with a second even at
-// the fitted view. A second finger joins one finger, from where both are, as a drag. A third finger, and a finger with
-// a mouse or pen or the other way round, are left out.
+// way. A press of a mouse or pen starts one (see startsDrag), and so does a finger, whether or not the view can
+// pan. A second finger joins one finger, from where both are, as a drag. A third finger, and a finger with a mouse or
+// pen or the other way round, are left out.
 export function dragDown(
   press: DragPress | null,
   canPan: boolean,
