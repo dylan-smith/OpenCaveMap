@@ -41,9 +41,8 @@ export type ViewportGestures = {
 // its zoom and centre as the drawing is resized. A wheel over map, the element that holds the drawing and the buttons,
 // zooms about the point under the pointer on the drawing, given drawingRef (see useViewportWheel). A press of a button
 // and a wheel's notch move to the new view over a transition, and the buttons are for the view it is moving to. "Fit to
-// view" at the fitted zoom only pans, which lands at once (see transitionDuration). It fits the segment again too (see
-// useSegmentFit), so it can act at the fitted view when that fit is stale. Without zoomable the positions stay
-// fitted, and there are no buttons, no gestures and no wheel.
+// view" fits the segment again too (see useSegmentFit), so it can act at the fitted view when that fit is stale. Without
+// zoomable the positions stay fitted, and there are no buttons, no gestures and no wheel.
 export function useSegmentViewport(
   { points: fitted, stale, refit }: SegmentFit,
   box: Box,

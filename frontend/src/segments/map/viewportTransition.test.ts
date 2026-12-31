@@ -147,7 +147,8 @@ describe('transitionProgress', () => {
 })
 
 // A zoom of a wheel's notch, 1.2, or more takes the whole 200 ms, and a smaller one less, in proportion on a log scale,
-// so the many small steps of a trackpad pinch land at once.
+// so the many small steps of a trackpad pinch land at once. A pan of 100 past what goes with the zoom takes the whole time
+// too, and a shorter one less, and the longer of the two times is the step's.
 describe('transitionDuration', () => {
   it.each<[string, Viewport, Viewport, number]>([
     ['the whole time for a button’s step in', view(1), view(1.5), 200],
@@ -166,7 +167,26 @@ describe('transitionDuration', () => {
       view(Math.exp(0.01)),
       200 * (0.01 / Math.log(1.2)),
     ],
-    ['none for no change of zoom', view(2), view(2, 10, 0), 0],
+    [
+      'the whole time to fit a view that is only panned',
+      view(1, -300, 40),
+      fittedViewport,
+      200,
+    ],
+    ['half the time for a pan of 50', view(2), view(2, 30, -40), 100],
+    [
+      'the zoom’s time for a pan that goes with it',
+      view(2, -300, 0),
+      view(2 * Math.sqrt(1.2), -300 * Math.sqrt(1.2), 0),
+      100,
+    ],
+    [
+      'the pan’s time where it is longer than the zoom’s',
+      view(1.01, -300, 0),
+      fittedViewport,
+      200,
+    ],
+    ['none for no change', view(2, 10, 0), view(2, 10, 0), 0],
   ])('%s', (_, from, to, expected) => {
     expect(transitionDuration(from, to)).toBeCloseTo(expected, 9)
   })
