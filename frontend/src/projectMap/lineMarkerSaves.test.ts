@@ -79,21 +79,18 @@ describe('lineMarkerSaves', () => {
     const { sent, answer } = heldApi()
     const saves = lineMarkerSaves(7)
     const added = { ...red, id: newItemId() }
-    const stored = vi.fn()
 
-    const adding = saves.added(added, stored)
+    const adding = saves.added(added)
     const changing = saves.changed(added, { color: 'blue' })
     expect(sent).toEqual(['POST line-markers red'])
     await answer(jsonResponse({ ...red, id: 302, shotId: undefined }, 201))
     await adding
-    const removing = saves.removed({ ...red, id: 302, color: 'blue' })
+    const removing = saves.removed({ ...added, color: 'blue' })
     await answer(saved())
     await changing
     await answer(saved())
     await removing
 
-    expect(stored).toHaveBeenCalledWith(302)
-    expect(saves.idOf(added.id)).toBe(302)
     expect(sent).toEqual([
       'POST line-markers red',
       'PUT 302 blue',
@@ -106,7 +103,7 @@ describe('lineMarkerSaves', () => {
     const saves = lineMarkerSaves(7)
     const added = { ...red, id: newItemId() }
 
-    const adding = saves.added(added, vi.fn())
+    const adding = saves.added(added)
     const changing = saves.changed(added, { color: 'blue' })
     await answer(failed())
 

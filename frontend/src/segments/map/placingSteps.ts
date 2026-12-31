@@ -138,13 +138,11 @@ export function placingGuide(
   }
 }
 
-// The shot placing highlights, as hover would (see SegmentMapTarget), or nothing while it shows no guide. start is
-// where the stations of the segment the guide names its shot on start among every station drawn.
+// The shot placing highlights, as hover would (see SegmentMapTarget), or nothing while it shows no guide.
 export function placingTarget(
   guide: PlacingGuide | null,
-  start = 0,
 ): SegmentMapTarget | undefined {
-  return guide ? { shot: guide.shot + start } : undefined
+  return guide ? { shot: guide.shot } : undefined
 }
 
 // Placing after a click, or a finger's lift, at a point on the drawing, and the unsurveyed line it places, if any.

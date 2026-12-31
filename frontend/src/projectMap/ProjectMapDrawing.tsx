@@ -23,10 +23,10 @@ const dimmedOpacity = 0.25
 // The project map's drawing, filling its container: every segment laid out, each drawn as a segment map draws it but
 // for its stations, which are over every segment's lines and drawn once at a connected spot, the segments among dimmed
 // faint, the station or shot highlights has for a segment's id in the secondary color, each connected spot labelled
-// with every station at it, the guide while an unsurveyed line is placed with unsurveyedLinePlacing, or dragged, in place
-// of the tooltip, and the segment map's buttons in its corner (see useSegmentsDrawing). tooltip is shown beside the
-// pointer, while there is one (see MapTooltip), and viewRef is given what moves the drawing (see ProjectMapView). It is
-// an image named "Project map", with a button over each spot for the keyboard (see StationButtons).
+// with every station at it, the guide while an unsurveyed line is placed with unsurveyedLinePlacing, or dragged, in
+// place of the tooltip, and the segment map's buttons in its corner (see useSegmentsDrawing). tooltip is shown beside
+// the pointer, while there is one (see MapTooltip), and viewRef is given what moves the drawing (see ProjectMapView).
+// It is an image named "Project map", with a button over each spot for the keyboard (see StationButtons).
 function ProjectMapDrawing({
   laidOut,
   spots,
@@ -51,8 +51,8 @@ function ProjectMapDrawing({
     segments,
     stations,
     spotLabels,
-    placing,
-    guide,
+    placingButton,
+    guideMarks,
     hidesTooltip,
     svg,
   } = useSegmentsDrawing(
@@ -102,12 +102,12 @@ function ProjectMapDrawing({
           {spotLabels.map(({ key, ...label }) => (
             <SpotLabel key={key} {...label} />
           ))}
-          {guide && <PlacingGuideMarks {...guide} />}
+          {guideMarks && <PlacingGuideMarks {...guideMarks} />}
         </svg>
       </MapTooltip>
       <StationButtons stations={stations} />
       {controls !== null && (
-        <MapButtons controls={controls} placing={placing ?? undefined} />
+        <MapButtons controls={controls} placing={placingButton} />
       )}
     </Box>
   )

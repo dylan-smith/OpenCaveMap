@@ -15,6 +15,7 @@ import { jsonResponse } from '../test/mockFetch'
 import { projectMap } from './fixtures'
 import {
   choose,
+  clickAt,
   draggable,
   drawing,
   heldResponse,
@@ -96,6 +97,42 @@ describe('project map page, dragging a line marker', () => {
     shots[1].lineMarkers = []
     await held.land(saved())
     expect(arrowAt()).toEqual(near(alongShot(shot11, 0.25)))
+  })
+
+  it('goes on dragging one just added as the API stores it, and saves it where it is dropped', async () => {
+    const user = userEvent.setup()
+    const added = heldResponse()
+    const stored = projectMap()
+    const { shots } = stored.groups[0].segments[0]
+    const [arrow] = shots[1].lineMarkers
+    shots[1].lineMarkers = []
+    const answers = [added.response]
+    const { sent } = await openForChanges(
+      () => stored,
+      () => answers.shift() ?? heldResponse().response,
+    )
+    await clickAt(user, alongShot(shot12, 0.5))
+    await user.click(screen.getByRole('menuitem', { name: 'Add arrow here' }))
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    await user.pointer([
+      { keys: '[MouseLeft>]', target: draggable(drawing()), coords: arrowAt() },
+      { coords: alongShot(shot12, 0.2) },
+    ])
+    const created = { ...arrow, id: 302 }
+    shots[1].lineMarkers = [created]
+    await added.land(jsonResponse(created, 201))
+    expect(arrowAt()).toEqual(near(alongShot(shot12, 0.2)))
+    await user.pointer([
+      { coords: alongShot(shot11, 0.25) },
+      { keys: '[/MouseLeft]' },
+    ])
+
+    expect(arrowAt()).toEqual(near(alongShot(shot11, 0.25)))
+    expect(sent().slice(1)).toMatchObject([
+      { change: 'PUT line-markers/302', values: { shotId: 1000 } },
+    ])
   })
 
   it('puts it back where it was, saving nothing, when the drag is cancelled', async () => {

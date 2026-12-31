@@ -14,9 +14,11 @@ import {
   unsurveyedLineStub,
 } from '../segments/map/fixtures'
 import { jsonResponse } from '../test/mockFetch'
+import type { ProjectMapShot } from './api'
 import { connectedProjectMap, projectMap } from './fixtures'
 import {
   choose,
+  clickAt,
   draggable,
   drawing,
   heldResponse,
@@ -36,6 +38,8 @@ signedInForEachTest()
 // Where projectMap's shot 1.2 is drawn, which heads north from the end of shot 1.1, whose middle its unsurveyed line
 // starts at, heading north.
 const shot12 = 1
+
+type ProjectMapUnsurveyedLine = ProjectMapShot['unsurveyedLines'][number]
 
 type At = ReturnType<typeof shotMiddle>
 
@@ -169,6 +173,50 @@ describe('project map page, dragging an unsurveyed line', () => {
 
     expect(sent()).toMatchObject([
       { values: { shotId: 1100, position: 0, direction: 90 } },
+    ])
+  })
+
+  it('goes on dragging one just placed as the API stores it, and saves it where it is dropped', async () => {
+    const user = userEvent.setup()
+    const added = heldResponse()
+    const stored = projectMap()
+    stored.groups[0].segments[0].shots[0].unsurveyedLines = []
+    const answers = [added.response]
+    const { sent } = await openForChanges(
+      () => stored,
+      () => answers.shift() ?? heldResponse().response,
+    )
+    const placedAt = moved(shotMiddle(0), 0, 20)
+    await user.click(
+      screen.getByRole('button', { name: 'Add unsurveyed line' }),
+    )
+    await clickAt(user, placedAt)
+    await clickAt(user, moved(placedAt, 40, 0))
+    const first = moved(shotMiddle(shot12), 20, 0)
+    const last = moved(shotMiddle(shot12), 30, 0)
+
+    await user.pointer([
+      {
+        keys: '[MouseLeft>]',
+        target: draggable(drawing()),
+        coords: unsurveyedLineStub().start,
+      },
+      { coords: first },
+    ])
+    const [{ values }] = sent()
+    const created = {
+      ...(values as object),
+      id: 402,
+    } as ProjectMapUnsurveyedLine
+    stored.groups[0].segments[0].shots[0].unsurveyedLines = [created]
+    await added.land(jsonResponse(created, 201))
+    expect(unsurveyedLineStub().start).toEqual(near(first))
+    await user.pointer([{ coords: last }, { keys: '[/MouseLeft]' }])
+
+    expect(unsurveyedLineStub().start).toEqual(near(last))
+    expect(placingGuideShown()).toBeUndefined()
+    expect(sent().slice(1)).toMatchObject([
+      { change: 'PUT unsurveyed-lines/402', values: { shotId: 1001 } },
     ])
   })
 

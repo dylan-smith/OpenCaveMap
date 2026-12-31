@@ -10,8 +10,9 @@ import {
 import { connectedSpots, stationId } from './connectedSpots'
 import type { MapSpot } from './connectedSpots'
 import { useConnecting } from './connecting'
+import { lineMarkerChanges, unsurveyedLineChanges } from './dragChanges'
 import { layOutGroups } from './groupLayout'
-import { useLineMarkerDragging } from './lineMarkerDragging'
+import { useItemDragging } from './itemDragging'
 import { lineMarkerSaves } from './lineMarkerSaves'
 import { useMapFocus } from './mapFocus'
 import { useMapPopup } from './mapPopup'
@@ -27,7 +28,6 @@ import type { StationMenuAction } from './stationMenu'
 import { useStoredMap } from './storedMap'
 import type { MapChange } from './storedMap'
 import { useUnsurveyedLineAdding } from './unsurveyedLineAdding'
-import { useUnsurveyedLineDragging } from './unsurveyedLineDragging'
 import { useUnsurveyedLineEditing } from './unsurveyedLineEditing'
 import { unsurveyedLineSaves } from './unsurveyedLineSaves'
 
@@ -59,7 +59,7 @@ function anchorIdOf({ stations }: MapSpot) {
 // useUnsurveyedLineAdding): one placed is saved, and its segment selected. loadError is why there is no map to draw,
 // and changeError what went wrong since, in a change or in connecting, until changeErrorDismissed is called.
 export function useProjectMapScreen(projectId: number) {
-  const { map, anchor, loading, notFound, errorMessage, ...stored } =
+  const { anchor, loading, notFound, errorMessage, ...stored } =
     useStoredMap(projectId)
   // The not-found page has the page's column, as it has everywhere else.
   useFullWindow(!notFound)
@@ -70,6 +70,10 @@ export function useProjectMapScreen(projectId: number) {
     unsurveyedLines: unsurveyedLineSaves(projectId),
   }))
 
+  // Everything the page draws, lists and finds comes from this, where an item keeps its key (see itemSaves).
+  const map =
+    stored.map &&
+    saves.lineMarkers.drawn(saves.unsurveyedLines.drawn(stored.map))
   const groups = map?.groups ?? []
   const connections = map?.connections ?? []
   const laidOut = layOutGroups(groups, anchor)
@@ -122,14 +126,16 @@ export function useProjectMapScreen(projectId: number) {
     saves.lineMarkers,
     save,
   )
-  const lineMarkerDragging = useLineMarkerDragging(
+  const lineMarkerDragging = useItemDragging(
     segments,
     saves.lineMarkers,
+    lineMarkerChanges,
     save,
   )
-  const unsurveyedLineDragging = useUnsurveyedLineDragging(
+  const unsurveyedLineDragging = useItemDragging(
     segments,
     saves.unsurveyedLines,
+    unsurveyedLineChanges,
     save,
   )
   const unsurveyedLineEditing = useUnsurveyedLineEditing(

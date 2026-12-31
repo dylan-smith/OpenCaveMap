@@ -11,7 +11,6 @@ import type { LineMarkerSaves } from './lineMarkerSaves'
 import { listedSegment } from './listedSegment'
 import type { MapPopup } from './mapPopup'
 import { lineMarkerKey } from './segmentMarks'
-import type { SegmentTarget } from './segmentTarget'
 import { targetRow } from './segmentTarget'
 import { changeShotType } from './shotChanges'
 import { findItem } from './shotItems'
@@ -104,16 +103,11 @@ export function useShotEditing(
         id: newItemId(),
         shotId,
       }
-      const target = (id: number): SegmentTarget => ({
-        segment,
-        target: { lineMarker: lineMarkerKey(id) },
-      })
-      save(
-        saves.addition(segment, { item: lineMarker, shot: shot.shot }, (id) =>
-          popups.renamed(target(lineMarker.id), target(id)),
-        ),
+      save(saves.addition(segment, { item: lineMarker, shot: shot.shot }))
+      popups.opened(
+        { segment, target: { lineMarker: lineMarkerKey(lineMarker.id) } },
+        menu.at,
       )
-      popups.opened(target(lineMarker.id), menu.at)
     },
     panel: open?.panel ?? null,
     changed: ({ note, ...changes }: LineMarkerChange) => {

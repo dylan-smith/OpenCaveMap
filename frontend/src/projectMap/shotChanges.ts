@@ -94,6 +94,21 @@ export function changeItem<L extends ShotList>(
   )
 }
 
+// Gives each item of the list the id that idOf gives for its own.
+export function renameItems(
+  map: ProjectMap,
+  list: ShotList,
+  idOf: (id: number) => number,
+) {
+  return changeShots(map, (shot) => ({
+    ...shot,
+    [list]: itemsOf(shot, list).map((item) => ({
+      ...item,
+      id: idOf(item.id),
+    })),
+  }))
+}
+
 export function removeItem(map: ProjectMap, list: ShotList, id: number) {
   return changeShots(map, (shot) => ({
     ...shot,

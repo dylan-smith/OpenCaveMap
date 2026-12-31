@@ -1,9 +1,20 @@
+import type { LineMarkerDrop } from '../segments/map/lineMarkerDrag'
 import type { PlacedUnsurveyedLine } from '../segments/map/placingSteps'
 import type { UnsurveyedLineFrom } from '../segments/map/unsurveyedLineDrag'
 import type { ProjectMapSegment } from './api'
-import { useItemDragging } from './itemDragging'
-import type { MapChange } from './storedMap'
-import type { UnsurveyedLineSaves } from './unsurveyedLineSaves'
+
+// What a drag of a line marker changes of it: the shot of its segment it is on and its position along it. Null where it
+// is where the drag took it from, or the segment has no such shot.
+export function lineMarkerChanges(
+  segment: ProjectMapSegment,
+  { shot, position }: LineMarkerDrop,
+  from: LineMarkerDrop,
+) {
+  return shot >= segment.shots.length ||
+    (shot === from.shot && position === from.position)
+    ? null
+    : { shotId: segment.shots[shot].id, position }
+}
 
 // What a drag of an unsurveyed line changes of it: its direction alone where its far end was dragged, and otherwise its
 // place, the shot of its segment it is off and where beside it. So a line re-aimed while a move of it is still being
@@ -32,14 +43,4 @@ export function unsurveyedLineChanges(
         offsetDistance,
         offsetDirection,
       }
-}
-
-// Dragging the unsurveyed lines of the project map, by the start to move one and by the far end to re-aim it (see
-// useItemDragging).
-export function useUnsurveyedLineDragging(
-  segments: ProjectMapSegment[],
-  saves: UnsurveyedLineSaves,
-  save: (change: MapChange) => void,
-) {
-  return useItemDragging(segments, saves, unsurveyedLineChanges, save)
 }

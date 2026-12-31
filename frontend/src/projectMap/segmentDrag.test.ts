@@ -59,6 +59,13 @@ function lineGrabOf(unsurveyedLine: string) {
 }
 
 describe('ownSegment', () => {
+  it.each([
+    ['first', 0],
+    ['second', 3],
+  ])('gives where the stations of the %s segment start', (key, start) => {
+    expect(ownSegment(segments, starts, grabOf(key)).start).toBe(start)
+  })
+
   it.each<[string, string, Point, { shot: number; position: number } | null]>([
     [
       'along its own shot',

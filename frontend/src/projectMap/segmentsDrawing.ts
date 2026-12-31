@@ -75,9 +75,10 @@ export type ProjectMapView = {
 // would. spotLabels are the connected spots' labels. The callbacks report the pointer on it (see
 // ProjectMapPointerCallbacks), which finds what it is over as it does on a segment map. unsurveyedLinePlacing places an
 // unsurveyed line by eye, off the nearest shot of any segment, as on a segment map (see useUnsurveyedLinePlacing):
-// placing is its button. guide is placing's guide with what it says, shown too while an unsurveyed line is dragged, or
-// null, and hidesTooltip whether the tooltip is hidden meanwhile. viewRef is given what moves the drawing from outside
-// it (see ProjectMapView). svg is what the drawing's element takes: its ref, viewBox, cursor and pointer handlers.
+// placingButton is its button. guideMarks is placing's guide with what it says, for PlacingGuideMarks to draw, there
+// too while an unsurveyed line is dragged, or null, and hidesTooltip whether the tooltip is hidden meanwhile. viewRef is
+// given what moves the drawing from outside it (see ProjectMapView). svg is what the drawing's element takes: its ref,
+// viewBox, cursor and pointer handlers.
 export function useSegmentsDrawing(
   laidOut: LaidOutSegment[],
   { connected, spotOf }: ConnectedSpots,
@@ -172,9 +173,10 @@ export function useSegmentsDrawing(
   const drag = useSegmentMapDrag(
     gestures,
     { width, height },
-    (grab) => ownSegment(segments, whole.starts, grab),
+    (grab) => ownSegment(segments, whole.starts, grab).points,
     scale,
     moves,
+    (grab, shot) => shot + ownSegment(segments, whole.starts, grab).start,
   )
   const guide = placing?.guide ?? drag?.guide ?? null
   const onHover = (hovered: SegmentMapTarget) => {
@@ -247,11 +249,14 @@ export function useSegmentsDrawing(
       text: spotLabel(spot),
       at: drawnAt(spot.stations[0]),
     })),
-    placing: placing && {
+    placingButton: placing?.button && {
       ...placing.button,
       enabled: placing.button.enabled && !unsurveyedLinePlacing.off,
     },
-    guide: guide && { guide, text: unsurveyedLinePlacing.guideText(guide) },
+    guideMarks: guide && {
+      guide,
+      text: unsurveyedLinePlacing.guideText(guide),
+    },
     hidesTooltip: placing?.hidesTooltip || guide !== null,
     svg: {
       ref: drawingRef,

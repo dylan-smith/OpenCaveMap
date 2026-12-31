@@ -7,68 +7,99 @@ import { findItem } from './shotItems'
 import type { ItemChanges, ShotList } from './shotItems'
 import type { MapChange } from './storedMap'
 
-// Dragging the items of one list on the project map, its line markers or its unsurveyed lines, each by its key (see
-// findItem). changesOf gives what a drag to a place on the item's segment, from where it took the item, changes of the
-// item, or null where it changes nothing or the segment has no such place. shown gives the segments laid out with the
-// item being dragged where the drag has it, which is only drawn until it is dropped. moves is what the drawing's drag
-// reports to (see SegmentMapMoves): an item dropped is saved there through save, and one put back, or dropped where the
-// drag took it from, is left as it is stored.
+// What a drag to a place on an item's segment, from where it took the item, changes of the item, or null where it
+// changes nothing or the segment has no such place (see dragChanges).
+type ChangesOf<L extends ShotList, To, From> = (
+  segment: ProjectMapSegment,
+  to: To,
+  from: From,
+) => ItemChanges<L> | null
+
+// A drag of an item, by its key (see findItem): where on its segment the drag has it, and where it took it from.
+type ItemDrag<To, From> = { key: string; to: To; from: From }
+
+// The dragged item where the segment has it, with what the drag changes of it, or null where it changes nothing there.
+function dragMove<L extends ShotList, To, From>(
+  segment: ProjectMapSegment,
+  list: L,
+  { key, to, from }: ItemDrag<To, From>,
+  changesOf: ChangesOf<L, To, From>,
+) {
+  const found = findItem(segment, list, key)
+  const changes = found && changesOf(segment, to, from)
+  return found && changes && { segment, found, changes }
+}
+
+// What a drag changes: the dragged item on its segment, or null where it changes nothing, as once it is put back.
+export function draggedItem<L extends ShotList, To, From>(
+  segments: ProjectMapSegment[],
+  list: L,
+  drag: ItemDrag<To, From>,
+  changesOf: ChangesOf<L, To, From>,
+) {
+  for (const segment of segments) {
+    const move = dragMove(segment, list, drag, changesOf)
+    if (move !== null) {
+      return move
+    }
+  }
+  return null
+}
+
+// The segments laid out with the dragged item where the drag has it.
+export function withDraggedItem<L extends ShotList, To, From>(
+  laidOut: LaidOutSegment[],
+  list: L,
+  drag: ItemDrag<To, From>,
+  changesOf: ChangesOf<L, To, From>,
+): LaidOutSegment[] {
+  return laidOut.map((item) => {
+    const move = dragMove(item.segment, list, drag, changesOf)
+    return move === null
+      ? item
+      : {
+          ...item,
+          segment: changeSegmentItem(
+            item.segment,
+            list,
+            move.found.item.id,
+            move.changes,
+          ),
+        }
+  })
+}
+
+// Dragging the items of one list on the project map, its line markers or its unsurveyed lines, each by its key. shown
+// gives the segments laid out with the item being dragged where the drag has it, which is only drawn until it is
+// dropped. moves is what the drawing's drag reports to (see SegmentMapMoves): an item dropped is saved there through
+// save, and one put back, or dropped where the drag took it from, is left as it is stored.
 export function useItemDragging<L extends ShotList, To, From>(
   segments: ProjectMapSegment[],
   saves: ItemSaves<L>,
-  changesOf: (
-    segment: ProjectMapSegment,
-    to: To,
-    from: From,
-  ) => ItemChanges<L> | null,
+  changesOf: ChangesOf<L, To, From>,
   save: (change: MapChange) => void,
 ) {
-  const [dragged, setDragged] = useState<{
-    key: string
-    to: To
-    from: From
-  } | null>(null)
-
-  // The segment's item with this key, with what the drag changes of it, or null where there is nothing to change.
-  function moveOn(
-    segment: ProjectMapSegment,
-    { key, to, from }: { key: string; to: To; from: From },
-  ) {
-    const found = findItem(segment, saves.list, key)
-    const changes = found && changesOf(segment, to, from)
-    return found && changes && { found, changes }
-  }
+  const [dragged, setDragged] = useState<ItemDrag<To, From> | null>(null)
+  const itemOf = (drag: ItemDrag<To, From>) =>
+    draggedItem(segments, saves.list, drag, changesOf)
 
   return {
     moves: {
-      moved: (key: string, to: To, from: From) => setDragged({ key, to, from }),
+      moved: (key: string, to: To, from: From) => {
+        const drag = { key, to, from }
+        setDragged(itemOf(drag) && drag)
+      },
       dropped: (key: string, to: To, from: From) => {
         setDragged(null)
-        for (const segment of segments) {
-          const move = moveOn(segment, { key, to, from })
-          if (move !== null) {
-            save(saves.change(segment, move.found, move.changes))
-          }
+        const move = itemOf({ key, to, from })
+        if (move !== null) {
+          save(saves.change(move.segment, move.found, move.changes))
         }
       },
     },
     shown: (laidOut: LaidOutSegment[]) =>
       dragged === null
         ? laidOut
-        : laidOut.map(({ segment, positions }) => {
-            const move = moveOn(segment, dragged)
-            return {
-              segment:
-                move === null
-                  ? segment
-                  : changeSegmentItem(
-                      segment,
-                      saves.list,
-                      move.found.item.id,
-                      move.changes,
-                    ),
-              positions,
-            }
-          }),
+        : withDraggedItem(laidOut, saves.list, dragged, changesOf),
   }
 }

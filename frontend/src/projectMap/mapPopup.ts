@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { sameTarget } from '../segments/map/pointerTarget'
 import type { Point } from '../segments/map/stationPositions'
 import type { ProjectMapSegment } from './api'
 import { foundTarget } from './segmentTarget'
@@ -15,8 +14,7 @@ type PopupPlace = TargetPlace & {
 // among the segments as they are now, where on the page it is anchored, and how far along its shot it was opened, for
 // a shot's, or null when none is open or its item has gone. What it shows is worked out from the item each time it is
 // drawn, so it is never out of date, but for typedNote, the note being typed in a panel, or null until one is, which
-// noteTyped takes. opened opens it on an item, and closed closes it. renamed keeps it open on an item that is now
-// named another way, as a new line marker is once it is stored.
+// noteTyped takes. opened opens it on an item, and closed closes it.
 export function useMapPopup(segments: ProjectMapSegment[]) {
   const [place, setPlace] = useState<PopupPlace | null>(null)
   const item = foundTarget(place, segments)
@@ -33,13 +31,6 @@ export function useMapPopup(segments: ProjectMapSegment[]) {
       }),
     noteTyped: (typedNote: string) =>
       setPlace((last) => last && { ...last, typedNote }),
-    renamed: (from: SegmentTarget, to: SegmentTarget) =>
-      setPlace((last) =>
-        last?.segmentId === from.segment.id &&
-        sameTarget(last.target, from.target)
-          ? { ...last, target: to.target }
-          : last,
-      ),
     closed: () => setPlace(null),
   }
 }
