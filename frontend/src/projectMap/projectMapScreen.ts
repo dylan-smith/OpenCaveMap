@@ -37,14 +37,14 @@ function anchorStationOf({ stations }: MapSpot) {
 // selection is what the column beside the drawing shows: the project's segments in number order, the one selected (see
 // selectedSegment), and the unit system its readings are in. It is null while loading and for a project with no
 // segments. segmentSelected selects another segment by its id, which leaves the drawing as it is. focus is what the
-// pointer highlights on the list and the drawing, and the drawing's tooltip, which there is none of while the menu is
-// open (see useMapFocus). rowClicked takes the key of a row of the list, and moves the drawing, which viewRef is for,
-// to show that row's station or shot (see ProjectMapView).
-// stationClicked takes a press on a station where the pointer was: while connecting it picks the station's spot, and
-// otherwise it opens the spot's menu there. menuChosen does what an action of the menu chose, and menuClosed closes
-// it. Once a connection is made or removed the project map is read again, laid out so the anchor station of the spot
-// it was chosen from keeps its place in the drawing. A removal the API fails is shown in errorMessage, and the map is
-// left as it was until it is next read.
+// pointer highlights on the list and the drawing, and the drawing's tooltip, which there is none of while the menu or
+// the question about depths is open (see useMapFocus). rowClicked takes the key of a row of the list, and moves the
+// drawing, which viewRef is for, to show that row's station or shot (see ProjectMapView). stationClicked takes a press
+// on a station where the pointer was: while connecting it picks the station's spot, and otherwise it opens the spot's
+// menu there. menuChosen does what an action of the menu chose, and menuClosed closes it. Once a connection is made or
+// removed the project map is read again, laid out so the anchor station of the spot it was chosen from keeps its place
+// in the drawing. A removal the API fails is shown in errorMessage, and the map is left as it was until it is next
+// read.
 export function useProjectMapScreen(projectId: number) {
   const [map, setMap] = useState<ProjectMap | null>(null)
   const [notFound, setNotFound] = useState(false)
@@ -64,12 +64,6 @@ export function useProjectMapScreen(projectId: number) {
   const spots = connectedSpots(segments, map?.connections ?? [])
   const selection = map &&
     selected && { segments, selected, unitSystem: map.unitSystem }
-  const focus = useMapFocus(
-    selection,
-    spots.spotOf,
-    setSelectedId,
-    menu !== null,
-  )
 
   // Counts the reads after a change, so that only the latest one's result is shown.
   const reads = useRef(0)
@@ -97,6 +91,13 @@ export function useProjectMapScreen(projectId: number) {
   // Once connected, the station pressed first is the anchor station.
   const connecting = useConnecting(projectId, groups, ({ from }) =>
     readAnchoredAt(from),
+  )
+
+  const focus = useMapFocus(
+    selection,
+    spots.spotOf,
+    setSelectedId,
+    menu !== null || connecting.depthQuestion !== '',
   )
 
   async function removeConnection(connectionId: number, at: MapSpot) {
@@ -155,8 +156,7 @@ export function useProjectMapScreen(projectId: number) {
     focus,
     viewRef,
     rowClicked: (rowKey: string) => {
-      const item =
-        selection && rowItem(selection.selected, rowKey, selection.unitSystem)
+      const item = selection && rowItem(selection.selected, rowKey)
       if (item) {
         viewRef.current?.show(selection.selected.id, item)
       }
