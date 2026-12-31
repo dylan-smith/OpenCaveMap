@@ -30,6 +30,16 @@ function SelectedSegment({
         label="Segment"
         value={selected.id}
         onChange={(event) => onSelect(Number(event.target.value))}
+        // A popup outside the page's landmarks, named like its field, as the shot menu's is.
+        slotProps={{
+          select: {
+            MenuProps: {
+              slotProps: {
+                paper: { role: 'dialog', 'aria-label': 'Segment' },
+              },
+            },
+          },
+        }}
         // Room for the label, which sits on the field's top edge.
         sx={{ mt: 1, mb: 1 }}
       >

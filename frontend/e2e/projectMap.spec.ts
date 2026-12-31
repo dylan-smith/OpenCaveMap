@@ -76,6 +76,9 @@ test.describe('Project map', () => {
     const map = page.getByRole('img', { name: 'Project map' })
     await expect(map.getByTestId('segment-map-station')).toHaveCount(5)
     await expect(map.getByTestId('segment-map-shot')).toHaveCount(3)
+    await expect(
+      page.getByRole('group', { name: 'Readings of segment 1' }),
+    ).toBeVisible()
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
     // Segment 2's last station. The drawing takes the click, not the dot, so it is clicked where the dot is.
@@ -92,6 +95,47 @@ test.describe('Project map', () => {
     await expect(page).toHaveURL(
       new RegExp(`/projects/${projectId}/segments/${second.id}$`),
     )
+  })
+
+  test('scrolls a long segment’s readings beside the drawing, which stays in view, and its open selector has no detectable accessibility violations', async ({
+    page,
+    request,
+  }) => {
+    const shots = 60
+    await postSegment(request, projectId, {
+      surveyDate: '2026-11-21',
+      unitSystem: 'metric',
+      stations: Array.from({ length: shots + 1 }, () => ({
+        depth: 9,
+        openWater: false,
+        stationType: 'none' as const,
+      })),
+      shots: Array.from({ length: shots }, (_, index) => ({
+        distance: 12,
+        azimuth: index * 3,
+        type: 'permanent' as const,
+      })),
+    })
+
+    await page.goto(`/projects/${projectId}/map`)
+    const map = page.getByRole('img', { name: 'Project map' })
+    const lastRow = page.getByRole('row', { name: /^Station 1\.60/ })
+    await expect(lastRow).not.toBeInViewport()
+    const drawn = await map.boundingBox()
+
+    // From the keyboard, which the list takes focus for.
+    await page.getByRole('group', { name: 'Readings of segment 1' }).focus()
+    await page.keyboard.press('End')
+
+    await expect(lastRow).toBeInViewport()
+    expect(await map.boundingBox()).toEqual(drawn)
+    expect(await page.evaluate(() => window.scrollY)).toBe(0)
+
+    await page.getByRole('combobox', { name: 'Segment' }).click()
+    await expect(page.getByRole('option')).toHaveCount(1)
+    // The menu fades in, and colors measured part-way through fail the contrast check.
+    await expect(page.locator('.MuiMenu-paper')).toHaveCSS('opacity', '1')
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
 
   test('connects a station of one segment to one of another, by pointer and by keyboard, keeps the connection after a reload, and removes it from its spot’s menu', async ({
