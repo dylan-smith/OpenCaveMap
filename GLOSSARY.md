@@ -78,7 +78,7 @@ A drawing of all a project's segments seen from above, each placed where it lies
 _Avoid_: System map, cave map, overview
 
 **Connection**:
-A statement that a station in one segment and a station in another segment are the same point in the cave. Both stations stay as they are, with their own labels, depths and notes.
+A statement that a station in one segment and a station in another segment are the same point in the cave. Both stations stay as they are, with their own labels, depths and notes. Each station keeps its own open water mark and station type, stored with its segment, and a segment map shows only its own. The project map draws connected stations as one point with one set of marks, combined from every station there, and a mark changed on the project map is changed on every station at the point.
 _Avoid_: Link, junction, tie-in, join
 
 **Line marker**:
