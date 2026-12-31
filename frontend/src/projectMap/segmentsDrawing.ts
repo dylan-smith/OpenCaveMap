@@ -43,7 +43,7 @@ export type ProjectMapPointerCallbacks = {
 // What moves the project map's drawing from outside it: show brings a station or shot of a segment, given the segment's
 // id, into view (see viewShowing).
 export type ProjectMapView = {
-  show: (segmentId: number, item: SegmentMapHighlight) => void
+  show: (segmentId: number, stationOrShot: SegmentMapHighlight) => void
 }
 
 // The project map's drawing of the segments laid out (see layOutGroups), all to one scale with north up, filling the
@@ -80,14 +80,14 @@ export function useSegmentsDrawing(
     boxRef,
   )
   useImperativeHandle(viewRef, () => ({
-    show: (segmentId, item) => {
-      const fitted = whole
-        .itemPlaces(segmentId, item)
-        .map((place) => fit.points[place])
-      if (fitted.length > 0) {
-        step((view, frame) => viewShowing(view, frame, fitted))
-      }
-    },
+    show: (segmentId, stationOrShot) =>
+      step((view, frame) =>
+        viewShowing(
+          view,
+          frame,
+          whole.stationOrShotPoints(fit.points, segmentId, stationOrShot),
+        ),
+      ),
   }))
   const scale = drawingScale(whole.positions, points)
   const segments = segmentPoints(points, laidOut, whole.starts).map(

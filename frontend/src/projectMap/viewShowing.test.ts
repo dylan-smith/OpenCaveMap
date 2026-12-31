@@ -30,6 +30,12 @@ describe('viewShowing', () => {
       expected: view(4),
     },
     {
+      case: 'stays when there is nothing to show',
+      from: view(4),
+      points: [],
+      expected: view(4),
+    },
+    {
       case: 'pans to a station past the edge, at the same zoom',
       from: view(4),
       points: [east],
