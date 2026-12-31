@@ -3,8 +3,9 @@ import type { UserEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, vi } from 'vitest'
 import { setSession } from '../auth/session'
 import { stationAt } from '../segments/map/fixtures'
-import { mockFetch } from '../test/mockFetch'
+import { jsonResponse, mockFetch } from '../test/mockFetch'
 import { renderAt } from '../test/renderAt'
+import type { ProjectMap } from './api'
 
 // What the project map page's route tests share: a session signed in for each test, and opening the page and acting on
 // it. Each test file mocks telemetry itself, since vi.mock is hoisted only within the file that calls it.
@@ -70,4 +71,67 @@ export function spotLabels() {
 export async function choose(user: UserEvent, index: number, item: string) {
   await pressStation(user, index)
   await user.click(screen.getByRole('menuitem', { name: item }))
+}
+
+// A response the API holds back until land is called with it.
+export function heldResponse() {
+  let land: (landed: Response) => void = () => {}
+  const response = new Promise<Response>((resolve) => {
+    land = resolve
+  })
+  return {
+    response,
+    land: (landed: Response) =>
+      act(async () => {
+        land(landed)
+        await response
+      }),
+  }
+}
+
+// What the API answers a change with once it is stored.
+export const saved = () => new Response(null, { status: 204 })
+
+// The test environment has no pointer capture, which a touch on the drawing takes.
+export function draggable(element: HTMLElement) {
+  element.setPointerCapture = vi.fn()
+  return element
+}
+
+// The segment selector, also while a menu or panel hides the rest of the page.
+export const selector = () =>
+  screen.getByRole('combobox', { name: 'Segment', hidden: true })
+
+// Opens project 7's project map as stored gives it each time it is read, with the API answering each change with what
+// change gives it. sent gives the changes sent, each with its method, its path under the project and its values.
+export async function openForChanges(
+  stored: () => ProjectMap,
+  change: () => Promise<Response>,
+) {
+  const { fetch } = await openProjectMap((_url, init) =>
+    init?.method ? change() : Promise.resolve(jsonResponse(stored())),
+  )
+  return {
+    sent: () =>
+      fetch.mock.calls.flatMap(([url, init]) =>
+        init?.method
+          ? [
+              {
+                change: `${init.method} ${(url as string).split('/projects/7/')[1]}`,
+                values: init.body
+                  ? (JSON.parse(init.body as string) as unknown)
+                  : undefined,
+              },
+            ]
+          : [],
+      ),
+  }
+}
+
+// Clicks the drawing with the mouse at a point in the form the pointer takes.
+export async function clickAt(
+  user: UserEvent,
+  coords: { clientX: number; clientY: number },
+) {
+  await user.pointer({ keys: '[MouseLeft]', target: drawing(), coords })
 }

@@ -218,7 +218,7 @@ test.describe('Project map', () => {
     })
   })
 
-  test('marks a connected point as a T from its menu, and shows it after a reload, on the project map and on both segments’ pages', async ({
+  test('adds an arrow to a shot and marks a connected point as a T, and shows both after a reload, on the project map and on the segments’ pages', async ({
     page,
     request,
   }) => {
@@ -235,8 +235,30 @@ test.describe('Project map', () => {
     expect(connected.ok()).toBe(true)
     // The "T" a drawing has beside each station marked as one.
     const labels = page.getByTestId('segment-map-station-label')
+    const arrows = page.getByTestId('segment-map-arrow')
 
     await page.goto(`/projects/${projectId}/map`)
+    // The middle of shot 1.1. The drawing takes the click, not the line, so it is clicked where the line is.
+    const shot = (await page
+      .getByTestId('segment-map-shot')
+      .first()
+      .boundingBox())!
+    await page.mouse.click(shot.x + shot.width / 2, shot.y + shot.height / 2)
+    await page.getByRole('menuitem', { name: 'Add arrow here' }).click()
+    const panel = page.getByRole('dialog', { name: 'Arrow on Shot 1.1' })
+    await expect(arrows).toHaveCount(1)
+    // The menu fades out as the panel fades in, and colors measured part-way through fail the contrast check.
+    await expect(page.locator('.MuiPopover-paper')).toHaveCount(1)
+    await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    await panel.getByLabel('Note').fill('Exit')
+    const noted = page.waitForResponse(
+      (response) => response.request().method() === 'PUT',
+    )
+    await page.keyboard.press('Escape')
+    expect((await noted).ok()).toBe(true)
+    await expect(panel).toHaveCount(0)
+
     await page
       .getByRole('button', { name: 'Station 1.1 / 2.0', exact: true })
       .focus()
@@ -250,14 +272,24 @@ test.describe('Project map', () => {
 
     await page.reload()
     await expect(labels).toHaveText(['T'])
+    await arrows.hover()
+    await expect(
+      page.getByText(
+        'Red arrow · Shot 1.1 · Points towards Station 1.0 · Exit',
+      ),
+    ).toBeVisible()
 
-    for (const { id } of [first, second]) {
+    for (const [{ id }, arrowCount] of [
+      [first, 1],
+      [second, 0],
+    ] as const) {
       await openSegmentEntry(
         page,
         `/projects/${projectId}/segments/${id}`,
         'map',
       )
       await expect(labels).toHaveText(['T'])
+      await expect(arrows).toHaveCount(arrowCount)
     }
   })
 

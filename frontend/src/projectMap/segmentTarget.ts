@@ -21,18 +21,17 @@ export type SegmentTarget = {
 // map is read again.
 export type TargetPlace = { segmentId: number; target: SegmentMapTarget }
 
-// What is at the place among the segments, or null for no place, or once its segment or station has gone.
+// What is at the place among the segments, or null for no place, or once its segment, or the item on it, has gone.
 export function foundTarget(
   place: TargetPlace | null,
   segments: ProjectMapSegment[],
 ): SegmentTarget | null {
   const segment = segments.find(({ id }) => id === place?.segmentId)
-  return place === null ||
-    segment === undefined ||
-    ('station' in place.target &&
-      place.target.station >= segment.stations.length)
-    ? null
-    : { segment, target: place.target }
+  if (place === null || segment === undefined) {
+    return null
+  }
+  const item = { segment, target: place.target }
+  return targetRow(item) === null ? null : item
 }
 
 // What the list shows for what the pointer is over, whose segment is the one to select: at a connected spot, the

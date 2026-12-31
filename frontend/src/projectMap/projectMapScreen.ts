@@ -11,10 +11,12 @@ import type { ProjectMapView } from './segmentsDrawing'
 import type { SegmentStation } from './segmentStation'
 import { rowStationOrShot } from './segmentTarget'
 import type { SegmentTarget } from './segmentTarget'
+import { useShotEditing } from './shotEditing'
 import { markChange, removeConnectionChange } from './spotChanges'
 import { stationMenu } from './stationMenu'
 import type { StationMenuAction } from './stationMenu'
 import { useStoredMap } from './storedMap'
+import type { MapChange } from './storedMap'
 
 // The project map page of one project, across the whole window below the app header (see useFullWindow): its project
 // map, with each change made on it saved straight away (see useStoredMap), the menu open on one of its spots, and
@@ -30,7 +32,9 @@ import { useStoredMap } from './storedMap'
 // or shot (see ProjectMapView).
 // stationClicked takes a press on a station where the pointer was: while connecting it only picks the station's spot,
 // and otherwise it selects the segment the list shows for it, as hover does, and opens the spot's menu there. menuChosen
-// does what an action of the menu chose, and menuClosed closes it. loadError is why there is no map to draw, and
+// does what an action of the menu chose, and menuClosed closes it. itemClicked takes a press on a shot or a line marker,
+// and opens its menu or panel in the same way, which shotEditing has (see useShotEditing), and is undefined while
+// connecting, so that a press finds the station under a line marker. loadError is why there is no map to draw, and
 // changeError what went wrong since, in a change or in connecting, until changeErrorDismissed is called.
 export function useProjectMapScreen(projectId: number) {
   const { map, anchor, loading, notFound, errorMessage, ...stored } =
@@ -48,7 +52,8 @@ export function useProjectMapScreen(projectId: number) {
   const spots = connectedSpots(segments, connections)
   const selection = map &&
     selected && { segments, selected, unitSystem: map.unitSystem }
-  const { popup, ...popups } = useMapPopup(segments)
+  const popups = useMapPopup(segments)
+  const { popup } = popups
 
   // Once connected, the station pressed first is the anchor station.
   const connecting = useConnecting(projectId, groups, ({ from }) =>
@@ -64,10 +69,10 @@ export function useProjectMapScreen(projectId: number) {
   )
 
   // Opens an item's menu or panel. Every click on the drawing that opens one comes here, so none opens while connecting.
-  function openPopup(item: SegmentTarget, at: Point) {
+  function openPopup(item: SegmentTarget, at: Point, fraction?: number) {
     if (!connecting.connecting) {
       focus.targetSelected(item)
-      popups.opened(item, at)
+      popups.opened(item, at, fraction)
     }
   }
 
@@ -76,20 +81,31 @@ export function useProjectMapScreen(projectId: number) {
     connecting.errorDismissed()
   }
 
+  // Saves a change, which takes any message of an earlier one with it.
+  function save(change: MapChange) {
+    errorDismissed()
+    void stored.save(change)
+  }
+
+  const shotEditing = useShotEditing(
+    projectId,
+    map?.unitSystem ?? null,
+    popups,
+    save,
+  )
+
   function menuChosen(action: StationMenuAction) {
     popups.closed()
     errorDismissed()
     switch (action.kind) {
       case 'mark':
-        void stored.save(markChange(projectId, action.at, action.change))
+        save(markChange(projectId, action.at, action.change))
         break
       case 'connect':
         connecting.started(action.from)
         break
       case 'removeConnection':
-        void stored.save(
-          removeConnectionChange(projectId, action.at, action.connectionId),
-        )
+        save(removeConnectionChange(projectId, action.at, action.connectionId))
         break
     }
   }
@@ -133,5 +149,7 @@ export function useProjectMapScreen(projectId: number) {
     },
     menuChosen,
     menuClosed: popups.closed,
+    itemClicked: connecting.connecting ? undefined : openPopup,
+    shotEditing,
   }
 }

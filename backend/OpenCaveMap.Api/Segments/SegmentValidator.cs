@@ -28,13 +28,6 @@ public sealed record ValidShot(
     IReadOnlyList<ValidUnsurveyedLine> UnsurveyedLines);
 
 /// <param name="Id">
-/// One of the saved segment's line markers, on this shot or another of its shots, or null for a new one.
-/// </param>
-/// <param name="Direction">An arrow's direction, or null for a cookie or a REM.</param>
-public sealed record ValidLineMarker(
-    int? Id, double Position, LineMarkerType Type, LineMarkerDirection? Direction, LineMarkerColor Color, string? Note);
-
-/// <param name="Id">
 /// One of the saved segment's unsurveyed lines, off this shot or another of its shots, or null for a new one.
 /// </param>
 /// <param name="OffsetDistance">In metres, unrounded.</param>
@@ -146,7 +139,11 @@ public static class SegmentValidator
         var note = FieldRules.OptionalText(shot.Note, $"{path}.note", "Note", RowNoteMaxLength, errors);
         var lineMarkers = (shot.LineMarkers ?? [])
             .Select((lineMarker, index) =>
-                ValidateLineMarker(lineMarker, FieldRules.ItemKey($"{path}.lineMarkers", index), errors))
+                LineMarkerValidator.Validate(
+                    lineMarker,
+                    lineMarker.Id,
+                    $"{FieldRules.ItemKey($"{path}.lineMarkers", index)}.direction",
+                    errors))
             .ToList();
 
         // Every line marker is present when none was rejected.
@@ -162,33 +159,6 @@ public static class SegmentValidator
             : null;
     }
 
-    // The contract has every other rule a line marker has. Only an arrow points a way, so it alone has a direction.
-    private static ValidLineMarker? ValidateLineMarker(
-        LineMarkerRequest lineMarker, string path, ModelStateDictionary errors)
-    {
-        var type = lineMarker.Type!.Value;
-        var directionProblem = (type, lineMarker.Direction) switch
-        {
-            (LineMarkerType.Arrow, null) => "Direction is required for an arrow.",
-            (not LineMarkerType.Arrow, not null) => $"A {TypeName(type)} has no direction.",
-            _ => null,
-        };
-
-        if (directionProblem is not null)
-        {
-            errors.AddModelError($"{path}.direction", directionProblem);
-            return null;
-        }
-
-        return new ValidLineMarker(
-            lineMarker.Id,
-            lineMarker.Position!.Value,
-            type,
-            lineMarker.Direction,
-            lineMarker.Color!.Value,
-            FieldRules.Trimmed(lineMarker.Note));
-    }
-
     // Every rule an unsurveyed line has is the contract's, so it only needs its distance in metres and its note
     // trimmed. Nothing is rounded, since every value was set by eye.
     private static ValidUnsurveyedLine ToUnsurveyedLine(UnsurveyedLineRequest unsurveyedLine, UnitSystem unitSystem)
@@ -200,17 +170,6 @@ public static class SegmentValidator
             unsurveyedLine.OffsetDirection!.Value,
             unsurveyedLine.Direction!.Value,
             FieldRules.Trimmed(unsurveyedLine.Note));
-    }
-
-    // A line marker's type by its name, as a message writes it within a sentence.
-    private static string TypeName(LineMarkerType type)
-    {
-        return type switch
-        {
-            LineMarkerType.Arrow => "arrow",
-            LineMarkerType.Cookie => "cookie",
-            _ => "REM",
-        };
     }
 
     // A shot can't be shorter than the depth change between its stations, compared as stored. A shot is checked only

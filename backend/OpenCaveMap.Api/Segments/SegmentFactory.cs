@@ -34,14 +34,7 @@ public static class SegmentFactory
                 Azimuth = shot.Azimuth,
                 Type = shot.Type,
                 Note = shot.Note,
-                LineMarkers = [.. shot.LineMarkers.Select(lineMarker => new LineMarker
-                {
-                    Position = lineMarker.Position,
-                    Type = lineMarker.Type,
-                    Direction = lineMarker.Direction,
-                    Color = lineMarker.Color,
-                    Note = lineMarker.Note,
-                })],
+                LineMarkers = [.. shot.LineMarkers.Select(lineMarker => lineMarker.WriteTo(new LineMarker()))],
                 UnsurveyedLines = [.. shot.UnsurveyedLines.Select(unsurveyedLine => new UnsurveyedLine
                 {
                     Position = unsurveyedLine.Position,

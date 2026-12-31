@@ -141,7 +141,7 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         AssertJson(segment.ToJsonString(), await GetJsonAsync(client, url));
     }
 
-    // Only an arrow has a direction. The rule's other cases are in SegmentValidatorTests.
+    // Only an arrow has a direction. The rule's other cases are in LineMarkerValidatorTests.
     [Fact]
     public async Task Create_RejectsAnArrowWithoutADirection_AndACookieWithOne_AndSavesNothing()
     {

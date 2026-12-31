@@ -34,10 +34,13 @@ export function withMapRead(
   }
 }
 
-// Whether two changes write to the same station, so that one must wait for the other.
-export function writesSameStation(
-  one: Pick<MapChange, 'stationIds'>,
-  other: Pick<MapChange, 'stationIds'>,
-) {
-  return (one.stationIds ?? []).some((id) => other.stationIds?.includes(id))
+type Writes = Pick<MapChange, 'stationIds' | 'shotIds'>
+
+// Whether two changes write to the same station or the same shot, so that one must wait for the other.
+export function writeSameItem(one: Writes, other: Writes) {
+  const share = (ids: number[] = [], others: number[] = []) =>
+    ids.some((id) => others.includes(id))
+  return (
+    share(one.stationIds, other.stationIds) || share(one.shotIds, other.shotIds)
+  )
 }

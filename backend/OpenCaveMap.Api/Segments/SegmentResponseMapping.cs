@@ -59,12 +59,17 @@ public static class SegmentResponseMapping
     {
         return [.. shot.LineMarkers
             .OrderBy(lineMarker => lineMarker.Id)
-            .Select(lineMarker => new LineMarkerResponse(
-                lineMarker.Id,
-                lineMarker.Position,
-                lineMarker.Type,
-                lineMarker.Direction,
-                lineMarker.Color,
-                lineMarker.Note))];
+            .Select(LineMarkerOf)];
+    }
+
+    public static LineMarkerResponse LineMarkerOf(LineMarker lineMarker)
+    {
+        return new LineMarkerResponse(
+            lineMarker.Id,
+            lineMarker.Position,
+            lineMarker.Type,
+            lineMarker.Direction,
+            lineMarker.Color,
+            lineMarker.Note);
     }
 }

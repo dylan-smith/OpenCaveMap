@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { UserEvent } from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
@@ -24,8 +24,12 @@ import {
 } from './fixtures'
 import {
   choose,
+  draggable,
   drawing,
+  heldResponse,
   openProjectMap,
+  saved,
+  selector,
   signedInForEachTest,
 } from './projectMapPageTesting'
 
@@ -58,24 +62,6 @@ function withMarks(map: ProjectMap, marks: Record<number, ProjectMapMarks>) {
   }
 }
 
-// A response the API holds back until land is called with it.
-function heldResponse() {
-  let land: (landed: Response) => void = () => {}
-  const response = new Promise<Response>((resolve) => {
-    land = resolve
-  })
-  return {
-    response,
-    land: (landed: Response) =>
-      act(async () => {
-        land(landed)
-        await response
-      }),
-  }
-}
-
-const saved = () => new Response(null, { status: 204 })
-
 // Opens project 7's project map, before segment 3 is connected, with the API answering each request to set marks with
 // set, given what was sent, and each later load of the project map with after.
 function openMap(
@@ -100,15 +86,6 @@ const tapStation = (user: UserEvent, index: number) =>
     target: draggable(drawing()),
     coords: stationAt(index),
   })
-
-// The test environment has no pointer capture, which a touch on the drawing takes.
-function draggable(element: HTMLElement) {
-  element.setPointerCapture = vi.fn()
-  return element
-}
-
-const selector = () =>
-  screen.getByRole('combobox', { name: 'Segment', hidden: true })
 
 const drawnWithT = () => stationLabels().length
 

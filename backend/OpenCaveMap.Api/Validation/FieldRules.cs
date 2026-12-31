@@ -16,6 +16,11 @@ public static class FieldRules
     public const string StationNotInProject = "That station isn't in this project.";
 
     /// <summary>
+    /// The message for a shot that isn't one of the project's.
+    /// </summary>
+    public const string ShotNotInProject = "That shot isn't in this project.";
+
+    /// <summary>
     /// The text trimmed, or null when it's blank. Null after adding a message when it's longer than
     /// <paramref name="maxLength"/> once trimmed.
     /// </summary>

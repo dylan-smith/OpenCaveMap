@@ -57,12 +57,7 @@ public static class SegmentReplacement
 
             foreach (var lineMarkerRow in row.LineMarkers)
             {
-                var lineMarker = Match(shot.LineMarkers, lineMarkers, lineMarkerRow.Id);
-                lineMarker.Position = lineMarkerRow.Position;
-                lineMarker.Type = lineMarkerRow.Type;
-                lineMarker.Direction = lineMarkerRow.Direction;
-                lineMarker.Color = lineMarkerRow.Color;
-                lineMarker.Note = lineMarkerRow.Note;
+                lineMarkerRow.WriteTo(Match(shot.LineMarkers, lineMarkers, lineMarkerRow.Id));
             }
 
             foreach (var unsurveyedLineRow in row.UnsurveyedLines)

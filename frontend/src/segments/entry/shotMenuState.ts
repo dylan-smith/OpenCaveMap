@@ -6,6 +6,7 @@ import { usePopupPlace } from './popupPlace'
 import { mapTargetRow } from './rowFocus'
 import { shotLabel } from './segmentDraft'
 import type { Draft } from './segmentDraft'
+import type { ListedSegment } from './denseRows'
 import { shotTypeToggle } from './shotTypeToggle'
 
 // Where a shot's menu was opened: the row of the shot clicked on the segment map, the pointer's place on the page, and
@@ -14,18 +15,21 @@ export type MenuPlace = { row: string; at: Point; fraction: number }
 
 // What an open shot's menu shows: the shot's label, its item for the shot's type (see shotTypeToggle), its items that
 // add each type of line marker (see lineMarkerAdditions), and where it is anchored. Null when no menu is open, or its
-// shot has gone from the draft.
-export function shotMenu(draft: Draft | null, place: MenuPlace | null) {
-  if (draft === null || place === null) {
+// shot has gone from the segment.
+export function shotMenu(
+  segment: ListedSegment | null,
+  place: MenuPlace | null,
+) {
+  if (segment === null || place === null) {
     return null
   }
-  const index = draft.shots.findIndex((shot) => shot.key === place.row)
+  const index = segment.shots.findIndex((shot) => shot.key === place.row)
   return index < 0
     ? null
     : {
         row: place.row,
-        label: shotLabel(draft, index),
-        item: shotTypeToggle(draft.shots[index].type),
+        label: shotLabel(segment, index),
+        item: shotTypeToggle(segment.shots[index].type),
         additions: lineMarkerAdditions,
         at: place.at,
         fraction: place.fraction,
