@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ProjectMap } from './api'
-import { drawnMap, writesSameStation } from './storedMapSteps'
+import { drawnMap, writeSameItem } from './storedMapSteps'
 
 describe('drawnMap', () => {
   const stored: ProjectMap = {
@@ -33,14 +33,19 @@ describe('drawnMap', () => {
   })
 })
 
-describe('writesSameStation', () => {
+describe('writeSameItem', () => {
   it.each([
-    ['share a station', [1, 2], [2, 3], true],
-    ['share none', [1, 2], [3], false],
-    ['write to none', undefined, undefined, false],
+    ['share a station', { stationIds: [1, 2] }, { stationIds: [2, 3] }, true],
+    ['share no station', { stationIds: [1, 2] }, { stationIds: [3] }, false],
+    ['share a shot', { shotIds: [1] }, { shotIds: [1] }, true],
+    [
+      'write to a station and a shot with one id',
+      { stationIds: [1] },
+      { shotIds: [1] },
+      false,
+    ],
+    ['write to none', {}, {}, false],
   ])('for changes that %s', (_, one, other, expected) => {
-    expect(writesSameStation({ stationIds: one }, { stationIds: other })).toBe(
-      expected,
-    )
+    expect(writeSameItem(one, other)).toBe(expected)
   })
 })

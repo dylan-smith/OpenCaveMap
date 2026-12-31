@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { UnitSystem } from '../projects/api'
 import type { LineMarkerType } from '../segments/api'
 import type { LineMarkerChange } from '../segments/entry/lineMarkerDraft'
@@ -16,7 +15,6 @@ import {
   openShot,
   shotTypeChange,
 } from './shotEdits'
-import { shotTypeSaves } from './shotTypeSaves'
 import type { MapChange } from './storedMap'
 
 // Changing the shots of the project map and the line markers on them, from a segment map's own menu and panel, open
@@ -33,7 +31,6 @@ export function useShotEditing(
   saves: LineMarkerSaves,
   save: (change: MapChange) => void,
 ) {
-  const [saveType] = useState(() => shotTypeSaves(projectId))
   const shot = openShot(popup, unitSystem)
   const open = openLineMarker(popup, typedNote, unitSystem)
 
@@ -42,7 +39,7 @@ export function useShotEditing(
     typeChosen: () => {
       popups.closed()
       if (shot !== null) {
-        save(shotTypeChange(shot, shot.menu.item.type, saveType))
+        save(shotTypeChange(projectId, shot, shot.menu.item.type))
       }
     },
     lineMarkerChosen: (type: LineMarkerType) => {

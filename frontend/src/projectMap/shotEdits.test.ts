@@ -101,7 +101,7 @@ describe('the changes to a shot and its line markers', () => {
   it.each([
     [
       'a shot type',
-      shotTypeChange({ shotId: 1001, anchorId: 102 }, 'permanent', vi.fn()),
+      shotTypeChange(7, { shotId: 1001, anchorId: 102 }, 'permanent'),
       { type: 'permanent', lineMarkers: [arrow] },
     ],
     [
