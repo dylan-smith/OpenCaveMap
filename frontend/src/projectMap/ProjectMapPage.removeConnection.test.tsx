@@ -31,19 +31,20 @@ vi.mock('../telemetry', () => ({
 signedInForEachTest()
 
 // Opens project 7's project map with segment 3 connected at station 1.2, with the API answering a request to remove a
-// connection with remove, and a second load of the project map with the map once that connection is gone.
+// connection with remove, and a load of the project map with the map once that connection is gone if it has been removed.
 async function openMapWithSegment3Connected(
   remove: () => Promise<Response> = async () =>
     new Response(null, { status: 204 }),
 ) {
   const { apart, connected } = connectedProjectMap()
-  let loads = 0
+  let stored = connected
   return openProjectMap(async (_url, init) => {
     if (init?.method === 'DELETE') {
-      return remove()
+      const response = await remove()
+      stored = response.ok ? apart : connected
+      return response
     }
-    loads += 1
-    return jsonResponse(loads === 1 ? connected : apart)
+    return jsonResponse(stored)
   })
 }
 

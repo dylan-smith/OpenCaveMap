@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { groupOf, mapSegment, mapStation } from './fixtures'
-import { layOutGroups } from './groupLayout'
+import { anchoredAt, layOutGroups } from './groupLayout'
 
 // Segment n, with an id of its own, through stations at the positions given as [east, north].
 function segment(number: number, ...positions: [number, number][]) {
@@ -130,5 +130,27 @@ describe('layOutGroups', () => {
         positions.map(({ x, y }) => [x, y]),
       ]),
     ).toEqual(expected)
+  })
+})
+
+describe('anchoredAt', () => {
+  // Laid out with no anchor, segment 1 is at [0, 0] to [40, 0], and segment 2 at [50, 0] to [50, -8], as above.
+  const groups = [
+    groupOf(segment(1, [0, 0], [40, 0])),
+    groupOf(segment(2, [0, 0], [0, -8])),
+  ]
+  it.each([
+    ['where the station is laid out', null, 201, { x: 50, y: -8 }],
+    [
+      'where an earlier anchor has moved the station to',
+      { stationId: 100, at: { x: 7, y: 3 } },
+      201,
+      { x: 57, y: -5 },
+    ],
+    ['nowhere for a station that has gone', null, 999, null],
+  ])('is %s', (_, anchor, stationId, at) => {
+    expect(anchoredAt(groups, anchor, stationId)).toEqual(
+      at && { stationId, at },
+    )
   })
 })

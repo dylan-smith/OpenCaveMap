@@ -1,37 +1,24 @@
 import { useRef, useState } from 'react'
 import { useFullWindow } from '../fullWindow'
 import type { Point } from '../segments/map/stationPositions'
-import {
-  deleteConnection,
-  pointMarksFailedMessage,
-  removeConnectionFailedMessage,
-  setPointMarks,
-} from './api'
 import { connectedSpots, stationId } from './connectedSpots'
-import type { MapSpot } from './connectedSpots'
 import { useConnecting } from './connecting'
 import { layOutGroups } from './groupLayout'
 import { useLineMarkerDragging } from './lineMarkerDragging'
 import { lineMarkerSaves } from './lineMarkerSaves'
 import { useMapFocus } from './mapFocus'
 import { useMapPopup } from './mapPopup'
-import { markPoint } from './pointMarks'
 import { segmentsInOrder, selectedSegment } from './segmentSelection'
 import type { ProjectMapView } from './segmentsDrawing'
 import type { SegmentStation } from './segmentStation'
 import { rowItem } from './segmentTarget'
 import type { SegmentTarget } from './segmentTarget'
 import { useShotEditing } from './shotEditing'
+import { markChange, removeConnectionChange } from './spotChanges'
 import { stationMenu } from './stationMenu'
 import type { StationMenuAction } from './stationMenu'
 import { useStoredMap } from './storedMap'
 import type { MapChange } from './storedMap'
-
-// The id of a spot's anchor station: the station of it that stays where it is as the map is laid out again after a
-// change at the spot, which is its first, lower segment number first.
-function anchorIdOf({ stations }: MapSpot) {
-  return stationId(stations[0])
-}
 
 // The project map page of one project, across the whole window below the app header (see useFullWindow): its project
 // map, with each change made on it saved straight away (see useStoredMap), the menu open on one of its spots, and
@@ -118,27 +105,13 @@ export function useProjectMapScreen(projectId: number) {
     errorDismissed()
     switch (action.kind) {
       case 'mark':
-        save({
-          send: () =>
-            setPointMarks(projectId, anchorIdOf(action.at), action.marks),
-          shown: (last) => markPoint(last, action.at, action.marks),
-          anchorId: anchorIdOf(action.at),
-          operation: 'setPointMarks',
-          failedMessage: pointMarksFailedMessage,
-        })
+        save(markChange(projectId, action.at, action.change))
         break
       case 'connect':
         connecting.started(action.from)
         break
       case 'removeConnection':
-        save({
-          send: () => deleteConnection(projectId, action.connectionId),
-          // Drawn once it is stored, as the API works out where its segments lie apart.
-          shown: (last) => last,
-          anchorId: anchorIdOf(action.at),
-          operation: 'deleteConnection',
-          failedMessage: removeConnectionFailedMessage,
-        })
+        save(removeConnectionChange(projectId, action.at, action.connectionId))
         break
     }
   }
