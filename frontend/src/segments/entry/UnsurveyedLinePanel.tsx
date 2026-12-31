@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import ItemNoteField from './ItemNoteField'
+import MapItemNoteField from './MapItemNoteField'
 import MapItemPanel from './MapItemPanel'
 import type { UnsurveyedLinePanelContents } from './unsurveyedLinePanelState'
 
@@ -30,7 +30,7 @@ function UnsurveyedLinePanel({
           <Typography variant="body2">{panel.offset}</Typography>
           <Typography variant="body2">{panel.direction}</Typography>
         </Box>
-        <ItemNoteField note={panel.note} onChange={onNoteChange} />
+        <MapItemNoteField note={panel.note} onChange={onNoteChange} />
       </MapItemPanel>
     )
   )

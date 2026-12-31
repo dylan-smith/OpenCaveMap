@@ -143,9 +143,10 @@ describe('project map page, changing a line marker in its panel', () => {
 
   it('puts a note the API refuses back as it was, with the API’s message', async () => {
     const user = userEvent.setup()
-    const message = 'Note was refused.'
+    // As when the arrow has been moved to another shot in another tab, and its old shot removed.
+    const message = "That shot isn't in this project."
     await openForChanges(projectMap, async () =>
-      jsonResponse({ errors: { Note: [message] } }, 400),
+      jsonResponse({ errors: { shotId: [message] } }, 400),
     )
     await clickAt(user, arrowAt())
     await fill(user, noteField(), 'Exit')

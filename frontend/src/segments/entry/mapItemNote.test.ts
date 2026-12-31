@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import contract from '../../../../backend/OpenCaveMap.Api.Tests/openapi.snapshot.json'
-import { itemNoteMaxLength } from './itemNote'
+import { mapItemNoteMaxLength } from './mapItemNote'
 
 it.each([
   'LineMarkerRequest',
@@ -9,5 +9,5 @@ it.each([
   'UnsurveyedLineRequest',
 ] as const)('is the longest note the API takes in a %s', (request) => {
   const { note } = contract.components.schemas[request].properties
-  expect(itemNoteMaxLength).toBe(note.maxLength)
+  expect(mapItemNoteMaxLength).toBe(note.maxLength)
 })
