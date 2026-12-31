@@ -1,6 +1,8 @@
 import { useBoxSize } from '../segments/map/boxSize'
+import { highlightedMarks } from '../segments/map/highlightedMarks'
 import { placedLineMarkers } from '../segments/map/lineMarkerPlace'
 import { usePointerState } from '../segments/map/pointerState'
+import type { SegmentMapTarget } from '../segments/map/pointerTarget'
 import { useSegmentMapDrag } from '../segments/map/segmentMapDrag'
 import { useSegmentMapPointer } from '../segments/map/segmentMapPointer'
 import { useSegmentViewport } from '../segments/map/segmentViewport'
@@ -8,6 +10,7 @@ import {
   drawingMargin,
   placedStationLabels,
 } from '../segments/map/stationLabel'
+import type { SegmentMapHighlight } from '../segments/map/SegmentMap'
 import type { Point } from '../segments/map/stationPositions'
 import {
   drawingScale,
@@ -18,26 +21,39 @@ import type { ConnectedSpots } from './connectedSpots'
 import type { LaidOutSegment } from './groupLayout'
 import { segmentLineMarkers } from './segmentMarks'
 import type { SegmentStation } from './segmentStation'
+import type { SegmentTarget } from './segmentTarget'
 import { useSteadyFit } from './steadyFit'
 import { segmentPoints, wholeDrawing } from './wholeDrawing'
 
 // The size the drawing takes its shape from until its box has been measured.
 const unmeasured = { width: 400, height: 300 }
 
+// What the project map's drawing reports of the pointer on it, as a segment map does (see useSegmentMapPointer):
+// onTargetHover as it comes over a station, shot, line marker or unsurveyed line of a segment, onHoverEnd as it leaves
+// it, and onStationClick a click or tap on a station, with where on the page the pointer was.
+export type ProjectMapPointerCallbacks = {
+  onTargetHover: (target: SegmentTarget) => void
+  onHoverEnd: () => void
+  onStationClick: (station: SegmentStation, at: Point) => void
+}
+
 // The project map's drawing of the segments laid out (see layOutGroups), all to one scale with north up, filling the
 // box boxRef is given: fitted to it as one drawing with the segments' unsurveyed lines, keeping what it was fitted to
-// until "Fit to view" (see useSteadyFit), and panned and zoomed as a segment map is, with buttons (controls), the wheel
-// over the box and drags on the drawing (see useSegmentViewport and useSegmentMapDrag). segments are each segment's
-// marks, placed where they are drawn, for SegmentMarks to draw, each dimmed when its id is among dimmed. stations are
-// the spots the connections make of the stations (see connectedSpots), each once, where it is drawn, with its label,
-// and press, which reports a press on it as a click would. spotLabels are the connected spots' labels. onStationClick
-// reports a click or tap on a station, found as a segment map finds one, with where on the page the pointer was. svg is
-// what the drawing's element takes: its ref, viewBox, cursor and pointer handlers.
+// until "Fit to view" (see useSteadyFit), and panned and zoomed as a segment map is, with buttons (controls), the
+// wheel over the box and drags on the drawing (see useSegmentViewport and useSegmentMapDrag). segments are each
+// segment's marks, placed where they are drawn, for SegmentMarks to draw, each dimmed when its id is among dimmed, and
+// with the station or shot highlights has for its id picked out. stations are the spots the connections make of the
+// stations (see connectedSpots), each once, where it is drawn, with its label, and press, which reports a press on it
+// as a click would. spotLabels are the connected spots' labels. The callbacks report the pointer on it (see
+// ProjectMapPointerCallbacks), which finds what it is over as it does on a segment map, but for a click, which finds
+// the station under a line marker or an unsurveyed line. svg is what the drawing's element takes: its ref, viewBox,
+// cursor and pointer handlers.
 export function useSegmentsDrawing(
   laidOut: LaidOutSegment[],
   { connected, spotOf }: ConnectedSpots,
   dimmed: Set<number>,
-  onStationClick: (station: SegmentStation, at: Point) => void,
+  highlights: Map<number, SegmentMapHighlight>,
+  { onTargetHover, onHoverEnd, onStationClick }: ProjectMapPointerCallbacks,
 ) {
   const { ref: boxRef, size } = useBoxSize<HTMLDivElement>(true)
   const { width, height } = size ?? unmeasured
@@ -57,12 +73,18 @@ export function useSegmentsDrawing(
   const segments = segmentPoints(points, laidOut, whole.starts).map(
     (drawn, index) => {
       const { segment } = laidOut[index]
+      const highlighted = highlightedMarks(highlights.get(segment.id))
       return {
         key: segment.id,
         dimmed: dimmed.has(segment.id),
         points: drawn,
         readings: segment,
-        labels: placedStationLabels(drawn, segment, null),
+        ...highlighted,
+        labels: placedStationLabels(
+          drawn,
+          segment,
+          highlighted.highlightedStation,
+        ),
         unsurveyedLines: placedUnsurveyedLines(
           drawn,
           scale,
@@ -90,12 +112,20 @@ export function useSegmentsDrawing(
     press: (at: Point) => onStationClick(station, at),
   }))
   const drag = useSegmentMapDrag(gestures, { width, height }, points, scale)
-  const pointerState = usePointerState({})
+  const onHover = (hovered: SegmentMapTarget) => {
+    const target = whole.targetAt(hovered)
+    if (target !== null) {
+      onTargetHover(target)
+    }
+  }
+  const pointerState = usePointerState({ onHover, onHoverEnd })
   const pointer = useSegmentMapPointer(
     points,
     {
-      lineMarkers: [],
-      unsurveyedLines: [],
+      lineMarkers: segments.flatMap(({ lineMarkers }) => lineMarkers),
+      unsurveyedLines: segments.flatMap(
+        ({ unsurveyedLines }) => unsurveyedLines,
+      ),
       // Each label by its station's place in the list of every segment's stations, as points are.
       stationLabels: segments.flatMap(({ labels }, index) =>
         labels.map((label) => ({
@@ -103,10 +133,13 @@ export function useSegmentsDrawing(
           station: label.station + whole.starts[index],
         })),
       ),
+      segmentStarts: whole.starts,
     },
     { width, height },
     drag,
     {
+      onHover,
+      onHoverEnd,
       onStationClick: (index, at) => {
         const station = whole.stationAt(index)
         if (station !== null) {

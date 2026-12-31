@@ -72,7 +72,7 @@ export function grabbed(
   unsurveyedLines: DraggableUnsurveyedLine[],
 ): MapGrab | null {
   const target =
-    pointer && pointerTarget(pointer, points, lineMarkers, unsurveyedLines)
+    pointer && pointerTarget(pointer, points, { lineMarkers, unsurveyedLines })
   if (!pointer || !target) {
     return null
   }

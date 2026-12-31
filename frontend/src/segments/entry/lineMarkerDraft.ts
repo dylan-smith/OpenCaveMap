@@ -7,6 +7,7 @@ import type {
 } from '../api'
 import type { LineMarkerDrop, LineMarkerStart } from '../map/lineMarkerDrag'
 import type { MapLineMarker } from '../map/lineMarkerPlace'
+import type { ListedSegment } from './denseRows'
 import { draftKeys } from './draftKeys'
 import type { Draft } from './segmentDraft'
 import {
@@ -95,9 +96,9 @@ export function addLineMarker(
 }
 
 // The line marker with this key, as item, and its shot's position along the segment, or null where it has gone from
-// the draft.
-export function findLineMarker(draft: Draft, key: string) {
-  return findOnShot(draft, 'lineMarkers', key)
+// the segment.
+export function findLineMarker(segment: ListedSegment, key: string) {
+  return findOnShot(segment, 'lineMarkers', key)
 }
 
 // What a line marker's panel changes of it.

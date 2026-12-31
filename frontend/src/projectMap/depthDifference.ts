@@ -1,11 +1,8 @@
 import type { UnitSystem } from '../projects/api'
 import { lengthUnit, roundLength } from '../segments/readings'
 import type { ChosenConnection } from './connectingSteps'
+import { fromMetres } from './metres'
 import type { SegmentStation } from './segmentStation'
-
-// The project map's depths are in metres whatever the project's unit system, so the question converts the difference
-// itself to show it in feet.
-const metresPerFoot = 0.3048
 
 function depth({ segment, station }: SegmentStation) {
   return segment.stations[station].depth
@@ -29,7 +26,6 @@ export function depthDifferenceText(
   connection: ChosenConnection,
   unitSystem: UnitSystem,
 ) {
-  const metres = depthDifference(connection)
-  const difference = unitSystem === 'imperial' ? metres / metresPerFoot : metres
+  const difference = fromMetres(depthDifference(connection), unitSystem)
   return `These stations' depths differ by ${roundLength(difference, unitSystem)} ${lengthUnit(unitSystem)}.`
 }

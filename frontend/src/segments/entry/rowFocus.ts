@@ -3,39 +3,48 @@ import { byTarget, hovers } from '../map/pointerTarget'
 import type { SegmentMapTarget } from '../map/pointerTarget'
 import type { SegmentMapHighlight } from '../map/SegmentMap'
 import { rowText } from './denseRows'
-import { findLineMarker } from './lineMarkerDraft'
+import type { ListedSegment } from './denseRows'
 import { lineMarkerText } from './lineMarkerWording'
 import type { Draft } from './segmentDraft'
-import { findUnsurveyedLine } from './unsurveyedLineDraft'
+import type { ShotList } from './shotItems'
 import { unsurveyedLineText } from './unsurveyedLineWording'
+
+type Keyed = { key: string }
+
+// The keys of a segment's rows, and of what is on and off its shots, which a draft and a listed segment have.
+export type SegmentKeys = {
+  stations: Keyed[]
+  shots: (Keyed & Record<ShotList, Keyed[]>)[]
+}
 
 // The station or shot the segment map highlights for the row with this key. No row, or a row that has gone,
 // highlights nothing.
 export function mapHighlight(
-  draft: Draft,
+  segment: SegmentKeys,
   rowKey: string | null,
 ): SegmentMapHighlight | undefined {
-  const station = draft.stations.findIndex((row) => row.key === rowKey)
+  const station = segment.stations.findIndex((row) => row.key === rowKey)
   if (station >= 0) {
     return { station }
   }
-  const shot = draft.shots.findIndex((row) => row.key === rowKey)
+  const shot = segment.shots.findIndex((row) => row.key === rowKey)
   return shot >= 0 ? { shot } : undefined
 }
 
 // The key of the row for a station or shot on the segment map, or of the shot a line marker is on or an unsurveyed
-// line is off, or null where the draft has no such row.
+// line is off, or null where the segment has no such row.
 export function mapTargetRow(
-  draft: Draft,
+  segment: SegmentKeys,
   target: SegmentMapTarget,
 ): string | null {
-  const shotRow = (found: { shot: number } | null) =>
-    found && draft.shots[found.shot].key
+  const shotRowWith = (list: ShotList, key: string) =>
+    segment.shots.find((shot) => shot[list].some((item) => item.key === key))
+      ?.key ?? null
   return byTarget(target, {
-    station: (station) => draft.stations.at(station)?.key ?? null,
-    shot: (shot) => draft.shots.at(shot)?.key ?? null,
-    lineMarker: (lineMarker) => shotRow(findLineMarker(draft, lineMarker)),
-    unsurveyedLine: (line) => shotRow(findUnsurveyedLine(draft, line)),
+    station: (station) => segment.stations.at(station)?.key ?? null,
+    shot: (shot) => segment.shots.at(shot)?.key ?? null,
+    lineMarker: (lineMarker) => shotRowWith('lineMarkers', lineMarker),
+    unsurveyedLine: (line) => shotRowWith('unsurveyedLines', line),
   })
 }
 
@@ -54,15 +63,15 @@ export function highlightedRow(
 // What the segment map's tooltip says for what the pointer is over on it, whose row is row (see mapTargetRow): a line
 // marker or an unsurveyed line words itself, and a station or shot its row.
 export function mapTargetText(
-  draft: Draft,
+  segment: ListedSegment,
   target: SegmentMapTarget,
   row: string,
 ) {
   return byTarget(target, {
-    station: () => rowText(draft, row),
-    shot: () => rowText(draft, row),
-    lineMarker: (lineMarker) => lineMarkerText(draft, lineMarker),
-    unsurveyedLine: (line) => unsurveyedLineText(draft, line),
+    station: () => rowText(segment, row),
+    shot: () => rowText(segment, row),
+    lineMarker: (lineMarker) => lineMarkerText(segment, lineMarker),
+    unsurveyedLine: (line) => unsurveyedLineText(segment, line),
   })
 }
 

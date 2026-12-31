@@ -3,6 +3,7 @@ import type {
   LineMarkerDirection,
   LineMarkerType,
 } from '../api'
+import type { ListedSegment } from './denseRows'
 import { findLineMarker } from './lineMarkerDraft'
 import { oneLine } from './oneLine'
 import { shotLabel, stationLabel } from './segmentDraft'
@@ -27,12 +28,12 @@ export const colorChoices = (Object.keys(colorNames) as LineMarkerColor[]).map(
 // Which way an arrow on the shot at this position along the segment points, by the station it points towards, as in
 // "Points towards Station 3.1". The shot runs from the station at its own position to the one after it.
 function directionText(
-  draft: Draft,
+  segment: ListedSegment,
   shot: number,
   direction: LineMarkerDirection,
 ) {
   const station = direction === 'towardsFrom' ? shot : shot + 1
-  return `Points towards ${stationLabel(draft, station)}`
+  return `Points towards ${stationLabel(segment, station)}`
 }
 
 // Both ways an arrow on the shot at this position along the segment can point, in the order its panel offers them.
@@ -68,18 +69,18 @@ export function lineMarkerHeading(
 // What the line marker with this key says on one line, as the segment map's tooltip shows it: its color and type, its
 // shot's label, the station an arrow points towards, then its note, if it has one, such as "White arrow · Shot 3.2 ·
 // Points towards Station 3.2 · Exit" or "Red cookie · Shot 3.2 · Exit". A line marker that has gone says nothing.
-export function lineMarkerText(draft: Draft, key: string) {
-  const found = findLineMarker(draft, key)
+export function lineMarkerText(segment: ListedSegment, key: string) {
+  const found = findLineMarker(segment, key)
   if (found === null) {
     return undefined
   }
   const { shot, item: lineMarker } = found
   return oneLine([
     `${colorNames[lineMarker.color]} ${typeNames[lineMarker.type]}`,
-    shotLabel(draft, shot),
+    shotLabel(segment, shot),
     lineMarker.direction === null
       ? ''
-      : directionText(draft, shot, lineMarker.direction),
+      : directionText(segment, shot, lineMarker.direction),
     lineMarker.note,
   ])
 }

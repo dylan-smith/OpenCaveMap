@@ -32,6 +32,12 @@ const readingColumns = [0, 1]
 const markWidth = 78 + tableRowBarSpace
 const readingWidth = 78 - tableRowBarSpace / readingColumns.length
 
+// What ties the list's rows to a map beside it (see useRowFocus).
+export type DenseRowFocus = Pick<
+  RowFocus,
+  'highlightedRow' | 'mapHoveredRow' | 'rowHovered' | 'hoverEnded'
+>
+
 // A segment's readings, as map mode and the project map list them: a read-only line with the survey date, name and
 // segment note, then a table with a line for each station and shot. The list scrolls on its own.
 // With onEdit, as in map mode, the whole list is one control that switches to edit mode: a click on a station's or
@@ -44,10 +50,7 @@ function DenseReadings({
   onEdit,
 }: {
   segment: ListedSegment
-  rowFocus?: Pick<
-    RowFocus,
-    'highlightedRow' | 'mapHoveredRow' | 'rowHovered' | 'hoverEnded'
-  >
+  rowFocus?: DenseRowFocus
   // Given the field to land on, or null for the top.
   onEdit?: (field: string | null) => void
 }) {

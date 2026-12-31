@@ -6,6 +6,7 @@ import type {
 import type { PlacedUnsurveyedLine } from '../map/placingSteps'
 import type { UnsurveyedLineFrom } from '../map/unsurveyedLineDrag'
 import type { MapUnsurveyedLine } from '../map/unsurveyedLinePlace'
+import type { ListedSegment } from './denseRows'
 import { draftKeys } from './draftKeys'
 import type { Draft } from './segmentDraft'
 import {
@@ -82,9 +83,9 @@ export function addUnsurveyedLine(
 }
 
 // The unsurveyed line with this key, as item, and the position along the segment of the shot it is off, or null where
-// the draft has none.
-export function findUnsurveyedLine(draft: Draft, key: string) {
-  return findOnShot(draft, 'unsurveyedLines', key)
+// the segment has none.
+export function findUnsurveyedLine(segment: ListedSegment, key: string) {
+  return findOnShot(segment, 'unsurveyedLines', key)
 }
 
 // Gives the unsurveyed line with this key a note, as typed, keeping its place among the others on its shot. The note it
