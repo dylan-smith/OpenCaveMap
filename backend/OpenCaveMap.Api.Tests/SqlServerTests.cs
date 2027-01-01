@@ -305,6 +305,42 @@ public class SqlServerTests(SqlServerFixture sql)
             "SELECT COUNT(*) FROM Connections WHERE ProjectId = @projectId", new SqlParameter("projectId", projectId)));
     }
 
+    // A page's first requests of a day arrive together. One API lets them record the day one at a time, so there are
+    // two here, as when it runs on two instances, and only the primary key stops both adding it. Over several days,
+    // since the two don't meet on every one. Nothing in the app deletes a user, so that is done directly.
+    [Fact]
+    public async Task FirstRequestsOfADayArrivingTogether_LeaveOneActiveDay_WhichGoesWithTheUser()
+    {
+        var clock = new TestClock(new DateTimeOffset(2026, 12, 1, 9, 0, 0, TimeSpan.Zero));
+        await using var oneApi = TestApi.Configure(sql.Api, sqlConnectionString: sql.ConnectionString, clock: clock);
+        await using var otherApi = TestApi.Configure(sql.Api, sqlConnectionString: sql.ConnectionString, clock: clock);
+        var name = $"Active {Guid.NewGuid()}";
+        using var client = TestApi.CreateClient(oneApi, $"test:{name}");
+        using var otherClient = TestApi.CreateClient(otherApi, $"test:{name}");
+        await GetJsonAsync(client, "/api/me");
+
+        for (var day = 2; day <= 10; day++)
+        {
+            clock.Now = clock.Now.AddDays(1);
+            var responses = await Task.WhenAll(
+                new[] { client, otherClient, client, otherClient }.Select(item => item.GetAsync("/api/me")));
+            Assert.All(responses, response => Assert.Equal(HttpStatusCode.OK, response.StatusCode));
+        }
+
+        var user = await AdminApiHelpers.GetAdminUserAsync(oneApi, name);
+        Assert.Equal(7, (int)user["activeDaysLast7Days"]!);
+        Assert.Equal(10, (int)user["activeDaysTotal"]!);
+        Assert.Equal(clock.Now, user["lastActiveAt"]!.GetValue<DateTimeOffset>());
+
+        Assert.Equal(0, await sql.QueryScalarAsync<int>(
+            """
+            DECLARE @userId INT = (SELECT Id FROM Users WHERE DisplayName = @name);
+            DELETE FROM Users WHERE Id = @userId;
+            SELECT COUNT(*) FROM ActiveDays WHERE UserId = @userId;
+            """,
+            new SqlParameter("name", name)));
+    }
+
     [Fact]
     public async Task RunningTheMigrationsAgain_ChangesNothing()
     {
@@ -417,7 +453,8 @@ public class SqlServerTests(SqlServerFixture sql)
             """
             SELECT (SELECT COUNT(*) FROM Users), (SELECT COUNT(*) FROM Projects), (SELECT COUNT(*) FROM Segments),
                 (SELECT COUNT(*) FROM Stations), (SELECT COUNT(*) FROM Shots), (SELECT COUNT(*) FROM LineMarkers),
-                (SELECT COUNT(*) FROM UnsurveyedLines), (SELECT COUNT(*) FROM Connections)
+                (SELECT COUNT(*) FROM UnsurveyedLines), (SELECT COUNT(*) FROM Connections),
+                (SELECT COUNT(*) FROM ActiveDays)
             """,
         ];
 

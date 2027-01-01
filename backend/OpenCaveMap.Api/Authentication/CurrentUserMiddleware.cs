@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using OpenCaveMap.Api.Admin;
 using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Models;
 using OpenCaveMap.Api.Projects;
@@ -7,9 +8,9 @@ namespace OpenCaveMap.Api.Authentication;
 
 /// <summary>
 /// Finds the signed-in user's row, creating it with their sample project on their first request, and makes it the request's
-/// <see cref="CurrentUser"/>.
+/// <see cref="CurrentUser"/>. Every signed-in request passes here, so this is also where their activity is recorded.
 /// </summary>
-public class CurrentUserMiddleware(RequestDelegate next, TimeProvider timeProvider)
+public class CurrentUserMiddleware(RequestDelegate next, TimeProvider timeProvider, ActivityRecorder activityRecorder)
 {
     // A page's first requests arrive together, so a new user's are let create the row one at a time. Another instance of
     // the API could still be doing the same, which the unique Subject index stops.
@@ -34,15 +35,20 @@ public class CurrentUserMiddleware(RequestDelegate next, TimeProvider timeProvid
         string? email,
         CancellationToken cancellationToken)
     {
-        var user = await dbContext.Users.FirstOrDefaultAsync(item => item.Subject == subject, cancellationToken);
+        var now = timeProvider.GetUtcNow();
+        var today = RecentDays.UtcDay(now);
+        var found = await dbContext.Users
+            .Where(item => item.Subject == subject)
+            .Select(item => new { User = item, ActiveToday = item.ActiveDays.Any(day => day.Date == today) })
+            .FirstOrDefaultAsync(cancellationToken);
 
-        if (user is null)
+        if (found is null)
         {
             await Creating.WaitAsync(cancellationToken);
             try
             {
                 return await FindUserIdAsync(dbContext, subject, cancellationToken)
-                    ?? await CreateUserAsync(dbContext, subject, name, email, cancellationToken);
+                    ?? await CreateUserAsync(dbContext, subject, name, email, now, cancellationToken);
             }
             catch (DbUpdateException)
             {
@@ -64,6 +70,8 @@ public class CurrentUserMiddleware(RequestDelegate next, TimeProvider timeProvid
             }
         }
 
+        var user = found.User;
+
         // Keep the name and email in step with the account, without writing on every request.
         if ((name is not null && user.DisplayName != name) || (email is not null && user.Email != email))
         {
@@ -71,6 +79,8 @@ public class CurrentUserMiddleware(RequestDelegate next, TimeProvider timeProvid
             user.Email = email ?? user.Email;
             await dbContext.SaveChangesAsync(cancellationToken);
         }
+
+        await activityRecorder.RecordRequestAsync(dbContext, user, found.ActiveToday, now, cancellationToken);
 
         return user.Id;
     }
@@ -88,11 +98,12 @@ public class CurrentUserMiddleware(RequestDelegate next, TimeProvider timeProvid
 
     // Creates the user's row with their sample project, in one transaction, so a user row always means the whole sample
     // was given. The database's retries rerun the transaction from the start.
-    private async Task<int> CreateUserAsync(
+    private static async Task<int> CreateUserAsync(
         OpenCaveMapDbContext dbContext,
         string subject,
         string? name,
         string? email,
+        DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         return await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async cancellationToken =>
@@ -105,8 +116,9 @@ public class CurrentUserMiddleware(RequestDelegate next, TimeProvider timeProvid
                 Subject = subject,
                 DisplayName = name,
                 Email = email,
-                CreatedAt = timeProvider.GetUtcNow(),
+                CreatedAt = now,
             };
+            ActivityRecorder.RecordFirstRequest(user, now);
             dbContext.Users.Add(user);
             await SampleProject.AddAsync(dbContext, user, cancellationToken);
 

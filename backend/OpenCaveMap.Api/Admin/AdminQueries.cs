@@ -16,16 +16,28 @@ public static class AdminQueries
         DateTimeOffset now,
         CancellationToken cancellationToken)
     {
+        var firstOfLast7Days = RecentDays.FirstDay(now, 7);
+        var firstOfLast30Days = RecentDays.FirstDay(now, 30);
+
         var users = await dbContext.Users
             .ExceptServiceUser()
-            .Select(user => new AdminUser(user.DisplayName, user.Email, user.CreatedAt))
+            .Select(user => new AdminUser(
+                user.DisplayName,
+                user.Email,
+                user.CreatedAt,
+                user.LastActiveAt,
+                user.ActiveDays.Count(day => day.Date >= firstOfLast7Days),
+                user.ActiveDays.Count(day => day.Date >= firstOfLast30Days),
+                user.ActiveDays.Count))
             .ToListAsync(cancellationToken);
 
         return new AdminResponse(
             new AdminTotals(
                 Users: users.Count,
-                UsersJoinedLast7Days: CountJoinedSince(users, RecentDays.FirstDay(now, 7)),
-                UsersJoinedLast30Days: CountJoinedSince(users, RecentDays.FirstDay(now, 30))),
+                UsersJoinedLast7Days: CountJoinedSince(users, firstOfLast7Days),
+                UsersJoinedLast30Days: CountJoinedSince(users, firstOfLast30Days),
+                UsersActiveLast7Days: users.Count(user => user.ActiveDaysLast7Days > 0),
+                UsersActiveLast30Days: users.Count(user => user.ActiveDaysLast30Days > 0)),
             users);
     }
 

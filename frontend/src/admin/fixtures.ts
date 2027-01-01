@@ -6,6 +6,8 @@ const noTotals: AdminTotals = {
   users: 0,
   usersJoinedLast7Days: 0,
   usersJoinedLast30Days: 0,
+  usersActiveLast7Days: 0,
+  usersActiveLast30Days: 0,
 }
 
 // A user with only what the test is about filled in.
@@ -14,6 +16,10 @@ export function adminUser(user: Partial<AdminUser> = {}): AdminUser {
     name: 'Ann',
     email: null,
     joinedAt: '2026-12-01T12:00:00+00:00',
+    lastActiveAt: null,
+    activeDaysLast7Days: 0,
+    activeDaysLast30Days: 0,
+    activeDaysTotal: 0,
     ...user,
   }
 }

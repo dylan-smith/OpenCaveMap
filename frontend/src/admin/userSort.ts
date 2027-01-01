@@ -5,7 +5,10 @@ import type { SortDirection, UserColumnId } from './userColumns'
 export type UserSort = { column: UserColumnId; direction: SortDirection }
 
 // How the table opens.
-export const openingSort: UserSort = { column: 'joined', direction: 'desc' }
+export const openingSort: UserSort = {
+  column: 'lastActive',
+  direction: 'desc',
+}
 
 function columnOf(id: UserColumnId) {
   return userColumns.find((column) => column.id === id)!
