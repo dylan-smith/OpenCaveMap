@@ -110,6 +110,19 @@ describe('project map page, changing a line marker in its panel', () => {
     expect(sent()).toHaveLength(1)
   })
 
+  it('takes and saves as much of a pasted note as the API does', async () => {
+    const user = userEvent.setup()
+    const { sent } = await openForChanges(projectMap, async () => saved())
+    await clickAt(user, arrowAt())
+
+    await fill(user, noteField(), 'x'.repeat(501))
+    await user.keyboard('{Escape}')
+
+    await waitFor(() =>
+      expect(sent()).toEqual([put({ note: 'x'.repeat(500) })]),
+    )
+  })
+
   it('removes the line marker, sending nothing typed in its note', async () => {
     const user = userEvent.setup()
     const { sent } = await openForChanges(
@@ -130,12 +143,13 @@ describe('project map page, changing a line marker in its panel', () => {
 
   it('puts a note the API refuses back as it was, with the API’s message', async () => {
     const user = userEvent.setup()
-    const message = 'Note must be 500 characters or fewer.'
+    // As when the arrow has been moved to another shot in another tab, and its old shot removed.
+    const message = "That shot isn't in this project."
     await openForChanges(projectMap, async () =>
-      jsonResponse({ errors: { Note: [message] } }, 400),
+      jsonResponse({ errors: { shotId: [message] } }, 400),
     )
     await clickAt(user, arrowAt())
-    await fill(user, noteField(), 'x'.repeat(501))
+    await fill(user, noteField(), 'Exit')
     await user.keyboard('{Escape}')
 
     expect(await screen.findByText(message)).toBeInTheDocument()

@@ -116,6 +116,22 @@ describe('an unsurveyed line on the segment map in map mode', () => {
     ])
   })
 
+  it('takes and saves as much of a pasted note as the API does', async () => {
+    const user = userEvent.setup()
+    const sent: unknown[] = []
+    const drawing = await openWithUnsurveyedLine({ sent })
+    await clickOn(drawing, unsurveyedLineMiddle())
+
+    await fill(user, within(panel()).getByLabelText('Note'), 'x'.repeat(501))
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    await user.click(screen.getByRole('button', { name: 'Save segment' }))
+
+    expect(sent).toMatchObject([
+      { shots: [{}, { unsurveyedLines: [{ note: 'x'.repeat(500) }] }] },
+    ])
+  })
+
   it('removes it from its panel without asking, and saves the segment without it', async () => {
     const user = userEvent.setup()
     const sent: unknown[] = []
