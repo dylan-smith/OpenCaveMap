@@ -2,7 +2,7 @@ import { stationNumberAt } from '../segments/stationLabel'
 import type { ProjectMapConnection, ProjectMapSegment } from './api'
 import type { SegmentStation } from './segmentStation'
 
-// A spot of the project map, which is one point in the cave, not a place in the drawing: the stations at it, lower
+// A spot of the project map, which is a place in the cave, not in the drawing: the stations at it, lower
 // segment number first, of which there are several where stations are connected and one anywhere else. It is drawn as
 // one station.
 export type MapSpot = { stations: SegmentStation[] }

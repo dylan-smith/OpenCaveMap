@@ -112,7 +112,7 @@ describe('project map page, marking a station from its menu', () => {
     expect(highlightedRows()).toEqual(['Station 3.0'])
   })
 
-  it('saves a connected point’s marks as the item is chosen, drawing them at once at every station there, and then what is stored, in the same place', async () => {
+  it('saves a connected spot’s marks as the item is chosen, drawing them at once at every station there, and then what is stored, in the same place', async () => {
     const user = userEvent.setup()
     const { apart } = connectedProjectMap()
     const openWater = { openWater: true, stationType: 'none' as const }
@@ -133,7 +133,7 @@ describe('project map page, marking a station from its menu', () => {
     const [[url, init]] = fetch.mock.calls.filter(
       ([, sent]) => sent?.method === 'PUT',
     )
-    expect(url).toMatch(/\/api\/projects\/7\/point-marks$/)
+    expect(url).toMatch(/\/api\/projects\/7\/spot-marks$/)
     expect(JSON.parse(init?.body as string)).toEqual({
       stationId: 102,
       ...both,
@@ -210,7 +210,7 @@ describe('project map page, marking a station from its menu', () => {
     { first: 'fails', status: 500, openWater: false },
     { first: 'is stored', status: 204, openWater: true },
   ])(
-    'sends a second change to a point only once the first has ended, with the first’s mark only if it $first',
+    'sends a second change to a spot only once the first has ended, with the first’s mark only if it $first',
     async ({ status, openWater }) => {
       const user = userEvent.setup()
       const held = heldResponse()

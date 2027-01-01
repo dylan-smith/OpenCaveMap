@@ -9,34 +9,34 @@ using OpenCaveMap.Api.Projects;
 namespace OpenCaveMap.Api.Controllers;
 
 /// <remarks>
-/// A point's stations are only reached through their project. The action looks the project up first, and answers 404
+/// A spot's stations are only reached through their project. The action looks the project up first, and answers 404
 /// when it isn't the current user's: <see cref="OpenCaveMapDbContext"/> filters every query for projects to the current
 /// user, and every query for segments and connections to that user's projects.
 /// Log statements use typed identifiers only, never user-typed text, to prevent log-forging.
 /// </remarks>
 [ApiController]
-[Route("api/projects/{projectId:int}/point-marks")]
-public class PointMarksController(OpenCaveMapDbContext dbContext, ILogger<PointMarksController> logger) : ControllerBase
+[Route("api/projects/{projectId:int}/spot-marks")]
+public class SpotMarksController(OpenCaveMapDbContext dbContext, ILogger<SpotMarksController> logger) : ControllerBase
 {
     /// <summary>
-    /// Sets the marks of a point: writes the open water value and the station type to the station given and to every
+    /// Sets the marks of a spot: writes the open water value and the station type to the station given and to every
     /// station connected to it, directly or through other stations, in one save. Refused when the station isn't in the
     /// project.
     /// </summary>
     [HttpPut]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
-    public async Task<IActionResult> Set(int projectId, [FromBody] PointMarksRequest request)
+    public async Task<IActionResult> Set(int projectId, [FromBody] SpotMarksRequest request)
     {
         if (!await dbContext.Projects.ExistsAsync(projectId))
         {
-            logger.LogWarning("Project {ProjectId} not found for marking a point", projectId);
+            logger.LogWarning("Project {ProjectId} not found for marking a spot", projectId);
             return NotFound();
         }
 
         var projectStations = dbContext.Segments
             .Where(segment => segment.ProjectId == projectId)
             .SelectMany(segment => segment.Stations);
-        var input = PointMarksValidator.Validate(
+        var input = SpotMarksValidator.Validate(
             request,
             await projectStations.Select(station => station.Id).ToListAsync(),
             await StationConnections.PairsAsync(dbContext, projectId),
@@ -44,7 +44,7 @@ public class PointMarksController(OpenCaveMapDbContext dbContext, ILogger<PointM
 
         if (input is null)
         {
-            logger.LogWarning("Marking a point in project {ProjectId} failed validation", projectId);
+            logger.LogWarning("Marking a spot in project {ProjectId} failed validation", projectId);
             return ValidationProblem(ModelState);
         }
 
@@ -57,7 +57,7 @@ public class PointMarksController(OpenCaveMapDbContext dbContext, ILogger<PointM
 
         await dbContext.SaveChangesAsync();
 
-        logger.LogInformation("Marked a point of {Count} stations in project {ProjectId}", stations.Count, projectId);
+        logger.LogInformation("Marked a spot of {Count} stations in project {ProjectId}", stations.Count, projectId);
 
         return NoContent();
     }

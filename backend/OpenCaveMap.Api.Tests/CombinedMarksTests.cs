@@ -4,7 +4,7 @@ using OpenCaveMap.Api.ProjectMaps;
 
 namespace OpenCaveMap.Api.Tests;
 
-// The marks a point is drawn with, by calling the rule with the stations at it.
+// The marks a spot is drawn with, by calling the rule with the stations at it.
 public class CombinedMarksTests
 {
     // Each pairing is checked with neither station in open water, either one, and both.
