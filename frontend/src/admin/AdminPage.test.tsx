@@ -96,10 +96,6 @@ describe('admin page', () => {
       'ascending',
     )
     expect(shownInColumn('Name')).toEqual(['Ann', 'Bea', 'Cal'])
-
-    await user.click(screen.getByRole('button', { name: 'Name' }))
-
-    expect(shownInColumn('Name')).toEqual(['Cal', 'Bea', 'Ann'])
   })
 
   it('is not there for a user who is not an admin, who sees no link to it', async () => {

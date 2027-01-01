@@ -1,10 +1,8 @@
 import { apiBaseUrl } from '../config'
 import { apiFetch } from '../api/client'
 
-// The signed-in user as the API describes them.
+// What the app uses of the API's description of the signed-in user.
 export type Me = {
-  displayName: string | null
-  email: string | null
   isAdmin: boolean
 }
 
