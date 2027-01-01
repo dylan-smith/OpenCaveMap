@@ -13,7 +13,6 @@ public static class AdminSetup
         Console.WriteLine($"[Startup] Admins listed: {admins.Count}.");
 
         services.AddSingleton(admins);
-        services.AddSingleton<ActivityRecorder>();
         services.AddAuthorizationBuilder()
             .AddPolicy(AdminPolicy, policy => policy
                 .RequireAuthenticatedUser()

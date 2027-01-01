@@ -1,8 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Models;
+using static OpenCaveMap.Api.Activity.UtcDays;
 
-namespace OpenCaveMap.Api.Admin;
+namespace OpenCaveMap.Api.Activity;
 
 /// <summary>
 /// Records when users are active, for the Admin page: each UTC day they send a request on, and when they last sent
@@ -12,9 +13,7 @@ public sealed class ActivityRecorder : IDisposable
 {
     private static readonly TimeSpan LastActivePrecision = TimeSpan.FromHours(1);
 
-    // A page's first requests arrive together, so the day's first are let record it one at a time. Another instance of
-    // the API could still be doing the same, which the ActiveDays primary key stops.
-    private readonly SemaphoreSlim addingDay = new(1, 1);
+    private readonly CreateOnce addingDay = new();
 
     /// <summary>
     /// Records the request that is creating the user. It is saved with them.
@@ -22,7 +21,7 @@ public sealed class ActivityRecorder : IDisposable
     public static void RecordFirstRequest(User newUser, DateTimeOffset now)
     {
         newUser.LastActiveAt = now;
-        newUser.ActiveDays.Add(new ActiveDay { Date = RecentDays.UtcDay(now) });
+        newUser.ActiveDays.Add(new ActiveDay { Date = UtcDay(now) });
     }
 
     /// <summary>
@@ -43,7 +42,7 @@ public sealed class ActivityRecorder : IDisposable
 
         if (!dayRecorded)
         {
-            await AddDayAsync(dbContext, user.Id, RecentDays.UtcDay(now), cancellationToken);
+            await AddDayAsync(dbContext, user.Id, UtcDay(now), cancellationToken);
         }
 
         // What saving the day didn't save with it.
@@ -58,50 +57,26 @@ public sealed class ActivityRecorder : IDisposable
         addingDay.Dispose();
     }
 
-    private async Task AddDayAsync(
+    // Saves the last active time with the day. If another instance adds the day first, it has saved that time too.
+    private Task<DateOnly> AddDayAsync(
         OpenCaveMapDbContext dbContext,
         int userId,
         DateOnly date,
         CancellationToken cancellationToken)
     {
-        await addingDay.WaitAsync(cancellationToken);
-        try
-        {
-            if (await IsRecordedAsync(dbContext, userId, date, cancellationToken))
+        return addingDay.FindOrCreateAsync(
+            dbContext,
+            find: () => dbContext.ActiveDays
+                .Where(day => day.UserId == userId && day.Date == date)
+                .Select(day => (DateOnly?)day.Date)
+                .FirstOrDefaultAsync(cancellationToken),
+            create: async () =>
             {
-                return;
-            }
-
-            var day = new ActiveDay { UserId = userId, Date = date };
-            dbContext.ActiveDays.Add(day);
-            try
-            {
+                dbContext.ActiveDays.Add(new ActiveDay { UserId = userId, Date = date });
                 await dbContext.SaveChangesAsync(cancellationToken);
-            }
-            catch (DbUpdateException)
-            {
-                // If another instance recorded the day first, there is nothing left to add. If it didn't, the save
-                // failed for another reason, and that error is what is seen.
-                dbContext.Entry(day).State = EntityState.Detached;
-
-                if (!await IsRecordedAsync(dbContext, userId, date, cancellationToken))
-                {
-                    throw;
-                }
-            }
-        }
-        finally
-        {
-            addingDay.Release();
-        }
-    }
-
-    private static Task<bool> IsRecordedAsync(
-        OpenCaveMapDbContext dbContext,
-        int userId,
-        DateOnly date,
-        CancellationToken cancellationToken)
-    {
-        return dbContext.ActiveDays.AnyAsync(day => day.UserId == userId && day.Date == date, cancellationToken);
+                return date;
+            },
+            cancellationToken);
     }
 }
+
