@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { postProject, postSegment } from './api'
+import { axeScan } from './axeScan'
 import { test, expect, openSegmentEntry } from './fixtures'
 import { importFromMnemo } from './mnemoExcerpt'
 import { projectsApiUrl } from './urls'
@@ -16,7 +16,7 @@ test.describe('Accessibility', () => {
       page.getByRole('heading', { name: 'Create project' }),
     ).toBeVisible()
 
-    const results = await new AxeBuilder({ page }).analyze()
+    const results = await axeScan(page)
 
     expect(results.violations).toEqual([])
   })
@@ -32,7 +32,7 @@ test.describe('Accessibility', () => {
     try {
       await page.goto(`/projects/${id}`)
       await expect(page.getByRole('heading', { name })).toBeVisible()
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await axeScan(page)
 
       expect(results.violations).toEqual([])
     } finally {
@@ -63,7 +63,7 @@ test.describe('Accessibility', () => {
       await page.goto(`/projects/${id}`)
       await expect(page.getByRole('heading', { name })).toBeVisible()
       await expect(page.getByText('Segment 1 · Main line')).toBeVisible()
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await axeScan(page)
 
       expect(results.violations).toEqual([])
     } finally {
@@ -103,7 +103,7 @@ test.describe('Accessibility', () => {
       await expect(
         segmentMap.getByTestId('segment-map-open-water'),
       ).toHaveCount(1)
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await axeScan(page)
 
       expect(results.violations).toEqual([])
     } finally {
@@ -145,7 +145,7 @@ test.describe('Accessibility', () => {
           .getByRole('img', { name: 'Segment map of segment 1' })
           .getByTestId('segment-map-station-label'),
       ).toHaveCount(2)
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await axeScan(page)
 
       expect(results.violations).toEqual([])
     } finally {
@@ -171,7 +171,7 @@ test.describe('Accessibility', () => {
         'aria-invalid',
         'true',
       )
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await axeScan(page)
 
       expect(results.violations).toEqual([])
     } finally {
@@ -194,12 +194,7 @@ test.describe('Accessibility', () => {
       await expect(
         page.getByRole('dialog', { name: 'Leave without saving?' }),
       ).toBeVisible()
-      // The dialog fades in, and colors measured part-way through fail the contrast check.
-      await expect(page.locator('.MuiDialog-container')).toHaveCSS(
-        'opacity',
-        '1',
-      )
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await axeScan(page)
 
       expect(results.violations).toEqual([])
     } finally {
@@ -230,7 +225,7 @@ test.describe('Accessibility', () => {
       await expect(page.getByRole('alert')).toContainText(
         '1 shot needs checking.',
       )
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await axeScan(page)
 
       expect(results.violations).toEqual([])
     } finally {
@@ -252,9 +247,7 @@ test.describe('Accessibility', () => {
       await expect(
         page.getByRole('menu', { name: 'Station 1.0 actions' }),
       ).toBeVisible()
-      // The menu fades in, and colors measured part-way through fail the contrast check.
-      await expect(page.locator('.MuiMenu-paper')).toHaveCSS('opacity', '1')
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await axeScan(page)
 
       expect(results.violations).toEqual([])
     } finally {
@@ -279,12 +272,7 @@ test.describe('Accessibility', () => {
           name: 'Insert a station after Station 1.0?',
         }),
       ).toBeVisible()
-      // The dialog fades in, and colors measured part-way through fail the contrast check.
-      await expect(page.locator('.MuiDialog-container')).toHaveCSS(
-        'opacity',
-        '1',
-      )
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await axeScan(page)
 
       expect(results.violations).toEqual([])
     } finally {
@@ -348,12 +336,7 @@ test.describe('Accessibility', () => {
             name: new RegExp(`^${marker.type} on Shot 1.1$`, 'i'),
           }),
         ).toBeVisible()
-        // The panel fades in, and colors measured part-way through fail the contrast check.
-        await expect(page.locator('.MuiPopover-paper')).toHaveCSS(
-          'opacity',
-          '1',
-        )
-        const results = await new AxeBuilder({ page }).analyze()
+        const results = await axeScan(page)
 
         expect(results.violations).toEqual([])
       } finally {
@@ -389,7 +372,7 @@ test.describe('Accessibility', () => {
       await expect(page.getByTestId('segment-map-placing-text')).toHaveText(
         / m$/,
       )
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await axeScan(page)
 
       expect(results.violations).toEqual([])
     } finally {
@@ -416,7 +399,7 @@ test.describe('Accessibility', () => {
       await expect(
         page.getByRole('button', { name: 'Choose another file' }),
       ).toBeVisible()
-      const results = await new AxeBuilder({ page }).analyze()
+      const results = await axeScan(page)
 
       expect(results.violations).toEqual([])
     } finally {
@@ -432,7 +415,7 @@ test.describe('Accessibility', () => {
       page.getByRole('heading', { name: 'Page not found' }),
     ).toBeVisible()
 
-    const results = await new AxeBuilder({ page }).analyze()
+    const results = await axeScan(page)
 
     expect(results.violations).toEqual([])
   })

@@ -1,4 +1,4 @@
-import AxeBuilder from '@axe-core/playwright'
+import { axeScan } from './axeScan'
 import {
   test,
   expect,
@@ -18,7 +18,7 @@ test('shows the sign-in page until the user signs in', async ({ page }) => {
   ).toBeVisible()
   await expect(page.getByLabel('Project name')).toBeHidden()
 
-  const results = await new AxeBuilder({ page }).analyze()
+  const results = await axeScan(page)
   expect(results.violations).toEqual([])
 })
 

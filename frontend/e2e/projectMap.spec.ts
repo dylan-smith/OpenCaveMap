@@ -1,6 +1,6 @@
-import AxeBuilder from '@axe-core/playwright'
 import type { APIRequestContext } from '@playwright/test'
 import { postProject, postSegment } from './api'
+import { axeScan } from './axeScan'
 import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
@@ -76,7 +76,7 @@ test.describe('Project map', () => {
     await expect(
       page.getByRole('group', { name: 'Readings of segment 1' }),
     ).toBeVisible()
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await axeScan(page)).violations).toEqual([])
 
     // Segment 2's last station. The drawing takes the click, not the dot, so it is clicked where the dot is.
     const dot = (await map
@@ -86,7 +86,7 @@ test.describe('Project map', () => {
     await page.mouse.click(dot.x + dot.width / 2, dot.y + dot.height / 2)
     const menu = page.getByRole('dialog', { name: 'Station 2.1' })
     await expect(menu).toBeVisible()
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await axeScan(page)).violations).toEqual([])
 
     await menu.getByRole('menuitem', { name: 'Open segment' }).click()
     await expect(page).toHaveURL(
@@ -130,9 +130,7 @@ test.describe('Project map', () => {
 
     await page.getByRole('combobox', { name: 'Segment' }).click()
     await expect(page.getByRole('option')).toHaveCount(1)
-    // The menu fades in, and colors measured part-way through fail the contrast check.
-    await expect(page.locator('.MuiMenu-paper')).toHaveCSS('opacity', '1')
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await axeScan(page)).violations).toEqual([])
   })
 
   test('leaves the selector and the list out on a phone-width screen, where the drawing has the width, down to the bottom of the window, and its menus, with no detectable accessibility violations', async ({
@@ -162,7 +160,7 @@ test.describe('Project map', () => {
     expect(
       await page.evaluate(() => document.documentElement.scrollHeight),
     ).toBe(844)
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await axeScan(page)).violations).toEqual([])
 
     const shot = (await map
       .getByTestId('segment-map-shot')
@@ -204,12 +202,12 @@ test.describe('Project map', () => {
       )
       const menu = page.getByRole('menu', { name: 'Station 1.1' })
       await expect(menu).toBeVisible()
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect((await axeScan(page)).violations).toEqual([])
 
       await menu.getByRole('menuitem', { name: 'Connect to…' }).click()
       await expect(page.getByRole('status')).toBeVisible()
       await expect(map.getByTestId('project-map-dimmed-segment')).toHaveCount(1)
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect((await axeScan(page)).violations).toEqual([])
     })
 
     await test.step('connects station 2.0, pressed from the keyboard, and keeps the connection after a reload', async () => {
@@ -248,7 +246,7 @@ test.describe('Project map', () => {
       await page.keyboard.press('Enter')
       const spotMenu = page.getByRole('menu', { name: 'Station 1.1 / 2.0' })
       await expect(spotMenu).toBeVisible()
-      expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+      expect((await axeScan(page)).violations).toEqual([])
 
       await spotMenu
         .getByRole('menuitem', { name: 'Remove connection to 2.0' })
@@ -291,10 +289,7 @@ test.describe('Project map', () => {
     await page.getByRole('menuitem', { name: 'Add arrow here' }).click()
     const panel = page.getByRole('dialog', { name: 'Arrow on Shot 1.1' })
     await expect(arrows).toHaveCount(1)
-    // The menu fades out as the panel fades in, and colors measured part-way through fail the contrast check.
-    await expect(page.locator('.MuiPopover-paper')).toHaveCount(1)
-    await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await axeScan(page)).violations).toEqual([])
     await panel.getByLabel('Note').fill('Exit')
     const noted = page.waitForResponse(
       (response) => response.request().method() === 'PUT',
@@ -369,9 +364,7 @@ test.describe('Project map', () => {
     await page.keyboard.press('Enter')
     const dialog = page.getByRole('dialog', { name: 'Connect these stations?' })
     await expect(dialog).toContainText("These stations' depths differ by 2 m.")
-    // The dialog fades in, and colors measured part-way through fail the contrast check.
-    await expect(page.locator('.MuiDialog-container')).toHaveCSS('opacity', '1')
-    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
+    expect((await axeScan(page)).violations).toEqual([])
 
     await dialog.getByRole('button', { name: 'Connect anyway' }).click()
 
