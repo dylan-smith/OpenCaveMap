@@ -4,6 +4,8 @@ using './preview.bicep'
 // preview shares are in preview-shared.bicepparam). The deploy-preview CI job sets PREVIEW_PR_NUMBER and
 // PREVIEW_DATABASE_TAGS; to run the template by hand, set PREVIEW_PR_NUMBER to the PR's number first.
 param location = 'westus2'
+// The shared plan's region (see preview-shared.bicepparam); a web app must be in its plan's region.
+param appServiceLocation = 'westus3'
 param prNumber = int(readEnvironmentVariable('PREVIEW_PR_NUMBER'))
 
 // The shared resources, deployed by preview-shared.bicep
