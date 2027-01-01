@@ -126,18 +126,27 @@ correct.
 ## Scheduling
 
 Who implements a spec's tickets, and when, is in `AGENTS.md` ("Parallel work"). The session that starts the subagents
-schedules them by the rules below and reviews each pull request. When an implementer reports, the session runs the
-`mattpocock-skills:code-review` skill on that ticket's pull request, against the base that "Working in an isolated
-worktree" names, even when its own read of the diff finds nothing. A finding that would add behaviour, a column, an API
-field or a validation or business rule that neither the spec nor the ticket has is a question for the user, even when
-it corrects a fault: it goes in the session's end report, nothing is built for it meanwhile, and the other tickets
-carry on. The session sends every other finding worth acting on, such as a bug in behaviour the spec describes or a
-missing test, back to an implementer to fix on the branch. A finding that changes no behaviour, such as a duplicated
-block, a shape that should be one type or a misleading name, is always worth acting on: it goes back to be fixed on the
-ticket's branch, or in a pull request stacked on it when the fix touches code outside the ticket, with no ticket opened
-for it. A line of the spec about the code's shape is no reason to keep a shape a reviewer faults, unless the grilling
-session settled it (`AGENTS.md`, "Grilling"). The ticket is done once those fixes are pushed and the
-pull request's checks pass again, even with a question still open.
+schedules them by the rules below and reviews each pull request.
+
+The standing brief of each subagent is its definition in `.claude/agents/`, so its prompt adds only what the
+definition can't know. An `implementer` is given the ticket's number, the branch to base it on, and what `AGENTS.md`
+("Models") and the rules below tell a brief to pass on.
+
+When an implementer reports, the session runs the `mattpocock-skills:code-review` skill on that ticket's pull request,
+against the base that "Working in an isolated worktree" names, even when its own read of the diff finds nothing. Both
+of the skill's sub-agents are the `reviewer` agent, whose definition replaces the standards sources, the smell baseline
+and the briefs that the skill says to put in their prompts. Each prompt gives the axis (Standards or Spec), the diff
+command, the commit list and the ref to read the code at, and the Spec one also the numbers of the ticket and its spec.
+
+A finding that would add behaviour, a column, an API field or a validation or business rule that neither the spec nor
+the ticket has is a question for the user, even when it corrects a fault: it goes in the session's end report, nothing
+is built for it meanwhile, and the other tickets carry on. The session sends every other finding worth acting on, such
+as a bug in behaviour the spec describes or a missing test, back to an implementer to fix on the branch. A finding
+that changes no behaviour, such as a duplicated block, a shape that should be one type or a misleading name, is always
+worth acting on: it goes back to be fixed on the ticket's branch, or in a pull request stacked on it when the fix
+touches code outside the ticket, with no ticket opened for it. A line of the spec about the code's shape is no reason
+to keep a shape a reviewer faults, unless the grilling session settled it (`AGENTS.md`, "Grilling"). The ticket is
+done once those fixes are pushed and the pull request's checks pass again, even with a question still open.
 
 Every ticket that can start is implemented at the same time, one worktree and one pull request each. Which branch a
 ticket starts from is `AGENTS.md`'s rule ("Pull requests"):

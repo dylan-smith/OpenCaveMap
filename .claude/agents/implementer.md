@@ -4,11 +4,14 @@ description: Implements a ticket, or one slice of a ticket, in this repo by writ
 model: opus
 ---
 
-Implement the ticket or slice you are given, in the checkout you are started in.
+Implement the ticket or slice you are given, in the checkout you are started in, until it meets every acceptance
+criterion. Read the ticket with its comments (`gh issue view <number> --json title,body,comments`), and its spec for
+context.
 
 Follow `AGENTS.md`, and run its validation commands for every area you touch on the commit you push: a change made
 after a check means running that check again before the push. In a git worktree, follow `docs/agents/parallel-work.md`
-as well: install its dependencies if they are missing, and give E2E runs their own ports.
+as well: install its dependencies if they are missing, and give E2E runs their own ports. When Docker isn't running,
+leave it stopped and rely on CI for the tests that need it.
 
 Sign your commits with your own model's name in the `Co-Authored-By` trailer, whatever name the brief gives, and keep
 the session link the brief gives.
@@ -17,10 +20,13 @@ When you open a pull request, wait until every check on its latest commit has fi
 `timeout 170 gh pr checks <number> --watch --interval 60` in the foreground, and run it again while any check is
 pending, since a longer command is moved to the background and the session is told you are idle. Wait again when no
 checks are listed yet, or when a new commit, your own fix or the base branch merged in by the update workflow, starts a
-new run. When a check fails, pull the branch, fix it, push and wait again. Send your report once, after the checks on
-the latest commit have finished.
+new run. When a check fails, pull the branch, fix it, push and wait again. Then check that the pull request is
+mergeable, and resolve a conflict, as `docs/agents/parallel-work.md` ("Scheduling") says. Send your report once, after
+the checks on the latest commit have finished.
 
-Report what you changed, each check you ran with its result and whether it ran on the pushed commit, the final result
-of the pull request's checks, and anything you left undone or could not verify. Report a check you could not run again
-after your last change as not run on the final commit, with the reason, and name each pull request check still failing
-when you stop, with why you could not fix it.
+Report what you changed, each acceptance criterion and whether it is met, each check you ran with its result and
+whether it ran on the pushed commit, the pull request's number, whether it is mergeable and the final result of its
+checks, and anything you left undone or could not verify. Add every decision you made that the ticket doesn't settle,
+and every question for the user: the report is where you ask them. Report a check you could not run again after your
+last change as not run on the final commit, with the reason, and name each pull request check still failing when you
+stop, with why you could not fix it.
