@@ -9,8 +9,12 @@ namespace OpenCaveMap.Api.Authentication;
 /// Finds the signed-in user's row, creating it with their sample project on their first request, and makes it the request's
 /// <see cref="CurrentUser"/>.
 /// </summary>
-public class CurrentUserMiddleware(RequestDelegate next)
+public class CurrentUserMiddleware(RequestDelegate next, TimeProvider timeProvider)
 {
+    // A page's first requests arrive together, so a new user's are let create the row one at a time. Another instance of
+    // the API could still be doing the same, which the unique Subject index stops.
+    private static readonly SemaphoreSlim Creating = new(1, 1);
+
     public async Task InvokeAsync(HttpContext context, OpenCaveMapDbContext dbContext, CurrentUser currentUser)
     {
         if (context.User.FindFirst(AuthenticationSetup.SubjectClaim)?.Value is { } subject)
@@ -23,7 +27,7 @@ public class CurrentUserMiddleware(RequestDelegate next)
         await next(context);
     }
 
-    private static async Task<int> GetOrCreateUserIdAsync(
+    private async Task<int> GetOrCreateUserIdAsync(
         OpenCaveMapDbContext dbContext,
         string subject,
         string? name,
@@ -34,9 +38,11 @@ public class CurrentUserMiddleware(RequestDelegate next)
 
         if (user is null)
         {
+            await Creating.WaitAsync(cancellationToken);
             try
             {
-                return await CreateUserAsync(dbContext, subject, name, email, cancellationToken);
+                return await FindUserIdAsync(dbContext, subject, cancellationToken)
+                    ?? await CreateUserAsync(dbContext, subject, name, email, cancellationToken);
             }
             catch (DbUpdateException)
             {
@@ -44,18 +50,17 @@ public class CurrentUserMiddleware(RequestDelegate next)
                 // the unique Subject index, that request gave them their sample, so this one's is dropped with the
                 // user. If there is no such row, the save failed for another reason, and that error is what is seen.
                 dbContext.ChangeTracker.Clear();
-                var userIds = await dbContext.Users
-                    .AsNoTracking()
-                    .Where(item => item.Subject == subject)
-                    .Select(item => item.Id)
-                    .ToListAsync(cancellationToken);
 
-                if (userIds is not [var userId])
+                if (await FindUserIdAsync(dbContext, subject, cancellationToken) is not { } userId)
                 {
                     throw;
                 }
 
                 return userId;
+            }
+            finally
+            {
+                Creating.Release();
             }
         }
 
@@ -70,9 +75,20 @@ public class CurrentUserMiddleware(RequestDelegate next)
         return user.Id;
     }
 
+    private static Task<int?> FindUserIdAsync(
+        OpenCaveMapDbContext dbContext,
+        string subject,
+        CancellationToken cancellationToken)
+    {
+        return dbContext.Users
+            .Where(item => item.Subject == subject)
+            .Select(item => (int?)item.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     // Creates the user's row with their sample project, in one transaction, so a user row always means the whole sample
     // was given. The database's retries rerun the transaction from the start.
-    private static async Task<int> CreateUserAsync(
+    private async Task<int> CreateUserAsync(
         OpenCaveMapDbContext dbContext,
         string subject,
         string? name,
@@ -84,7 +100,13 @@ public class CurrentUserMiddleware(RequestDelegate next)
             dbContext.ChangeTracker.Clear();
             await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
 
-            var user = new User { Subject = subject, DisplayName = name, Email = email, CreatedAt = DateTimeOffset.UtcNow };
+            var user = new User
+            {
+                Subject = subject,
+                DisplayName = name,
+                Email = email,
+                CreatedAt = timeProvider.GetUtcNow(),
+            };
             dbContext.Users.Add(user);
             await SampleProject.AddAsync(dbContext, user, cancellationToken);
 

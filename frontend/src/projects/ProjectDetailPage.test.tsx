@@ -6,6 +6,7 @@ import { trackEvent, trackException } from '../telemetry'
 import {
   jsonResponse,
   mockFetch,
+  pageRequests,
   unreachable,
   unreachableMessage,
 } from '../test/mockFetch'
@@ -82,7 +83,7 @@ describe('project page', () => {
     expect(
       screen.getByRole('heading', { name: 'Page not found' }),
     ).toBeInTheDocument()
-    expect(fetch).not.toHaveBeenCalled()
+    expect(pageRequests()).toHaveLength(0)
   })
 
   it('shows error message when the API is unreachable', async () => {

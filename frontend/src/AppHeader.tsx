@@ -15,6 +15,8 @@ const background = '#010812'
 
 type AppHeaderProps = {
   session: Session | null
+  // Only an admin sees the link to the Admin page.
+  isAdmin: boolean
   onSignOut: () => void
   // The page's column width, which the band's contents line up with (see usePageWidth). A page laid out across the
   // whole window (see useFullWindow) leaves them in that column.
@@ -22,7 +24,7 @@ type AppHeaderProps = {
 }
 
 // Signed in, a band across the top of the page with the logo and the user. Signed out, the logo large.
-function AppHeader({ session, onSignOut, pageWidth }: AppHeaderProps) {
+function AppHeader({ session, isAdmin, onSignOut, pageWidth }: AppHeaderProps) {
   return (
     <Box component="header" sx={{ bgcolor: background, color: '#fff' }}>
       {session ? (
@@ -80,6 +82,13 @@ function AppHeader({ session, onSignOut, pageWidth }: AppHeaderProps) {
               />
             </Box>
           </Typography>
+          {isAdmin && (
+            <Box component="nav" sx={{ flexShrink: 0 }}>
+              <Button component={Link} to="/admin" size="small" color="inherit">
+                Admin
+              </Button>
+            </Box>
+          )}
           <Avatar
             src={session.pictureUrl}
             alt=""

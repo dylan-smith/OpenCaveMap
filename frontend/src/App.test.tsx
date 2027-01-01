@@ -4,7 +4,7 @@ import { useBlocker } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from './auth/session'
 import { trackPageView } from './telemetry'
-import { jsonResponse, mockFetch } from './test/mockFetch'
+import { jsonResponse, mockFetch, pageRequests } from './test/mockFetch'
 import { waitForLoaded } from './projects/fixtures'
 import { renderAt } from './test/renderAt'
 
@@ -69,7 +69,7 @@ describe('App', () => {
       expect(
         screen.getByRole('heading', { name: 'Page not found' }),
       ).toBeInTheDocument()
-      expect(fetch).not.toHaveBeenCalled()
+      expect(pageRequests()).toHaveLength(0)
     })
   })
 
@@ -86,7 +86,7 @@ describe('App', () => {
       await user.click(screen.getByRole('link', { name: 'OpenCaveMap' }))
 
       expect(screen.getByText('Blocker blocked')).toBeInTheDocument()
-      expect(fetch).not.toHaveBeenCalled()
+      expect(pageRequests()).toHaveLength(0)
     })
 
     it('tracks a page view for each navigation', async () => {

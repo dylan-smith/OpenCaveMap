@@ -11,6 +11,9 @@ import { projectsApiUrl, webUrl } from './urls'
 // start with the user's session saved, as if they'd signed in before, and API calls send the user's token.
 const e2eUserName = 'E2E User'
 
+// The test user the backend's settings make an admin (see playwright.config.ts).
+export const adminUserName = 'admin'
+
 const e2eToken = `test:${e2eUserName}`
 
 // The session the frontend saves in localStorage (see src/auth/session.ts).

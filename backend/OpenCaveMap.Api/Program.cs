@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding.Metadata;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Storage;
+using OpenCaveMap.Api.Admin;
 using OpenCaveMap.Api.Authentication;
 using OpenCaveMap.Api.Data;
 using Scalar.AspNetCore;
@@ -47,7 +48,10 @@ if (!string.IsNullOrWhiteSpace(azureMonitorConnectionString))
     Console.WriteLine("[Startup] Azure Monitor / Application Insights configured successfully.");
 }
 
+// The one clock the API reads, so the tests can set the time.
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddOpenCaveMapAuthentication(builder.Configuration);
+builder.Services.AddAdmins(builder.Configuration);
 // A message from a validation attribute is keyed by its field's JSON name (name), as a validator's messages are.
 // A number is read from a JSON number only, not from text that holds one. The OpenAPI document is built from the
 // second set of options, so it says the same.

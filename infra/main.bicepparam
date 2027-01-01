@@ -37,6 +37,8 @@ param sqlConnectionString = readEnvironmentVariable('AZURE_SQL_CONNECTION_STRING
 // tests use from the OPENCAVEMAP_SERVICE_TOKEN secret; never commit the token.
 param googleClientId = readEnvironmentVariable('GOOGLE_CLIENT_ID')
 param serviceToken = readEnvironmentVariable('OPENCAVEMAP_SERVICE_TOKEN')
+// The admins' email addresses, from the OPENCAVEMAP_ADMINS secret; never commit them. Without it nobody is an admin.
+param admins = readEnvironmentVariable('OPENCAVEMAP_ADMINS', '')
 
 // Monitoring
 param logAnalyticsWorkspaceName = 'OpenCaveMap'

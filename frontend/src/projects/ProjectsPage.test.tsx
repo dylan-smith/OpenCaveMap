@@ -6,6 +6,7 @@ import { trackEvent, trackException } from '../telemetry'
 import {
   jsonResponse,
   mockFetch,
+  pageRequests,
   unreachable,
   unreachableMessage,
 } from '../test/mockFetch'
@@ -128,7 +129,7 @@ describe('projects page', () => {
     await user.click(screen.getByRole('button', { name: 'Create project' }))
 
     expect(screen.getByText('Project name is required.')).toBeInTheDocument()
-    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(pageRequests()).toHaveLength(1)
   })
 
   it("shows the API's message for a duplicate name without reporting it", async () => {

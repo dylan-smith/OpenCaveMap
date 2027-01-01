@@ -52,6 +52,10 @@ param googleClientId string
 @minLength(32)
 param serviceToken string
 
+@description('Who is an admin: the emails of their Google accounts, separated by commas. Empty for nobody.')
+@secure()
+param admins string = ''
+
 @description('Days to keep database backups before they are deleted automatically.')
 @minValue(1)
 param backupRetentionDays int = 30
@@ -134,6 +138,7 @@ module appService 'modules/appservice.bicep' = {
     corsAllowedOrigins: union([storage.outputs.frontendOrigin], [replace(storage.outputs.primaryWebEndpoint, '.net/', '.net')])
     googleClientId: googleClientId
     serviceToken: serviceToken
+    admins: admins
   }
 }
 
