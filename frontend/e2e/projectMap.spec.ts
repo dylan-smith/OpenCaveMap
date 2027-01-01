@@ -135,7 +135,7 @@ test.describe('Project map', () => {
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
   })
 
-  test('leaves the selector and the list out on a phone-width screen, where the drawing has the width and its menus, with no detectable accessibility violations', async ({
+  test('leaves the selector and the list out on a phone-width screen, where the drawing has the width, down to the bottom of the window, and its menus, with no detectable accessibility violations', async ({
     page,
     request,
   }) => {
@@ -156,7 +156,12 @@ test.describe('Project map', () => {
     ).toBeInViewport({ ratio: 1 })
     await expect(selector).toBeHidden()
     await expect(list).toBeHidden()
-    expect(await map.boundingBox()).toMatchObject({ x: 0, width: 390 })
+    const drawn = (await map.boundingBox())!
+    expect(drawn).toMatchObject({ x: 0, width: 390 })
+    expect(drawn.y + drawn.height).toBeCloseTo(844, 0)
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight),
+    ).toBe(844)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
     const shot = (await map
