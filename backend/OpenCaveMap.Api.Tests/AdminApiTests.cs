@@ -6,42 +6,41 @@ using static OpenCaveMap.Api.Tests.AdminApiHelpers;
 
 namespace OpenCaveMap.Api.Tests;
 
-// Who is an admin, and what the Admin page's endpoint returns to them. The tests of what it returns each
+// Who may use the Admin page's endpoint, and what it returns to them. The rules for an entry in the setting are in
+// AdminsTests, and the days that count as recent in RecentDaysTests. The tests of what it returns each
 // have a database of their own, since the endpoint reads every user.
 public class AdminApiTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
 {
     private const string ServiceToken = "service-token-for-tests";
 
-    // The admin's email in the setting for the tests of Google sign-in.
-    private const string AdminEmail = "Admin@example.com";
+    private const string AdminEmail = "admin@example.com";
 
     private static readonly DateTimeOffset Now = new(2026, 12, 31, 15, 30, 0, TimeSpan.Zero);
 
     [Theory]
     [InlineData(TestApi.AdminToken, true)]
-    [InlineData("test:Admin", true)]
-    [InlineData("test:administrator", false)]
+    [InlineData("test:Someone else", false)]
     [InlineData(ServiceToken, false)]
-    public async Task AnAdmin_IsATestUserTheSettingNames(string token, bool isAdmin)
+    public async Task OnlyAListedTestUser_IsAnAdmin(string token, bool isAdmin)
     {
         // The service user stays out even if the setting names it.
         await using var webFactory = TestApi.Configure(
-            factory, serviceToken: ServiceToken, admins: $"someone@example.com, {TestApi.AdminToken}, service:ci");
+            factory, serviceToken: ServiceToken, admins: $"{TestApi.AdminToken}, service:ci");
 
         await AssertAdminAsync(webFactory, token, isAdmin);
     }
 
+    // What the Google token says about the email, or null when it says nothing.
     [Theory]
-    [InlineData("admin@EXAMPLE.com", true, true)]
-    [InlineData("admin@example.com", false, false)]
-    [InlineData("admin@example.com", null, false)]
-    [InlineData("other@example.com", true, false)]
-    public async Task AnAdmin_IsAGoogleUserWithAListedEmail_OnlyWhenItIsVerified(
-        string email, bool? emailVerified, bool isAdmin)
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(null, false)]
+    public async Task AListedGoogleUser_IsAnAdmin_OnlyWhenTheTokenSaysTheEmailIsVerified(
+        bool? emailVerified, bool isAdmin)
     {
         await using var webFactory = GoogleSignIn.Enable(TestApi.Configure(factory, admins: AdminEmail));
 
-        await AssertAdminAsync(webFactory, GoogleSignIn.CreateToken(email, emailVerified), isAdmin);
+        await AssertAdminAsync(webFactory, GoogleSignIn.CreateToken(AdminEmail, emailVerified), isAdmin);
     }
 
     [Fact]
@@ -70,7 +69,7 @@ public class AdminApiTests(WebApplicationFactory<Program> factory) : IClassFixtu
                 .OrderBy(user => user.Item3));
     }
 
-    // The last N days are today and the N - 1 UTC days before it, so they start at midnight.
+    // One joined the day before the last 30 days start, one on their first day, and one on the first of the last 7.
     [Fact]
     public async Task Get_CountsTheUsersWhoJoinedInTheLast7And30Days()
     {
@@ -78,10 +77,9 @@ public class AdminApiTests(WebApplicationFactory<Program> factory) : IClassFixtu
         await using var webFactory = TestApi.Configure(factory, clock: clock, ownDatabase: true);
         var joined = new[]
         {
-            new DateTimeOffset(2026, 12, 1, 23, 59, 59, TimeSpan.Zero),
-            new DateTimeOffset(2026, 12, 2, 0, 0, 0, TimeSpan.Zero),
-            new DateTimeOffset(2026, 12, 24, 23, 59, 59, TimeSpan.Zero),
-            new DateTimeOffset(2026, 12, 25, 0, 0, 0, TimeSpan.Zero),
+            Now.AddDays(-30),
+            Now.AddDays(-29),
+            Now.AddDays(-6),
         };
         foreach (var time in joined)
         {
@@ -93,9 +91,9 @@ public class AdminApiTests(WebApplicationFactory<Program> factory) : IClassFixtu
         clock.Now = Now;
         var totals = (await GetAdminAsync(webFactory))["totals"]!;
 
-        Assert.Equal(5, (int)totals["users"]!);
+        Assert.Equal(4, (int)totals["users"]!);
         Assert.Equal(2, (int)totals["usersJoinedLast7Days"]!);
-        Assert.Equal(4, (int)totals["usersJoinedLast30Days"]!);
+        Assert.Equal(3, (int)totals["usersJoinedLast30Days"]!);
     }
 
     private static async Task AssertAdminAsync(WebApplicationFactory<Program> webFactory, string token, bool isAdmin)
