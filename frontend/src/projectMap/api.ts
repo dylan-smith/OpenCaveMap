@@ -25,7 +25,7 @@ export type ProjectMap = {
 // segments. A segment with no connection is a group of one. Two connected stations have the same position.
 export type ProjectMapGroup = { segments: ProjectMapSegment[] }
 
-// A connection: two stations, in different segments, that are the same point in the cave. It has no direction.
+// A connection: two stations, in different segments, that are the same spot in the cave. It has no direction.
 export type ProjectMapConnection = {
   id: number
   stationId: number
@@ -46,8 +46,8 @@ export type ProjectMapSegment = {
 
 // east and north are where the station lies seen from above, in metres from its group's origin. depth is in metres, and
 // depthReading is the same depth in the project's unit system. openWater and stationType are the station's own marks, as
-// stored with its segment, and combinedMarks the ones its point is drawn with, which the API combines from every station
-// connected to it, so every station at a point has the same ones, and a station with no connection its own.
+// stored with its segment, and combinedMarks the ones its spot is drawn with, which the API combines from every station
+// connected to it, so every station at a spot has the same ones, and a station with no connection its own.
 export type ProjectMapStation = {
   id: number
   depth: number
@@ -60,7 +60,7 @@ export type ProjectMapStation = {
   north: number
 }
 
-// The marks of a station, or of a point: whether it is in open water, and its station type.
+// The marks of a station, or of a spot: whether it is in open water, and its station type.
 export type ProjectMapMarks = { openWater: boolean; stationType: StationType }
 
 // distance is in metres, and distanceReading is the same distance in the project's unit system. An unsurveyed line's
@@ -144,22 +144,22 @@ export async function createConnection(
 
 export const connectFailedMessage = 'Unable to connect the stations.'
 
-// Sets the marks of the point a station is at: the API writes both to every station there, or to none (see sendChange).
-export async function setPointMarks(
+// Sets the marks of the spot a station is at: the API writes both to every station there, or to none (see sendChange).
+export async function setSpotMarks(
   projectId: number,
   stationId: number,
   marks: ProjectMapMarks,
 ) {
   await sendChange(
     projectId,
-    'point-marks',
+    'spot-marks',
     'PUT',
     { stationId, ...marks },
-    pointMarksFailedMessage,
+    spotMarksFailedMessage,
   )
 }
 
-export const pointMarksFailedMessage = "Unable to save the station's marks."
+export const spotMarksFailedMessage = "Unable to save the station's marks."
 
 // Removes something of the project, at a path under it. A 404 means it is already gone, which is what the caller
 // wanted.

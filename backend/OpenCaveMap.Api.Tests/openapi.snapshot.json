@@ -203,39 +203,6 @@
         ],
         "type": "object"
       },
-      "PointMarksRequest": {
-        "properties": {
-          "openWater": {
-            "type": [
-              "null",
-              "boolean"
-            ]
-          },
-          "stationId": {
-            "format": "int32",
-            "type": [
-              "null",
-              "integer"
-            ]
-          },
-          "stationType": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/StationType"
-              }
-            ]
-          }
-        },
-        "required": [
-          "stationId",
-          "openWater",
-          "stationType"
-        ],
-        "type": "object"
-      },
       "Project": {
         "properties": {
           "id": {
@@ -1084,6 +1051,39 @@
         ],
         "type": "object"
       },
+      "SpotMarksRequest": {
+        "properties": {
+          "openWater": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "stationId": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
+          "stationType": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StationType"
+              }
+            ]
+          }
+        },
+        "required": [
+          "stationId",
+          "openWater",
+          "stationType"
+        ],
+        "type": "object"
+      },
       "StationConnectionResponse": {
         "properties": {
           "position": {
@@ -1844,49 +1844,6 @@
         ]
       }
     },
-    "/api/projects/{projectId}/point-marks": {
-      "put": {
-        "parameters": [
-          {
-            "in": "path",
-            "name": "projectId",
-            "required": true,
-            "schema": {
-              "format": "int32",
-              "type": "integer"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/*+json": {
-              "schema": {
-                "$ref": "#/components/schemas/PointMarksRequest"
-              }
-            },
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PointMarksRequest"
-              }
-            },
-            "text/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PointMarksRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "204": {
-            "description": "No Content"
-          }
-        },
-        "tags": [
-          "PointMarks"
-        ]
-      }
-    },
     "/api/projects/{projectId}/segments": {
       "get": {
         "parameters": [
@@ -2384,6 +2341,49 @@
         ]
       }
     },
+    "/api/projects/{projectId}/spot-marks": {
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpotMarksRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpotMarksRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SpotMarksRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "SpotMarks"
+        ]
+      }
+    },
     "/api/projects/{projectId}/unsurveyed-lines": {
       "post": {
         "parameters": [
@@ -2546,9 +2546,6 @@
       "name": "Mnemo"
     },
     {
-      "name": "PointMarks"
-    },
-    {
       "name": "ProjectMap"
     },
     {
@@ -2559,6 +2556,9 @@
     },
     {
       "name": "ShotType"
+    },
+    {
+      "name": "SpotMarks"
     },
     {
       "name": "UnsurveyedLines"

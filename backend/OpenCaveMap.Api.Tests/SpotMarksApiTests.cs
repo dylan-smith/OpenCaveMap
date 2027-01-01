@@ -7,16 +7,16 @@ using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
 
 namespace OpenCaveMap.Api.Tests;
 
-// Setting the marks of a point on the project map, and who can, over HTTP.
-public class PointMarksApiTests(WebApplicationFactory<Program> factory)
+// Setting the marks of a spot on the project map, and who can, over HTTP.
+public class SpotMarksApiTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
     private readonly WebApplicationFactory<Program> webFactory = TestApi.Configure(factory);
 
-    // Station 1.1 is connected to 2.0, and 2.0 to 3.1, so the three are one point, and station 1.1 is connected to 3.1
+    // Station 1.1 is connected to 2.0, and 2.0 to 3.1, so the three are one spot, and station 1.1 is connected to 3.1
     // only through 2.0. Station 3.1 disagrees with the others before.
     [Fact]
-    public async Task Set_WritesBothMarksToEveryStationAtThePoint_ThroughAChainOfConnections_AndToNoOther()
+    public async Task Set_WritesBothMarksToEveryStationAtTheSpot_ThroughAChainOfConnections_AndToNoOther()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
@@ -58,7 +58,7 @@ public class PointMarksApiTests(WebApplicationFactory<Program> factory)
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
 
-        var response = await client.PutAsJsonAsync($"/api/projects/{projectId}/point-marks", new { });
+        var response = await client.PutAsJsonAsync($"/api/projects/{projectId}/spot-marks", new { });
 
         await AssertValidationErrorsAsync(response, new()
         {
@@ -86,7 +86,7 @@ public class PointMarksApiTests(WebApplicationFactory<Program> factory)
         HttpClient client, int projectId, int stationId, bool openWater, string stationType)
     {
         return client.PutAsJsonAsync(
-            $"/api/projects/{projectId}/point-marks", new { stationId, openWater, stationType });
+            $"/api/projects/{projectId}/spot-marks", new { stationId, openWater, stationType });
     }
 
     // The marks stored with each station of a segment, as its own page reads them: its type, after "open" in open water.
