@@ -15,7 +15,7 @@ public static class RecentDays
     /// <summary>
     /// The midnight the first of those days starts at.
     /// </summary>
-    public static DateTimeOffset Start(DateTimeOffset now, int days)
+    public static DateTimeOffset StartOfFirstDay(DateTimeOffset now, int days)
     {
         return new DateTimeOffset(FirstDay(now, days), TimeOnly.MinValue, TimeSpan.Zero);
     }

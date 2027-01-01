@@ -19,7 +19,7 @@ public static class AdminQueries
     {
         var firstOfLast7Days = RecentDays.FirstDay(now, 7);
         var firstOfLast30Days = RecentDays.FirstDay(now, 30);
-        var startOfLast30Days = RecentDays.Start(now, 30);
+        var startOfFirstOfLast30Days = RecentDays.StartOfFirstDay(now, 30);
 
         // Sample projects count for nothing but being there.
         var projects = dbContext.Projects.Where(project => !project.IsSample);
@@ -60,15 +60,14 @@ public static class AdminQueries
             })
             .ToListAsync(cancellationToken);
 
-        // One with no created time was added before that was recorded, and is not counted.
-        var projectsAdded = await everyUser
-            .SelectMany(user => projects.Where(
-                project => project.UserId == user.Id && project.CreatedAt >= startOfLast30Days))
-            .CountAsync(cancellationToken);
-        var segmentsAdded = await everyUser
-            .SelectMany(user => segments.Where(
-                segment => segment.Project.UserId == user.Id && segment.CreatedAt >= startOfLast30Days))
-            .CountAsync(cancellationToken);
+        var projectsAdded = await everyUser.CountAddedSinceAsync(
+            projects.Select(project => new Addition { UserId = project.UserId, CreatedAt = project.CreatedAt }),
+            startOfFirstOfLast30Days,
+            cancellationToken);
+        var segmentsAdded = await everyUser.CountAddedSinceAsync(
+            segments.Select(segment => new Addition { UserId = segment.Project.UserId, CreatedAt = segment.CreatedAt }),
+            startOfFirstOfLast30Days,
+            cancellationToken);
 
         return new AdminResponse(
             new AdminTotals(
@@ -89,8 +88,29 @@ public static class AdminQueries
         return users.Where(user => user.Subject != LocalTokenHandler.ServiceSubject);
     }
 
+    // How many of the additions are the users' and were made at the start time or later. One with no created time was
+    // added before that was recorded, and is not counted.
+    private static Task<int> CountAddedSinceAsync(
+        this IQueryable<User> users,
+        IQueryable<Addition> additions,
+        DateTimeOffset start,
+        CancellationToken cancellationToken)
+    {
+        return users
+            .SelectMany(user => additions.Where(addition => addition.UserId == user.Id && addition.CreatedAt >= start))
+            .CountAsync(cancellationToken);
+    }
+
     private static int CountJoinedSince(List<AdminUser> users, DateOnly firstDay)
     {
         return users.Count(user => UtcDay(user.JoinedAt) >= firstDay);
+    }
+
+    // A project or a segment, as its owner and when it was added.
+    private sealed class Addition
+    {
+        public required int UserId { get; init; }
+
+        public required DateTimeOffset? CreatedAt { get; init; }
     }
 }
