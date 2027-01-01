@@ -233,7 +233,12 @@ describe('rowMarks', () => {
       { openWater: true, stationType: 'endOfLine' },
       ['Open water', 'End of line'],
     ],
-    ['a T, which no word marks', { openWater: false, stationType: 't' }, []],
+    ['a T', { openWater: false, stationType: 't' }, ['T']],
+    [
+      'a T in open water, open water first',
+      { openWater: true, stationType: 't' },
+      ['Open water', 'T'],
+    ],
     [
       'a station with neither mark',
       { openWater: false, stationType: 'none' },
