@@ -107,6 +107,11 @@ const plainDecimal = /^-?(\d+(\.\d*)?|\.\d+)$/
 // No reading is this long, and any number that fits is one the API can read.
 export const readingMaxLength = 20
 
+// The longest notes the API takes, for a segment and for a station or shot. Its validator checks them, so its contract
+// has no number to hold these to: keep them the same as SegmentNoteMaxLength and RowNoteMaxLength in SegmentValidator.
+export const segmentNoteMaxLength = 2000
+export const rowNoteMaxLength = 500
+
 // The number a reading's text stands for: null when nothing is typed, and NaN when what's typed isn't a number.
 export function readNumber(text: string) {
   const trimmed = text.trim()
