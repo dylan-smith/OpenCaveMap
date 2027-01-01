@@ -8,31 +8,27 @@ namespace OpenCaveMap.Api.Tests;
 // LineMarkerValidatorTests.
 public class ShotItemValidatorTests
 {
-    // Shots 11 to 14 of segment 1, and shot 21 of segment 2. Shot 11 has item 1, shot 12 has 49, and shot 13 has 50, of
-    // which one is item 200.
+    // The project's shots, of any segment. Shot 11 has item 1, shot 12 has 49, and shot 13 has 50, of which one is item
+    // 200.
     private static readonly ItemShot[] Shots =
     [
-        new(11, 1, [1]),
-        new(12, 1, [.. Enumerable.Range(100, 49)]),
-        new(13, 1, [.. Enumerable.Range(200, 50)]),
-        new(14, 1, []),
-        new(21, 2, []),
+        new(11, [1]),
+        new(12, [.. Enumerable.Range(100, 49)]),
+        new(13, [.. Enumerable.Range(200, 50)]),
+        new(14, []),
     ];
 
     // Each row: the line marker replaced, or null for a new one, the shot it is sent with, and the message, or null
     // when it can go there.
     [Theory]
-    [InlineData(null, 21, null)]
     [InlineData(null, 12, null)]
     [InlineData(null, 13, "A shot can have at most 50 line markers.")]
     [InlineData(null, 99, "That shot isn't in this project.")]
     [InlineData(1, 11, null)]
     [InlineData(1, 14, null)]
-    [InlineData(1, 21, "A line marker can only move to another shot of its own segment.")]
     [InlineData(1, 13, "A shot can have at most 50 line markers.")]
     [InlineData(200, 13, null)]
-    public void Validate_PutsAnItemOnAShotWithRoom_OfItsOwnSegmentWhenItIsSaved(
-        int? replacing, int shotId, string? message)
+    public void Validate_PutsAnItemOnAShotOfTheProjectWithRoom(int? replacing, int shotId, string? message)
     {
         AssertValidates(shotId, replacing, ShotItemKind.LineMarker, message);
     }

@@ -1,31 +1,40 @@
 import type { LineMarkerDrop } from '../segments/map/lineMarkerDrag'
 import type { PlacedUnsurveyedLine } from '../segments/map/placingSteps'
 import type { UnsurveyedLineFrom } from '../segments/map/unsurveyedLineDrag'
-import type { ProjectMapSegment } from './api'
+import type { LaidOutSegment } from './groupLayout'
+import { wholeDrawing } from './wholeDrawing'
 
-// What a drag of a line marker changes of it: the shot of its segment it is on and its position along it. Null where it
-// is where the drag took it from, or the segment has no such shot.
+// What a drag on the drawing of the segments laid out changes of what it took, which can go to a shot of any segment.
+// The drawing names a shot by its place among every segment's (see wholeDrawing), and the changes name it by its id.
+
+function shotIdAt(laidOut: LaidOutSegment[], place: number) {
+  const at = wholeDrawing(laidOut).stationAt(place)
+  return at?.segment.shots.at(at.station)?.id ?? null
+}
+
+// What a drag of a line marker changes of it: the shot it is on and its position along it. Null where it is where the
+// drag took it from, or there is no such shot.
 export function lineMarkerChanges(
-  segment: ProjectMapSegment,
+  laidOut: LaidOutSegment[],
   { shot, position }: LineMarkerDrop,
   from: LineMarkerDrop,
 ) {
-  return shot >= segment.shots.length ||
-    (shot === from.shot && position === from.position)
+  const shotId = shotIdAt(laidOut, shot)
+  return shotId === null || (shot === from.shot && position === from.position)
     ? null
-    : { shotId: segment.shots[shot].id, position }
+    : { shotId, position }
 }
 
 // What a drag of an unsurveyed line changes of it: its direction alone where its far end was dragged, and otherwise its
-// place, the shot of its segment it is off and where beside it. So a line re-aimed while a move of it is still being
-// saved doesn't save the move again when that fails. Null where it is as the drag took it, or the segment has no such
-// shot.
+// place, the shot it is off and where beside it. So a line re-aimed while a move of it is still being saved doesn't save
+// the move again when that fails. Null where it is as the drag took it, or there is no such shot.
 export function unsurveyedLineChanges(
-  segment: ProjectMapSegment,
+  laidOut: LaidOutSegment[],
   to: PlacedUnsurveyedLine,
   { line: from }: Pick<UnsurveyedLineFrom, 'line'>,
 ) {
-  if (to.shot >= segment.shots.length) {
+  const shotId = shotIdAt(laidOut, to.shot)
+  if (shotId === null) {
     return null
   }
   if (to.direction !== from.direction) {
@@ -37,10 +46,5 @@ export function unsurveyedLineChanges(
     offsetDistance === from.offsetDistance &&
     offsetDirection === from.offsetDirection
     ? null
-    : {
-        shotId: segment.shots[shot].id,
-        position,
-        offsetDistance,
-        offsetDirection,
-      }
+    : { shotId, position, offsetDistance, offsetDirection }
 }

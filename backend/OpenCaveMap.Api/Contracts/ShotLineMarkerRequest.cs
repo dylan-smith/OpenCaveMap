@@ -9,7 +9,7 @@ namespace OpenCaveMap.Api.Contracts;
 public class ShotLineMarkerRequest : LineMarkerFieldsRequest
 {
     /// <summary>
-    /// The shot it is on. A saved line marker sent with another shot of its segment moves to that one.
+    /// The shot it is on. A saved line marker sent with another shot of the project moves to that one.
     /// </summary>
     [Required(ErrorMessage = "Shot is required.")]
     public int? ShotId { get; set; }

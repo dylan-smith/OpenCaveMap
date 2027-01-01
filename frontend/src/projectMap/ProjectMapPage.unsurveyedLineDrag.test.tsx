@@ -24,6 +24,7 @@ import {
   heldResponse,
   openForChanges,
   saved,
+  selector,
   signedInForEachTest,
 } from './projectMapPageTesting'
 
@@ -38,6 +39,8 @@ signedInForEachTest()
 // Where projectMap's shot 1.2 is drawn, which heads north from the end of shot 1.1, whose middle its unsurveyed line
 // starts at, heading north.
 const shot12 = 1
+// And its shot 3.1, on another segment.
+const shot31 = 2
 
 type ProjectMapUnsurveyedLine = ProjectMapShot['unsurveyedLines'][number]
 
@@ -105,10 +108,14 @@ describe('project map page, dragging an unsurveyed line', () => {
     ])
   })
 
-  it('re-aims it by its far end, showing the direction, and saves it where it was', async () => {
+  it('re-aims it by its far end, showing the direction, and saves it where it was, on a segment not drawn first', async () => {
     const user = userEvent.setup()
+    const stored = projectMap()
+    const [first, third] = stored.groups.map(({ segments }) => segments[0])
+    third.shots[0].unsurveyedLines = first.shots[0].unsurveyedLines
+    first.shots[0].unsurveyedLines = []
     const { sent } = await openForChanges(
-      projectMap,
+      () => stored,
       () => heldResponse().response,
     )
     const { start, end } = unsurveyedLineStub()
@@ -118,7 +125,7 @@ describe('project map page, dragging an unsurveyed line', () => {
       { coords: moved(start, 60, 0) },
     ])
     expect(placingGuideShown()).toBe('90°')
-    expect(highlightedRows()).toEqual(['Shot 1.1'])
+    expect(highlightedRows()).toEqual(['Shot 3.1'])
     await user.pointer({ keys: '[/MouseLeft]' })
 
     expect(unsurveyedLineStub()).toEqual({
@@ -129,7 +136,7 @@ describe('project map page, dragging an unsurveyed line', () => {
       {
         change: 'PUT unsurveyed-lines/401',
         values: {
-          shotId: 1000,
+          shotId: 1200,
           position: 0.5,
           offsetDistance: 0,
           offsetDirection: 90,
@@ -140,7 +147,7 @@ describe('project map page, dragging an unsurveyed line', () => {
     ])
   })
 
-  it('keeps it off its own segment’s shot, highlighted, on another segment’s shot at a connected spot', async () => {
+  it('moves it off another segment’s shot, highlighted, whose unsurveyed line it then is, in the list and the tooltip', async () => {
     const user = userEvent.setup()
     const { apart } = connectedProjectMap()
     // Off shot 2.1, which is drawn third and starts where shot 1.1 ends.
@@ -151,7 +158,7 @@ describe('project map page, dragging an unsurveyed line', () => {
         offsetDistance: 0,
         offsetDirection: 0,
         direction: 90,
-        note: null,
+        note: 'Tight',
       },
     ]
     const { sent } = await openForChanges(
@@ -167,13 +174,25 @@ describe('project map page, dragging an unsurveyed line', () => {
       },
       { coords: shotMiddle(0) },
     ])
-    expect(highlightedIn(drawing()).shots).toEqual([2])
-    expect(highlightedRows()).toEqual(['Shot 2.1'])
+    expect(highlightedIn(drawing()).shots).toEqual([0])
+    expect(highlightedRows()).toEqual(['Shot 1.1'])
     await user.pointer({ keys: '[/MouseLeft]' })
 
     expect(sent()).toMatchObject([
-      { values: { shotId: 1100, position: 0, direction: 90 } },
+      {
+        change: 'PUT unsurveyed-lines/402',
+        values: { shotId: 1000, direction: 90, note: 'Tight' },
+      },
     ])
+    expect(unsurveyedLineStub().start).toEqual(near(shotMiddle(0)))
+    expect(selector()).toHaveTextContent('Segment 1')
+    await user.pointer({
+      target: drawing(),
+      coords: moved(unsurveyedLineStub().start, 10, 0),
+    })
+    expect(tooltip()).toHaveTextContent(
+      /^Unsurveyed line .* off Shot 1\.1 .*Tight$/,
+    )
   })
 
   it('goes on dragging one just placed as the API stores it, and saves it where it is dropped', async () => {
@@ -193,7 +212,7 @@ describe('project map page, dragging an unsurveyed line', () => {
     await clickAt(user, placedAt)
     await clickAt(user, moved(placedAt, 40, 0))
     const first = moved(shotMiddle(shot12), 20, 0)
-    const last = moved(shotMiddle(shot12), 30, 0)
+    const last = moved(shotMiddle(shot31), 5, 0)
 
     await user.pointer([
       {
@@ -216,7 +235,7 @@ describe('project map page, dragging an unsurveyed line', () => {
     expect(unsurveyedLineStub().start).toEqual(near(last))
     expect(placingGuideShown()).toBeUndefined()
     expect(sent().slice(1)).toMatchObject([
-      { change: 'PUT unsurveyed-lines/402', values: { shotId: 1001 } },
+      { change: 'PUT unsurveyed-lines/402', values: { shotId: 1200 } },
     ])
   })
 
@@ -237,7 +256,7 @@ describe('project map page, dragging an unsurveyed line', () => {
     expect(sent()).toEqual([])
   })
 
-  it('puts it back where it was, with the API’s message, when the move is refused', async () => {
+  it('puts it back on its old segment, with the API’s message, when the move to another is refused', async () => {
     const user = userEvent.setup()
     const message = 'A shot can have at most 50 unsurveyed lines.'
     await openForChanges(projectMap, async () =>
@@ -245,7 +264,7 @@ describe('project map page, dragging an unsurveyed line', () => {
     )
     const before = unsurveyedLineStub()
 
-    await drag(user, before.start, moved(shotMiddle(shot12), 20, 0))
+    await drag(user, before.start, moved(shotMiddle(shot31), 5, 0))
 
     expect(await screen.findByText(message)).toBeInTheDocument()
     await waitFor(() => expect(unsurveyedLineStub()).toEqual(before))

@@ -27,10 +27,10 @@ import SelectedSegment from './SelectedSegment'
 // or tap on a station, or Enter on its button, opens its menu there, which marks it, and from which "Connect to…"
 // connects it to a station of another segment, with the guide over the drawing (see MapMessages), asking first when
 // the stations' depths differ by more than 1 m (see DepthDifferenceDialog). One on a shot opens a segment map's menu
-// for it, and one on a line marker, or adding one, its panel (see useShotEditing). A line marker can be dragged along
-// its segment, and an unsurveyed line moved beside it or re-aimed (see useItemDragging). One on an unsurveyed line
-// opens its panel (see useUnsurveyedLineEditing), and one on empty space a menu that starts placing a new one by eye,
-// as the drawing's "Add unsurveyed line" button does (see useUnsurveyedLineAdding). Each change is saved as it is
+// for it, and one on a line marker, or adding one, its panel (see useShotEditing). A line marker can be dragged onto
+// a shot of any segment, and an unsurveyed line moved off one or re-aimed (see useItemDragging). One on an unsurveyed
+// line opens its panel (see useUnsurveyedLineEditing), and one on empty space a menu that starts placing a new one by
+// eye, as the drawing's "Add unsurveyed line" button does (see useUnsurveyedLineAdding). Each change is saved as it is
 // made, and one that fails is taken back, with a message over the drawing.
 function ProjectMap({ projectId }: { projectId: number }) {
   const {

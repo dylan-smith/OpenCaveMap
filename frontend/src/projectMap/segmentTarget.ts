@@ -17,21 +17,30 @@ export type SegmentTarget = {
   target: SegmentMapTarget
 }
 
-// What the pointer is over, or a menu or panel is open on, by its segment's id, which still names it once the project
-// map is read again.
+// What the pointer is over, or a menu or panel is open on, as it is still named once the project map is read again: a
+// station or a shot by its segment's id and its position along it, and a line marker or an unsurveyed line by its key
+// alone, with the id of the segment it was last on.
 export type TargetPlace = { segmentId: number; target: SegmentMapTarget }
 
-// What is at the place among the segments, or null for no place, or once its segment, or the item on it, has gone.
+// What is at the place among the segments, or null for no place, or once its segment, or the item on it, has gone. A
+// line marker or an unsurveyed line is found on whichever segment has it now, as one moved to another segment's shot goes
+// back when that isn't saved.
 export function foundTarget(
   place: TargetPlace | null,
   segments: ProjectMapSegment[],
 ): SegmentTarget | null {
-  const segment = segments.find(({ id }) => id === place?.segmentId)
-  if (place === null || segment === undefined) {
+  if (place === null) {
     return null
   }
-  const item = { segment, target: place.target }
-  return targetRow(item) === null ? null : item
+  const { segmentId, target } = place
+  const segment = segments.find(
+    (item) =>
+      (item.id === segmentId ||
+        'lineMarker' in target ||
+        'unsurveyedLine' in target) &&
+      targetRow({ segment: item, target }) !== null,
+  )
+  return segment ? { segment, target } : null
 }
 
 // What the list shows for what the pointer is over, whose segment is the one to select: at a connected spot, the
