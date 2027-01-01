@@ -1,7 +1,6 @@
 extern alias Database;
 
 using Database::OpenCaveMap.Database;
-using DbUp;
 using Microsoft.Data.SqlClient;
 
 namespace OpenCaveMap.Api.Tests;
@@ -11,20 +10,12 @@ namespace OpenCaveMap.Api.Tests;
 [Collection(SqlServerGroup.Name)]
 public class StationTypeScriptTests(SqlServerFixture sql)
 {
-    private const string FirstScriptAfter = "OpenCaveMap.Database.Scripts.0014";
+    private const string Script = "0014";
 
     [Fact]
     public async Task AnEndOfLineSavedBeforeStationTypes_IsAnEndOfLine_AndAnyOtherStationIsNeither()
     {
-        var connectionString = await sql.EmptyDatabaseAsync("OpenCaveMapStationTypeTests");
-        EnsureDatabase.For.SqlDatabase(connectionString);
-        var before = DeployChanges.To
-            .SqlDatabase(connectionString)
-            .WithScriptsEmbeddedInAssembly(
-                typeof(DbUpRunner).Assembly, name => string.CompareOrdinal(name, FirstScriptAfter) < 0)
-            .Build()
-            .PerformUpgrade();
-        Assert.True(before.Successful);
+        var connectionString = await sql.DatabaseBeforeScriptAsync("OpenCaveMapStationTypeTests", Script);
         await SqlServerFixture.ExecuteAsync(
             connectionString,
             """

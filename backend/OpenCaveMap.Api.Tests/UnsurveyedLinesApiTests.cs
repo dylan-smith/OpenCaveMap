@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
+using static OpenCaveMap.Api.Tests.ShotItemBodies;
 
 namespace OpenCaveMap.Api.Tests;
 
@@ -151,20 +152,6 @@ public class UnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
                     : new JsonArray(UnsurveyedLine(null, 0.4, 2, 0, 45, null)),
             })]),
         });
-    }
-
-    private static JsonObject UnsurveyedLine(
-        int? id, double position, double offsetDistance, double offsetDirection, double direction, string? note)
-    {
-        return new JsonObject
-        {
-            ["id"] = id,
-            ["position"] = position,
-            ["offsetDistance"] = offsetDistance,
-            ["offsetDirection"] = offsetDirection,
-            ["direction"] = direction,
-            ["note"] = note,
-        };
     }
 
     private static int UnsurveyedLineId(JsonNode segment, int shot, int unsurveyedLine)

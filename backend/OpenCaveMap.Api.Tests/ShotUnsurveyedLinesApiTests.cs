@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
+using static OpenCaveMap.Api.Tests.ShotItemBodies;
 
 namespace OpenCaveMap.Api.Tests;
 
@@ -22,7 +23,7 @@ public class ShotUnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
         await SetUnitSystemAsync(client, projectId, "imperial");
 
         var response = await client.PostAsJsonAsync(
-            Url(projectId), UnsurveyedLine(ShotId(segment, 1), 0.25, 3.048, 90, 45, "  Red line  "));
+            Url(projectId), UnsurveyedLineOnShot(ShotId(segment, 1), 0.25, 3.048, 90, 45, "  Red line  "));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var created = (await response.Content.ReadFromJsonAsync<JsonNode>())!;
@@ -43,7 +44,7 @@ public class ShotUnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
         var id = await AddAsync(client, projectId, ShotId(segment, 0));
 
         var response = await client.PutAsJsonAsync(
-            Url(projectId, id), UnsurveyedLine(ShotId(other, 0), 0.75, 1.5, 180, 200, "Goes down"));
+            Url(projectId, id), UnsurveyedLineOnShot(ShotId(other, 0), 0.75, 1.5, 180, 200, "Goes down"));
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         AssertJson(
@@ -73,7 +74,7 @@ public class ShotUnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
         var (projectId, segment) = await CreateTwoShotsAsync(client);
 
         var response = await client.PostAsJsonAsync(
-            Url(projectId), UnsurveyedLine(ShotId(segment, 0), 0.5, -1, 0, 0, null));
+            Url(projectId), UnsurveyedLineOnShot(ShotId(segment, 0), 0.5, -1, 0, 0, null));
 
         await AssertValidationErrorsAsync(response, new()
         {
@@ -93,7 +94,7 @@ public class ShotUnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
         var before = await OnProjectMapAsync(client, projectId);
 
         var response = await client.PutAsJsonAsync(
-            Url(projectId, id), UnsurveyedLine(ShotId(other, 0), 0.9, 1, 0, 0, null));
+            Url(projectId, id), UnsurveyedLineOnShot(ShotId(other, 0), 0.9, 1, 0, 0, null));
 
         await AssertValidationErrorsAsync(response, new()
         {
@@ -110,7 +111,7 @@ public class ShotUnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
         var (projectId, segment) = await CreateTwoShotsAsync(alice);
         var id = await AddAsync(alice, projectId, ShotId(segment, 0));
         var before = await OnProjectMapAsync(alice, projectId);
-        var sent = UnsurveyedLine(ShotId(segment, 0), 0.9, 1, 0, 0, null);
+        var sent = UnsurveyedLineOnShot(ShotId(segment, 0), 0.9, 1, 0, 0, null);
 
         HttpResponseMessage[] responses =
         [
@@ -134,7 +135,7 @@ public class ShotUnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
         var before = await OnProjectMapAsync(client, projectId);
 
         var replaced = await client.PutAsJsonAsync(
-            Url(otherProjectId, id), UnsurveyedLine(ShotId(other, 0), 0.9, 1, 0, 0, null));
+            Url(otherProjectId, id), UnsurveyedLineOnShot(ShotId(other, 0), 0.9, 1, 0, 0, null));
         var deleted = await client.DeleteAsync(Url(otherProjectId, id));
 
         Assert.Equal(HttpStatusCode.NotFound, replaced.StatusCode);
@@ -156,22 +157,8 @@ public class ShotUnsurveyedLinesApiTests(WebApplicationFactory<Program> factory)
 
     private static async Task<int> AddAsync(HttpClient client, int projectId, int shotId)
     {
-        var created = await PostCreatedAsync(client, Url(projectId), UnsurveyedLine(shotId, 0.5, 2, 0, 20, null));
+        var created = await PostCreatedAsync(client, Url(projectId), UnsurveyedLineOnShot(shotId, 0.5, 2, 0, 20, null));
         return (int)created["id"]!;
-    }
-
-    private static JsonObject UnsurveyedLine(
-        int shotId, double position, double offsetDistance, double offsetDirection, double direction, string? note)
-    {
-        return new JsonObject
-        {
-            ["shotId"] = shotId,
-            ["position"] = position,
-            ["offsetDistance"] = offsetDistance,
-            ["offsetDirection"] = offsetDirection,
-            ["direction"] = direction,
-            ["note"] = note,
-        };
     }
 
     private static int ShotId(JsonNode segment, int shot)
