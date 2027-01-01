@@ -340,6 +340,10 @@ export function wideScreen({ reducedMotion = true } = {}) {
       if (query.includes('prefers-reduced-motion: reduce')) {
         return reducedMotion
       }
+      const maxWidth = /max-width:\s*([\d.]+)px/.exec(query)
+      if (maxWidth !== null) {
+        return width <= Number(maxWidth[1])
+      }
       const minWidth = /min-width:\s*([\d.]+)px/.exec(query)
       return minWidth !== null && width >= Number(minWidth[1])
     },
