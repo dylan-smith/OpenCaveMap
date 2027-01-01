@@ -27,9 +27,9 @@ public class ConnectionValidatorTests
     [InlineData("11-20,22-30", 31, 10, false)]
     // A chain carried on: 3 to 4 when 1 to 2 and 2 to 3 exist.
     [InlineData("11-20,22-30", 32, 40, true)]
-    // A third segment at a point that already has a connection.
+    // A third segment at a spot that already has a connection.
     [InlineData("11-20", 30, 11, true)]
-    // The two others at that point: segment 2's and segment 3's stations are already at one point through segment 1's.
+    // The two others at that spot: segment 2's and segment 3's stations are already at one spot through segment 1's.
     [InlineData("11-20,11-30", 20, 30, false)]
     // Two separate groups connected.
     [InlineData("10-20,30-40", 21, 31, true)]

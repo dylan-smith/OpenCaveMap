@@ -18,7 +18,7 @@ namespace OpenCaveMap.Api.Controllers;
 public class ConnectionsController(OpenCaveMapDbContext dbContext, ILogger<ConnectionsController> logger) : ControllerBase
 {
     /// <summary>
-    /// Connects two stations in different segments of the project, which are then the same point in the cave. Refused
+    /// Connects two stations in different segments of the project, which are then the same spot in the cave. Refused
     /// when a station isn't in the project, or when the two are already connected through their segments, which would
     /// close a loop.
     /// </summary>

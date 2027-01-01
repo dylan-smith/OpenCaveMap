@@ -1,7 +1,7 @@
 namespace OpenCaveMap.Api.Models;
 
 /// <summary>
-/// A statement that a station in one segment and a station in another segment of the same project are the same point
+/// A statement that a station in one segment and a station in another segment of the same project are the same spot
 /// in the cave. It has no direction, so a pair is stored once, with the lower station id first. Only reached through
 /// its project, and removed with either of its stations.
 /// </summary>

@@ -20,7 +20,7 @@ public class GroupPositionsTests
     // The lowest-numbered segment stays put, whichever way round the connection is and whatever order the segments
     // come in.
     [InlineData("B:0,0 0,3; A:0,0 5,0", "B0-A1", "A:0,0 5,0; B:5,0 5,3")]
-    // Three at one point.
+    // Three at one spot.
     [InlineData("A:0,0 5,0; B:0,0 0,3; C:0,0 -2,0", "A1-B0, C1-A1", "A:0,0 5,0; B:5,0 5,3; C:7,0 5,0")]
     // A chain, its connections in any order: C is placed from B once B is placed from A.
     [InlineData("A:0,0 5,0; B:0,0 0,3; C:0,0 4,0", "B1-C0, A1-B0", "A:0,0 5,0; B:5,0 5,3; C:5,3 9,3")]
