@@ -1,6 +1,7 @@
 import { apiBaseUrl } from '../config'
 import { apiFetch } from '../api/client'
 import type { UnitSystem } from '../projects/api'
+import { unableToLoad } from './loadError'
 
 // The last 7 days are today and the six UTC days before it, and the last 30 are today and the 29 before it.
 // Sample projects, and everything under them, are left out of the projects and segments.
@@ -46,7 +47,7 @@ export type AdminData = {
 export async function getAdminData(): Promise<AdminData> {
   const response = await apiFetch(`${apiBaseUrl}/api/admin`)
   if (!response.ok) {
-    throw new Error('Unable to load the Admin page.')
+    throw new Error(unableToLoad)
   }
   return (await response.json()) as AdminData
 }

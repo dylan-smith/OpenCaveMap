@@ -1,16 +1,15 @@
 import { createContext, useEffect, useState } from 'react'
-import { describeFetchError } from '../api/errors'
 import { trackException } from '../telemetry'
 import { getMe } from './api'
 import type { Session } from './session'
 
 // Whether the signed-in user is an admin, which only the API knows: still being asked, answered, or not known because
-// asking failed.
+// asking failed, with the error to describe to the user.
 export type AdminAccess =
   | { status: 'checking' }
   | { status: 'admin' }
   | { status: 'notAdmin' }
-  | { status: 'failed'; message: string }
+  | { status: 'failed'; error: unknown }
 
 const checking: AdminAccess = { status: 'checking' }
 
@@ -55,9 +54,6 @@ async function loadAccess(): Promise<AdminAccess> {
     return { status: isAdmin ? 'admin' : 'notAdmin' }
   } catch (error) {
     trackException(error, { operation: 'load' })
-    return {
-      status: 'failed',
-      message: describeFetchError(error, 'Unable to load the Admin page.'),
-    }
+    return { status: 'failed', error }
   }
 }
