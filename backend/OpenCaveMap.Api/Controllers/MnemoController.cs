@@ -17,7 +17,10 @@ namespace OpenCaveMap.Api.Controllers;
 /// </remarks>
 [ApiController]
 [Route("api/projects/{projectId:int}/segments/mnemo")]
-public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoController> logger) : ControllerBase
+public class MnemoController(
+    OpenCaveMapDbContext dbContext,
+    TimeProvider timeProvider,
+    ILogger<MnemoController> logger) : ControllerBase
 {
     private const string NoChoices = "Choose at least one recording to import.";
 
@@ -100,9 +103,10 @@ public class MnemoController(OpenCaveMapDbContext dbContext, ILogger<MnemoContro
         }
 
         // Each chosen recording becomes a segment as a typed-in one does.
+        var now = timeProvider.GetUtcNow();
         var segments = choices.Select(choice =>
         {
-            var segment = SegmentFactory.Create(choice.Segment);
+            var segment = SegmentFactory.Create(choice.Segment, now);
             segment.ProjectId = projectId;
             segment.RecordingFingerprint = RecordingFingerprints.Of(choice.Recording);
             return segment;

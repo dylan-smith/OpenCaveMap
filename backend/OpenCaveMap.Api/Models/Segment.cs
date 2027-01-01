@@ -29,6 +29,11 @@ public class Segment
     /// </summary>
     public string? RecordingFingerprint { get; set; }
 
+    /// <summary>
+    /// When the segment was added, for the Admin page's totals. Null for one added before this was first recorded.
+    /// </summary>
+    public DateTimeOffset? CreatedAt { get; set; }
+
     public List<Station> Stations { get; set; } = [];
 
     public List<Shot> Shots { get; set; } = [];

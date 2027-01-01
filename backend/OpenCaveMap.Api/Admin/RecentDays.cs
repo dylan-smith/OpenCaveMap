@@ -10,6 +10,14 @@ public static class RecentDays
         return UtcDay(now).AddDays(1 - days);
     }
 
+    /// <summary>
+    /// The midnight the first of those days starts at.
+    /// </summary>
+    public static DateTimeOffset Start(DateTimeOffset now, int days)
+    {
+        return new DateTimeOffset(FirstDay(now, days), TimeOnly.MinValue, TimeSpan.Zero);
+    }
+
     public static DateOnly UtcDay(DateTimeOffset time)
     {
         return DateOnly.FromDateTime(time.UtcDateTime);

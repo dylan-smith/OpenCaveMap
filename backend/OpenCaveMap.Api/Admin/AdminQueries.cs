@@ -18,6 +18,7 @@ public static class AdminQueries
     {
         var firstOfLast7Days = RecentDays.FirstDay(now, 7);
         var firstOfLast30Days = RecentDays.FirstDay(now, 30);
+        var startOfLast30Days = RecentDays.Start(now, 30);
 
         // Sample projects count for nothing but being there.
         var projects = dbContext.Projects.Where(project => !project.IsSample);
@@ -25,11 +26,11 @@ public static class AdminQueries
         var connections = dbContext.Connections.Where(connection => !connection.Project.IsSample);
         var shots = segments.SelectMany(segment => segment.Shots);
 
-        // The query filters leave only the current user's projects, and what is under them. This is the one query that
-        // gets past them, and it only counts.
-        var users = await dbContext.Users
-            .IgnoreQueryFilters()
-            .ExceptServiceUser()
+        // The query filters leave only the current user's projects, and what is under them. Only the queries made from
+        // this get past them, and they only count.
+        var everyUser = dbContext.Users.IgnoreQueryFilters().ExceptServiceUser();
+
+        var users = await everyUser
             .Select(user => new AdminUser
             {
                 Name = user.DisplayName,
@@ -58,6 +59,16 @@ public static class AdminQueries
             })
             .ToListAsync(cancellationToken);
 
+        // One with no created time was added before that was recorded, and is not counted.
+        var projectsAdded = await everyUser
+            .SelectMany(user => projects.Where(
+                project => project.UserId == user.Id && project.CreatedAt >= startOfLast30Days))
+            .CountAsync(cancellationToken);
+        var segmentsAdded = await everyUser
+            .SelectMany(user => segments.Where(
+                segment => segment.Project.UserId == user.Id && segment.CreatedAt >= startOfLast30Days))
+            .CountAsync(cancellationToken);
+
         return new AdminResponse(
             new AdminTotals(
                 Users: users.Count,
@@ -66,7 +77,9 @@ public static class AdminQueries
                 UsersActiveLast7Days: users.Count(user => user.ActiveDaysLast7Days > 0),
                 UsersActiveLast30Days: users.Count(user => user.ActiveDaysLast30Days > 0),
                 Projects: users.Sum(user => user.Projects),
-                Segments: users.Sum(user => user.Segments)),
+                Segments: users.Sum(user => user.Segments),
+                ProjectsAddedLast30Days: projectsAdded,
+                SegmentsAddedLast30Days: segmentsAdded),
             users);
     }
 

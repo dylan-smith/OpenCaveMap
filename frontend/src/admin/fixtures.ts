@@ -10,6 +10,8 @@ const noTotals: AdminTotals = {
   usersActiveLast30Days: 0,
   projects: 0,
   segments: 0,
+  projectsAddedLast30Days: 0,
+  segmentsAddedLast30Days: 0,
 }
 
 // A user with only what the test is about filled in.

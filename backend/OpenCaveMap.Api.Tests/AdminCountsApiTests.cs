@@ -2,6 +2,9 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using OpenCaveMap.Api.Data;
+using OpenCaveMap.Api.Models;
 using static OpenCaveMap.Api.Tests.AdminApiHelpers;
 using static OpenCaveMap.Api.Tests.ConnectionApiHelpers;
 using static OpenCaveMap.Api.Tests.MnemoApiHelpers;
@@ -99,6 +102,51 @@ public class AdminCountsApiTests(WebApplicationFactory<Program> factory) : IClas
 
         Assert.Equal(2, (int)totals["projects"]!);
         Assert.Equal(3, (int)totals["segments"]!);
+        // All of them, and each user's sample, were added just now.
+        Assert.Equal(2, (int)totals["projectsAddedLast30Days"]!);
+        Assert.Equal(3, (int)totals["segmentsAddedLast30Days"]!);
+    }
+
+    // The last 30 days are today and the 29 UTC days before it, so they start at midnight.
+    [Fact]
+    public async Task TheTotals_CountTheProjectsAndSegmentsAddedInTheLast30Days_TypedOrImported()
+    {
+        var now = new DateTimeOffset(2026, 12, 31, 15, 30, 0, TimeSpan.Zero);
+        var clock = new TestClock(now);
+        await using var webFactory = TestApi.Configure(factory, clock: clock, ownDatabase: true);
+        await AddProjectAndSegmentWithNoCreatedTimeAsync(webFactory);
+        using var ann = TestApi.CreateClient(webFactory, AnnToken);
+        var times = new[]
+        {
+            new DateTimeOffset(2026, 12, 1, 23, 59, 59, TimeSpan.Zero),
+            new DateTimeOffset(2026, 12, 2, 0, 0, 0, TimeSpan.Zero),
+            now,
+        };
+        foreach (var time in times)
+        {
+            clock.Now = time;
+            var projectId = await CreateProjectAsync(ann);
+            await CreateSegmentAsync(ann, projectId, "2026-11-21");
+            var imported = await ImportAsync(ann, projectId, Excerpt, (1, "2026-11-10"), (2, "2026-11-10"));
+            Assert.Equal(HttpStatusCode.OK, imported.StatusCode);
+        }
+
+        var totals = (await GetAdminAsync(webFactory))["totals"]!;
+
+        Assert.Equal(4, (int)totals["projects"]!);
+        Assert.Equal(10, (int)totals["segments"]!);
+        Assert.Equal(2, (int)totals["projectsAddedLast30Days"]!);
+        Assert.Equal(6, (int)totals["segmentsAddedLast30Days"]!);
+    }
+
+    // As they were before created times were recorded, which is the one thing a request can't set up.
+    private static async Task AddProjectAndSegmentWithNoCreatedTimeAsync(WebApplicationFactory<Program> webFactory)
+    {
+        using var scope = webFactory.Services.CreateScope();
+        var dbContext = scope.ServiceProvider.GetRequiredService<OpenCaveMapDbContext>();
+        var project = new Project { Name = "Blue Spring", User = new User { Subject = "test:early" } };
+        dbContext.Segments.Add(new Segment { Project = project, Number = 1 });
+        await dbContext.SaveChangesAsync();
     }
 
     private static async Task<int> SampleProjectIdAsync(HttpClient newUser)

@@ -12,10 +12,11 @@ public static class SegmentFactory
     /// in the input are ignored: every row of a new segment is new. It still needs its project and a number
     /// (<see cref="IssueNextNumber"/>).
     /// </summary>
-    public static Segment Create(ValidSegment input)
+    public static Segment Create(ValidSegment input, DateTimeOffset createdAt)
     {
         return new Segment
         {
+            CreatedAt = createdAt,
             SurveyDate = input.SurveyDate,
             Name = input.Name,
             Note = input.Note,

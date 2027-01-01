@@ -3,7 +3,8 @@ import { apiFetch } from '../api/client'
 import type { UnitSystem } from '../projects/api'
 
 // The last 7 days are today and the six UTC days before it, and the last 30 are today and the 29 before it.
-// Sample projects, and everything under them, are left out of the projects and segments.
+// Sample projects, and everything under them, are left out of the projects and segments. Those added before the app
+// recorded when are in projects and segments only.
 export type AdminTotals = {
   users: number
   usersJoinedLast7Days: number
@@ -12,6 +13,8 @@ export type AdminTotals = {
   usersActiveLast30Days: number
   projects: number
   segments: number
+  projectsAddedLast30Days: number
+  segmentsAddedLast30Days: number
 }
 
 // Times are ISO 8601 with an offset. A test user has no email. The last active time is kept to about the hour, and is
