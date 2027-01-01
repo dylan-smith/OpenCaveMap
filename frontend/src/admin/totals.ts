@@ -14,5 +14,7 @@ export function totalsShown(totals: AdminTotals) {
       label: 'Active in the last 30 days',
       value: totals.usersActiveLast30Days,
     },
+    { label: 'Projects', value: totals.projects },
+    { label: 'Segments', value: totals.segments },
   ]
 }

@@ -80,7 +80,7 @@ public static class SampleProject
     /// </summary>
     public static async Task AddAsync(OpenCaveMapDbContext dbContext, User owner, CancellationToken cancellationToken)
     {
-        var project = new Project { Name = Name, User = owner, UnitSystem = UnitSystem.Metric };
+        var project = new Project { Name = Name, User = owner, UnitSystem = UnitSystem.Metric, IsSample = true };
         dbContext.Projects.Add(project);
 
         var segments = Segments.Select(SegmentFactory.Create).ToList();

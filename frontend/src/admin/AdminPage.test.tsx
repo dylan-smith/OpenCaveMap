@@ -41,6 +41,8 @@ describe('admin page', () => {
           usersJoinedLast30Days: 9,
           usersActiveLast7Days: 5,
           usersActiveLast30Days: 14,
+          projects: 61,
+          segments: 1234,
         },
         users: [
           adminUser({
@@ -71,6 +73,8 @@ describe('admin page', () => {
       'Joined in the last 30 days9',
       'Active in the last 7 days5',
       'Active in the last 30 days14',
+      'Projects61',
+      `Segments${(1234).toLocaleString()}`,
     ])
     expect(shownInColumn('Name')).toEqual(['Ann', 'admin'])
     expect(shownInColumn('Email')).toEqual(['ann@example.com', ''])
@@ -81,6 +85,42 @@ describe('admin page', () => {
       expect.stringContaining('2026'),
       expect.stringContaining('2026'),
     ])
+  })
+
+  it('shows what each user has made', async () => {
+    mockAdminPage(
+      adminData({
+        users: [
+          adminUser({
+            projects: 3,
+            segments: 15,
+            importedSegments: 11,
+            typedSegments: 4,
+            stations: 120,
+            connections: 9,
+            lineMarkers: 27,
+            unsurveyedLines: 6,
+            unitSystems: ['imperial', 'metric'],
+            hasSampleProject: false,
+          }),
+          adminUser(),
+        ],
+      }),
+    )
+
+    renderAt('/admin')
+    await screen.findByRole('table')
+
+    expect(shownInColumn('Projects')).toEqual(['3', '0'])
+    expect(shownInColumn('Segments (total)')).toEqual(['15', '0'])
+    expect(shownInColumn('Segments (imported)')).toEqual(['11', '0'])
+    expect(shownInColumn('Segments (typed)')).toEqual(['4', '0'])
+    expect(shownInColumn('Stations')).toEqual(['120', '0'])
+    expect(shownInColumn('Connections')).toEqual(['9', '0'])
+    expect(shownInColumn('Line markers')).toEqual(['27', '0'])
+    expect(shownInColumn('Unsurveyed lines')).toEqual(['6', '0'])
+    expect(shownInColumn('Unit systems')).toEqual(['Metric, Imperial', ''])
+    expect(shownInColumn('Sample project')).toEqual(['Deleted', 'Kept'])
   })
 
   it('opens with the user active last first and those with no activity recorded last, and sorts by the column clicked', async () => {

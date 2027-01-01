@@ -21,6 +21,14 @@
       },
       "AdminTotals": {
         "properties": {
+          "projects": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "segments": {
+            "format": "int32",
+            "type": "integer"
+          },
           "users": {
             "format": "int32",
             "type": "integer"
@@ -47,7 +55,9 @@
           "usersJoinedLast7Days",
           "usersJoinedLast30Days",
           "usersActiveLast7Days",
-          "usersActiveLast30Days"
+          "usersActiveLast30Days",
+          "projects",
+          "segments"
         ],
         "type": "object"
       },
@@ -65,11 +75,22 @@
             "format": "int32",
             "type": "integer"
           },
+          "connections": {
+            "format": "int32",
+            "type": "integer"
+          },
           "email": {
             "type": [
               "null",
               "string"
             ]
+          },
+          "hasSampleProject": {
+            "type": "boolean"
+          },
+          "importedSegments": {
+            "format": "int32",
+            "type": "integer"
           },
           "joinedAt": {
             "format": "date-time",
@@ -82,11 +103,41 @@
               "string"
             ]
           },
+          "lineMarkers": {
+            "format": "int32",
+            "type": "integer"
+          },
           "name": {
             "type": [
               "null",
               "string"
             ]
+          },
+          "projects": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "segments": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "stations": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "typedSegments": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "unitSystems": {
+            "items": {
+              "$ref": "#/components/schemas/UnitSystem"
+            },
+            "type": "array"
+          },
+          "unsurveyedLines": {
+            "format": "int32",
+            "type": "integer"
           }
         },
         "required": [
@@ -96,7 +147,17 @@
           "lastActiveAt",
           "activeDaysLast7Days",
           "activeDaysLast30Days",
-          "activeDaysTotal"
+          "activeDaysTotal",
+          "projects",
+          "segments",
+          "importedSegments",
+          "typedSegments",
+          "stations",
+          "connections",
+          "lineMarkers",
+          "unsurveyedLines",
+          "unitSystems",
+          "hasSampleProject"
         ],
         "type": "object"
       },
