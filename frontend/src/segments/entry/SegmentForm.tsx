@@ -10,7 +10,12 @@ import { rejectionSummary, shotsToCheck } from './messages'
 import type { RowFocus } from './rowFocus'
 import { useRowHandlers } from './rowHandlers'
 import SegmentButtons from './SegmentButtons'
-import { rowField, shotLabel, stationLabel } from './segmentDraft'
+import {
+  rowField,
+  segmentNoteMaxLength,
+  shotLabel,
+  stationLabel,
+} from './segmentDraft'
 import type { Draft } from './segmentDraft'
 import type { SegmentEditing } from './segmentEditing'
 import { ShotRow } from './ShotRow'
@@ -98,6 +103,7 @@ function SegmentForm({
         onChange={(event) => update({ note: event.target.value })}
         error={Boolean(message('note'))}
         helperText={message('note')}
+        slotProps={{ htmlInput: { maxLength: segmentNoteMaxLength } }}
         multiline
         fullWidth
       />
