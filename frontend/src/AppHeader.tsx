@@ -7,7 +7,7 @@ import { Link } from 'react-router'
 import caveMark from './assets/cave-mark.webp'
 import caveWide from './assets/cave-wide.webp'
 import wordmark from './assets/wordmark.webp'
-import { headerPaddingY, wideLogoHeight } from './appHeaderHeight'
+import { headerPaddingY, logoHeight } from './appHeaderHeight'
 import type { Session } from './auth/session'
 
 // The logo is drawn for a near-black background. index.html's theme-color matches it.
@@ -50,7 +50,7 @@ function AppHeader({ session, onSignOut, pageWidth }: AppHeaderProps) {
                 sx={{
                   display: { xs: 'block', sm: 'none' },
                   width: 'auto',
-                  height: 40,
+                  height: logoHeight.xs,
                 }}
               />
               <Box
@@ -62,7 +62,7 @@ function AppHeader({ session, onSignOut, pageWidth }: AppHeaderProps) {
                 sx={{
                   display: { xs: 'none', sm: 'block' },
                   width: 'auto',
-                  height: wideLogoHeight,
+                  height: logoHeight.sm,
                 }}
               />
               <Box
