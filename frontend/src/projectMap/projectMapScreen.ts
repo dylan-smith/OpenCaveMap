@@ -74,8 +74,11 @@ export function useProjectMapScreen(projectId: number) {
   const { popup } = popups
 
   // Once connected, the station pressed first is the anchor station.
-  const connecting = useConnecting(projectId, groups, ({ from }) =>
-    stored.readAgain(stationId(from)),
+  const connecting = useConnecting(
+    projectId,
+    groups,
+    map?.unitSystem ?? 'metric',
+    ({ from }) => stored.readAgain(stationId(from)),
   )
 
   const focus = useMapFocus(
