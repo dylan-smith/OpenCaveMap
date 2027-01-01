@@ -15,9 +15,7 @@ export function mockFetch(
     .mockImplementation((input: string | URL | Request, init?: RequestInit) => {
       const url = urlOf(input)
       return url.endsWith('/api/me')
-        ? Promise.resolve(
-            jsonResponse({ displayName: null, email: null, isAdmin }),
-          )
+        ? Promise.resolve(jsonResponse({ isAdmin }))
         : handler(url, init)
     })
 }

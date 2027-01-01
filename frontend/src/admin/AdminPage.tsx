@@ -10,6 +10,7 @@ import { AdminAccessContext } from '../auth/adminAccess'
 import NotFoundPage from '../NotFoundPage'
 import { useAdminData } from './adminData'
 import type { AdminTotals } from './api'
+import { describeLoadError } from './loadError'
 import { totalsShown } from './totals'
 import UsersTable from './UsersTable'
 
@@ -85,7 +86,7 @@ function AdminPage() {
     case 'notAdmin':
       return <NotFoundPage />
     case 'failed':
-      return <Alert severity="error">{access.message}</Alert>
+      return <Alert severity="error">{describeLoadError(access.error)}</Alert>
     case 'admin':
       return <AdminSections />
   }
