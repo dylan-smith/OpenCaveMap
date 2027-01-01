@@ -1,3 +1,5 @@
+using static OpenCaveMap.Api.Activity.UtcDays;
+
 namespace OpenCaveMap.Api.Admin;
 
 /// <summary>
@@ -16,10 +18,5 @@ public static class RecentDays
     public static DateTimeOffset Start(DateTimeOffset now, int days)
     {
         return new DateTimeOffset(FirstDay(now, days), TimeOnly.MinValue, TimeSpan.Zero);
-    }
-
-    public static DateOnly UtcDay(DateTimeOffset time)
-    {
-        return DateOnly.FromDateTime(time.UtcDateTime);
     }
 }

@@ -77,7 +77,8 @@ export const userColumns = [
     id: 'lastActive',
     label: 'Last active',
     firstDirection: 'desc',
-    sortValue: (user) => user.lastActiveAt && Date.parse(user.lastActiveAt),
+    sortValue: (user) =>
+      user.lastActiveAt === null ? null : Date.parse(user.lastActiveAt),
     text: (user) =>
       user.lastActiveAt === null
         ? 'Not recorded'

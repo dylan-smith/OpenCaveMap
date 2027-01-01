@@ -1,8 +1,9 @@
 using Microsoft.EntityFrameworkCore;
-using OpenCaveMap.Api.Admin;
+using OpenCaveMap.Api.Activity;
 using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Models;
 using OpenCaveMap.Api.Projects;
+using static OpenCaveMap.Api.Activity.UtcDays;
 
 namespace OpenCaveMap.Api.Authentication;
 
@@ -12,9 +13,7 @@ namespace OpenCaveMap.Api.Authentication;
 /// </summary>
 public class CurrentUserMiddleware(RequestDelegate next, TimeProvider timeProvider, ActivityRecorder activityRecorder)
 {
-    // A page's first requests arrive together, so a new user's are let create the row one at a time. Another instance of
-    // the API could still be doing the same, which the unique Subject index stops.
-    private static readonly SemaphoreSlim Creating = new(1, 1);
+    private static readonly CreateOnce CreatingUser = new();
 
     public async Task InvokeAsync(HttpContext context, OpenCaveMapDbContext dbContext, CurrentUser currentUser)
     {
@@ -36,7 +35,7 @@ public class CurrentUserMiddleware(RequestDelegate next, TimeProvider timeProvid
         CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow();
-        var today = RecentDays.UtcDay(now);
+        var today = UtcDay(now);
         var found = await dbContext.Users
             .Where(item => item.Subject == subject)
             .Select(item => new { User = item, ActiveToday = item.ActiveDays.Any(day => day.Date == today) })
@@ -44,30 +43,13 @@ public class CurrentUserMiddleware(RequestDelegate next, TimeProvider timeProvid
 
         if (found is null)
         {
-            await Creating.WaitAsync(cancellationToken);
-            try
-            {
-                return await FindUserIdAsync(dbContext, subject, cancellationToken)
-                    ?? await CreateUserAsync(dbContext, subject, name, email, now, cancellationToken);
-            }
-            catch (DbUpdateException)
-            {
-                // The transaction rolled back. If another request from the same user created the row first, which fails
-                // the unique Subject index, that request gave them their sample, so this one's is dropped with the
-                // user. If there is no such row, the save failed for another reason, and that error is what is seen.
-                dbContext.ChangeTracker.Clear();
-
-                if (await FindUserIdAsync(dbContext, subject, cancellationToken) is not { } userId)
-                {
-                    throw;
-                }
-
-                return userId;
-            }
-            finally
-            {
-                Creating.Release();
-            }
+            // If another instance creates the user first, it gives them their sample too, so this one's is dropped with
+            // the user.
+            return await CreatingUser.FindOrCreateAsync(
+                dbContext,
+                find: () => FindUserIdAsync(dbContext, subject, cancellationToken),
+                create: () => CreateUserAsync(dbContext, subject, name, email, now, cancellationToken),
+                cancellationToken);
         }
 
         var user = found.User;

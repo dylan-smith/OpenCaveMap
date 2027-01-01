@@ -14,6 +14,10 @@ type UsersTableProps = {
   users: AdminUser[]
 }
 
+// The least that keeps "Active days" on one line: its text (about 74px), the sort arrow beside it (26px) and the cell's
+// padding (32px). Any narrower and a label breaks into a line for each word.
+const headerMinWidth = 132
+
 // A row for each user, sorted by the header clicked. On a narrow screen the table scrolls sideways.
 function UsersTable({ users }: UsersTableProps) {
   const [sort, setSort] = useState(openingSort)
@@ -21,11 +25,11 @@ function UsersTable({ users }: UsersTableProps) {
   return (
     <TableContainer>
       <Table size="small" sx={{ whiteSpace: 'nowrap' }}>
-        {/* A long label wraps onto a second line, so a column of small numbers stays narrow. */}
+        {/* A long label wraps, so a column of small numbers stays narrow. */}
         <TableHead
           sx={{
             whiteSpace: 'normal',
-            '& th': { minWidth: 132, verticalAlign: 'bottom' },
+            '& th': { minWidth: headerMinWidth, verticalAlign: 'bottom' },
           }}
         >
           <TableRow>
