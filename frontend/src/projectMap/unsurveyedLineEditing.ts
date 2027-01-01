@@ -2,7 +2,6 @@ import type { UnitSystem } from '../projects/api'
 import { unsurveyedLinePanel } from '../segments/entry/unsurveyedLinePanelState'
 import type { MapPopup } from './mapPopup'
 import { openItem, panelEnds } from './openItem'
-import { unsurveyedLineKey } from './segmentMarks'
 import type { SegmentUnsurveyedLine } from './segmentPlacing'
 import type { MapChange } from './storedMap'
 import type { UnsurveyedLineSaves } from './unsurveyedLineSaves'
@@ -27,18 +26,8 @@ export function useUnsurveyedLineEditing(
   )
 
   return {
-    placed: ({ segment, ...line }: SegmentUnsurveyedLine) => {
-      const target = (id: number) => ({
-        segment,
-        target: { unsurveyedLine: unsurveyedLineKey(id) },
-      })
-      save(
-        // Its panel may have been opened before the API gave it its id.
-        saves.addition(segment, line, (id) =>
-          popups.renamed(target(line.item.id), target(id)),
-        ),
-      )
-    },
+    placed: ({ segment, ...line }: SegmentUnsurveyedLine) =>
+      save(saves.addition(segment, line)),
     panel: open?.panel ?? null,
     noteChanged: popups.noteTyped,
     ...panelEnds(open, popups.closed, saves, save),

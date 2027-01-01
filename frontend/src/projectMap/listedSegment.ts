@@ -3,6 +3,7 @@ import type { ListedSegment } from '../segments/entry/denseRows'
 import type { SegmentKeys } from '../segments/entry/rowFocus'
 import { lengthText } from '../segments/readings'
 import type { ProjectMapSegment } from './api'
+import type { ItemId } from './itemId'
 import { fromMetres } from './metres'
 import { lineMarkerKey, unsurveyedLineKey } from './segmentMarks'
 
@@ -35,6 +36,11 @@ export function rowButtonName(label: string) {
   return `Show ${label} on the map`
 }
 
+// The id a line marker or an unsurveyed line is listed with, which is null for one added on the page, as in a draft.
+function listedId(id: ItemId) {
+  return typeof id === 'number' ? id : null
+}
+
 // A segment of the project map as the dense list shows it, with the values stored with that segment: its readings, in
 // the project's unit system, rounded as the segment's own page rounds them. A line marker's and an unsurveyed line's
 // key is the one it is drawn with (see segmentMarks).
@@ -63,11 +69,13 @@ export function listedSegment(
       note: shot.note ?? '',
       lineMarkers: shot.lineMarkers.map((lineMarker) => ({
         ...lineMarker,
+        id: listedId(lineMarker.id),
         key: lineMarkerKey(lineMarker.id),
         note: lineMarker.note ?? '',
       })),
       unsurveyedLines: shot.unsurveyedLines.map((line) => ({
         ...line,
+        id: listedId(line.id),
         key: unsurveyedLineKey(line.id),
         offsetDistance: fromMetres(line.offsetDistance, unitSystem),
         note: line.note ?? '',

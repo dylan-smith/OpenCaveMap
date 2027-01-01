@@ -2,8 +2,8 @@ import { useImperativeHandle } from 'react'
 import type { Ref } from 'react'
 import { useBoxSize } from '../segments/map/boxSize'
 import { highlightedMarks } from '../segments/map/highlightedMarks'
-import type { LineMarkerMoves } from '../segments/map/lineMarkerDrag'
 import { placedLineMarkers } from '../segments/map/lineMarkerPlace'
+import type { SegmentMapMoves } from '../segments/map/mapPress'
 import { usePlacingPointer } from '../segments/map/placingPointer'
 import { usePointerState } from '../segments/map/pointerState'
 import type { SegmentMapTarget } from '../segments/map/pointerTarget'
@@ -22,7 +22,7 @@ import type { UnsurveyedLinePlacingProps } from '../segments/map/unsurveyedLineP
 import { spotLabel, stationId, stationSpots } from './connectedSpots'
 import type { ConnectedSpots } from './connectedSpots'
 import type { LaidOutSegment } from './groupLayout'
-import { ownSegmentPoints } from './segmentDrag'
+import { ownSegment } from './ownSegment'
 import { segmentLineMarkers } from './segmentMarks'
 import type { SegmentStation } from './segmentStation'
 import type { SegmentTarget } from './segmentTarget'
@@ -38,16 +38,17 @@ const unmeasured = { width: 400, height: 300 }
 // onTargetHover as it comes over a station, shot, line marker or unsurveyed line of a segment, onHoverEnd as it leaves
 // it, onStationClick a click or tap on a station, with where on the page the pointer was, onItemClick one on a shot, a
 // line marker or an unsurveyed line, with how far along the shot the pointer was, for a shot, and onEmptyClick one on
-// the drawing's empty space. lineMarkerMoves is what a drag of a line marker reports to (see LineMarkerMoves), onto the
-// shots of its own segment only, each by its place on that segment. Without onItemClick a line marker or an unsurveyed
-// line leaves a click to the station or shot under it, and a drag that starts on it pans.
+// the drawing's empty space. moves is what a drag of a line marker or an unsurveyed line reports to (see
+// SegmentMapMoves), onto or off the shots of its own segment only, each by its place on that segment. Without
+// onItemClick a line marker or an unsurveyed line leaves a click to the station or shot under it, and a drag that
+// starts on it pans.
 export type ProjectMapPointerCallbacks = {
   onTargetHover: (target: SegmentTarget) => void
   onHoverEnd: () => void
   onStationClick: (station: SegmentStation, at: Point) => void
   onItemClick?: (item: SegmentTarget, at: Point, fraction?: number) => void
   onEmptyClick?: (at: Point) => void
-  lineMarkerMoves: LineMarkerMoves
+  moves: SegmentMapMoves
 }
 
 // What the project map's drawing places unsurveyed lines with (see UnsurveyedLinePlacingProps), and disabled, whether
@@ -73,8 +74,9 @@ export type ProjectMapView = {
 // would. spotLabels are the connected spots' labels. The callbacks report the pointer on it (see
 // ProjectMapPointerCallbacks), which finds what it is over as it does on a segment map. unsurveyedLinePlacing places an
 // unsurveyed line by eye, off the nearest shot of any segment, as on a segment map (see useUnsurveyedLinePlacing):
-// placing is its button, its guide with what that says, and whether the tooltip is hidden meanwhile. viewRef is given
-// what moves the drawing from outside it (see ProjectMapView). svg is what the drawing's element takes: its ref,
+// placingButton is its button. guideMarks is placing's guide with what it says, for PlacingGuideMarks to draw, there
+// too while an unsurveyed line is dragged, or null, and hidesTooltip whether the tooltip is hidden meanwhile. viewRef is
+// given what moves the drawing from outside it (see ProjectMapView). svg is what the drawing's element takes: its ref,
 // viewBox, cursor and pointer handlers.
 export function useSegmentsDrawing(
   laidOut: LaidOutSegment[],
@@ -87,7 +89,7 @@ export function useSegmentsDrawing(
     onStationClick,
     onItemClick,
     onEmptyClick,
-    lineMarkerMoves,
+    moves,
   }: ProjectMapPointerCallbacks,
   unsurveyedLinePlacing: ProjectMapPlacing,
   viewRef: Ref<ProjectMapView>,
@@ -165,10 +167,12 @@ export function useSegmentsDrawing(
   const drag = useSegmentMapDrag(
     gestures,
     { width, height },
-    (grab) => ownSegmentPoints(segments, grab),
+    (grab) => ownSegment(segments, whole.starts, grab).points,
     scale,
-    { lineMarker: lineMarkerMoves },
+    moves,
+    (grab, shot) => shot + ownSegment(segments, whole.starts, grab).start,
   )
+  const guide = placing?.guide ?? drag?.guide ?? null
   const onHover = (hovered: SegmentMapTarget) => {
     const target = whole.targetAt(hovered)
     if (target !== null) {
@@ -239,15 +243,15 @@ export function useSegmentsDrawing(
       text: spotLabel(spot),
       at: drawnAt(spot.stations[0]),
     })),
-    placing: placing && {
-      button: {
-        ...placing.button,
-        enabled: placing.button.enabled && !unsurveyedLinePlacing.disabled,
-      },
-      guide: placing.guide,
-      guideText: placing.guideText,
-      hidesTooltip: placing.hidesTooltip,
+    placingButton: placing?.button && {
+      ...placing.button,
+      enabled: placing.button.enabled && !unsurveyedLinePlacing.disabled,
     },
+    guideMarks: guide && {
+      guide,
+      text: unsurveyedLinePlacing.guideText(guide),
+    },
+    hidesTooltip: placing?.hidesTooltip || guide !== null,
     svg: {
       ref: drawingRef,
       viewBox: `0 0 ${width} ${height}`,

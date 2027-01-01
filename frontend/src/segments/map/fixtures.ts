@@ -125,15 +125,29 @@ export function arrowAt() {
 export const unsurveyedLines = () =>
   screen.queryAllByTestId('segment-map-unsurveyed-line')
 
-// Where the segment map draws the middle of the first unsurveyed line's stub, in the form the pointer takes.
-export function unsurveyedLineMiddle() {
+// Where the segment map draws the first unsurveyed line's stub, from its start to its far end, in the form the pointer
+// takes.
+export function unsurveyedLineStub() {
   const stub = unsurveyedLines()[0]
   const at = (name: string) => Number(stub.getAttribute(name))
   return {
-    clientX: (at('x1') + at('x2')) / 2,
-    clientY: (at('y1') + at('y2')) / 2,
+    start: { clientX: at('x1'), clientY: at('y1') },
+    end: { clientX: at('x2'), clientY: at('y2') },
   }
 }
+
+// The middle of that stub.
+export function unsurveyedLineMiddle() {
+  const { start, end } = unsurveyedLineStub()
+  return {
+    clientX: (start.clientX + end.clientX) / 2,
+    clientY: (start.clientY + end.clientY) / 2,
+  }
+}
+
+// What the guide says while an unsurveyed line is placed or dragged, or undefined for nothing.
+export const placingGuideShown = () =>
+  screen.queryByTestId('segment-map-placing-text')?.textContent
 
 // The segment map's drawing as mapDrawing gives it, able to capture the pointer for a drag. The test environment has no
 // pointer capture, and with nothing laid out there is nowhere outside the drawing for it to matter.

@@ -7,6 +7,7 @@ import type {
 } from '../segments/map/placingSteps'
 import type { ProjectMapSegment } from './api'
 import type { LaidOutSegment } from './groupLayout'
+import type { NewItemId } from './itemId'
 import { fromMetres } from './metres'
 import type { ShotItem } from './shotItems'
 import { wholeDrawing } from './wholeDrawing'
@@ -27,7 +28,7 @@ export type SegmentUnsurveyedLine = {
 export function onItsSegment(
   laidOut: LaidOutSegment[],
   { shot: place, ...placement }: PlacedUnsurveyedLine,
-  id: number,
+  id: NewItemId,
 ): SegmentUnsurveyedLine | null {
   const at = wholeDrawing(laidOut).stationAt(place)
   const shot = at?.segment.shots.at(at.station)

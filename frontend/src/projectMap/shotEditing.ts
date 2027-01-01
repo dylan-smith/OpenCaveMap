@@ -2,12 +2,11 @@ import type { UnitSystem } from '../projects/api'
 import type { LineMarkerType } from '../segments/api'
 import type { LineMarkerChange } from '../segments/entry/lineMarkerDraft'
 import { lineMarkerPanel } from '../segments/entry/lineMarkerPanelState'
-import { newItemId } from './itemSaves'
+import { newItemId } from './itemId'
 import type { LineMarkerSaves } from './lineMarkerSaves'
 import type { MapPopup } from './mapPopup'
 import { openItem, panelEnds } from './openItem'
 import { lineMarkerKey } from './segmentMarks'
-import type { SegmentTarget } from './segmentTarget'
 import { newShotLineMarker, openShot, shotTypeChange } from './shotEdits'
 import type { MapChange } from './storedMap'
 
@@ -48,16 +47,11 @@ export function useShotEditing(
       }
       const { segment, at } = popup
       const lineMarker = newShotLineMarker(shot, type, newItemId())
-      const target = (id: number): SegmentTarget => ({
-        segment,
-        target: { lineMarker: lineMarkerKey(id) },
-      })
-      save(
-        saves.addition(segment, { item: lineMarker, shot: shot.shot }, (id) =>
-          popups.renamed(target(lineMarker.id), target(id)),
-        ),
+      save(saves.addition(segment, { item: lineMarker, shot: shot.shot }))
+      popups.opened(
+        { segment, target: { lineMarker: lineMarkerKey(lineMarker.id) } },
+        at,
       )
-      popups.opened(target(lineMarker.id), at)
     },
     panel: open?.panel ?? null,
     changed: ({ note, ...changes }: LineMarkerChange) => {

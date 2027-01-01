@@ -5,7 +5,7 @@ import type { Point } from '../segments/map/stationPositions'
 import { placingButton } from '../segments/map/unsurveyedLinePlacing'
 import type { PlacingState } from '../segments/map/unsurveyedLinePlacing'
 import type { LaidOutSegment } from './groupLayout'
-import { newItemId } from './itemSaves'
+import { newItemId } from './itemId'
 import {
   keptPlacing,
   onItsSegment,

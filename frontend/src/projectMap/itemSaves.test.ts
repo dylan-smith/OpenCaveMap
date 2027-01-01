@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import type { LineMarker } from '../segments/api'
 import { projectMap } from './fixtures'
 import { itemSaves } from './itemSaves'
+import type { StoredItem } from './shotItems'
 
 const map = projectMap()
 const [segment] = map.groups[0].segments
 const [arrow] = segment.shots[1].lineMarkers
 const found = { item: { ...arrow, shotId: 1001 }, shot: 1 }
-const cookie: LineMarker = {
-  id: -1,
+const cookie: StoredItem<'lineMarkers'> = {
+  id: 'new-1',
   position: 0.25,
   type: 'cookie',
   direction: null,
@@ -31,11 +31,7 @@ describe('the changes to a shot’s items', () => {
   it.each([
     [
       'one added, by the id it is stored with',
-      saves.addition(
-        segment,
-        { item: { ...cookie, shotId: 1001 }, shot: 1 },
-        () => {},
-      ),
+      saves.addition(segment, { item: { ...cookie, shotId: 1001 }, shot: 1 }),
       [arrow, { ...cookie, id: 302 }],
     ],
     [

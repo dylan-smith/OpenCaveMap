@@ -6,7 +6,7 @@ import type {
   LineMarkerStart,
   DraggableLineMarker,
 } from './lineMarkerDrag'
-import { dragDown, dragGesture } from './drag'
+import { dragDown, dragFollowed, dragGesture } from './drag'
 import type { DragGesture, DragPress } from './drag'
 import type { PlacedUnsurveyedLine, PlacingGuide } from './placingSteps'
 import { byTarget, pointerTarget } from './pointerTarget'
@@ -50,8 +50,12 @@ export type SegmentMapMoves = {
   unsurveyedLine?: UnsurveyedLineMoves
 }
 
-// A press on the drawing (see DragPress), with what it drags, or null for one that pans and zooms.
-export type MapPress = DragPress & { grab: MapGrab | null }
+// A press on the drawing (see DragPress), with what it drags, or null for one that pans and zooms, and the last move of
+// that it has reported, or null for none.
+export type MapPress = DragPress & {
+  grab: MapGrab | null
+  lastMove: MapMove | null
+}
 
 // What the handler for a grab's or a move's kind gives for it.
 function byKind<T extends { kind: GrabKind }, R>(
@@ -109,13 +113,13 @@ export function pressDown(
   if (press === null) {
     const taken = grab && moves[grab.kind] !== undefined ? grab : null
     const next = dragDown(null, taken !== null || canPan, pointer, at)
-    return next && { ...next, grab: taken }
+    return next && { ...next, grab: taken, lastMove: null }
   }
   if (press.grab !== null && press.dragging) {
     return null
   }
   const next = dragDown(press, canPan, pointer, at)
-  return next && { ...next, grab: null }
+  return next && { ...next, grab: null, lastMove: null }
 }
 
 // What a move of a press past the drag threshold does: gesture, a pan or pinch of the view, move, what it moves, and
@@ -180,6 +184,25 @@ export function pressMove(
   })
 }
 
+// The press once a move of it has done what pressMove gives (see dragFollowed).
+export function pressFollowed(
+  press: MapPress,
+  step: PressStep | null,
+): MapPress {
+  return { ...dragFollowed(press), lastMove: step?.move ?? press.lastMove }
+}
+
+// What a pointer lifted drops: the last move its press reported. Null for a press that has moved nothing, and for a
+// pointer that isn't its.
+export function pressDrop(
+  press: MapPress | null,
+  pointerId: number,
+): MapMove | null {
+  return press?.pointers.some((pointer) => pointer.pointerId === pointerId)
+    ? press.lastMove
+    : null
+}
+
 // What a pointer cancelled, or that loses the drawing's capture, puts back: a move of what its press drags back to
 // where it was, once it has moved. Null for a press that drags nothing or hasn't moved, and for a pointer that isn't its.
 export function pressPutBack(
@@ -219,9 +242,12 @@ export function sendMove(move: MapMove, moves: SegmentMapMoves) {
   })
 }
 
-// Reports the last move of a drag as where it was dropped, through what moves its kind.
+// Reports a move as where its drag dropped it, through what moves its kind.
 export function sendDrop(move: MapMove, moves: SegmentMapMoves) {
-  if (move.kind === 'lineMarker') {
-    moves.lineMarker?.dropped?.(move.lineMarker, move.drop, move.start)
-  }
+  byKind(move, {
+    lineMarker: ({ lineMarker, drop, start }) =>
+      moves.lineMarker?.dropped?.(lineMarker, drop, start),
+    unsurveyedLine: ({ unsurveyedLine, to, from }) =>
+      moves.unsurveyedLine?.dropped?.(unsurveyedLine, to, from),
+  })
 }

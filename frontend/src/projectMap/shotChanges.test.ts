@@ -30,7 +30,7 @@ describe('addItem', () => {
     groups: [groupOf(segment)],
     connections: [],
   }
-  const item = { ...line(-1), shotId: 1001 }
+  const item = { ...line(0), id: 'new-1' as const, shotId: 1001 }
 
   it.each([
     ['adds an item after its shot’s others, with the id given', 5, [4, 5]],

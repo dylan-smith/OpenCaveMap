@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { DraggableLineMarker } from './lineMarkerDrag'
-import { grabbed, pressDown, pressMove, pressPutBack } from './mapPress'
+import {
+  grabbed,
+  pressDown,
+  pressDrop,
+  pressFollowed,
+  pressMove,
+  pressPutBack,
+} from './mapPress'
 import type {
   MapGrab,
   MapMove,
@@ -108,6 +115,7 @@ function press(
     pointers: [{ pointerId: 1, from: pressedAt, at }],
     dragging,
     grab: taken,
+    lastMove: null,
   }
 }
 
@@ -191,6 +199,7 @@ describe('pressDown', () => {
         ],
         dragging: true,
         grab: null,
+        lastMove: null,
       },
     ],
     [
@@ -284,6 +293,37 @@ describe('pressMove', () => {
     ],
   )('%s', (_, moving, inDrawing, expected) => {
     expect(pressMove(moving, inDrawing, points, 10)).toEqual(expected)
+  })
+})
+
+describe('pressDrop', () => {
+  const move = (position: number): MapMove => ({
+    kind: 'lineMarker',
+    lineMarker: 'a',
+    drop: { shot: 0, position },
+    start,
+  })
+  const step = (position: number): PressStep => ({
+    gesture: null,
+    move: move(position),
+    guide: null,
+  })
+  const pressed = press(lineMarkerGrabbed, false)
+  const dragged = pressFollowed(pressed, step(0.25))
+
+  it.each<[string, MapPress | null, number, MapMove | null]>([
+    ['the last move', pressFollowed(dragged, step(0.75)), 1, move(0.75)],
+    [
+      'the last move that took it anywhere',
+      pressFollowed(dragged, null),
+      1,
+      move(0.25),
+    ],
+    ['nothing before a move', pressed, 1, null],
+    ['nothing for a pointer that isn’t the press’s', dragged, 2, null],
+    ['nothing with no press', null, 1, null],
+  ])('drops %s', (_, dropping, pointerId, expected) => {
+    expect(pressDrop(dropping, pointerId)).toEqual(expected)
   })
 })
 

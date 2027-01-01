@@ -3,8 +3,9 @@ import { useFullWindow } from '../fullWindow'
 import type { Point } from '../segments/map/stationPositions'
 import { connectedSpots, stationId } from './connectedSpots'
 import { useConnecting } from './connecting'
+import { lineMarkerChanges, unsurveyedLineChanges } from './dragChanges'
 import { layOutGroups } from './groupLayout'
-import { useLineMarkerDragging } from './lineMarkerDragging'
+import { useItemDragging } from './itemDragging'
 import { lineMarkerSaves } from './lineMarkerSaves'
 import { useMapFocus } from './mapFocus'
 import { useMapPopup } from './mapPopup'
@@ -39,13 +40,13 @@ import { unsurveyedLineSaves } from './unsurveyedLineSaves'
 // does, and opens the spot's menu there. menuChosen does what an action of the menu chose, and menuClosed closes it.
 // itemClicked takes a press on a shot, a line marker or an unsurveyed line, and opens its menu or panel in the same
 // way, which shotEditing and unsurveyedLineEditing have (see useShotEditing and useUnsurveyedLineEditing), and is
-// undefined while connecting, so that a press finds the station under a line marker, and drags none. lineMarkerMoves
-// takes a drag of a line marker, and saves it where it is dropped (see useLineMarkerDragging). adding places a new
-// unsurveyed line, from empty space's menu or the drawing's button, and is disabled while connecting (see
+// undefined while connecting, so that a press finds the station under a line marker, and drags nothing. moves takes a
+// drag of a line marker or an unsurveyed line, and saves it where it is dropped (see useItemDragging). adding places a
+// new unsurveyed line, from empty space's menu or the drawing's button, and is disabled while connecting (see
 // useUnsurveyedLineAdding): one placed is saved, and its segment selected. loadError is why there is no map to draw,
 // and changeError what went wrong since, in a change or in connecting, until changeErrorDismissed is called.
 export function useProjectMapScreen(projectId: number) {
-  const { map, anchor, loading, notFound, errorMessage, ...stored } =
+  const { anchor, loading, notFound, errorMessage, ...stored } =
     useStoredMap(projectId)
   // The not-found page has the page's column, as it has everywhere else.
   useFullWindow(!notFound)
@@ -56,6 +57,10 @@ export function useProjectMapScreen(projectId: number) {
     unsurveyedLines: unsurveyedLineSaves(projectId),
   }))
 
+  // Everything the page draws, lists and finds comes from this, where an item keeps its key (see itemSaves).
+  const map =
+    stored.map &&
+    saves.lineMarkers.drawn(saves.unsurveyedLines.drawn(stored.map))
   const groups = map?.groups ?? []
   const connections = map?.connections ?? []
   const laidOut = layOutGroups(groups, anchor)
@@ -108,7 +113,18 @@ export function useProjectMapScreen(projectId: number) {
     saves.lineMarkers,
     save,
   )
-  const dragging = useLineMarkerDragging(segments, saves.lineMarkers, save)
+  const lineMarkerDragging = useItemDragging(
+    segments,
+    saves.lineMarkers,
+    lineMarkerChanges,
+    save,
+  )
+  const unsurveyedLineDragging = useItemDragging(
+    segments,
+    saves.unsurveyedLines,
+    unsurveyedLineChanges,
+    save,
+  )
   const unsurveyedLineEditing = useUnsurveyedLineEditing(
     map?.unitSystem ?? null,
     popups,
@@ -159,7 +175,7 @@ export function useProjectMapScreen(projectId: number) {
         viewRef.current?.show(selection.selected.id, stationOrShot)
       }
     },
-    laidOut: dragging.shown(laidOut),
+    laidOut: lineMarkerDragging.shown(unsurveyedLineDragging.shown(laidOut)),
     spots,
     connecting,
     menu:
@@ -181,7 +197,10 @@ export function useProjectMapScreen(projectId: number) {
     menuChosen,
     menuClosed: popups.closed,
     itemClicked: connecting.connecting ? undefined : openPopup,
-    lineMarkerMoves: dragging.moves,
+    moves: {
+      lineMarker: lineMarkerDragging.moves,
+      unsurveyedLine: unsurveyedLineDragging.moves,
+    },
     shotEditing,
     unsurveyedLineEditing,
     adding,

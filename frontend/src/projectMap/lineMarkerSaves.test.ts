@@ -1,12 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { jsonResponse, mockFetch } from '../test/mockFetch'
-import type { ShotLineMarker } from './api'
-import { newItemId } from './itemSaves'
+import { projectMap } from './fixtures'
+import { newItemId } from './itemId'
 import { lineMarkerSaves } from './lineMarkerSaves'
+import type { ItemChanges, ShotItem } from './shotItems'
 
-const red: ShotLineMarker = {
+const red: ShotItem<'lineMarkers'> = {
   id: 301,
-  shotId: 201,
+  shotId: 1001,
   position: 0.5,
   type: 'cookie',
   direction: null,
@@ -42,13 +43,31 @@ function heldApi() {
   }
 }
 
+// The project's saves, each change to a line marker on segment 1's second shot sent as it is made.
+function sentSaves() {
+  const map = projectMap()
+  const [segment] = map.groups[0].segments
+  const saves = lineMarkerSaves(7)
+  const at = (item: ShotItem<'lineMarkers'>) => ({ item, shot: 1 })
+  return {
+    added: (item: ShotItem<'lineMarkers'>) =>
+      saves.addition(segment, at(item)).send(map),
+    changed: (
+      item: ShotItem<'lineMarkers'>,
+      changes: ItemChanges<'lineMarkers'>,
+    ) => saves.change(segment, at(item), changes).send(map),
+    removed: (item: ShotItem<'lineMarkers'>) =>
+      saves.removal(segment, at(item)).send(map),
+  }
+}
+
 const saved = () => new Response(null, { status: 204 })
 const failed = () => new Response(null, { status: 500 })
 
 describe('lineMarkerSaves', () => {
   it('sends the changes to one line marker one after the other, each made to what the last stored', async () => {
     const { sent, answer } = heldApi()
-    const saves = lineMarkerSaves(7)
+    const saves = sentSaves()
 
     const first = saves.changed(red, { color: 'blue' })
     const second = saves.changed({ ...red, color: 'blue' }, { note: 'Exit' })
@@ -63,7 +82,7 @@ describe('lineMarkerSaves', () => {
 
   it('makes the next change without one that failed', async () => {
     const { sent, answer } = heldApi()
-    const saves = lineMarkerSaves(7)
+    const saves = sentSaves()
 
     const first = saves.changed(red, { color: 'blue' })
     const second = saves.changed({ ...red, color: 'blue' }, { note: 'Exit' })
@@ -77,23 +96,20 @@ describe('lineMarkerSaves', () => {
 
   it('holds the changes to a new line marker until the API has given it its id', async () => {
     const { sent, answer } = heldApi()
-    const saves = lineMarkerSaves(7)
+    const saves = sentSaves()
     const added = { ...red, id: newItemId() }
-    const stored = vi.fn()
 
-    const adding = saves.added(added, stored)
+    const adding = saves.added(added)
     const changing = saves.changed(added, { color: 'blue' })
     expect(sent).toEqual(['POST line-markers red'])
     await answer(jsonResponse({ ...red, id: 302, shotId: undefined }, 201))
     await adding
-    const removing = saves.removed({ ...red, id: 302, color: 'blue' })
+    const removing = saves.removed({ ...added, color: 'blue' })
     await answer(saved())
     await changing
     await answer(saved())
     await removing
 
-    expect(stored).toHaveBeenCalledWith(302)
-    expect(saves.idOf(added.id)).toBe(302)
     expect(sent).toEqual([
       'POST line-markers red',
       'PUT 302 blue',
@@ -103,10 +119,10 @@ describe('lineMarkerSaves', () => {
 
   it('sends no change to a new line marker that was never stored', async () => {
     const { sent, answer } = heldApi()
-    const saves = lineMarkerSaves(7)
+    const saves = sentSaves()
     const added = { ...red, id: newItemId() }
 
-    const adding = saves.added(added, vi.fn())
+    const adding = saves.added(added)
     const changing = saves.changed(added, { color: 'blue' })
     await answer(failed())
 

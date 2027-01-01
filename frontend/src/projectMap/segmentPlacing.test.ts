@@ -40,7 +40,7 @@ function placedAt(start: Point) {
   )
   const aim = drawnAt({ ...start, x: start.x + 5 })
   const { placed } = placingCommitted(placing!, aim, points, 1, starts)
-  return onItsSegment(laidOut, placed!, -1)
+  return onItsSegment(laidOut, placed!, 'new-1')
 }
 
 describe('onItsSegment', () => {
@@ -70,7 +70,7 @@ describe('onItsSegment', () => {
       expect(placedAt(start)).toEqual({
         segment,
         item: {
-          id: -1,
+          id: 'new-1',
           shotId: segment.shots[shot].id,
           position: expect.closeTo(position) as number,
           offsetDistance: expect.closeTo(offsetDistance) as number,

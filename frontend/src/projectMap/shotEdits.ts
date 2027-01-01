@@ -3,11 +3,12 @@ import type { LineMarkerType, ShotType } from '../segments/api'
 import { newLineMarkerValues } from '../segments/entry/lineMarkerDraft'
 import { shotMenu } from '../segments/entry/shotMenuState'
 import { setShotType, shotTypeFailedMessage } from './api'
-import type { ShotLineMarker } from './api'
+import type { NewItemId } from './itemId'
 import { listedSegment } from './listedSegment'
 import type { MapPopup } from './mapPopup'
 import { targetRow } from './segmentTarget'
 import { changeShotType } from './shotChanges'
+import type { ShotItem } from './shotItems'
 import type { MapChange } from './storedMap'
 
 type Popup = MapPopup['popup']
@@ -36,12 +37,12 @@ export function openShot(popup: Popup, unitSystem: UnitSystem | null) {
 
 type OpenShot = NonNullable<ReturnType<typeof openShot>>
 
-// A new line marker of this type where the open shot was clicked, with the id it has until it is stored.
+// A new line marker of this type where the open shot was clicked, named id.
 export function newShotLineMarker(
   { menu, shotId }: OpenShot,
   type: LineMarkerType,
-  id: number,
-): ShotLineMarker {
+  id: NewItemId,
+): ShotItem<'lineMarkers'> {
   return { ...newLineMarkerValues(type, menu.fraction), id, shotId }
 }
 

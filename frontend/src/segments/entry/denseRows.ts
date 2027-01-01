@@ -144,7 +144,7 @@ function row({
 
 // What the row with this key says on one line, as the segment map's tooltip shows it: its label, its marks, and its
 // readings, as the dense list words them, such as "Shot 3.2 · Jump shot · 12.4 m · 087°" or "Station 3.4 · Open water ·
-// End of line · 0.0 m". No row, or a row that has gone, says nothing.
+// End of line · 0 m". No row, or a row that has gone, says nothing.
 export function rowText(segment: ListedSegment, rowKey: string | null) {
   const found = denseRows(segment).find((dense) => dense.key === rowKey)
   return (
