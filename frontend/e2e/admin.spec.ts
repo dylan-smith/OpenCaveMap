@@ -30,7 +30,11 @@ test('an admin opens the Admin page and sees what another user has made', async 
   const row = page
     .getByRole('row')
     .filter({ has: page.getByRole('cell', { name, exact: true }) })
-  // From the project they added: their sample project is metric.
+  // Only the project they added counts: their sample project is left out, and is metric.
+  const headers = await page.getByRole('columnheader').allTextContents()
+  await expect(
+    row.getByRole('cell').nth(headers.indexOf('Projects')),
+  ).toHaveText('1')
   await expect(
     row.getByRole('cell', { name: 'Imperial', exact: true }),
   ).toBeVisible()
