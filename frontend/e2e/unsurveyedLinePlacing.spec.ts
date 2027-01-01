@@ -1,5 +1,5 @@
 import { postProject, postSegment } from './api'
-import { axeScan } from './axeScan'
+import { expectNoAxeViolations } from './axeScan'
 import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
@@ -62,16 +62,14 @@ test.describe('Placing an unsurveyed line', () => {
     await page.mouse.click(corner.x + 5, corner.y + 5)
     const menu = page.getByRole('menu', { name: 'Segment map' })
     await expect(menu.getByRole('menuitem')).toHaveText(['Add unsurveyed line'])
-    const menuResults = await axeScan(page)
-    expect(menuResults.violations).toEqual([])
+    await expectNoAxeViolations(page)
     await page.keyboard.press('Escape')
     await expect(menu).toBeHidden()
 
     await page.getByRole('button', { name: 'Add unsurveyed line' }).click()
     await page.mouse.move(start.x, start.y)
     await expect(guideText).toHaveText(/^\d+(\.\d+)? m$/)
-    const results = await axeScan(page)
-    expect(results.violations).toEqual([])
+    await expectNoAxeViolations(page)
     await page.mouse.click(start.x, start.y)
     await page.mouse.move(aim.x, aim.y)
     await expect(guideText).toHaveText('45°')
@@ -107,7 +105,6 @@ test.describe('Placing an unsurveyed line', () => {
     await expect(
       page.getByRole('dialog', { name: 'Unsurveyed line off Shot 1.2' }),
     ).toBeVisible()
-    const panelResults = await axeScan(page)
-    expect(panelResults.violations).toEqual([])
+    await expectNoAxeViolations(page)
   })
 })

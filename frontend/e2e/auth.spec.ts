@@ -1,4 +1,4 @@
-import { axeScan } from './axeScan'
+import { expectNoAxeViolations } from './axeScan'
 import {
   test,
   expect,
@@ -18,8 +18,7 @@ test('shows the sign-in page until the user signs in', async ({ page }) => {
   ).toBeVisible()
   await expect(page.getByLabel('Project name')).toBeHidden()
 
-  const results = await axeScan(page)
-  expect(results.violations).toEqual([])
+  await expectNoAxeViolations(page)
 })
 
 test('signs in as a test user, keeps the sign-in after a reload, and signs out', async ({

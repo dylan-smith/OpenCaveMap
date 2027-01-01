@@ -1,5 +1,5 @@
 import { postProject, postSegment } from './api'
-import { axeScan } from './axeScan'
+import { expectNoAxeViolations } from './axeScan'
 import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
@@ -103,8 +103,7 @@ test.describe('Map mode', () => {
         .getByRole('row', { name: /^Shot 1\.3/ })
         .getByTestId('info-icon'),
     ).toBeVisible()
-    const results = await axeScan(page)
-    expect(results.violations).toEqual([])
+    await expectNoAxeViolations(page)
 
     await page.getByRole('group', { name: 'Edit readings' }).click()
     await expect(page.getByLabel('Station 1.1 note')).toHaveValue('Jump left')
@@ -219,8 +218,7 @@ test.describe('Map mode', () => {
         .filter({ hasText: 'Station 1.1' }),
     ).toHaveAttribute('data-highlighted')
     // The segment map's own tooltip is hidden from assistive technology.
-    const results = await axeScan(page)
-    expect(results.violations).toEqual([])
+    await expectNoAxeViolations(page)
 
     // A drag pans the segment map by the distance dragged, a pixel to a unit of the drawing. It starts on empty
     // space above the segment, and carries on with the pointer outside the segment map, above it. Released there, it
@@ -333,8 +331,7 @@ test.describe('Map mode', () => {
       'Add cookie here',
       'Add REM here',
     ])
-    const results = await axeScan(page)
-    expect(results.violations).toEqual([])
+    await expectNoAxeViolations(page)
     // The open menu is the keyboard's, from its one item.
     await page.keyboard.press('Enter')
     await expect(menu).toBeHidden()

@@ -1,5 +1,5 @@
 import { postProject } from './api'
-import { axeScan } from './axeScan'
+import { expectNoAxeViolations } from './axeScan'
 import { expect, test } from './fixtures'
 import { importFromMnemo } from './mnemoExcerpt'
 import { projectsApiUrl } from './urls'
@@ -33,8 +33,7 @@ test.describe('Importing from Mnemo', () => {
     await expect(
       page.getByRole('checkbox', { name: 'Import B52' }),
     ).toBeChecked()
-    const results = await axeScan(page)
-    expect(results.violations).toEqual([])
+    await expectNoAxeViolations(page)
 
     await page.getByRole('button', { name: 'Import' }).last().click()
 

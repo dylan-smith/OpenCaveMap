@@ -1,5 +1,5 @@
 import { postProject, postSegment } from './api'
-import { axeScan } from './axeScan'
+import { expectNoAxeViolations } from './axeScan'
 import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
@@ -62,8 +62,7 @@ test.describe('Open water', () => {
       'Mark as end of line',
       'Mark as T',
     ])
-    const results = await axeScan(page)
-    expect(results.violations).toEqual([])
+    await expectNoAxeViolations(page)
     await menu.getByRole('menuitem', { name: 'Mark as open water' }).click()
 
     await expect(discs).toHaveCount(1)
