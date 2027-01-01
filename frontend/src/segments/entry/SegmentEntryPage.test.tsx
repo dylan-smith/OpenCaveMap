@@ -217,6 +217,30 @@ describe('segment entry screen', () => {
     )
   })
 
+  it('takes and saves as much of each pasted note as the API does', async () => {
+    const user = userEvent.setup()
+    let created: unknown
+    mockApi({
+      onCreate: (body) => {
+        created = body
+        return Promise.resolve(jsonResponse({}, 201))
+      },
+    })
+    await openNewSegment()
+
+    await fill(user, screen.getByLabelText('Segment note'), 'x'.repeat(2001))
+    await fill(user, screen.getByLabelText('Station 4.0 note'), 'y'.repeat(501))
+    await fill(user, screen.getByLabelText('Shot 4.1 note'), 'z'.repeat(501))
+    await user.click(screen.getByRole('button', { name: 'Save segment' }))
+
+    await screen.findByRole('heading', { name: 'Crystal Cave' })
+    expect(created).toMatchObject({
+      note: 'x'.repeat(2000),
+      stations: [{ note: 'y'.repeat(500) }, { note: '' }],
+      shots: [{ note: 'z'.repeat(500) }],
+    })
+  })
+
   it('lists the saved segment on the project page after saving', async () => {
     const user = userEvent.setup()
     const segments: unknown[] = []
