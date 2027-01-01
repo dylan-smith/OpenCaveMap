@@ -9,7 +9,7 @@ import { useRowMenu } from './rowMenuState'
 import type { RowHandlers } from './rowHandlers'
 import { rowHighlightSx } from './rowHighlight'
 import { dotSize, labelWidth } from './rowLayout'
-import { readingMaxLength, rowField } from './segmentDraft'
+import { readingMaxLength, rowField, rowNoteMaxLength } from './segmentDraft'
 import type { DraftStation } from './segmentDraft'
 import { stationMarkItems } from './stationMarks'
 
@@ -127,7 +127,11 @@ export const StationRow = memo(function StationRow({
         sx={{ flex: 1, minWidth: 160 }}
         slotProps={{
           // Notes are occasional, so Tab skips them. Alt+N in a reading reaches one.
-          htmlInput: { 'aria-label': `${label} note`, tabIndex: -1 },
+          htmlInput: {
+            'aria-label': `${label} note`,
+            tabIndex: -1,
+            maxLength: rowNoteMaxLength,
+          },
         }}
       />
       <RowMenu
