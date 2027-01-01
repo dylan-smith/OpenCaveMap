@@ -134,9 +134,10 @@ definition can't know. An `implementer` is given the ticket's number, the branch
 
 When an implementer reports, the session runs the `mattpocock-skills:code-review` skill on that ticket's pull request,
 against the base that "Working in an isolated worktree" names, even when its own read of the diff finds nothing. Both
-of the skill's sub-agents are the `reviewer` agent, whose definition replaces the standards sources, the smell baseline
-and the briefs that the skill says to put in their prompts. Each prompt gives the axis (Standards or Spec), the diff
-command, the commit list and the ref to read the code at, and the Spec one also the numbers of the ticket and its spec.
+of the skill's sub-agents are the `reviewer` agent, whose definition replaces the standards sources, the smell
+baseline and the briefs that the skill says to put in their prompts. Each prompt gives the axis (Standards or Spec),
+the pull request's number, the diff command, the commit list and the ref to read the code at, and the Spec one also
+the numbers of the ticket and its spec.
 
 A finding that would add behaviour, a column, an API field or a validation or business rule that neither the spec nor
 the ticket has is a question for the user, even when it corrects a fault: it goes in the session's end report, nothing
@@ -181,10 +182,10 @@ ticket starts from is `AGENTS.md`'s rule ("Pull requests"):
   costs less than having run them in order.
 
 When the last ticket is done, and before the end report, the session runs the Spec review of the
-`mattpocock-skills:code-review` skill once more, given the spec instead of a ticket. It reads together the diff against
-`origin/main` of each of the spec's branches that has nothing stacked on it. The review is done when every user story
-and every sentence of the spec's Solution is in that code, is in the left-out list on the spec's issue, or is a
-finding. A requirement the spec has and the code lacks goes to an implementer, on the branch of the ticket it belongs
-with, or in a pull request stacked on one of those branches when it belongs with none, and the end report waits until
-those fixes are pushed and their checks pass. What the spec doesn't settle is a question for the end report, as it is
-in a ticket's review.
+`mattpocock-skills:code-review` skill once more, given the spec instead of a ticket. It reads together the diff
+against `origin/main` of each of the spec's branches that has nothing stacked on it, so its prompt gives each one's
+pull request, diff command, commit list and ref. The review is done when every user story and every sentence of the
+spec's Solution is in that code, is in the left-out list on the spec's issue, or is a finding. A requirement the spec
+has and the code lacks goes to an implementer, on the branch of the ticket it belongs with, or in a pull request
+stacked on one of those branches when it belongs with none, and the end report waits until those fixes are pushed and
+their checks pass. What the spec doesn't settle is a question for the end report, as it is in a ticket's review.
