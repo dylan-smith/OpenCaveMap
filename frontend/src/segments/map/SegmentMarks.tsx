@@ -13,7 +13,7 @@ const noStationsElsewhere = new Set<number>()
 // placedLineMarkers), and one on a shot that isn't drawn isn't given. highlightedStation and highlightedShot pick out
 // one by its position along the segment, and one that isn't drawn picks out nothing. These are SVG children with no
 // viewport, pointer or border of their own, so a drawing may hold the marks of several segments. One that
-// draws every segment's stations over every segment's lines, or a point several segments share only once, draws the two
+// draws every segment's stations over every segment's lines, or a spot several segments share only once, draws the two
 // parts itself (see SegmentLines and SegmentStations). All but the open water discs and the line markers are drawn in
 // currentColor, so the caller sets their color, and a highlighted mark, which has data-highlighted, is drawn larger or
 // wider but in the same color unless the caller colors [data-highlighted] too, as SegmentMap's container does with

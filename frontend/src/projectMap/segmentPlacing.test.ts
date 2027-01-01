@@ -50,7 +50,7 @@ describe('onItsSegment', () => {
     ['a segment’s first shot', { x: 5, y: -13 }, first, 0, [0.25, 3, 180]],
     ['its last shot', { x: 17, y: -3 }, first, 1, [0.7, 3, 270]],
     [
-      'the shot of another segment at a connected point',
+      'the shot of another segment at a connected spot',
       { x: 18, y: -20 },
       second,
       0,

@@ -140,7 +140,7 @@ describe('project map page, dragging an unsurveyed line', () => {
     ])
   })
 
-  it('keeps it off its own segment’s shot, highlighted, on another segment’s shot at a connected point', async () => {
+  it('keeps it off its own segment’s shot, highlighted, on another segment’s shot at a connected spot', async () => {
     const user = userEvent.setup()
     const { apart } = connectedProjectMap()
     // Off shot 2.1, which is drawn third and starts where shot 1.1 ends.
