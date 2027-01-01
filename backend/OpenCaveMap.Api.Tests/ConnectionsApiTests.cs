@@ -47,7 +47,7 @@ public class ConnectionsApiTests(WebApplicationFactory<Program> factory)
     // Segment 1's second station is connected to segment 2's first, and that to segment 3's first, which is the only one
     // of the three that is a T.
     [Fact]
-    public async Task Connecting_AndRemovingAConnection_ChangeAPointsCombinedMarks_AndNoStationsOwn()
+    public async Task Connecting_AndRemovingAConnection_ChangeASpotsCombinedMarks_AndNoStationsOwn()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var projectId = await CreateProjectAsync(client);
@@ -55,20 +55,20 @@ public class ConnectionsApiTests(WebApplicationFactory<Program> factory)
         var one = await PostCreatedAsync(client, url, SegmentWithMarks(station: 1, openWater: false, "endOfLine"));
         var two = await PostCreatedAsync(client, url, SegmentWithMarks(station: 0, openWater: true, "none"));
         var three = await PostCreatedAsync(client, url, SegmentWithMarks(station: 0, openWater: false, "t"));
-        int[] point = [StationId(one, 1), StationId(two, 0), StationId(three, 0)];
+        int[] spot = [StationId(one, 1), StationId(two, 0), StationId(three, 0)];
 
-        await ConnectAsync(client, projectId, point[0], point[1]);
-        var last = await ConnectAsync(client, projectId, point[1], point[2]);
+        await ConnectAsync(client, projectId, spot[0], spot[1]);
+        var last = await ConnectAsync(client, projectId, spot[1], spot[2]);
 
         Assert.Equal(
             ["False endOfLine in True t", "True none in True t", "False t in True t"],
-            await MarksAsync(client, projectId, point));
+            await MarksAsync(client, projectId, spot));
 
         await client.DeleteAsync($"/api/projects/{projectId}/connections/{last["id"]}");
 
         Assert.Equal(
             ["False endOfLine in True endOfLine", "True none in True endOfLine", "False t in False t"],
-            await MarksAsync(client, projectId, point));
+            await MarksAsync(client, projectId, spot));
     }
 
     [Fact]
@@ -189,7 +189,7 @@ public class ConnectionsApiTests(WebApplicationFactory<Program> factory)
         return body;
     }
 
-    // The marks the project map gives each station, in the order of the ids given: its own, then its point's combined
+    // The marks the project map gives each station, in the order of the ids given: its own, then its spot's combined
     // ones, each open water and station type, as "False t in True t".
     private static async Task<string[]> MarksAsync(HttpClient client, int projectId, int[] stationIds)
     {

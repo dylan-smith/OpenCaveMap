@@ -2,7 +2,7 @@ namespace OpenCaveMap.Api.Connections;
 
 /// <summary>
 /// Follows pairs of connected ids, whatever they are the ids of: a project's segments (see <see cref="SegmentGroups"/>)
-/// or its stations (see <see cref="StationPoints"/>).
+/// or its stations (see <see cref="StationSpots"/>).
 /// </summary>
 internal static class ConnectedIds
 {
