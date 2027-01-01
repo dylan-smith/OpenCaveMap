@@ -22,7 +22,7 @@ const [one, two, three] = [1, 2, 3].map((number): ProjectMapSegment =>
         station === 0 && {
           depthReading: 0,
           openWater: true,
-          stationType: 'endOfLine',
+          stationType: 't',
         }),
     })),
   ),
@@ -166,7 +166,7 @@ describe('targetText', () => {
     expect(
       targetText({ segment: three, target: { station: 2 } }, 'metric', spotOf),
     ).toBe(
-      'Station 1.1 · 10 m\nStation 2.0 · Open water · End of line · 0 m\nStation 3.2 · 10 m',
+      'Station 1.1 · 10 m\nStation 2.0 · Open water · T · 0 m\nStation 3.2 · 10 m',
     )
   })
 
