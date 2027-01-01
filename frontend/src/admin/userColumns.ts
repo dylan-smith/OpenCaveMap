@@ -43,6 +43,38 @@ export const userColumns = [
     sortValue: (user) => Date.parse(user.joinedAt),
     text: (user) => formatTime(user.joinedAt),
   },
+  {
+    id: 'lastActive',
+    label: 'Last active',
+    firstDirection: 'desc',
+    sortValue: (user) =>
+      user.lastActiveAt === null ? null : Date.parse(user.lastActiveAt),
+    text: (user) =>
+      user.lastActiveAt === null
+        ? 'Not recorded'
+        : formatTime(user.lastActiveAt),
+  },
+  {
+    id: 'activeDaysLast7',
+    label: 'Active days (last 7)',
+    firstDirection: 'desc',
+    sortValue: (user) => user.activeDaysLast7Days,
+    text: (user) => user.activeDaysLast7Days.toLocaleString(),
+  },
+  {
+    id: 'activeDaysLast30',
+    label: 'Active days (last 30)',
+    firstDirection: 'desc',
+    sortValue: (user) => user.activeDaysLast30Days,
+    text: (user) => user.activeDaysLast30Days.toLocaleString(),
+  },
+  {
+    id: 'activeDaysTotal',
+    label: 'Active days (total)',
+    firstDirection: 'desc',
+    sortValue: (user) => user.activeDaysTotal,
+    text: (user) => user.activeDaysTotal.toLocaleString(),
+  },
 ] as const satisfies UserColumn[]
 
 export type UserColumnId = (typeof userColumns)[number]['id']

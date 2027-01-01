@@ -15,6 +15,10 @@ _Avoid_: Administrator, superuser
 The page only admins can reach, labelled "Admin" in the navigation. Later admin views and actions are sections of it.
 _Avoid_: Usage page, dashboard
 
+**Active day**:
+A UTC day on which a user used the app, meaning the API got at least one signed-in request from them.
+_Avoid_: Login, session, visit. The app has no sign-in event and no sessions.
+
 **Project**:
 One cave, and all the survey data collected in it over time.
 _Avoid_: Cave, system, trip, expedition

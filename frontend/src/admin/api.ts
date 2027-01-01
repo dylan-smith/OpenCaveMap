@@ -7,13 +7,20 @@ export type AdminTotals = {
   users: number
   usersJoinedLast7Days: number
   usersJoinedLast30Days: number
+  usersActiveLast7Days: number
+  usersActiveLast30Days: number
 }
 
-// Times are ISO 8601 with an offset. A test user has no email.
+// Times are ISO 8601 with an offset. A test user has no email. The last active time is kept to about the hour, and is
+// null when no activity is recorded.
 export type AdminUser = {
   name: string | null
   email: string | null
   joinedAt: string
+  lastActiveAt: string | null
+  activeDaysLast7Days: number
+  activeDaysLast30Days: number
+  activeDaysTotal: number
 }
 
 // The users are in no particular order.

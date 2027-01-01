@@ -25,6 +25,14 @@
             "format": "int32",
             "type": "integer"
           },
+          "usersActiveLast30Days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "usersActiveLast7Days": {
+            "format": "int32",
+            "type": "integer"
+          },
           "usersJoinedLast30Days": {
             "format": "int32",
             "type": "integer"
@@ -37,12 +45,26 @@
         "required": [
           "users",
           "usersJoinedLast7Days",
-          "usersJoinedLast30Days"
+          "usersJoinedLast30Days",
+          "usersActiveLast7Days",
+          "usersActiveLast30Days"
         ],
         "type": "object"
       },
       "AdminUser": {
         "properties": {
+          "activeDaysLast30Days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "activeDaysLast7Days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "activeDaysTotal": {
+            "format": "int32",
+            "type": "integer"
+          },
           "email": {
             "type": [
               "null",
@@ -52,6 +74,13 @@
           "joinedAt": {
             "format": "date-time",
             "type": "string"
+          },
+          "lastActiveAt": {
+            "format": "date-time",
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "name": {
             "type": [
@@ -63,7 +92,11 @@
         "required": [
           "name",
           "email",
-          "joinedAt"
+          "joinedAt",
+          "lastActiveAt",
+          "activeDaysLast7Days",
+          "activeDaysLast30Days",
+          "activeDaysTotal"
         ],
         "type": "object"
       },

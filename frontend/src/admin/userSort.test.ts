@@ -9,6 +9,7 @@ describe('sortUsers', () => {
       name: 'bea',
       email: 'z@example.com',
       joinedAt: '2026-12-02T01:00:00+00:00',
+      lastActiveAt: '2026-12-30T01:00:00+00:00',
     }),
     adminUser({
       name: null,
@@ -25,6 +26,7 @@ describe('sortUsers', () => {
       name: 'Ann',
       email: 'a@example.com',
       joinedAt: '2026-12-01T00:00:00+00:00',
+      lastActiveAt: '2026-12-31T01:00:00+00:00',
     }),
   ]
 
@@ -35,6 +37,8 @@ describe('sortUsers', () => {
     [{ column: 'email', direction: 'desc' }, ['bea', 'Ann', null, 'Cal']],
     [{ column: 'joined', direction: 'asc' }, ['Ann', 'Cal', 'bea', null]],
     [{ column: 'joined', direction: 'desc' }, [null, 'bea', 'Cal', 'Ann']],
+    [{ column: 'lastActive', direction: 'asc' }, ['bea', 'Ann', null, 'Cal']],
+    [{ column: 'lastActive', direction: 'desc' }, ['Ann', 'bea', null, 'Cal']],
   ])('sorts by %o, with empty values last', (sort, expected) => {
     expect(sortUsers(users, sort).map((user) => user.name)).toEqual(expected)
   })
