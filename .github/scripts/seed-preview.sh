@@ -15,11 +15,14 @@
 # label does. The seed can't know the stations' ids, so they are looked up from the segments the API returned when
 # they were added, and a station that isn't there stops the seed, naming it.
 #
-# Every deployment starts the preview over: it deletes every project of the seed's user first, which also removes
-# their segments and connections, so whatever reviewers changed as that user is gone and the samples are never
+# A sample project belongs to the user API_AUTH_TOKEN signs in as, or to the test user it names as its "user". One does,
+# so that the Admin page shows users with different amounts of data.
+#
+# Every deployment starts the preview over: it deletes every project of the seed's users first, which also removes
+# their segments and connections, so whatever reviewers changed as those users is gone and the samples are never
 # duplicated. Projects other test users made are left alone. A seed that stops partway is redone in full by the next
 # deployment, and a sample the API rejects stops the seed with the API's response.
-# Requires API_URL and API_AUTH_TOKEN (the test sign-in the projects are created for), and runs from the
+# Requires API_URL and API_AUTH_TOKEN (the test sign-in most of the projects are created for), and runs from the
 # repository root.
 set -euo pipefail
 
@@ -38,9 +41,12 @@ connection_stations='.[$project].connections[$connection].stations
                and $station.position >= 0 and $station.position < ($ids | length)
              then $ids[$station.position] else null end) })'
 
+# The sign-in the requests are sent with.
+token="${API_AUTH_TOKEN}"
+
 api() {
   curl --fail-with-body --silent --show-error --max-time 60 -H 'Content-Type: application/json' \
-    -H "Authorization: Bearer ${API_AUTH_TOKEN}" "$@"
+    -H "Authorization: Bearer ${token}" "$@"
 }
 
 # Sends the JSON on stdin with the given method and URL and prints the response. If the API rejects it, prints what
@@ -57,12 +63,15 @@ send() {
   echo "${response}"
 }
 
-# Only reads are retried: a retried POST or DELETE whose first attempt did go through would fail or duplicate.
-existing="$(api --retry 3 --retry-all-errors "${API_URL}/api/projects")"
+mapfile -t other_tokens < <(jq -r 'map(.user // empty) | unique[] | "test:\(.)"' "${seed_file}")
 deleted=0
-for id in $(jq -r '.[].id' <<<"${existing}"); do
-  api -X DELETE "${API_URL}/api/projects/${id}" --output /dev/null
-  deleted=$((deleted + 1))
+for token in "${API_AUTH_TOKEN}" "${other_tokens[@]}"; do
+  # Only reads are retried: a retried POST or DELETE whose first attempt did go through would fail or duplicate.
+  existing="$(api --retry 3 --retry-all-errors "${API_URL}/api/projects")"
+  for id in $(jq -r '.[].id' <<<"${existing}"); do
+    api -X DELETE "${API_URL}/api/projects/${id}" --output /dev/null
+    deleted=$((deleted + 1))
+  done
 done
 echo "Deleted the preview's ${deleted} project(s)"
 
@@ -70,6 +79,8 @@ count="$(jq length "${seed_file}")"
 segments=0
 connections=0
 for i in $(seq 0 $((count - 1))); do
+  token="$(jq -r --arg default "${API_AUTH_TOKEN}" \
+    ".[${i}].user | if . then \"test:\(.)\" else \$default end" "${seed_file}")"
   name="$(jq -r ".[${i}].name" "${seed_file}")"
   unit_system="$(jq -r ".[${i}].unitSystem" "${seed_file}")"
   project="$(jq -c ".[${i}] | {name, unitSystem}" "${seed_file}" |
