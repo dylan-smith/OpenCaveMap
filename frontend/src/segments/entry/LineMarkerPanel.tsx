@@ -12,6 +12,7 @@ import { lineMarkerColors } from '../map/lineMarkerColors'
 import type { LineMarkerChange } from './lineMarkerDraft'
 import type { PanelContents } from './lineMarkerPanelState'
 import { colorChoices } from './lineMarkerWording'
+import MapItemNoteField from './MapItemNoteField'
 import MapItemPanel from './MapItemPanel'
 
 // A line marker's panel, open at the line marker on the segment map (see MapItemPanel): headed with its type and the
@@ -91,11 +92,9 @@ function LineMarkerPanel({
             </MenuItem>
           ))}
         </TextField>
-        <TextField
-          label="Note"
-          size="small"
-          value={panel.note}
-          onChange={(event) => onChange({ note: event.target.value })}
+        <MapItemNoteField
+          note={panel.note}
+          onChange={(note) => onChange({ note })}
         />
       </MapItemPanel>
     )
