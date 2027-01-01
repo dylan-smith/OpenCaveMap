@@ -9,5 +9,10 @@ export function totalsShown(totals: AdminTotals) {
       label: 'Joined in the last 30 days',
       value: totals.usersJoinedLast30Days,
     },
+    { label: 'Active in the last 7 days', value: totals.usersActiveLast7Days },
+    {
+      label: 'Active in the last 30 days',
+      value: totals.usersActiveLast30Days,
+    },
   ]
 }

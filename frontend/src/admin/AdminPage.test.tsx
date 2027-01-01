@@ -39,9 +39,17 @@ describe('admin page', () => {
           users: 40,
           usersJoinedLast7Days: 2,
           usersJoinedLast30Days: 9,
+          usersActiveLast7Days: 5,
+          usersActiveLast30Days: 14,
         },
         users: [
-          adminUser({ name: 'Ann', email: 'ann@example.com' }),
+          adminUser({
+            name: 'Ann',
+            email: 'ann@example.com',
+            activeDaysLast7Days: 2,
+            activeDaysLast30Days: 6,
+            activeDaysTotal: 48,
+          }),
           adminUser({ name: 'admin', email: null }),
         ],
       }),
@@ -61,23 +69,28 @@ describe('admin page', () => {
       'Users40',
       'Joined in the last 7 days2',
       'Joined in the last 30 days9',
+      'Active in the last 7 days5',
+      'Active in the last 30 days14',
     ])
     expect(shownInColumn('Name')).toEqual(['Ann', 'admin'])
     expect(shownInColumn('Email')).toEqual(['ann@example.com', ''])
+    expect(shownInColumn('Active days (last 7)')).toEqual(['2', '0'])
+    expect(shownInColumn('Active days (last 30)')).toEqual(['6', '0'])
+    expect(shownInColumn('Active days (total)')).toEqual(['48', '0'])
     expect(shownInColumn('Joined')).toEqual([
       expect.stringContaining('2026'),
       expect.stringContaining('2026'),
     ])
   })
 
-  it('opens with the newest user first, and sorts by the column clicked', async () => {
+  it('opens with the user active last first and those with no activity recorded last, and sorts by the column clicked', async () => {
     const user = userEvent.setup()
     mockAdminPage(
       adminData({
         users: [
-          adminUser({ name: 'Bea', joinedAt: '2026-12-02T12:00:00+00:00' }),
-          adminUser({ name: 'Cal', joinedAt: '2026-12-03T12:00:00+00:00' }),
-          adminUser({ name: 'Ann', joinedAt: '2026-12-01T12:00:00+00:00' }),
+          adminUser({ name: 'Ann' }),
+          adminUser({ name: 'Bea', lastActiveAt: '2026-12-02T12:00:00+00:00' }),
+          adminUser({ name: 'Cal', lastActiveAt: '2026-12-03T12:00:00+00:00' }),
         ],
       }),
     )
@@ -85,9 +98,14 @@ describe('admin page', () => {
     renderAt('/admin')
 
     expect(
-      await screen.findByRole('columnheader', { name: 'Joined' }),
+      await screen.findByRole('columnheader', { name: 'Last active' }),
     ).toHaveAttribute('aria-sort', 'descending')
     expect(shownInColumn('Name')).toEqual(['Cal', 'Bea', 'Ann'])
+    expect(shownInColumn('Last active')).toEqual([
+      expect.stringContaining('2026'),
+      expect.stringContaining('2026'),
+      'Not recorded',
+    ])
 
     await user.click(screen.getByRole('button', { name: 'Name' }))
 

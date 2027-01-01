@@ -17,6 +17,8 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
 
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<ActiveDay> ActiveDays => Set<ActiveDay>();
+
     public DbSet<Project> Projects => Set<Project>();
 
     public DbSet<Segment> Segments => Set<Segment>();
@@ -83,6 +85,15 @@ public class OpenCaveMapDbContext(DbContextOptions<OpenCaveMapDbContext> options
         modelBuilder.Entity<User>()
             .Property(user => user.DisplayName)
             .HasMaxLength(200);
+
+        modelBuilder.Entity<User>()
+            .HasMany(user => user.ActiveDays)
+            .WithOne()
+            .HasForeignKey(day => day.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        modelBuilder.Entity<ActiveDay>()
+            .HasKey(day => new { day.UserId, day.Date });
 
         modelBuilder.Entity<Project>()
             .HasQueryFilter(project => project.UserId == CurrentUserId);

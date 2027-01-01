@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
+using static OpenCaveMap.Api.Tests.AdminApiHelpers;
 
 namespace OpenCaveMap.Api.Tests;
 
@@ -48,8 +49,8 @@ public class AdminApiTests(WebApplicationFactory<Program> factory) : IClassFixtu
         var clock = new TestClock(Now.AddDays(-1));
         await using var webFactory = GoogleSignIn.Enable(
             TestApi.Configure(factory, serviceToken: ServiceToken, clock: clock, ownDatabase: true));
-        await JoinAsync(webFactory, ServiceToken);
-        await JoinAsync(webFactory, GoogleSignIn.CreateToken("ann@example.com", emailVerified: true));
+        await SendRequestAsync(webFactory, ServiceToken);
+        await SendRequestAsync(webFactory, GoogleSignIn.CreateToken("ann@example.com", emailVerified: true));
         clock.Now = Now;
 
         var response = await GetAdminAsync(webFactory);
@@ -83,7 +84,7 @@ public class AdminApiTests(WebApplicationFactory<Program> factory) : IClassFixtu
         foreach (var time in joined)
         {
             clock.Now = time;
-            await JoinAsync(webFactory, $"test:Joined {time:O}");
+            await SendRequestAsync(webFactory, $"test:Joined {time:O}");
         }
 
         // The admin joins now, so is in both.
@@ -104,18 +105,5 @@ public class AdminApiTests(WebApplicationFactory<Program> factory) : IClassFixtu
 
         Assert.Equal(isAdmin, (bool)me!["isAdmin"]!);
         Assert.Equal(isAdmin ? HttpStatusCode.OK : HttpStatusCode.Forbidden, response.StatusCode);
-    }
-
-    // A user joins with their first request.
-    private static async Task JoinAsync(WebApplicationFactory<Program> webFactory, string token)
-    {
-        using var client = TestApi.CreateClient(webFactory, token);
-        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/me")).StatusCode);
-    }
-
-    private static async Task<JsonObject> GetAdminAsync(WebApplicationFactory<Program> webFactory)
-    {
-        using var client = TestApi.CreateClient(webFactory, TestApi.AdminToken);
-        return (await client.GetFromJsonAsync<JsonObject>("/api/admin"))!;
     }
 }
