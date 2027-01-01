@@ -62,7 +62,7 @@ public class ShotLineMarkersApiTests(WebApplicationFactory<Program> factory)
     }
 
     // Keyed as a field of its own, with the message a segment's save gives. The shots' rules are in
-    // ShotLineMarkerValidatorTests.
+    // ShotItemValidatorTests.
     [Fact]
     public async Task Create_RejectsAnArrowWithoutADirection_OnAShotNotInTheProject_AndSavesNothing()
     {

@@ -97,4 +97,29 @@ describe('nearestPoint', () => {
   ])('finds %s', (_, point, drawn, expected) => {
     expect(rounded(nearestPoint(point, drawn))).toEqual(expected)
   })
+
+  // Two segments: one drawn east 100 from (100, 100), and one drawn south 100 from (300, 100).
+  it.each<[string, Point, SurveyedLinePoint]>([
+    [
+      'in the gap between them, nearer the first',
+      { x: 240, y: 100 },
+      { shot: 0, position: 1, at: { x: 200, y: 100 } },
+    ],
+    [
+      'in the gap between them, nearer the second',
+      { x: 260, y: 100 },
+      { shot: 2, position: 0, at: { x: 300, y: 100 } },
+    ],
+  ])(
+    'finds a shot of a segment and no line joining two, %s',
+    (_, point, expected) => {
+      const segments = [
+        { x: 100, y: 100 },
+        { x: 200, y: 100 },
+        { x: 300, y: 100 },
+        { x: 300, y: 200 },
+      ]
+      expect(rounded(nearestPoint(point, segments, [0, 2]))).toEqual(expected)
+    },
+  )
 })

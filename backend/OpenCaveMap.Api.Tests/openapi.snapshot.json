@@ -1023,6 +1023,67 @@
         ],
         "type": "object"
       },
+      "ShotUnsurveyedLineRequest": {
+        "properties": {
+          "direction": {
+            "format": "double",
+            "maximum": 360,
+            "minimum": 0,
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "note": {
+            "maxLength": 500,
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offsetDirection": {
+            "format": "double",
+            "maximum": 360,
+            "minimum": 0,
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "offsetDistance": {
+            "format": "double",
+            "minimum": 0,
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "position": {
+            "format": "double",
+            "maximum": 1,
+            "minimum": 0,
+            "type": [
+              "null",
+              "number"
+            ]
+          },
+          "shotId": {
+            "format": "int32",
+            "type": [
+              "null",
+              "integer"
+            ]
+          }
+        },
+        "required": [
+          "shotId",
+          "position",
+          "offsetDistance",
+          "offsetDirection",
+          "direction"
+        ],
+        "type": "object"
+      },
       "StationConnectionResponse": {
         "properties": {
           "position": {
@@ -2322,6 +2383,148 @@
           "ShotType"
         ]
       }
+    },
+    "/api/projects/{projectId}/unsurveyed-lines": {
+      "post": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShotUnsurveyedLineRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShotUnsurveyedLineRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShotUnsurveyedLineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMapUnsurveyedLine"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMapUnsurveyedLine"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectMapUnsurveyedLine"
+                }
+              }
+            },
+            "description": "Created"
+          }
+        },
+        "tags": [
+          "UnsurveyedLines"
+        ]
+      }
+    },
+    "/api/projects/{projectId}/unsurveyed-lines/{unsurveyedLineId}": {
+      "delete": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "unsurveyedLineId",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "UnsurveyedLines"
+        ]
+      },
+      "put": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "projectId",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "unsurveyedLineId",
+            "required": true,
+            "schema": {
+              "format": "int32",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/*+json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShotUnsurveyedLineRequest"
+              }
+            },
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShotUnsurveyedLineRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ShotUnsurveyedLineRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "tags": [
+          "UnsurveyedLines"
+        ]
+      }
     }
   },
   "servers": [
@@ -2356,6 +2559,9 @@
     },
     {
       "name": "ShotType"
+    },
+    {
+      "name": "UnsurveyedLines"
     }
   ]
 }

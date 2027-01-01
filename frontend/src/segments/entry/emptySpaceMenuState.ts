@@ -1,7 +1,7 @@
 import { stationPositions } from '../map/stationPositions'
 import type { Point } from '../map/stationPositions'
 import { placingButton, usePlacingState } from '../map/unsurveyedLinePlacing'
-import type { PlacingState } from '../map/unsurveyedLinePlacing'
+import type { PlacingButton, PlacingState } from '../map/unsurveyedLinePlacing'
 import type { EntryMode } from './entryMode'
 import { useModeChange } from './modeChange'
 import { usePopupPlace } from './popupPlace'
@@ -10,12 +10,15 @@ import type { Draft } from './segmentDraft'
 
 // What an open empty space menu shows: where it is anchored, the pointer's place on the page, and the segment map's
 // button that places an unsurveyed line (see placingButton), whose rule enables the menu's item and whose press it
-// makes. Null when no menu is open.
+// makes.
+export type EmptySpaceMenuContents = { at: Point; placing: PlacingButton }
+
+// Null when no menu is open.
 function emptySpaceMenu(
   draft: Draft | null,
   at: Point | null,
   placing: PlacingState,
-) {
+): EmptySpaceMenuContents | null {
   return draft === null || at === null
     ? null
     : {
@@ -23,10 +26,6 @@ function emptySpaceMenu(
         placing: placingButton(placing, stationPositions(draftReadings(draft))),
       }
 }
-
-export type EmptySpaceMenuContents = NonNullable<
-  ReturnType<typeof emptySpaceMenu>
->
 
 // The menu map mode opens on a click or tap on the segment map's empty space, and the placing of an unsurveyed line it
 // starts, which the segment map's own button shares (see usePlacingState). emptyClicked opens the menu where the

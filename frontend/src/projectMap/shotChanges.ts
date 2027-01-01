@@ -1,18 +1,10 @@
-import type { LineMarkerChange } from '../segments/entry/lineMarkerDraft'
 import type { ShotType } from '../segments/api'
-import type {
-  ProjectMap,
-  ProjectMapSegment,
-  ProjectMapShot,
-  ShotLineMarker,
-} from './api'
-import { findLineMarker, lineMarkerKey } from './segmentMarks'
+import type { ProjectMap, ProjectMapSegment, ProjectMapShot } from './api'
+import { findItemById, itemsOf } from './shotItems'
+import type { ItemChanges, ShotItem, ShotList } from './shotItems'
 
-// Changes to the shots of a project map as it is drawn, made before the API has stored them (see MapChange).
-
-// What is changed of a line marker on its own: what its panel changes, and where it is, which a drag does.
-export type ShotLineMarkerChange = LineMarkerChange &
-  Partial<Pick<ShotLineMarker, 'shotId' | 'position'>>
+// Changes to the shots of a project map as it is drawn, and to the line markers and unsurveyed lines they have (see
+// ShotList), made before the API has stored them (see MapChange).
 
 function changeSegments(
   map: ProjectMap,
@@ -46,62 +38,65 @@ export function changeShotType(
   )
 }
 
-// Adds the line marker after its shot's others. A map read since it was stored has it already, and stays as it is.
-export function addLineMarker(
+// Adds the item, with the id it now has, after its shot's others. A map read since it was stored has it already, and
+// stays as it is.
+export function addItem<L extends ShotList>(
   map: ProjectMap,
-  { shotId, ...lineMarker }: ShotLineMarker,
+  list: L,
+  { shotId, ...item }: ShotItem<L>,
+  id: number,
 ) {
   return changeShots(map, (shot) =>
-    shot.id === shotId &&
-    !shot.lineMarkers.some(({ id }) => id === lineMarker.id)
-      ? { ...shot, lineMarkers: [...shot.lineMarkers, lineMarker] }
+    shot.id === shotId && !shot[list].some((other) => other.id === id)
+      ? { ...shot, [list]: [...shot[list], { ...item, id }] }
       : shot,
   )
 }
 
-// Changes the segment's line marker with this id, keeping its place among the others on its shot, or adding it after
-// those of another shot of the segment that it moves to. A segment without it stays as it is.
-export function changeSegmentLineMarker(
+// Changes the segment's item with this id, keeping its place among the others on its shot, or adding it after those of
+// another shot of the segment that it moves to. A segment without it stays as it is.
+export function changeSegmentItem<L extends ShotList>(
   segment: ProjectMapSegment,
+  list: L,
   id: number,
-  changes: ShotLineMarkerChange,
+  changes: ItemChanges<L>,
 ): ProjectMapSegment {
-  const found = findLineMarker(segment, lineMarkerKey(id))
+  const found = findItemById(segment, list, id)
   if (found === null) {
     return segment
   }
-  const { shotId, ...changed } = { ...found.lineMarker, ...changes }
+  const { shotId, ...changed } = { ...found.item, ...changes }
   return {
     ...segment,
     shots: segment.shots.map((shot) => {
-      const stays = shot.id === found.lineMarker.shotId && shot.id === shotId
-      const lineMarkers = stays
-        ? shot.lineMarkers.map((other) => (other.id === id ? changed : other))
-        : shot.lineMarkers.filter((other) => other.id !== id)
+      const stays = shot.id === found.item.shotId && shot.id === shotId
+      const items = stays
+        ? itemsOf(shot, list).map((other) =>
+            other.id === id ? changed : other,
+          )
+        : itemsOf(shot, list).filter((other) => other.id !== id)
       return {
         ...shot,
-        lineMarkers:
-          shot.id === shotId && !stays
-            ? [...lineMarkers, changed]
-            : lineMarkers,
+        [list]: shot.id === shotId && !stays ? [...items, changed] : items,
       }
     }),
   }
 }
 
-export function changeLineMarker(
+export function changeItem<L extends ShotList>(
   map: ProjectMap,
+  list: L,
   id: number,
-  changes: ShotLineMarkerChange,
+  changes: ItemChanges<L>,
 ) {
   return changeSegments(map, (segment) =>
-    changeSegmentLineMarker(segment, id, changes),
+    changeSegmentItem(segment, list, id, changes),
   )
 }
 
-export function removeLineMarker(map: ProjectMap, id: number) {
+export function removeItem(map: ProjectMap, list: ShotList, id: number) {
   return changeShots(map, (shot) => ({
     ...shot,
-    lineMarkers: shot.lineMarkers.filter((lineMarker) => lineMarker.id !== id),
+    [list]: itemsOf(shot, list).filter((item) => item.id !== id),
   }))
 }

@@ -1,20 +1,14 @@
 import type { UnitSystem } from '../projects/api'
 import type { LineMarkerType } from '../segments/api'
 import type { LineMarkerChange } from '../segments/entry/lineMarkerDraft'
-import { newLineMarkerId } from './lineMarkerSaves'
+import { lineMarkerPanel } from '../segments/entry/lineMarkerPanelState'
+import { newItemId } from './itemSaves'
 import type { LineMarkerSaves } from './lineMarkerSaves'
 import type { MapPopup } from './mapPopup'
+import { openItem, panelEnds } from './openItem'
 import { lineMarkerKey } from './segmentMarks'
 import type { SegmentTarget } from './segmentTarget'
-import {
-  lineMarkerAddition,
-  lineMarkerRemoval,
-  lineMarkerReplacement,
-  newShotLineMarker,
-  openLineMarker,
-  openShot,
-  shotTypeChange,
-} from './shotEdits'
+import { newShotLineMarker, openShot, shotTypeChange } from './shotEdits'
 import type { MapChange } from './storedMap'
 
 // Changing the shots of the project map and the line markers on them, from a segment map's own menu and panel, open
@@ -32,7 +26,13 @@ export function useShotEditing(
   save: (change: MapChange) => void,
 ) {
   const shot = openShot(popup, unitSystem)
-  const open = openLineMarker(popup, typedNote, unitSystem)
+  const open = openItem(
+    popup,
+    typedNote,
+    unitSystem,
+    'lineMarkers',
+    lineMarkerPanel,
+  )
 
   return {
     menu: shot?.menu ?? null,
@@ -47,14 +47,13 @@ export function useShotEditing(
         return
       }
       const { segment, at } = popup
-      const { anchorId } = shot
-      const lineMarker = newShotLineMarker(shot, type, newLineMarkerId())
+      const lineMarker = newShotLineMarker(shot, type, newItemId())
       const target = (id: number): SegmentTarget => ({
         segment,
         target: { lineMarker: lineMarkerKey(id) },
       })
       save(
-        lineMarkerAddition({ lineMarker, anchorId }, saves, (id) =>
+        saves.addition(segment, { item: lineMarker, shot: shot.shot }, (id) =>
           popups.renamed(target(lineMarker.id), target(id)),
         ),
       )
@@ -65,20 +64,9 @@ export function useShotEditing(
       if (note !== undefined) {
         popups.noteTyped(note)
       } else if (open !== null) {
-        save(lineMarkerReplacement(open, changes, saves))
+        save(saves.change(open.segment, open.found, changes))
       }
     },
-    removed: () => {
-      popups.closed()
-      if (open !== null) {
-        save(lineMarkerRemoval(open, saves))
-      }
-    },
-    closed: () => {
-      if (open?.noteChange) {
-        save(lineMarkerReplacement(open, open.noteChange, saves))
-      }
-      popups.closed()
-    },
+    ...panelEnds(open, popups.closed, saves, save),
   }
 }

@@ -6,27 +6,22 @@ import type {
 import type { ProjectMapSegment } from './api'
 import type { LaidOutSegment } from './groupLayout'
 import type { LineMarkerSaves } from './lineMarkerSaves'
-import { findLineMarker } from './segmentMarks'
-import { changeSegmentLineMarker } from './shotChanges'
-import { lineMarkerReplacement } from './shotEdits'
+import { changeSegmentItem } from './shotChanges'
+import { findItem } from './shotItems'
 import type { MapChange } from './storedMap'
 
 // A line marker being dragged, by its key, and where on its segment the drag has it.
 type Dragged = { key: string; drop: LineMarkerDrop }
 
-// The segment's line marker with this key, its shot's anchor station's id (see MapChange), and what a drag to a place on
-// the segment changes of it, or null where the segment has no such line marker or shot.
+// The segment's line marker with this key (see findItem), with what a drag to a place on the segment changes of
+// it, or null where the segment has no such line marker or shot.
 function lineMarkerMove(
   segment: ProjectMapSegment,
   { key, drop: { shot, position } }: Dragged,
 ) {
-  const found = findLineMarker(segment, key)
+  const found = findItem(segment, 'lineMarkers', key)
   return found && shot < segment.shots.length
-    ? {
-        lineMarker: found.lineMarker,
-        anchorId: segment.stations[found.shot].id,
-        changes: { shotId: segment.shots[shot].id, position },
-      }
+    ? { ...found, changes: { shotId: segment.shots[shot].id, position } }
     : null
 }
 
@@ -52,7 +47,7 @@ export function useLineMarkerDragging(
       for (const segment of segments) {
         const move = lineMarkerMove(segment, { key, drop })
         if (move !== null) {
-          save(lineMarkerReplacement(move, move.changes, saves))
+          save(saves.change(segment, move, move.changes))
         }
       }
     },
@@ -69,9 +64,10 @@ export function useLineMarkerDragging(
               segment:
                 move === null
                   ? segment
-                  : changeSegmentLineMarker(
+                  : changeSegmentItem(
                       segment,
-                      move.lineMarker.id,
+                      'lineMarkers',
+                      move.item.id,
                       move.changes,
                     ),
               positions,

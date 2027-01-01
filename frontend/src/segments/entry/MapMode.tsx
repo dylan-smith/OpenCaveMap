@@ -163,6 +163,7 @@ function MapMode({
         />
         <EmptySpaceMenu
           menu={emptySpaceMenu.menu}
+          label="Segment map"
           onChoose={emptySpaceMenu.placingChosen}
           onClose={emptySpaceMenu.closed}
         />

@@ -14,6 +14,7 @@ namespace OpenCaveMap.Api.Segments;
 /// <param name="Direction">An arrow's direction, or null for a cookie or a REM.</param>
 public sealed record ValidLineMarker(
     int? Id, double Position, LineMarkerType Type, LineMarkerDirection? Direction, LineMarkerColor Color, string? Note)
+    : IValidShotItem<LineMarker>
 {
     /// <summary>
     /// Writes these values to the line marker, which may be a new one, and returns it. Its shot is the caller's to set.

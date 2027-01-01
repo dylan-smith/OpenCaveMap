@@ -27,13 +27,6 @@ public sealed record ValidShot(
     IReadOnlyList<ValidLineMarker> LineMarkers,
     IReadOnlyList<ValidUnsurveyedLine> UnsurveyedLines);
 
-/// <param name="Id">
-/// One of the saved segment's unsurveyed lines, off this shot or another of its shots, or null for a new one.
-/// </param>
-/// <param name="OffsetDistance">In metres, unrounded.</param>
-public sealed record ValidUnsurveyedLine(
-    int? Id, double Position, double OffsetDistance, double OffsetDirection, double Direction, string? Note);
-
 /// <summary>
 /// Validates a segment request and turns it into a <see cref="ValidSegment"/>: the rules the contract can't express,
 /// which span fields, apply to a converted value or need the saved segment. The request is one that has met the
@@ -155,21 +148,9 @@ public static class SegmentValidator
                 shot.Type!.Value,
                 note,
                 lineMarkers!,
-                [.. (shot.UnsurveyedLines ?? []).Select(unsurveyedLine => ToUnsurveyedLine(unsurveyedLine, unitSystem))])
+                [.. (shot.UnsurveyedLines ?? []).Select(unsurveyedLine =>
+                    ValidUnsurveyedLine.From(unsurveyedLine, unsurveyedLine.Id, unitSystem))])
             : null;
-    }
-
-    // Every rule an unsurveyed line has is the contract's, so it only needs its distance in metres and its note
-    // trimmed. Nothing is rounded, since every value was set by eye.
-    private static ValidUnsurveyedLine ToUnsurveyedLine(UnsurveyedLineRequest unsurveyedLine, UnitSystem unitSystem)
-    {
-        return new ValidUnsurveyedLine(
-            unsurveyedLine.Id,
-            unsurveyedLine.Position!.Value,
-            LengthUnits.ToMetres(unsurveyedLine.OffsetDistance!.Value, unitSystem),
-            unsurveyedLine.OffsetDirection!.Value,
-            unsurveyedLine.Direction!.Value,
-            FieldRules.Trimmed(unsurveyedLine.Note));
     }
 
     // A shot can't be shorter than the depth change between its stations, compared as stored. A shot is checked only
