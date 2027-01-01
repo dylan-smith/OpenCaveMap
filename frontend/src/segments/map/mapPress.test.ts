@@ -292,7 +292,7 @@ describe('pressMove', () => {
       ],
     ],
   )('%s', (_, moving, inDrawing, expected) => {
-    expect(pressMove(moving, inDrawing, points, 10)).toEqual(expected)
+    expect(pressMove(moving, inDrawing, { points }, 10)).toEqual(expected)
   })
 })
 

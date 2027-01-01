@@ -10,7 +10,7 @@ namespace OpenCaveMap.Api.Contracts;
 public class ShotUnsurveyedLineRequest : UnsurveyedLineFieldsRequest
 {
     /// <summary>
-    /// The shot it is off. A saved unsurveyed line sent with another shot of its segment moves to that one.
+    /// The shot it is off. A saved unsurveyed line sent with another shot of the project moves to that one.
     /// </summary>
     [Required(ErrorMessage = "Shot is required.")]
     public int? ShotId { get; set; }

@@ -1,3 +1,4 @@
+import type { DrawnStations } from './nearestPoint'
 import { aimFrom, placingGuide, startFrom } from './placingSteps'
 import type { PlacedUnsurveyedLine, PlacingGuide } from './placingSteps'
 import type { UnsurveyedLineAt } from './pointerTarget'
@@ -65,7 +66,7 @@ export function unsurveyedLineGrab(
 export function unsurveyedLineDragged(
   { from, end, offset }: UnsurveyedLineGrab,
   pointer: Point,
-  points: Point[],
+  { points, segmentStarts }: DrawnStations,
   scale: number,
 ): { to: PlacedUnsurveyedLine; guide: PlacingGuide | null } | null {
   const at = { x: pointer.x + offset.x, y: pointer.y + offset.y }
@@ -83,11 +84,16 @@ export function unsurveyedLineDragged(
           ),
         }
   }
-  const chosen = startFrom(at, points, scale)
+  const chosen = startFrom(at, points, scale, segmentStarts)
   return (
     chosen && {
       to: { ...chosen.start, direction: line.direction },
-      guide: placingGuide({ step: 'start', pointer: at }, points, scale),
+      guide: placingGuide(
+        { step: 'start', pointer: at },
+        points,
+        scale,
+        segmentStarts,
+      ),
     }
   )
 }

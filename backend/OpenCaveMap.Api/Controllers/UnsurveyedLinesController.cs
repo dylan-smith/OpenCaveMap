@@ -23,7 +23,7 @@ public class UnsurveyedLinesController(OpenCaveMapDbContext dbContext, ILogger<U
 
     /// <summary>
     /// Replaces the values of one unsurveyed line of the project, keeping its identity. It moves to the shot it is sent
-    /// with, which must be one of its own segment's.
+    /// with, which can be any shot of the project, and so to the segment that shot is on.
     /// </summary>
     [HttpPut("{unsurveyedLineId:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -50,7 +50,7 @@ public class UnsurveyedLinesController(OpenCaveMapDbContext dbContext, ILogger<U
     protected override IQueryable<ItemShot> WithItemIds(IQueryable<Shot> shots)
     {
         return shots.Select(shot => new ItemShot(
-            shot.Id, shot.SegmentId, shot.UnsurveyedLines.Select(unsurveyedLine => unsurveyedLine.Id).ToList()));
+            shot.Id, shot.UnsurveyedLines.Select(unsurveyedLine => unsurveyedLine.Id).ToList()));
     }
 
     protected override ValidItemOnShot<UnsurveyedLine>? Validate(

@@ -31,19 +31,21 @@ public class ShotLineMarkersApiTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
-    public async Task Replace_ChangesTheLineMarker_AndMovesItToAnotherShotOfItsSegment()
+    public async Task Replace_ChangesTheLineMarker_AndMovesItToAShotOfAnotherSegment()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var (projectId, segment) = await CreateTwoShotsAsync(client);
+        var other = await CreateSegmentAsync(client, projectId, "2026-11-22");
         var id = await AddArrowAsync(client, projectId, ShotId(segment, 0));
 
         var response = await client.PutAsJsonAsync(
-            Url(projectId, id), LineMarker(ShotId(segment, 1), 0.75, "arrow", "towardsTo", "blue", "Exit"));
+            Url(projectId, id), LineMarker(ShotId(other, 0), 0.75, "arrow", "towardsTo", "blue", "Exit"));
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         AssertJson(
-            $$"""[[], [{ "id": {{id}}, "position": 0.75, "type": "arrow", "direction": "towardsTo", "color": "blue", "note": "Exit" }]]""",
-            await LineMarkersAsync(client, projectId, segment));
+            $$"""[[{ "id": {{id}}, "position": 0.75, "type": "arrow", "direction": "towardsTo", "color": "blue", "note": "Exit" }]]""",
+            await LineMarkersAsync(client, projectId, other));
+        AssertJson("[[], []]", await LineMarkersAsync(client, projectId, segment));
     }
 
     [Fact]
@@ -82,11 +84,11 @@ public class ShotLineMarkersApiTests(WebApplicationFactory<Program> factory)
     }
 
     [Fact]
-    public async Task Replace_RejectsAMoveToAShotOfAnotherSegment_AndChangesNothing()
+    public async Task Replace_RejectsAMoveToAShotOfAnotherProject_AndChangesNothing()
     {
         using var client = TestApi.SignInAsNewUser(webFactory);
         var (projectId, segment) = await CreateTwoShotsAsync(client);
-        var other = await CreateSegmentAsync(client, projectId, "2026-11-22");
+        var (_, other) = await CreateTwoShotsAsync(client);
         var id = await AddArrowAsync(client, projectId, ShotId(segment, 0));
         var before = await LineMarkersAsync(client, projectId, segment);
 
@@ -95,7 +97,7 @@ public class ShotLineMarkersApiTests(WebApplicationFactory<Program> factory)
 
         await AssertValidationErrorsAsync(response, new()
         {
-            ["shotId"] = ["A line marker can only move to another shot of its own segment."],
+            ["shotId"] = ["That shot isn't in this project."],
         });
         AssertJson(before.ToJsonString(), await LineMarkersAsync(client, projectId, segment));
     }

@@ -22,7 +22,7 @@ import type { UnsurveyedLinePlacingProps } from '../segments/map/unsurveyedLineP
 import { spotLabel, stationId, stationSpots } from './connectedSpots'
 import type { ConnectedSpots } from './connectedSpots'
 import type { LaidOutSegment } from './groupLayout'
-import { ownSegment } from './ownSegment'
+import { itemsByPlace, regrabbed } from './itemsByPlace'
 import { segmentLineMarkers } from './segmentMarks'
 import type { SegmentStation } from './segmentStation'
 import type { SegmentTarget } from './segmentTarget'
@@ -39,9 +39,9 @@ const unmeasured = { width: 400, height: 300 }
 // it, onStationClick a click or tap on a station, with where on the page the pointer was, onItemClick one on a shot, a
 // line marker or an unsurveyed line, with how far along the shot the pointer was, for a shot, and onEmptyClick one on
 // the drawing's empty space. moves is what a drag of a line marker or an unsurveyed line reports to (see
-// SegmentMapMoves), onto or off the shots of its own segment only, each by its place on that segment. Without
-// onItemClick a line marker or an unsurveyed line leaves a click to the station or shot under it, and a drag that
-// starts on it pans.
+// SegmentMapMoves), onto or off the nearest shot of any segment, each by its place among every segment's (see
+// wholeDrawing). Without onItemClick a line marker or an unsurveyed line leaves a click to the station or shot under it,
+// and a drag that starts on it pans.
 export type ProjectMapPointerCallbacks = {
   onTargetHover: (target: SegmentTarget) => void
   onHoverEnd: () => void
@@ -164,13 +164,14 @@ export function useSegmentsDrawing(
     true,
     whole.starts,
   )
+  const items = itemsByPlace(segments, whole.starts)
   const drag = useSegmentMapDrag(
     gestures,
     { width, height },
-    (grab) => ownSegment(segments, whole.starts, grab).points,
+    { points, segmentStarts: whole.starts },
     scale,
     moves,
-    (grab, shot) => shot + ownSegment(segments, whole.starts, grab).start,
+    (grab) => regrabbed(grab, items.unsurveyedLines),
   )
   const guide = placing?.guide ?? drag?.guide ?? null
   const onHover = (hovered: SegmentMapTarget) => {
@@ -191,10 +192,7 @@ export function useSegmentsDrawing(
   const pointer = useSegmentMapPointer(
     points,
     {
-      lineMarkers: segments.flatMap(({ lineMarkers }) => lineMarkers),
-      unsurveyedLines: segments.flatMap(
-        ({ unsurveyedLines }) => unsurveyedLines,
-      ),
+      ...items,
       // Each label by its station's place in the list of every segment's stations, as points are.
       stationLabels: segments.flatMap(({ labels }, index) =>
         labels.map((label) => ({

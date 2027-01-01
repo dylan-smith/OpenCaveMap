@@ -5,6 +5,10 @@ import type { Point } from './stationPositions'
 // the fraction along that shot (see shotFraction), with 0 and 1 at its stations, and at, where it is drawn.
 export type SurveyedLinePoint = { shot: number; position: number; at: Point }
 
+// Where the stations of a drawing are drawn, in its units, and on a drawing of several segments, whose stations points
+// has in turn, segmentStarts, where each segment's start among them.
+export type DrawnStations = { points: Point[]; segmentStarts?: number[] }
+
 // The point on the surveyed line nearest a point, given where each station is drawn, both in the drawing's units: on
 // the drawn shot nearest it, the first of equals, at the fraction of it nearest the point. So beside a station two
 // shots share it is on whichever of them the point is nearer, and beyond an end of the segment it is that end's
