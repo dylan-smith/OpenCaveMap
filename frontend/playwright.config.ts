@@ -61,6 +61,8 @@ export default defineConfig({
         UseInMemoryDatabase: 'true',
         // Development turns it on already; set here too since the tests depend on it (see e2e/fixtures.ts).
         Authentication__AllowTestSignIn: 'true',
+        // The admin test user, as Development has it already (see e2e/fixtures.ts).
+        Authentication__Admins: 'test:admin',
       },
     },
     {

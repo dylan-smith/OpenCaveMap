@@ -1,4 +1,5 @@
 import type { RouteObject } from 'react-router'
+import AdminPage from './admin/AdminPage'
 import App from './App'
 import { ErrorFallback } from './ErrorBoundary'
 import ProjectMapPage from './projectMap/ProjectMapPage'
@@ -48,6 +49,7 @@ export const routes = [
         element: <SegmentEntryPage />,
         handle: wide,
       },
+      { path: 'admin', element: <AdminPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

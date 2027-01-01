@@ -1,6 +1,72 @@
 {
   "components": {
     "schemas": {
+      "AdminResponse": {
+        "properties": {
+          "totals": {
+            "$ref": "#/components/schemas/AdminTotals"
+          },
+          "users": {
+            "items": {
+              "$ref": "#/components/schemas/AdminUser"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "totals",
+          "users"
+        ],
+        "type": "object"
+      },
+      "AdminTotals": {
+        "properties": {
+          "users": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "usersJoinedLast30Days": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "usersJoinedLast7Days": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "users",
+          "usersJoinedLast7Days",
+          "usersJoinedLast30Days"
+        ],
+        "type": "object"
+      },
+      "AdminUser": {
+        "properties": {
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "joinedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "joinedAt"
+        ],
+        "type": "object"
+      },
       "ConnectionRequest": {
         "properties": {
           "otherStationId": {
@@ -195,11 +261,15 @@
               "null",
               "string"
             ]
+          },
+          "isAdmin": {
+            "type": "boolean"
           }
         },
         "required": [
           "displayName",
-          "email"
+          "email",
+          "isAdmin"
         ],
         "type": "object"
       },
@@ -1541,6 +1611,35 @@
         ]
       }
     },
+    "/api/admin": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminResponse"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminResponse"
+                }
+              }
+            },
+            "description": "OK"
+          }
+        },
+        "tags": [
+          "Admin"
+        ]
+      }
+    },
     "/api/me": {
       "get": {
         "responses": {
@@ -2533,6 +2632,9 @@
     }
   ],
   "tags": [
+    {
+      "name": "Admin"
+    },
     {
       "name": "Connections"
     },

@@ -4,6 +4,17 @@ Recording underwater cave survey data and, eventually, turning it into cave maps
 
 ## Language
 
+**User**:
+A person with an account, identified by their sign-in.
+
+**Admin**:
+A user allowed to see the Admin page. "Admin" alone always means the person.
+_Avoid_: Administrator, superuser
+
+**Admin page**:
+The page only admins can reach, labelled "Admin" in the navigation. Later admin views and actions are sections of it.
+_Avoid_: Usage page, dashboard
+
 **Project**:
 One cave, and all the survey data collected in it over time.
 _Avoid_: Cave, system, trip, expedition

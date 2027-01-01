@@ -136,6 +136,8 @@ resource appSettings 'Microsoft.Web/sites/config@2024-11-01' = {
     // Google only accepts the origins registered with it, and every preview has its own, so previews use test
     // sign-in instead: anyone can sign in as any name. Never set this in main.bicep.
     Authentication__AllowTestSignIn: 'true'
+    // Signing in as the test user "admin" shows the Admin page.
+    Authentication__Admins: 'test:admin'
     WEBSITE_ENABLE_SYNC_UPDATE_SITE: 'true'
   }
 }

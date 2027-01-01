@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAdminAccess } from './auth/adminAccess'
 import { disableGoogleAutoSelect } from './auth/google'
 import { setSession, useSession } from './auth/session'
 import type { Session } from './auth/session'
@@ -27,8 +28,10 @@ function keepPages(
 
 // The signed-in user, and whether the pages are shown, kept hidden behind the sign-in page, or gone. Signing out
 // asks first while there are unsaved entries, with LeaveDialog given the props this returns as signOutDialog.
+// adminAccess says whether the user is an admin.
 export function useAppSession() {
   const session = useSession()
+  const adminAccess = useAdminAccess(session)
   const unsaved = useUnsavedEntries()
   // The user the pages belong to, remembered while signed out. null once they've signed out on purpose.
   const [owner, setOwner] = useState(session && userOf(session))
@@ -55,6 +58,7 @@ export function useAppSession() {
 
   return {
     session,
+    adminAccess,
     // Keyed by the user, so anyone else gets fresh pages.
     owner,
     showPages: session !== null || keepPages(session, unsaved, owner),

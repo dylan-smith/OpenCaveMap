@@ -60,6 +60,20 @@ public class AuthenticationTests(WebApplicationFactory<Program> factory)
         Assert.Equal(1, await dbContext.Users.CountAsync(user => user.Subject == subject));
     }
 
+    // As a page's first requests do. The in-memory database has no unique index to turn the second one away.
+    [Fact]
+    public async Task FirstRequestsArrivingTogether_CreateTheUserOnce()
+    {
+        var webFactory = CreateFactory();
+        using var client = TestApi.SignInAsNewUser(webFactory);
+
+        var requests = Enumerable.Range(0, 8).Select(_ => client.GetFromJsonAsync<List<IdResponse>>("/api/projects"));
+        var projects = await Task.WhenAll(requests);
+
+        // Each answer lists the one sample project the user was given.
+        Assert.Single(projects.Select(list => Assert.Single(list!).Id).Distinct());
+    }
+
     [Fact]
     public async Task TestSignIn_IsRejected_WhenNotEnabled()
     {

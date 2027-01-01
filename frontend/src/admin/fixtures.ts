@@ -1,0 +1,48 @@
+import { screen, within } from '@testing-library/react'
+import { jsonResponse, mockFetch } from '../test/mockFetch'
+import type { AdminData, AdminTotals, AdminUser } from './api'
+
+const noTotals: AdminTotals = {
+  users: 0,
+  usersJoinedLast7Days: 0,
+  usersJoinedLast30Days: 0,
+}
+
+// A user with only what the test is about filled in.
+export function adminUser(user: Partial<AdminUser> = {}): AdminUser {
+  return {
+    name: 'Ann',
+    email: null,
+    joinedAt: '2026-12-01T12:00:00+00:00',
+    ...user,
+  }
+}
+
+export function adminData({
+  totals,
+  users = [],
+}: {
+  totals?: Partial<AdminTotals>
+  users?: AdminUser[]
+}): AdminData {
+  return { totals: { ...noTotals, ...totals }, users }
+}
+
+// The signed-in user is an admin, and the Admin page's data is this.
+export function mockAdminPage(data: AdminData) {
+  mockFetch(
+    async (url) => jsonResponse(url.endsWith('/api/admin') ? data : []),
+    { isAdmin: true },
+  )
+}
+
+// What the table's rows show in a column, top to bottom.
+export function shownInColumn(label: string) {
+  const [header, ...rows] = within(screen.getByRole('table')).getAllByRole(
+    'row',
+  )
+  const index = within(header)
+    .getAllByRole('columnheader')
+    .findIndex((cell) => cell.textContent === label)
+  return rows.map((row) => within(row).getAllByRole('cell')[index].textContent)
+}

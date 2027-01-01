@@ -2,6 +2,7 @@ import Container from '@mui/material/Container'
 import { Outlet } from 'react-router'
 import AppHeader from './AppHeader'
 import { useAppSession } from './appSession'
+import { AdminAccessContext } from './auth/adminAccess'
 import SignInPage from './auth/SignInPage'
 import {
   FullWindowContext,
@@ -13,8 +14,15 @@ import { usePageViews } from './pageViews'
 import { usePageWidth } from './pageWidth'
 
 function App() {
-  const { session, owner, showPages, hidePages, onSignOut, signOutDialog } =
-    useAppSession()
+  const {
+    session,
+    adminAccess,
+    owner,
+    showPages,
+    hidePages,
+    onSignOut,
+    signOutDialog,
+  } = useAppSession()
   usePageViews()
   const pageWidth = usePageWidth()
   // A page can ask for the whole window below the header (see useFullWindow). The header keeps its column.
@@ -29,6 +37,7 @@ function App() {
     <>
       <AppHeader
         session={session}
+        isAdmin={adminAccess.status === 'admin'}
         onSignOut={onSignOut}
         pageWidth={pageWidth}
       />
@@ -37,7 +46,9 @@ function App() {
         {showPages && (
           <div key={owner} hidden={hidePages}>
             <FullWindowContext value={fullWindow.setRequested}>
-              <Outlet />
+              <AdminAccessContext value={adminAccess}>
+                <Outlet />
+              </AdminAccessContext>
             </FullWindowContext>
           </div>
         )}

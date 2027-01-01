@@ -11,6 +11,7 @@ A cave mapping app. So far it keeps each user's projects and the survey segments
 - Sign in with a Google account; each user only sees their own projects
 - Create, rename, and delete projects
 - Enforces unique project names for each user
+- Admin page listing the users, for admins only
 - RESTful API with OpenAPI support
 
 ## Prerequisites
@@ -52,6 +53,8 @@ Every API endpoint except `/health`, `/openapi/v1.json` and `/scalar` needs a si
 - **The service token**: the secret in `Authentication:ServiceToken` signs in as one service user, so the production smoke tests and the Generate Load workflow can use the API. It's off when empty.
 
 Locally, `dotnet run` and `npm run dev` need nothing more: sign in with the test sign-in form. To call the API from Scalar or curl, add a header such as `Authorization: Bearer test:Me`.
+
+An **admin** can also open the Admin page. Admins are listed in one setting, `Authentication:Admins`, separated by commas, and nothing in the app can change it. An entry is either the email of a Google account, which counts only when Google says the email is verified, or a test user, such as `test:admin`. Case doesn't matter. `appsettings.Development.json`, the E2E tests and PR previews list `test:admin`, so sign in there as `admin` to see the page. In production the list comes from the `OPENCAVEMAP_ADMINS` secret: to change it, change the secret and deploy.
 
 ### Dev Container
 
@@ -102,7 +105,7 @@ npm run build && npm run preview
 
 ## Deployment
 
-1. **Backend** — Publish the API with `dotnet publish -c Release` from `backend/OpenCaveMap.Api`. Deploy the output to any host that supports .NET 10 (Azure App Service, Docker, etc.). Configure the `ConnectionStrings:OpenCaveMap` setting to point to your production SQL Server instance and set `UseInMemoryDatabase` to `false`. Set `Authentication:Google:ClientId` to your Google OAuth client ID (see [Sign-in](#sign-in)), and `Authentication:ServiceToken` if anything needs to call the API without a person signing in. If the frontend will be served from a different origin than the API, also configure `Cors:AllowedOrigins` to include the production frontend URL(s) so the browser can call the API.
+1. **Backend** — Publish the API with `dotnet publish -c Release` from `backend/OpenCaveMap.Api`. Deploy the output to any host that supports .NET 10 (Azure App Service, Docker, etc.). Configure the `ConnectionStrings:OpenCaveMap` setting to point to your production SQL Server instance and set `UseInMemoryDatabase` to `false`. Set `Authentication:Google:ClientId` to your Google OAuth client ID (see [Sign-in](#sign-in)), `Authentication:ServiceToken` if anything needs to call the API without a person signing in, and `Authentication:Admins` to who can open the Admin page. If the frontend will be served from a different origin than the API, also configure `Cors:AllowedOrigins` to include the production frontend URL(s) so the browser can call the API.
 
    **Application Insights** — The API automatically sends telemetry to Azure Application Insights when a connection string is available. Set the `APPLICATIONINSIGHTS_CONNECTION_STRING` environment variable (or the `AzureMonitor:ConnectionString` app setting) to your Application Insights connection string. When using Azure App Service, you can connect Application Insights directly from the Azure Portal, which sets `APPLICATIONINSIGHTS_CONNECTION_STRING` automatically. Telemetry is silently disabled when neither value is configured (e.g. during local development).
 
@@ -223,6 +226,7 @@ To preview or apply infrastructure changes outside of CI, log in to Azure (`az l
 $env:AZURE_SQL_CONNECTION_STRING = '<connection string>'
 $env:GOOGLE_CLIENT_ID = '<Google OAuth client ID>'
 $env:OPENCAVEMAP_SERVICE_TOKEN = '<service token>'
+$env:OPENCAVEMAP_ADMINS = '<admins'' emails, separated by commas>'  # left out, nobody is an admin
 
 # Preview — should show no Create/Delete against the existing resources
 az deployment group what-if --resource-group OpenCaveMap --template-file infra/main.bicep --parameters infra/main.bicepparam
@@ -260,7 +264,7 @@ Previews live in the `OpenCaveMap-Preview` resource group and are kept cheap by 
 | Database `OpenCaveMap-pr-<N>` | Per PR | Serverless, auto-pauses after an hour, is reset to sample projects on every deployment (see below), and uses the [SQL free offer](https://learn.microsoft.com/azure/azure-sql/database/free-offer). The offer covers 10 databases per subscription; if a deployment fails because they're used up, close stale PRs or set `useFreeLimit = false` in `preview.bicepparam` (about $0.25 an hour while active, nothing while paused) |
 | Storage account `opencavemappr<N><suffix>` | Per PR | Static website, deployed exactly like production. Storage account names are unique across Azure, so the name ends with 5 characters derived from the resource group |
 
-The first request after a while can take a minute while the app and database start. Each deployment runs the PR's migrations against its database, then creates the web app's database user from its managed identity's client ID (`.github/scripts/preview-db-user.sql`), so no database users are set up by hand. A deployment still running for the PR finishes before a newer push deploys (closing the PR cancels it). The database is recreated empty when a migration script it already ran has been edited, or its last migration run didn't finish (`.github/scripts/preview-migrations.sh`); otherwise it's kept, and scripts added since run against it. Previews have no Google sign-in (Google won't accept their origins), so they use test sign-in instead. Every deployment then deletes the projects of the test user **Preview User** (the name the sign-in page suggests) and adds the sample projects in `.github/scripts/preview-seed-data.json`, through the API; edit that file to change them. So each push starts the preview over from the sample data, and anything reviewers changed as Preview User is lost; projects made under other names are kept. The `migrations` tag is carried through each Bicep deployment, which would otherwise replace it. If a preview is still broken, close and reopen the PR.
+The first request after a while can take a minute while the app and database start. Each deployment runs the PR's migrations against its database, then creates the web app's database user from its managed identity's client ID (`.github/scripts/preview-db-user.sql`), so no database users are set up by hand. A deployment still running for the PR finishes before a newer push deploys (closing the PR cancels it). The database is recreated empty when a migration script it already ran has been edited, or its last migration run didn't finish (`.github/scripts/preview-migrations.sh`); otherwise it's kept, and scripts added since run against it. Previews have no Google sign-in (Google won't accept their origins), so they use test sign-in instead, where the user `admin` is an admin. Every deployment then deletes the projects of the test user **Preview User** (the name the sign-in page suggests) and adds the sample projects in `.github/scripts/preview-seed-data.json`, through the API; edit that file to change them. So each push starts the preview over from the sample data, and anything reviewers changed as Preview User is lost; projects made under other names are kept. The `migrations` tag is carried through each Bicep deployment, which would otherwise replace it. If a preview is still broken, close and reopen the PR.
 
 To preview the templates by hand (needs rights on the `OpenCaveMap-Preview` resource group):
 
@@ -364,6 +368,7 @@ The what-if identity is a user-assigned managed identity with a federated creden
 |--------|-------------|
 | `AZURE_SQL_CONNECTION_STRING` | SQL Server connection string used at runtime and for migrations (applied to the App Service by the Bicep deployment) |
 | `OPENCAVEMAP_SERVICE_TOKEN` | Secret token (at least 32 characters) that signs in as the service user. The infrastructure deployment gives it to the API, and the production smoke tests and the Generate Load workflow send it. Store it in the `production` environment |
+| `OPENCAVEMAP_ADMINS` | Optional. Emails of the Google accounts that are admins, separated by commas (see [Sign-in](#sign-in)). The infrastructure deployment gives them to the API. Without it, nobody is an admin. Store it in the `production` environment |
 | `SLACK_WEBHOOK_URL` | Optional. Slack incoming webhook URL that alerts post to. Without it, alerts only go to email and the Azure mobile app |
 | `CLAUDE_CODE_OAUTH_TOKEN` | Claude Code OAuth token (from `claude setup-token`) used by the CI failure investigation, alert investigation and PR branch update workflows |
 | `ALERT_INVESTIGATION_TOKEN` | Optional. Fine-grained personal access token for this repository only, with **Actions: Read and write**. The infrastructure deployment gives it to the Slack Logic App, which uses it to start the alert investigation workflow. Without it (or `SLACK_WEBHOOK_URL`), alerts aren't investigated |

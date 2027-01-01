@@ -8,7 +8,8 @@ namespace OpenCaveMap.Api.Authentication;
 /// <remarks>
 /// Every request carries a bearer token: a Google ID token from Google sign-in on the frontend, or one of the tokens
 /// <see cref="LocalTokenHandler"/> accepts. Whichever it is, the signed-in user gets the same claims: "sub" is the
-/// identity prefixed with where it came from (e.g. "google:&lt;sub&gt;"), plus "name" and "email" when known.
+/// identity prefixed with where it came from (e.g. "google:&lt;sub&gt;"), plus "name" and "email" when known, and
+/// "email_verified" only when Google says the email is verified.
 /// </remarks>
 public static class AuthenticationSetup
 {
@@ -17,6 +18,8 @@ public static class AuthenticationSetup
     public const string NameClaim = "name";
 
     public const string EmailClaim = "email";
+
+    public const string EmailVerifiedClaim = "email_verified";
 
     private const string SelectorScheme = "OpenCaveMap";
 
@@ -85,7 +88,9 @@ public static class AuthenticationSetup
                             GoogleScheme,
                             GoogleSubjectPrefix + subject,
                             principal.FindFirstValue(NameClaim),
-                            principal.FindFirstValue(EmailClaim)));
+                            principal.FindFirstValue(EmailClaim),
+                            emailVerified: bool.TryParse(principal.FindFirstValue(EmailVerifiedClaim), out var verified)
+                                && verified));
                         return Task.CompletedTask;
                     }
                 };
@@ -111,7 +116,12 @@ public static class AuthenticationSetup
             : null;
     }
 
-    public static ClaimsIdentity CreateIdentity(string authenticationType, string subject, string? name, string? email)
+    public static ClaimsIdentity CreateIdentity(
+        string authenticationType,
+        string subject,
+        string? name,
+        string? email,
+        bool emailVerified = false)
     {
         List<Claim> claims = [new(SubjectClaim, subject)];
 
@@ -123,6 +133,11 @@ public static class AuthenticationSetup
         if (!string.IsNullOrEmpty(email))
         {
             claims.Add(new(EmailClaim, email));
+        }
+
+        if (emailVerified)
+        {
+            claims.Add(new(EmailVerifiedClaim, "true", ClaimValueTypes.Boolean));
         }
 
         return new ClaimsIdentity(claims, authenticationType, NameClaim, roleType: null);

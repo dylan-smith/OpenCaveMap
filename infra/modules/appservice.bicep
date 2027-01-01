@@ -36,6 +36,10 @@ param googleClientId string
 @secure()
 param serviceToken string
 
+@description('Who is an admin: the emails of their Google accounts, separated by commas. Empty for nobody.')
+@secure()
+param admins string
+
 // Free and Shared plans don't support Always On.
 var isFreeOrShared = startsWith(planSku, 'F') || startsWith(planSku, 'D')
 
@@ -85,6 +89,7 @@ resource appSettings 'Microsoft.Web/sites/config@2024-11-01' = {
       ConnectionStrings__OpenCaveMap: sqlConnectionString
       Authentication__Google__ClientId: googleClientId
       Authentication__ServiceToken: serviceToken
+      Authentication__Admins: admins
       APPLICATIONINSIGHTS_CONNECTION_STRING: appInsightsConnectionString
       APPINSIGHTS_INSTRUMENTATIONKEY: appInsightsInstrumentationKey
       WEBSITE_ENABLE_SYNC_UPDATE_SITE: 'true'
