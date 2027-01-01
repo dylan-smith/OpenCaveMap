@@ -24,7 +24,8 @@ function App() {
     signOutDialog,
   } = useAppSession()
   usePageViews()
-  const pageWidth = usePageWidth()
+  const isAdmin = adminAccess.status === 'admin'
+  const pageWidth = usePageWidth(isAdmin)
   // A page can ask for the whole window below the header (see useFullWindow). The header keeps its column.
   const fullWindow = useFullWindowRequest()
   const { py, ...layout } = mainLayout(
@@ -37,7 +38,7 @@ function App() {
     <>
       <AppHeader
         session={session}
-        isAdmin={adminAccess.status === 'admin'}
+        isAdmin={isAdmin}
         onSignOut={onSignOut}
         pageWidth={pageWidth}
       />

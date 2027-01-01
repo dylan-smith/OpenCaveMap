@@ -14,6 +14,9 @@ import type { PageHandle } from './pageWidth'
 // The segment entry screen has its segment map beside the readings (see usePageWidth).
 const wide: PageHandle = { wide: true }
 
+// The Admin page has a table with many columns.
+const wideForAdmins: PageHandle = { wide: true, adminOnly: true }
+
 // The app's pages, rendered inside App's layout. Used by the browser router in main.tsx and the tests' memory router.
 export const routes = [
   {
@@ -49,7 +52,7 @@ export const routes = [
         element: <SegmentEntryPage />,
         handle: wide,
       },
-      { path: 'admin', element: <AdminPage /> },
+      { path: 'admin', element: <AdminPage />, handle: wideForAdmins },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

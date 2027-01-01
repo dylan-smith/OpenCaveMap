@@ -21,7 +21,13 @@ function UsersTable({ users }: UsersTableProps) {
   return (
     <TableContainer>
       <Table size="small" sx={{ whiteSpace: 'nowrap' }}>
-        <TableHead>
+        {/* A long label wraps onto a second line, so a column of small numbers stays narrow. */}
+        <TableHead
+          sx={{
+            whiteSpace: 'normal',
+            '& th': { minWidth: 132, verticalAlign: 'bottom' },
+          }}
+        >
           <TableRow>
             {userColumns.map(({ id, label, firstDirection }) => (
               <TableCell
