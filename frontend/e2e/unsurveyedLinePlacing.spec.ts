@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { postProject, postSegment } from './api'
+import { expectNoAxeViolations } from './axeScan'
 import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
@@ -62,18 +62,14 @@ test.describe('Placing an unsurveyed line', () => {
     await page.mouse.click(corner.x + 5, corner.y + 5)
     const menu = page.getByRole('menu', { name: 'Segment map' })
     await expect(menu.getByRole('menuitem')).toHaveText(['Add unsurveyed line'])
-    // The menu fades in, and colors measured part-way through fail the contrast check.
-    await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
-    const menuResults = await new AxeBuilder({ page }).analyze()
-    expect(menuResults.violations).toEqual([])
+    await expectNoAxeViolations(page)
     await page.keyboard.press('Escape')
     await expect(menu).toBeHidden()
 
     await page.getByRole('button', { name: 'Add unsurveyed line' }).click()
     await page.mouse.move(start.x, start.y)
     await expect(guideText).toHaveText(/^\d+(\.\d+)? m$/)
-    const results = await new AxeBuilder({ page }).analyze()
-    expect(results.violations).toEqual([])
+    await expectNoAxeViolations(page)
     await page.mouse.click(start.x, start.y)
     await page.mouse.move(aim.x, aim.y)
     await expect(guideText).toHaveText('45°')
@@ -109,9 +105,6 @@ test.describe('Placing an unsurveyed line', () => {
     await expect(
       page.getByRole('dialog', { name: 'Unsurveyed line off Shot 1.2' }),
     ).toBeVisible()
-    // The panel fades in, and colors measured part-way through fail the contrast check.
-    await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
-    const panelResults = await new AxeBuilder({ page }).analyze()
-    expect(panelResults.violations).toEqual([])
+    await expectNoAxeViolations(page)
   })
 })

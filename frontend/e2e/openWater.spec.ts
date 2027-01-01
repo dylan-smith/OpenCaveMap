@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { postProject, postSegment } from './api'
+import { expectNoAxeViolations } from './axeScan'
 import { expect, openSegmentEntry, test } from './fixtures'
 import { projectsApiUrl } from './urls'
 
@@ -62,10 +62,7 @@ test.describe('Open water', () => {
       'Mark as end of line',
       'Mark as T',
     ])
-    // The menu fades in, and colors measured part-way through fail the contrast check.
-    await expect(page.locator('.MuiPopover-paper')).toHaveCSS('opacity', '1')
-    const results = await new AxeBuilder({ page }).analyze()
-    expect(results.violations).toEqual([])
+    await expectNoAxeViolations(page)
     await menu.getByRole('menuitem', { name: 'Mark as open water' }).click()
 
     await expect(discs).toHaveCount(1)

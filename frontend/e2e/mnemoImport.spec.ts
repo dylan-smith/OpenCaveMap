@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright'
 import { postProject } from './api'
+import { expectNoAxeViolations } from './axeScan'
 import { expect, test } from './fixtures'
 import { importFromMnemo } from './mnemoExcerpt'
 import { projectsApiUrl } from './urls'
@@ -33,9 +33,7 @@ test.describe('Importing from Mnemo', () => {
     await expect(
       page.getByRole('checkbox', { name: 'Import B52' }),
     ).toBeChecked()
-    // The list alone: the Import button is still fading in from disabled, so its colors aren't yet its own.
-    const results = await new AxeBuilder({ page }).include('table').analyze()
-    expect(results.violations).toEqual([])
+    await expectNoAxeViolations(page)
 
     await page.getByRole('button', { name: 'Import' }).last().click()
 
