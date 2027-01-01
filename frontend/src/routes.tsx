@@ -15,7 +15,7 @@ import type { PageHandle } from './pageWidth'
 const wide: PageHandle = { wide: true }
 
 // The Admin page has a table with many columns.
-const wideForAdmins: PageHandle = { wide: true, adminOnly: true }
+const wideForAdmins: PageHandle = { wide: 'forAdmins' }
 
 // The app's pages, rendered inside App's layout. Used by the browser router in main.tsx and the tests' memory router.
 export const routes = [

@@ -3,6 +3,7 @@ using OpenCaveMap.Api.Authentication;
 using OpenCaveMap.Api.Contracts;
 using OpenCaveMap.Api.Data;
 using OpenCaveMap.Api.Models;
+using static OpenCaveMap.Api.Activity.UtcDays;
 
 namespace OpenCaveMap.Api.Admin;
 
@@ -48,6 +49,6 @@ public static class AdminQueries
 
     private static int CountJoinedSince(List<AdminUser> users, DateOnly firstDay)
     {
-        return users.Count(user => RecentDays.UtcDay(user.JoinedAt) >= firstDay);
+        return users.Count(user => UtcDay(user.JoinedAt) >= firstDay);
     }
 }

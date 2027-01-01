@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -41,12 +42,9 @@ public class AdminActivityApiTests(WebApplicationFactory<Program> factory)
             await GetAdminUserAsync(webFactory, Ann), Time(expectedLastActive), expectedDays, expectedDays, expectedDays);
     }
 
-    // The endpoint doesn't matter, nor whether it lets the user in.
-    [Theory]
-    [InlineData("/api/projects")]
-    [InlineData("/api/projects/0")]
-    [InlineData("/api/admin")]
-    public async Task ARequestToAnyEndpoint_RecordsTheDay(string url)
+    // The day is recorded before the request reaches its endpoint, so one that isn't let in counts too.
+    [Fact]
+    public async Task ARequestTheUserIsNotAllowedToMake_StillRecordsTheDay()
     {
         var clock = new TestClock(Time("2026-12-30T12:00:00Z"));
         await using var webFactory = TestApi.Configure(factory, clock: clock, ownDatabase: true);
@@ -55,7 +53,7 @@ public class AdminActivityApiTests(WebApplicationFactory<Program> factory)
         clock.Now = clock.Now.AddDays(1);
         using (var client = TestApi.CreateClient(webFactory, AnnToken))
         {
-            await client.GetAsync(url);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/admin")).StatusCode);
         }
 
         AssertActivity(await GetAdminUserAsync(webFactory, Ann), clock.Now, 2, 2, 2);

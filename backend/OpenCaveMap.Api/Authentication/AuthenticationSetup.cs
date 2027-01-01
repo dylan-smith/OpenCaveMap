@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using OpenCaveMap.Api.Activity;
 
 namespace OpenCaveMap.Api.Authentication;
 
@@ -102,6 +103,7 @@ public static class AuthenticationSetup
             .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
         services.AddScoped<CurrentUser>();
+        services.AddSingleton<ActivityRecorder>();
 
         return services;
     }
