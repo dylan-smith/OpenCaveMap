@@ -42,6 +42,18 @@ export default defineConfig([
   {
     files: ['src/**/*.tsx'],
     extends: [jsxA11y.flatConfigs.strict],
+    rules: {
+      // Material UI ignores a palette path in a color prop, and the prop's type allows any string.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "JSXAttribute[name.name='color'] Literal[value=/^[a-z]+[.][a-z0-9]+$/i]",
+          message:
+            "A palette path in the color prop has no effect. Write sx={{ color: '…' }} instead.",
+        },
+      ],
+    },
   },
   {
     // A component is JSX: what it loads, saves and reports is in a hook in a .ts file beside it (see AGENTS.md).
