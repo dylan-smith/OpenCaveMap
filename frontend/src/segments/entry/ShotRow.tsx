@@ -95,7 +95,9 @@ export const ShotRow = memo(function ShotRow({
           rowGap: 0.5,
         }}
       >
-        <Typography color="text.secondary" sx={{ pt: 1, whiteSpace: 'nowrap' }}>
+        <Typography
+          sx={{ color: 'text.secondary', pt: 1, whiteSpace: 'nowrap' }}
+        >
           {label}
         </Typography>
         {/* Beside the label, not in it, so the label's text stays the row's name. It reads "Jump shot", in the

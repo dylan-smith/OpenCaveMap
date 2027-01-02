@@ -90,7 +90,9 @@ function ProjectSegments({
       ) : (
         !errorMessage &&
         (segments.length === 0 ? (
-          <Typography color="text.secondary">No segments yet.</Typography>
+          <Typography sx={{ color: 'text.secondary' }}>
+            No segments yet.
+          </Typography>
         ) : (
           <List aria-labelledby="segments-heading">
             {segments.map((segment) => (
