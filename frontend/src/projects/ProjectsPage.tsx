@@ -62,7 +62,9 @@ function ProjectsPage() {
             <CircularProgress aria-label="Loading" />
           </Box>
         ) : projects.length === 0 ? (
-          <Typography color="text.secondary">No projects yet.</Typography>
+          <Typography sx={{ color: 'text.secondary' }}>
+            No projects yet.
+          </Typography>
         ) : (
           <List disablePadding>
             {projects.map((project) => (

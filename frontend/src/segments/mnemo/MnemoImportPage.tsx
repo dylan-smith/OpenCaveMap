@@ -68,7 +68,7 @@ function MnemoImport({ projectId, file }: { projectId: number; file: File }) {
 
         {recordings &&
           (recordings.length === 0 ? (
-            <Typography color="text.secondary">
+            <Typography sx={{ color: 'text.secondary' }}>
               This file holds no recordings.
             </Typography>
           ) : (

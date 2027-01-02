@@ -113,8 +113,10 @@ function SegmentForm({
           keyboard, so it asks whether anything can hover, as a mouse or trackpad can. */}
       <Typography
         variant="body2"
-        color="text.secondary"
-        sx={{ '@media (any-hover: none)': { display: 'none' } }}
+        sx={{
+          color: 'text.secondary',
+          '@media (any-hover: none)': { display: 'none' },
+        }}
       >
         Keyboard: from a depth, distance or azimuth, Alt+N moves to that
         row&apos;s note and Alt+M opens its menu.
