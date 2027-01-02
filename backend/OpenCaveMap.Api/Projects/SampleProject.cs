@@ -76,14 +76,22 @@ public static class SampleProject
     /// <summary>
     /// Adds the sample project to <paramref name="owner"/>'s account and saves it with whatever else is waiting to be
     /// saved. Its segments are numbered in order from 1, as if the user had added them. It takes two saves, as a
-    /// connection needs its stations' ids, so the caller wraps the call in a transaction to keep the sample whole.
+    /// connection needs its stations' ids, so the caller wraps the call in a transaction to keep the sample whole. It
+    /// is given to the owner as they join, so it is created when they are.
     /// </summary>
     public static async Task AddAsync(OpenCaveMapDbContext dbContext, User owner, CancellationToken cancellationToken)
     {
-        var project = new Project { Name = Name, User = owner, UnitSystem = UnitSystem.Metric, IsSample = true };
+        var project = new Project
+        {
+            Name = Name,
+            User = owner,
+            UnitSystem = UnitSystem.Metric,
+            IsSample = true,
+            CreatedAt = owner.CreatedAt,
+        };
         dbContext.Projects.Add(project);
 
-        var segments = Segments.Select(SegmentFactory.Create).ToList();
+        var segments = Segments.Select(segment => SegmentFactory.Create(segment, owner.CreatedAt)).ToList();
         foreach (var segment in segments)
         {
             segment.Project = project;

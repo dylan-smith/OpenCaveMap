@@ -16,5 +16,13 @@ export function totalsShown(totals: AdminTotals) {
     },
     { label: 'Projects', value: totals.projects },
     { label: 'Segments', value: totals.segments },
+    {
+      label: 'Projects added in the last 30 days',
+      value: totals.projectsAddedLast30Days,
+    },
+    {
+      label: 'Segments added in the last 30 days',
+      value: totals.segmentsAddedLast30Days,
+    },
   ]
 }

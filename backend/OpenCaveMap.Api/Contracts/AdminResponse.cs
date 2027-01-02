@@ -10,7 +10,8 @@ public record AdminResponse(AdminTotals Totals, IReadOnlyList<AdminUser> Users);
 
 /// <summary>
 /// "The last 7 days" is today and the six UTC days before it, and "the last 30 days" is today and the 29 before it.
-/// Sample projects, and everything under them, are left out of Projects and Segments.
+/// Sample projects, and everything under them, are left out of the projects and segments. Those added before the app
+/// recorded when are in Projects and Segments only.
 /// </summary>
 public record AdminTotals(
     int Users,
@@ -19,7 +20,9 @@ public record AdminTotals(
     int UsersActiveLast7Days,
     int UsersActiveLast30Days,
     int Projects,
-    int Segments);
+    int Segments,
+    int ProjectsAddedLast30Days,
+    int SegmentsAddedLast30Days);
 
 /// <summary>
 /// One user. Their sample project, and everything under it, is in none of the counts nor in UnitSystems.

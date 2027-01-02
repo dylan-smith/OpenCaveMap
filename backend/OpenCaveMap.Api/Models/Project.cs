@@ -29,6 +29,10 @@ public class Project
     [JsonIgnore]
     public bool IsSample { get; set; }
 
+    // Only for the Admin page's totals. Null for a project added before this was first recorded.
+    [JsonIgnore]
+    public DateTimeOffset? CreatedAt { get; set; }
+
     // The number the project's last new segment was given. Callers get the next one from the blank new segment.
     [JsonIgnore]
     public int LastSegmentNumber { get; set; }

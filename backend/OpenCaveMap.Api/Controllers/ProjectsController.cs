@@ -12,7 +12,10 @@ namespace OpenCaveMap.Api.Controllers;
 /// </remarks>
 [ApiController]
 [Route("api/[controller]")]
-public class ProjectsController(OpenCaveMapDbContext dbContext, ILogger<ProjectsController> logger) : ControllerBase
+public class ProjectsController(
+    OpenCaveMapDbContext dbContext,
+    TimeProvider timeProvider,
+    ILogger<ProjectsController> logger) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<IEnumerable<Project>>> GetAll()
@@ -65,6 +68,7 @@ public class ProjectsController(OpenCaveMapDbContext dbContext, ILogger<Projects
         {
             Name = trimmedName,
             UnitSystem = request.UnitSystem ?? UnitSystem.Metric,
+            CreatedAt = timeProvider.GetUtcNow(),
         };
 
         dbContext.Projects.Add(project);

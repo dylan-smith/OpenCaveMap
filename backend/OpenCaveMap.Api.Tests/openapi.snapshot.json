@@ -25,7 +25,15 @@
             "format": "int32",
             "type": "integer"
           },
+          "projectsAddedLast30Days": {
+            "format": "int32",
+            "type": "integer"
+          },
           "segments": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "segmentsAddedLast30Days": {
             "format": "int32",
             "type": "integer"
           },
@@ -57,7 +65,9 @@
           "usersActiveLast7Days",
           "usersActiveLast30Days",
           "projects",
-          "segments"
+          "segments",
+          "projectsAddedLast30Days",
+          "segmentsAddedLast30Days"
         ],
         "type": "object"
       },

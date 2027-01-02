@@ -43,6 +43,8 @@ describe('admin page', () => {
           usersActiveLast30Days: 14,
           projects: 61,
           segments: 1234,
+          projectsAddedLast30Days: 7,
+          segmentsAddedLast30Days: 88,
         },
         users: [
           adminUser({
@@ -75,6 +77,8 @@ describe('admin page', () => {
       'Active in the last 30 days14',
       'Projects61',
       `Segments${(1234).toLocaleString()}`,
+      'Projects added in the last 30 days7',
+      'Segments added in the last 30 days88',
     ])
     expect(shownInColumn('User')).toEqual([
       ['Ann', 'ann@example.com'],

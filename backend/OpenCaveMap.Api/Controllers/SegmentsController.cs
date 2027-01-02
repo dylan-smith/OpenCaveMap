@@ -17,7 +17,10 @@ namespace OpenCaveMap.Api.Controllers;
 /// </remarks>
 [ApiController]
 [Route("api/projects/{projectId:int}/segments")]
-public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<SegmentsController> logger) : ControllerBase
+public class SegmentsController(
+    OpenCaveMapDbContext dbContext,
+    TimeProvider timeProvider,
+    ILogger<SegmentsController> logger) : ControllerBase
 {
     /// <summary>
     /// The project's segments, highest number first, with total lengths and readings in the project's unit system.
@@ -114,7 +117,7 @@ public class SegmentsController(OpenCaveMapDbContext dbContext, ILogger<Segments
             return ValidationProblem(ModelState);
         }
 
-        var segment = SegmentFactory.Create(input);
+        var segment = SegmentFactory.Create(input, timeProvider.GetUtcNow());
         segment.ProjectId = projectId;
 
         dbContext.Segments.Add(segment);
