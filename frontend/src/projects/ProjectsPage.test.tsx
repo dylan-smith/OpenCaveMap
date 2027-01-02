@@ -10,7 +10,7 @@ import {
   unreachable,
   unreachableMessage,
 } from '../test/mockFetch'
-import { waitForLoaded } from './fixtures'
+import { waitForLoaded } from '../test/waitForLoaded'
 import { renderAt } from '../test/renderAt'
 import { fill } from '../test/fill'
 
