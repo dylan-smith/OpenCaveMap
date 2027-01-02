@@ -43,7 +43,7 @@ function Totals({ totals }: { totals: AdminTotals }) {
     >
       {totalsShown(totals).map(({ label, value }) => (
         <Box key={label} component="li" sx={{ listStyle: 'none' }}>
-          <Typography variant="body2" color="text.secondary">
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>
             {label}
           </Typography>
           <Typography variant="h5" component="p">

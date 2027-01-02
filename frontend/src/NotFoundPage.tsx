@@ -15,9 +15,7 @@ function NotFoundPage({
       <Typography variant="h5" component="h2" sx={{ mb: 1 }}>
         Page not found
       </Typography>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>
-        {message}
-      </Typography>
+      <Typography sx={{ color: 'text.secondary', mb: 2 }}>{message}</Typography>
       <Button component={Link} to="/" variant="contained">
         Go to projects
       </Button>
