@@ -8,6 +8,8 @@ const noTotals: AdminTotals = {
   usersJoinedLast30Days: 0,
   usersActiveLast7Days: 0,
   usersActiveLast30Days: 0,
+  projects: 0,
+  segments: 0,
 }
 
 // A user with only what the test is about filled in.
@@ -20,6 +22,16 @@ export function adminUser(user: Partial<AdminUser> = {}): AdminUser {
     activeDaysLast7Days: 0,
     activeDaysLast30Days: 0,
     activeDaysTotal: 0,
+    projects: 0,
+    segments: 0,
+    importedSegments: 0,
+    typedSegments: 0,
+    stations: 0,
+    connections: 0,
+    lineMarkers: 0,
+    unsurveyedLines: 0,
+    unitSystems: [],
+    hasSampleProject: true,
     ...user,
   }
 }
@@ -42,13 +54,19 @@ export function mockAdminPage(data: AdminData) {
   )
 }
 
-// What the table's rows show in a column, top to bottom.
+// What the table's rows show in the column sorted by this label, top to bottom: each row's main value, and the secondary
+// one beneath it where the column has one.
 export function shownInColumn(label: string) {
   const [header, ...rows] = within(screen.getByRole('table')).getAllByRole(
     'row',
   )
   const index = within(header)
     .getAllByRole('columnheader')
-    .findIndex((cell) => cell.textContent === label)
-  return rows.map((row) => within(row).getAllByRole('cell')[index].textContent)
+    .findIndex((cell) => within(cell).queryByRole('button', { name: label }))
+  return rows.map((row) =>
+    Array.from(
+      within(row).getAllByRole('cell')[index].children,
+      (line) => line.textContent,
+    ),
+  )
 }

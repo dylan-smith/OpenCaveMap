@@ -183,5 +183,35 @@
     "name": "Limestone Ridge karst inventory",
     "unitSystem": "metric",
     "segments": []
+  },
+  {
+    "user": "Maria Lopez",
+    "name": "Silver Run Spring",
+    "unitSystem": "metric",
+    "segments": [
+      {
+        "surveyDate": "2026-06-20",
+        "name": "Entrance to the breakdown room",
+        "note": "First survey dive. Strong flow in the entrance, visibility 20 m past it.",
+        "stations": [
+          { "depth": 4, "note": "Tie-off on the log", "openWater": true, "stationType": "endOfLine" },
+          { "depth": 8.5, "openWater": false, "stationType": "none" },
+          { "depth": 13, "openWater": false, "stationType": "none" },
+          { "depth": 15.5, "note": "breakdown block, left wall", "openWater": false, "stationType": "none" },
+          { "depth": 16, "note": "line ends, room continues", "openWater": false, "stationType": "endOfLine" }
+        ],
+        "shots": [
+          { "distance": 8, "azimuth": 20, "type": "permanent" },
+          {
+            "distance": 14,
+            "azimuth": 33,
+            "type": "permanent",
+            "lineMarkers": [{ "position": 0.5, "type": "arrow", "direction": "towardsFrom", "color": "yellow" }]
+          },
+          { "distance": 17.5, "azimuth": 41, "type": "permanent" },
+          { "distance": 11, "azimuth": 27, "type": "permanent" }
+        ]
+      }
+    ]
   }
 ]

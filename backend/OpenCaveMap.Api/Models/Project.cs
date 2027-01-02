@@ -24,6 +24,11 @@ public class Project
     /// </summary>
     public UnitSystem UnitSystem { get; set; } = UnitSystem.Metric;
 
+    // Started as the sample project, so the Admin page leaves it out of its counts. Set when a new user is given it,
+    // and never changed.
+    [JsonIgnore]
+    public bool IsSample { get; set; }
+
     // The number the project's last new segment was given. Callers get the next one from the blank new segment.
     [JsonIgnore]
     public int LastSegmentNumber { get; set; }
