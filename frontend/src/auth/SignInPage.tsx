@@ -45,7 +45,7 @@ function TestSignIn() {
       <Typography variant="subtitle1" component="h3" sx={{ mb: 1 }}>
         Test sign-in
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography variant="body2" sx={{ color: 'text.secondary', mb: 2 }}>
         Sign in as anyone, with no password. Each name has its own projects.
         This is only available outside production.
       </Typography>
@@ -83,7 +83,7 @@ function SignInPage() {
       <Typography variant="h5" component="h2" align="center" sx={{ mb: 1 }}>
         Sign in
       </Typography>
-      <Typography color="text.secondary" align="center" sx={{ mb: 3 }}>
+      <Typography align="center" sx={{ color: 'text.secondary', mb: 3 }}>
         Sign in to see your projects. Only you can see the projects you create.
       </Typography>
       {useGoogle && <GoogleSignIn />}

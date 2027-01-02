@@ -97,9 +97,8 @@ function DenseReadings({
       {mode.caption && (
         <Typography
           variant="caption"
-          color="text.secondary"
           component="p"
-          sx={{ mb: 0.5 }}
+          sx={{ color: 'text.secondary', mb: 0.5 }}
         >
           {mode.caption}
         </Typography>
