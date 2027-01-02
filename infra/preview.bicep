@@ -17,6 +17,9 @@ param prNumber int
 @description('Azure region for resources.')
 param location string = resourceGroup().location
 
+@description('Azure region for the web app: the region of the shared App Service Plan.')
+param appServiceLocation string = location
+
 @description('Name of the App Service Plan shared by every preview.')
 param appServicePlanName string
 
@@ -104,7 +107,7 @@ resource storageAccount 'Microsoft.Storage/storageAccounts@2025-01-01' = {
 
 resource appService 'Microsoft.Web/sites@2024-11-01' = {
   name: appServiceName
-  location: location
+  location: appServiceLocation
   kind: 'app,linux'
   tags: prTags
   identity: {
