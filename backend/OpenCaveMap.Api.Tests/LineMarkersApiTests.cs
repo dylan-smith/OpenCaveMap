@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
+using static OpenCaveMap.Api.Tests.ShotItemBodies;
 
 namespace OpenCaveMap.Api.Tests;
 
@@ -186,19 +187,6 @@ public class LineMarkersApiTests(WebApplicationFactory<Program> factory)
         });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await response.Content.ReadFromJsonAsync<JsonNode>())!;
-    }
-
-    private static JsonObject LineMarker(int? id, double position, string type, string? direction, string color, string? note)
-    {
-        return new JsonObject
-        {
-            ["id"] = id,
-            ["position"] = position,
-            ["type"] = type,
-            ["direction"] = direction,
-            ["color"] = color,
-            ["note"] = note,
-        };
     }
 
     private static int LineMarkerId(JsonNode segment, int shot, int lineMarker)

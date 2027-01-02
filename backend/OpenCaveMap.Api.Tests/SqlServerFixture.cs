@@ -1,6 +1,7 @@
 extern alias Database;
 
 using Database::OpenCaveMap.Database;
+using DbUp;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
 using Testcontainers.MsSql;
@@ -117,6 +118,23 @@ public sealed class SqlServerFixture : IAsyncLifetime, IDisposable
     {
         await DropDatabaseAsync(name);
         return new SqlConnectionStringBuilder(Server) { InitialCatalog = name }.ConnectionString;
+    }
+
+    // The connection string of a database on the server with every script before the given one run on it, such as "0014",
+    // for a test of what that script does to rows saved before it. DbUpRunner then runs it and the later ones.
+    public async Task<string> DatabaseBeforeScriptAsync(string name, string script)
+    {
+        var connectionString = await EmptyDatabaseAsync(name);
+        EnsureDatabase.For.SqlDatabase(connectionString);
+        var result = DeployChanges.To
+            .SqlDatabase(connectionString)
+            .WithScriptsEmbeddedInAssembly(
+                typeof(DbUpRunner).Assembly,
+                resource => string.CompareOrdinal(resource, $"OpenCaveMap.Database.Scripts.{script}") < 0)
+            .Build()
+            .PerformUpgrade();
+        Assert.True(result.Successful);
+        return connectionString;
     }
 
     private async Task DropDatabaseAsync(string name)

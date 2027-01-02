@@ -1,7 +1,6 @@
 extern alias Database;
 
 using Database::OpenCaveMap.Database;
-using DbUp;
 
 namespace OpenCaveMap.Api.Tests;
 
@@ -10,20 +9,12 @@ namespace OpenCaveMap.Api.Tests;
 [Collection(SqlServerGroup.Name)]
 public class SampleMarkScriptTests(SqlServerFixture sql)
 {
-    private const string FirstScriptAfter = "OpenCaveMap.Database.Scripts.0017";
+    private const string Script = "0017";
 
     [Fact]
     public async Task EveryProjectSavedBeforeTheMark_IsASample_OnlyWhenItHasTheSamplesName()
     {
-        var connectionString = await sql.EmptyDatabaseAsync("OpenCaveMapSampleMarkTests");
-        EnsureDatabase.For.SqlDatabase(connectionString);
-        var before = DeployChanges.To
-            .SqlDatabase(connectionString)
-            .WithScriptsEmbeddedInAssembly(
-                typeof(DbUpRunner).Assembly, name => string.CompareOrdinal(name, FirstScriptAfter) < 0)
-            .Build()
-            .PerformUpgrade();
-        Assert.True(before.Successful);
+        var connectionString = await sql.DatabaseBeforeScriptAsync("OpenCaveMapSampleMarkTests", Script);
         await SqlServerFixture.ExecuteAsync(
             connectionString,
             """

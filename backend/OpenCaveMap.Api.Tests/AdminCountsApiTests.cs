@@ -6,6 +6,7 @@ using static OpenCaveMap.Api.Tests.AdminApiHelpers;
 using static OpenCaveMap.Api.Tests.ConnectionApiHelpers;
 using static OpenCaveMap.Api.Tests.MnemoApiHelpers;
 using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
+using static OpenCaveMap.Api.Tests.ShotItemBodies;
 
 namespace OpenCaveMap.Api.Tests;
 
@@ -52,8 +53,10 @@ public class AdminCountsApiTests(WebApplicationFactory<Program> factory) : IClas
 
         // Three segments typed in, of two stations each, and two imported, of two and three.
         var body = ValidSegmentBody();
-        body["shots"]![0]!["lineMarkers"] = new JsonArray(Cookie(0.1), Cookie(0.2), Cookie(0.3), Cookie(0.4));
-        body["shots"]![0]!["unsurveyedLines"] = new JsonArray([.. Enumerable.Range(1, 6).Select(UnsurveyedLine)]);
+        body["shots"]![0]!["lineMarkers"] = new JsonArray(
+            [.. Enumerable.Range(1, 4).Select(_ => LineMarker(null, 0.5, "cookie", null, "white", null))]);
+        body["shots"]![0]!["unsurveyedLines"] = new JsonArray(
+            [.. Enumerable.Range(1, 6).Select(_ => UnsurveyedLine(null, 0.5, 3, 90, 80, null))]);
         var main = await PostCreatedAsync(ann, $"/api/projects/{projectId}/segments", body);
         var jump = await CreateSegmentAsync(ann, projectId, "2026-11-21");
         await CreateSegmentAsync(ann, projectId, "2026-11-22");
@@ -122,21 +125,5 @@ public class AdminCountsApiTests(WebApplicationFactory<Program> factory) : IClas
         made["unitSystems"] = new JsonArray(
             [.. made["unitSystems"]!.AsArray().Select(unit => (string)unit!).Order().Select(unit => JsonValue.Create(unit))]);
         AssertJson(expected, made);
-    }
-
-    private static JsonObject Cookie(double position)
-    {
-        return new JsonObject { ["position"] = position, ["type"] = "cookie", ["color"] = "white" };
-    }
-
-    private static JsonNode UnsurveyedLine(int offsetDistance)
-    {
-        return new JsonObject
-        {
-            ["position"] = 0.5,
-            ["offsetDistance"] = offsetDistance,
-            ["offsetDirection"] = 90,
-            ["direction"] = 80,
-        };
     }
 }

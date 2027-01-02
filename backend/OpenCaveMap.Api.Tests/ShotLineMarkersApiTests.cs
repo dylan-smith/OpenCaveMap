@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Mvc.Testing;
 using static OpenCaveMap.Api.Tests.SegmentApiHelpers;
+using static OpenCaveMap.Api.Tests.ShotItemBodies;
 
 namespace OpenCaveMap.Api.Tests;
 
@@ -20,7 +21,7 @@ public class ShotLineMarkersApiTests(WebApplicationFactory<Program> factory)
         var (projectId, segment) = await CreateTwoShotsAsync(client);
 
         var response = await client.PostAsJsonAsync(
-            Url(projectId), LineMarker(ShotId(segment, 1), 0.25, "arrow", "towardsTo", "white", "  Exit 300 m  "));
+            Url(projectId), LineMarkerOnShot(ShotId(segment, 1), 0.25, "arrow", "towardsTo", "white", "  Exit 300 m  "));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var created = (await response.Content.ReadFromJsonAsync<JsonNode>())!;
@@ -39,7 +40,7 @@ public class ShotLineMarkersApiTests(WebApplicationFactory<Program> factory)
         var id = await AddArrowAsync(client, projectId, ShotId(segment, 0));
 
         var response = await client.PutAsJsonAsync(
-            Url(projectId, id), LineMarker(ShotId(other, 0), 0.75, "arrow", "towardsTo", "blue", "Exit"));
+            Url(projectId, id), LineMarkerOnShot(ShotId(other, 0), 0.75, "arrow", "towardsTo", "blue", "Exit"));
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         AssertJson(
@@ -73,7 +74,7 @@ public class ShotLineMarkersApiTests(WebApplicationFactory<Program> factory)
         var (otherProjectId, other) = await CreateTwoShotsAsync(client);
 
         var response = await client.PostAsJsonAsync(
-            Url(projectId), LineMarker(ShotId(other, 0), 0.5, "arrow", null, "red", null));
+            Url(projectId), LineMarkerOnShot(ShotId(other, 0), 0.5, "arrow", null, "red", null));
 
         await AssertValidationErrorsAsync(response, new()
         {
@@ -93,7 +94,7 @@ public class ShotLineMarkersApiTests(WebApplicationFactory<Program> factory)
         var before = await LineMarkersAsync(client, projectId, segment);
 
         var response = await client.PutAsJsonAsync(
-            Url(projectId, id), LineMarker(ShotId(other, 0), 0.5, "arrow", "towardsTo", "blue", null));
+            Url(projectId, id), LineMarkerOnShot(ShotId(other, 0), 0.5, "arrow", "towardsTo", "blue", null));
 
         await AssertValidationErrorsAsync(response, new()
         {
@@ -110,7 +111,7 @@ public class ShotLineMarkersApiTests(WebApplicationFactory<Program> factory)
         var (projectId, segment) = await CreateTwoShotsAsync(alice);
         var id = await AddArrowAsync(alice, projectId, ShotId(segment, 0));
         var before = await LineMarkersAsync(alice, projectId, segment);
-        var sent = LineMarker(ShotId(segment, 0), 0.9, "cookie", null, "blue", null);
+        var sent = LineMarkerOnShot(ShotId(segment, 0), 0.9, "cookie", null, "blue", null);
 
         HttpResponseMessage[] responses =
         [
@@ -134,7 +135,7 @@ public class ShotLineMarkersApiTests(WebApplicationFactory<Program> factory)
         var before = await LineMarkersAsync(client, projectId, segment);
 
         var replaced = await client.PutAsJsonAsync(
-            Url(otherProjectId, id), LineMarker(ShotId(other, 0), 0.9, "cookie", null, "blue", null));
+            Url(otherProjectId, id), LineMarkerOnShot(ShotId(other, 0), 0.9, "cookie", null, "blue", null));
         var deleted = await client.DeleteAsync(Url(otherProjectId, id));
 
         Assert.Equal(HttpStatusCode.NotFound, replaced.StatusCode);
@@ -157,22 +158,8 @@ public class ShotLineMarkersApiTests(WebApplicationFactory<Program> factory)
     private static async Task<int> AddArrowAsync(HttpClient client, int projectId, int shotId)
     {
         var created = await PostCreatedAsync(
-            client, Url(projectId), LineMarker(shotId, 0.5, "arrow", "towardsFrom", "red", null));
+            client, Url(projectId), LineMarkerOnShot(shotId, 0.5, "arrow", "towardsFrom", "red", null));
         return (int)created["id"]!;
-    }
-
-    private static JsonObject LineMarker(
-        int shotId, double position, string type, string? direction, string color, string? note)
-    {
-        return new JsonObject
-        {
-            ["shotId"] = shotId,
-            ["position"] = position,
-            ["type"] = type,
-            ["direction"] = direction,
-            ["color"] = color,
-            ["note"] = note,
-        };
     }
 
     private static int ShotId(JsonNode segment, int shot)

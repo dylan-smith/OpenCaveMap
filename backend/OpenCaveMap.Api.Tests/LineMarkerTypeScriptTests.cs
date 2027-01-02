@@ -1,29 +1,20 @@
 extern alias Database;
 
 using Database::OpenCaveMap.Database;
-using DbUp;
 using Microsoft.Data.SqlClient;
 
 namespace OpenCaveMap.Api.Tests;
 
-// Script 0011, which gives line markers a type, run on a database of its own that has a line marker saved before it.
+// Script 0012, which gives line markers a type, run on a database of its own that has a line marker saved before it.
 [Collection(SqlServerGroup.Name)]
 public class LineMarkerTypeScriptTests(SqlServerFixture sql)
 {
-    private const string FirstScriptAfter = "OpenCaveMap.Database.Scripts.0011";
+    private const string Script = "0012";
 
     [Fact]
     public async Task ALineMarkerSavedBeforeTypes_IsAnArrow_AndOnlyAnArrowHasADirection()
     {
-        var connectionString = await sql.EmptyDatabaseAsync("OpenCaveMapLineMarkerTypeTests");
-        EnsureDatabase.For.SqlDatabase(connectionString);
-        var before = DeployChanges.To
-            .SqlDatabase(connectionString)
-            .WithScriptsEmbeddedInAssembly(
-                typeof(DbUpRunner).Assembly, name => string.CompareOrdinal(name, FirstScriptAfter) < 0)
-            .Build()
-            .PerformUpgrade();
-        Assert.True(before.Successful);
+        var connectionString = await sql.DatabaseBeforeScriptAsync("OpenCaveMapLineMarkerTypeTests", Script);
         await SqlServerFixture.ExecuteAsync(
             connectionString,
             """
