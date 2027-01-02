@@ -93,9 +93,8 @@ function EditMode({
             {/* Outside the control, whose name is the one its text must be part of. */}
             <Typography
               variant="caption"
-              color="text.secondary"
               component="p"
-              sx={{ mt: 0.5 }}
+              sx={{ color: 'text.secondary', mt: 0.5 }}
             >
               Click to enlarge
             </Typography>
