@@ -76,14 +76,22 @@ describe('admin page', () => {
       'Projects61',
       `Segments${(1234).toLocaleString()}`,
     ])
-    expect(shownInColumn('Name')).toEqual(['Ann', 'admin'])
-    expect(shownInColumn('Email')).toEqual(['ann@example.com', ''])
-    expect(shownInColumn('Active days (last 7)')).toEqual(['2', '0'])
-    expect(shownInColumn('Active days (last 30)')).toEqual(['6', '0'])
-    expect(shownInColumn('Active days (total)')).toEqual(['48', '0'])
+    expect(shownInColumn('User')).toEqual([
+      ['Ann', 'ann@example.com'],
+      ['admin'],
+    ])
+    // The screen may cut it short.
+    expect(screen.getByText('ann@example.com')).toHaveAttribute(
+      'title',
+      'ann@example.com',
+    )
+    expect(
+      screen.getByRole('columnheader', { name: 'Active days 7d 30d All' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('cell', { name: '2 6 48' })).toBeInTheDocument()
     expect(shownInColumn('Joined')).toEqual([
-      expect.stringContaining('2026'),
-      expect.stringContaining('2026'),
+      [expect.stringContaining('2026')],
+      [expect.stringContaining('2026')],
     ])
   })
 
@@ -111,16 +119,23 @@ describe('admin page', () => {
     renderAt('/admin')
     await screen.findByRole('table')
 
-    expect(shownInColumn('Projects')).toEqual(['3', '0'])
-    expect(shownInColumn('Segments (total)')).toEqual(['15', '0'])
-    expect(shownInColumn('Segments (imported)')).toEqual(['11', '0'])
-    expect(shownInColumn('Segments (typed)')).toEqual(['4', '0'])
-    expect(shownInColumn('Stations')).toEqual(['120', '0'])
-    expect(shownInColumn('Connections')).toEqual(['9', '0'])
-    expect(shownInColumn('Line markers')).toEqual(['27', '0'])
-    expect(shownInColumn('Unsurveyed lines')).toEqual(['6', '0'])
-    expect(shownInColumn('Unit systems')).toEqual(['Metric, Imperial', ''])
-    expect(shownInColumn('Sample project')).toEqual(['Deleted', 'Kept'])
+    expect(shownInColumn('Projects')).toEqual([
+      ['3', 'Sample deleted'],
+      ['0', 'Sample kept'],
+    ])
+    expect(shownInColumn('Segments')).toEqual([
+      ['15', '11 imported · 4 typed'],
+      ['0', '0 imported · 0 typed'],
+    ])
+    expect(shownInColumn('Stations')).toEqual([
+      ['120', '9 connections'],
+      ['0', '0 connections'],
+    ])
+    expect(shownInColumn('Line markers')).toEqual([
+      ['27', '6 unsurveyed'],
+      ['0', '0 unsurveyed'],
+    ])
+    expect(shownInColumn('Units')).toEqual([['Metric, Imperial'], ['None']])
   })
 
   it('opens with the user active last first and those with no activity recorded last, and sorts by the column clicked', async () => {
@@ -140,20 +155,19 @@ describe('admin page', () => {
     expect(
       await screen.findByRole('columnheader', { name: 'Last active' }),
     ).toHaveAttribute('aria-sort', 'descending')
-    expect(shownInColumn('Name')).toEqual(['Cal', 'Bea', 'Ann'])
+    expect(shownInColumn('User')).toEqual([['Cal'], ['Bea'], ['Ann']])
     expect(shownInColumn('Last active')).toEqual([
-      expect.stringContaining('2026'),
-      expect.stringContaining('2026'),
-      'Not recorded',
+      [expect.stringContaining('2026'), expect.stringContaining(':00')],
+      [expect.stringContaining('2026'), expect.stringContaining(':00')],
+      ['Not recorded'],
     ])
 
-    await user.click(screen.getByRole('button', { name: 'Name' }))
+    await user.click(screen.getByRole('button', { name: 'User' }))
 
-    expect(screen.getByRole('columnheader', { name: 'Name' })).toHaveAttribute(
-      'aria-sort',
-      'ascending',
-    )
-    expect(shownInColumn('Name')).toEqual(['Ann', 'Bea', 'Cal'])
+    expect(
+      screen.getByRole('columnheader', { name: 'User Email' }),
+    ).toHaveAttribute('aria-sort', 'ascending')
+    expect(shownInColumn('User')).toEqual([['Ann'], ['Bea'], ['Cal']])
   })
 
   it('is not there for a user who is not an admin, who sees no link to it', async () => {

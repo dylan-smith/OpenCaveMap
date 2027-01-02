@@ -33,8 +33,10 @@ test('an admin opens the Admin page and sees what another user has made', async 
   // Only the project they added counts: their sample project is left out, and is metric.
   const headers = await page.getByRole('columnheader').allTextContents()
   await expect(
-    row.getByRole('cell').nth(headers.indexOf('Projects')),
-  ).toHaveText('1')
+    row
+      .getByRole('cell')
+      .nth(headers.findIndex((header) => header.startsWith('Projects'))),
+  ).toHaveText('1Sample kept')
   await expect(
     row.getByRole('cell', { name: 'Imperial', exact: true }),
   ).toBeVisible()
