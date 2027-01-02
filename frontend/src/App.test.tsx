@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setSession } from './auth/session'
 import { trackPageView } from './telemetry'
 import { jsonResponse, mockFetch, pageRequests } from './test/mockFetch'
-import { waitForLoaded } from './projects/fixtures'
+import { waitForLoaded } from './test/waitForLoaded'
 import { renderAt } from './test/renderAt'
 
 vi.mock('./telemetry', () => ({
