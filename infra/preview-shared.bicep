@@ -10,6 +10,9 @@ targetScope = 'resourceGroup'
 @description('Azure region for resources.')
 param location string = resourceGroup().location
 
+@description('Azure region for the shared App Service Plan, and so for every preview\'s web app.')
+param appServiceLocation string = location
+
 @description('Name of the App Service Plan shared by every preview.')
 param appServicePlanName string
 
@@ -27,7 +30,7 @@ param sqlEntraAdminObjectId string
 
 resource appServicePlan 'Microsoft.Web/serverfarms@2024-11-01' = {
   name: appServicePlanName
-  location: location
+  location: appServiceLocation
   kind: 'linux'
   sku: {
     name: appServicePlanSku
